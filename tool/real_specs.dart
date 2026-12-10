@@ -1,0 +1,247 @@
+// Generates clients for public OpenAPI documents at pinned commits, those
+// kanagata checks, with the CLI compiled ahead of time, and prints how long
+// each run takes; checks that each document's YAML form gives the files its
+// JSON form gives, and that those have no diagnostics in a package with the
+// recommended lints and strict analysis, but HTML in doc comments.
+//
+//   dart run tool/real_specs.dart
+//
+// Run from the package's root. The documents are downloaded into
+// .real-specs/specs once; the package is .real-specs/out. Exits with 1 when
+// a document does not generate, its forms differ, or the package has
+// diagnostics; a run slower than the goal is marked, not failed.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cli_util/cli_util.dart';
+import 'package:path/path.dart' as p;
+
+const _oai =
+    'https://raw.githubusercontent.com/OAI/learn.openapis.org/'
+    '82b82f372aa185a07ea11bc158619895ab21f741/examples/v3.0';
+const _github =
+    'https://raw.githubusercontent.com/github/rest-api-description/'
+    '2f8f80e47ea4d3292cf4e37ba9d9b25475e06140';
+const _stripe =
+    'https://raw.githubusercontent.com/stripe/openapi/'
+    '6360907ca278d6aecff118df90167e94aaba1437/openapi';
+const _openai =
+    'https://raw.githubusercontent.com/openai/openai-openapi/'
+    '4f17927eb7dc9208b17cfeacf0a125a649850ebc';
+const _discord =
+    'https://raw.githubusercontent.com/discord/discord-api-spec/'
+    '654230017d4f5ee3e6a59a769ffc40cf61001e3f/specs';
+
+/// The documents, by file name, each in the forms its publisher provides.
+const _documents = {
+  // OpenAPI 3.0: Petstore, GitHub (two versions), Stripe.
+  'petstore.json': '$_oai/petstore.json',
+  'petstore.yaml': '$_oai/petstore.yaml',
+  'petstore-expanded.json': '$_oai/petstore-expanded.json',
+  'petstore-expanded.yaml': '$_oai/petstore-expanded.yaml',
+  'github.json': '$_github/descriptions/api.github.com/api.github.com.json',
+  'github.yaml': '$_github/descriptions/api.github.com/api.github.com.yaml',
+  'github-2026-03-10.json':
+      '$_github/descriptions/api.github.com/api.github.com.2026-03-10.json',
+  'github-2026-03-10.yaml':
+      '$_github/descriptions/api.github.com/api.github.com.2026-03-10.yaml',
+  // OpenAPI 3.1, with webhooks.
+  'github-next.json':
+      '$_github/descriptions-next/api.github.com/api.github.com.json',
+  'github-next.yaml':
+      '$_github/descriptions-next/api.github.com/api.github.com.yaml',
+  'stripe.json': '$_stripe/spec3.json',
+  'stripe.yaml': '$_stripe/spec3.yaml',
+  // OpenAPI 3.1, with propertyNames, not, if and many const.
+  'openai.json': '$_openai/openapi.json',
+  'openai.yaml': '$_openai/openapi.yaml',
+  // OpenAPI 3.1, with many uniqueItems and const; JSON only.
+  'discord.json': '$_discord/openapi.json',
+};
+
+const _specs = '.real-specs/specs';
+const _binary = '.real-specs/igata';
+const _out = '.real-specs/out';
+const _yaml = '.real-specs/yaml';
+
+/// How long one document may take.
+const _goal = Duration(seconds: 1);
+
+const _pubspec = '''
+name: real_specs
+publish_to: none
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+dev_dependencies:
+  lints: any
+''';
+
+const _analysisOptions = '''
+include: package:lints/recommended.yaml
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+''';
+
+Future<void> main() async {
+  await _fetch();
+  if (!_dart(['compile', 'exe', 'bin/igata.dart', '-o', _binary], '.')) {
+    exitCode = 1;
+    return;
+  }
+  // The first run of a binary just built takes some 0.3 s longer than the
+  // next ones: it is run once untimed.
+  Process.runSync(_binary, ['--version']);
+  for (final dir in ['$_out/lib', _yaml]) {
+    if (Directory(dir).existsSync()) Directory(dir).deleteSync(recursive: true);
+  }
+  _write('$_out/pubspec.yaml', _pubspec);
+  _write('$_out/analysis_options.yaml', _analysisOptions);
+
+  var failed = false;
+  final files = _documents.keys.toList()..sort();
+  for (final file in files) {
+    if (!_generate(file, _dirOf(file))) failed = true;
+  }
+  for (final file in files.where((f) => f.endsWith('.yaml'))) {
+    final json = _dirOf(file.replaceFirst(RegExp(r'\.yaml$'), '.json'));
+    final yaml = _dirOf(file);
+    if (!Directory(json).existsSync() || !Directory(yaml).existsSync()) {
+      continue;
+    }
+    final differing = _differing(json, yaml);
+    if (differing.isEmpty) {
+      stdout.writeln('$file: the same files as the JSON form');
+    } else {
+      stdout.writeln('$file: not the JSON form\'s: ${differing.join(', ')}');
+      failed = true;
+    }
+  }
+
+  // Analyzed with every lint but the one of HTML in doc comments: the
+  // descriptions are their authors' CommonMark, which may have HTML.
+  for (final file in files.where((f) => f.endsWith('.json'))) {
+    final dir = Directory(_dirOf(file));
+    if (!dir.existsSync()) continue;
+    for (final entity in dir.listSync()) {
+      if (entity is File && entity.path.endsWith('.dart')) {
+        entity.writeAsStringSync(
+          entity.readAsStringSync().replaceFirst(
+            '// ignore_for_file: type=lint\n',
+            '// ignore_for_file: unintended_html_in_doc_comment\n',
+          ),
+        );
+      }
+    }
+  }
+  if (!_dart(['pub', 'get', '--offline'], _out)) {
+    exitCode = 1;
+    return;
+  }
+  stdout.writeln('dart analyze --fatal-infos $_out');
+  final analyzed = Process.runSync(dartExecutable!, [
+    'analyze',
+    '--fatal-infos',
+    '.',
+  ], workingDirectory: _out);
+  stdout.write(analyzed.stdout);
+  stderr.write(analyzed.stderr);
+  if (analyzed.exitCode != 0) failed = true;
+  exitCode = failed ? 1 : 0;
+}
+
+/// Downloads the documents not yet in [_specs].
+Future<void> _fetch() async {
+  Directory(_specs).createSync(recursive: true);
+  final client = HttpClient();
+  try {
+    for (final MapEntry(key: file, value: url) in _documents.entries) {
+      final target = File(p.join(_specs, file));
+      if (target.existsSync() && target.lengthSync() > 0) continue;
+      stdout.writeln('fetch $file');
+      final response = await (await client.getUrl(Uri.parse(url))).close();
+      if (response.statusCode != HttpStatus.ok) {
+        throw HttpException(
+          'status ${response.statusCode}',
+          uri: Uri.parse(url),
+        );
+      }
+      final part = File('${target.path}.part');
+      await response.pipe(part.openWrite());
+      part.renameSync(target.path);
+    }
+  } finally {
+    client.close();
+  }
+}
+
+/// Where the document [file] is generated: its JSON form in the package,
+/// its YAML form beside it.
+String _dirOf(String file) {
+  final name = p.basenameWithoutExtension(file);
+  return file.endsWith('.json') ? '$_out/lib/$name' : '$_yaml/$name';
+}
+
+/// Generates the document [file] into [dir] with the compiled CLI, and
+/// prints how long it took and what it reported. Whether it generated.
+bool _generate(String file, String dir) {
+  final watch = Stopwatch()..start();
+  final result = Process.runSync(_binary, [
+    'generate',
+    p.join(_specs, file),
+    '-o',
+    dir,
+    '--client',
+    '../client.dart',
+    '--json',
+  ]);
+  watch.stop();
+  if (result.exitCode != 0) {
+    stdout.writeln('$file: exit code ${result.exitCode}');
+    stdout.write(result.stderr);
+    return false;
+  }
+  final report = jsonDecode(result.stdout as String) as Map<String, Object?>;
+  final warnings = (report['warnings'] as List<Object?>).length;
+  final infos = (report['infos'] as List<Object?>).length;
+  final seconds = (watch.elapsedMilliseconds / 1000).toStringAsFixed(2);
+  final over = watch.elapsed > _goal ? ' (over ${_goal.inSeconds} s)' : '';
+  stdout.writeln('$file: $seconds s$over, $warnings warnings, $infos infos');
+  return true;
+}
+
+/// The names of the files that differ between the directories [a] and [b],
+/// or are in one only.
+List<String> _differing(String a, String b) {
+  Set<String> names(String dir) => {
+    for (final entity in Directory(dir).listSync())
+      if (entity is File) p.basename(entity.path),
+  };
+  return [
+    for (final name in ({...names(a), ...names(b)}.toList()..sort()))
+      if (!File(p.join(a, name)).existsSync() ||
+          !File(p.join(b, name)).existsSync() ||
+          File(p.join(a, name)).readAsStringSync() !=
+              File(p.join(b, name)).readAsStringSync())
+        name,
+  ];
+}
+
+/// Runs `dart` with [args] in [dir], printing its output where it fails.
+/// Whether it succeeded.
+bool _dart(List<String> args, String dir) {
+  final result = Process.runSync(dartExecutable!, args, workingDirectory: dir);
+  if (result.exitCode == 0) return true;
+  stdout.writeln('dart ${args.join(' ')}: exit code ${result.exitCode}');
+  stdout.write(result.stdout);
+  stdout.write(result.stderr);
+  return false;
+}
+
+void _write(String path, String text) {
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsStringSync(text);
+}
