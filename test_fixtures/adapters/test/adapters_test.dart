@@ -1,0 +1,159 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:http/http.dart' as http;
+import 'package:test/test.dart';
+import 'package:igata_adapters_fixture/client.dart';
+import 'package:igata_adapters_fixture/dio_fetch.dart';
+import 'package:igata_adapters_fixture/http_fetch.dart';
+import 'package:igata_adapters_fixture/io_fetch.dart';
+
+/// A request as the server received it.
+typedef Received = ({
+  String method,
+  String path,
+  Map<String, String> headers,
+  List<int> body,
+});
+
+void main() {
+  late HttpServer server;
+  final received = <Received>[];
+  // Lets /stream send the rest of its body.
+  late Completer<void> next;
+
+  setUp(() async {
+    received.clear();
+    next = Completer<void>();
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      if (request.uri.path == '/stream') {
+        request.response
+          // A buffered response is not sent on flush.
+          ..bufferOutput = false
+          ..statusCode = 200
+          ..headers.set('content-type', 'text/event-stream')
+          ..add(utf8.encode('data: 1\n\n'));
+        await request.response.flush();
+        await next.future;
+        request.response.add(utf8.encode('data: 2\n\n'));
+        await request.response.close();
+        return;
+      }
+      final body = [for (final chunk in await request.toList()) ...chunk];
+      final headers = <String, String>{};
+      request.headers.forEach((name, values) {
+        headers[name] = values.join(', ');
+      });
+      received.add((
+        method: request.method,
+        path: request.uri.path,
+        headers: headers,
+        body: body,
+      ));
+      request.response
+        ..statusCode = 201
+        ..headers.set('x-echo', 'a')
+        ..add(body);
+      await request.response.close();
+    });
+  });
+
+  tearDown(() => server.close(force: true));
+
+  final adapters = <String, HttpFetch Function()>{
+    'dart:io': () => ioFetch(HttpClient()),
+    'http': () => httpFetch(http.Client()),
+    'dio': () => dioFetch(Dio()),
+  };
+
+  for (final MapEntry(key: name, value: fetch) in adapters.entries) {
+    group(name, () {
+      Uri url(String path) =>
+          Uri.parse('http://${server.address.host}:${server.port}$path');
+
+      test('sends the body and returns the response', () async {
+        final response = await fetch()(
+          RawRequest(
+            method: 'PUT',
+            url: url('/notes'),
+            headers: {'content-type': 'text/plain', 'x-a': 'b'},
+            body: Uint8List.fromList(utf8.encode('héllo')),
+          ),
+        );
+        expect(response.statusCode, 201);
+        expect(response.header('x-echo'), 'a');
+        expect(utf8.decode(response.body), 'héllo');
+        final request = received.single;
+        expect(request.method, 'PUT');
+        expect(request.path, '/notes');
+        expect(request.headers['content-type'], 'text/plain');
+        expect(request.headers['x-a'], 'b');
+        expect(request.headers['content-length'], '6');
+        expect(utf8.decode(request.body), 'héllo');
+      });
+
+      test('sends a stream of a known length with it', () async {
+        final response = await fetch()(
+          RawRequest(
+            method: 'POST',
+            url: url('/blobs'),
+            headers: {'content-length': '3'},
+            bodyStream: Stream.fromIterable([
+              [1, 2],
+              [3],
+            ]),
+          ),
+        );
+        expect(response.body, [1, 2, 3]);
+        final request = received.single;
+        expect(request.headers['content-length'], '3');
+        expect(request.headers['transfer-encoding'], isNull);
+        expect(request.body, [1, 2, 3]);
+      });
+
+      test('sends a stream of an unknown length chunked', () async {
+        final response = await fetch()(
+          RawRequest(
+            method: 'POST',
+            url: url('/blobs'),
+            bodyStream: Stream.fromIterable([
+              [1, 2],
+              [3],
+            ]),
+          ),
+        );
+        expect(response.body, [1, 2, 3]);
+        final request = received.single;
+        expect(request.headers['content-length'], isNull);
+        expect(request.headers['transfer-encoding'], 'chunked');
+        expect(request.body, [1, 2, 3]);
+      });
+
+      test('returns the body as it arrives where asked', () async {
+        final response = await fetch()(
+          RawRequest(method: 'GET', url: url('/stream'), streamResponse: true),
+        );
+        expect(response.statusCode, 200);
+        expect(response.contentType, 'text/event-stream');
+        expect(response.body, isEmpty);
+        final chunks = StreamIterator(response.bodyStream!);
+        final text = StringBuffer();
+        // The server sends the rest only once the first event has arrived.
+        while (!'$text'.endsWith('\n\n')) {
+          expect(await chunks.moveNext(), isTrue);
+          text.write(utf8.decode(chunks.current));
+        }
+        expect('$text', 'data: 1\n\n');
+        next.complete();
+        while (await chunks.moveNext()) {
+          text.write(utf8.decode(chunks.current));
+        }
+        expect('$text', 'data: 1\n\ndata: 2\n\n');
+      });
+    });
+  }
+}

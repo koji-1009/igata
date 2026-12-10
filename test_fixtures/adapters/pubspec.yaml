@@ -1,0 +1,14 @@
+name: igata_adapters_fixture
+description: The adapters `igata init -a` writes, analyzed against their packages and run against a local server.
+publish_to: none
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  dio: ^5.8.0
+  http: ^1.2.0
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.25.0
