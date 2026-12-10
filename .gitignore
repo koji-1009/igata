@@ -1,0 +1,6 @@
+/tmp/
+.dart_tool/
+/build/
+/coverage/
+/.real-specs/
+.DS_Store

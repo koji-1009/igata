@@ -1,0 +1,21 @@
+include: package:lints/recommended.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  exclude:
+    - tmp/**
+    - .real-specs/**
+    - test_fixtures/**
+    - test/spec/**
+    - test/typing/**
+    - test/roundtrip/**
+
+linter:
+  rules:
+    - avoid_print
+    - prefer_final_locals
+    - prefer_single_quotes
+    - unawaited_futures
