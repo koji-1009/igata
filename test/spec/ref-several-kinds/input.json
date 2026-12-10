@@ -1,0 +1,48 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Value": { "oneOf": [{ "type": "object", "properties": { "x": { "type": "number" } } }, { "type": "string" }] },
+      "Code": { "oneOf": [{ "type": "object", "properties": { "x": { "type": "number" } } }, { "const": "s" }] },
+      "Maybe": { "oneOf": [{ "type": "object", "properties": { "x": { "type": "number" } } }, { "type": "null" }] },
+      "OnlyObjects": {
+        "description": "A reference of several kinds met with an object is the object of both: a class of their properties.",
+        "type": "object",
+        "properties": { "y": { "type": "string" } },
+        "allOf": [{ "$ref": "#/components/schemas/Value" }]
+      },
+      "OnlyStrings": {
+        "description": "Met with a string, it is its strings.",
+        "type": "string",
+        "allOf": [{ "$ref": "#/components/schemas/Code" }]
+      },
+      "ValueOrNull": { "anyOf": [{ "$ref": "#/components/schemas/Value" }, { "type": "null" }] },
+      "Twice": {
+        "description": "The references in what is written out are written out in turn.",
+        "type": "object",
+        "properties": { "y": { "type": "string" } },
+        "allOf": [{ "$ref": "#/components/schemas/ValueOrNull" }]
+      },
+      "Kept": {
+        "description": "null met with an object admits nothing, so only the object is left.",
+        "type": "object",
+        "properties": { "y": { "type": "string" } },
+        "allOf": [{ "$ref": "#/components/schemas/Maybe" }]
+      },
+      "Extended": {
+        "description": "A reference of several kinds beside an object in an allOf is the object of both too.",
+        "allOf": [{ "$ref": "#/components/schemas/Value" }, { "type": "object", "properties": { "y": { "type": "string" } } }]
+      },
+      "OrNull": {
+        "description": "And beside a string or null: only its string meets them.",
+        "allOf": [{ "$ref": "#/components/schemas/Value" }, { "type": ["string", "null"] }]
+      },
+      "Meta": { "description": "Annotations only: any value." },
+      "Annotated": {
+        "description": "Beside a schema that admits any value it stays a reference.",
+        "allOf": [{ "$ref": "#/components/schemas/Value" }, { "$ref": "#/components/schemas/Meta" }]
+      }
+    }
+  }
+}

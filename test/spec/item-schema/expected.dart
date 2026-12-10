@@ -1,0 +1,44 @@
+class Event {
+  String? id;
+  String? name;
+}
+
+class EventInput {
+  String? name;
+}
+
+class GetEventsResponse202Item {
+  required String data;
+  String? event;
+  int? retry;
+}
+
+// GET /events
+query getEvents: GetEventsOperation -> GetEventsResult {
+  /// Each line is an Event.
+  200 GetEventsResult200: Stream<Event> (application/jsonl);
+  /// Each event is read from its object as its itemSchema's type.
+  202 GetEventsResult202: Stream<GetEventsResponse202Item> (text/event-stream);
+  /// A stream beside a whole array is Object?.
+  206 GetEventsResult206: Object? (application/json-seq, application/json);
+  unexpected GetEventsResultUnexpected;
+  dataOrThrow: Object?;
+}
+
+// PUT /events
+mutation putEvents: PutEventsOperation -> PutEventsResult {
+  Map<String, Object?>? body; // multipart/mixed
+  /// itemSchema types no other media type.
+  200 PutEventsResult200: Object? (application/json);
+  unexpected PutEventsResultUnexpected;
+  dataOrThrow: Object?;
+}
+
+// POST /events
+mutation postEvents: PostEventsOperation -> PostEventsResult {
+  required Stream<EventInput> body; // application/x-ndjson
+  /// Items are written in the write view.
+  204 PostEventsResult204;
+  unexpected PostEventsResultUnexpected;
+  dataOrThrow: void;
+}

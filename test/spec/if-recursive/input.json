@@ -1,0 +1,14 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Chain": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "next": { "$ref": "#/components/schemas/Chain" } },
+        "if": { "required": ["next"] },
+        "then": { "required": ["name"] }
+      }
+    }
+  }
+}

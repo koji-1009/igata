@@ -1,0 +1,83 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Flag": {
+        "type": "object",
+        "properties": { "v": { "anyOf": [{ "type": "integer" }, { "type": "boolean" }] } },
+        "not": { "properties": { "v": { "type": "string" } }, "required": ["v"] }
+      },
+      "Amount": {
+        "type": "object",
+        "properties": { "v": { "anyOf": [{ "type": "number" }, { "type": "string" }] } },
+        "not": { "properties": { "v": { "type": "integer" } }, "required": ["v"] }
+      },
+      "Gone": {
+        "type": "object",
+        "properties": { "v": { "anyOf": [{ "type": "integer" }, { "type": "boolean" }] }, "w": { "type": "string" } },
+        "not": { "properties": { "v": { "type": ["integer", "boolean"] } }, "required": ["v"] }
+      },
+      "Sealed": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "additionalProperties": false,
+        "not": { "properties": { "z": { "type": "string" } }, "required": ["z"] }
+      },
+      "Prefixed": {
+        "type": "object",
+        "patternProperties": { "^x-": { "type": "string" } },
+        "additionalProperties": false,
+        "not": { "properties": { "z": { "type": "string" } }, "required": ["z"] }
+      },
+      "Lookahead": {
+        "type": "object",
+        "patternProperties": { "^(?!x-)": { "type": "string" } },
+        "not": { "properties": { "z": { "type": "string" } }, "required": ["z"] }
+      },
+      "Escaped": {
+        "type": "object",
+        "patternProperties": { "^x\\-": { "type": "string" } },
+        "not": { "properties": { "z": { "type": "string" } }, "required": ["z"] }
+      },
+      "Window": {
+        "type": "array",
+        "items": { "type": "string" },
+        "maxItems": 5,
+        "not": { "minItems": 1 }
+      },
+      "Either": {
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "not": { "anyOf": [{ "required": ["a"] }, { "required": ["b"], "properties": { "b": { "const": "x" } } }] }
+      },
+      "Kept": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "not": { "properties": { "a": false } }
+      },
+      "Pet": {
+        "type": "object",
+        "properties": { "kind": { "enum": ["a", "b", "c"] } },
+        "not": { "properties": { "kind": { "const": "a" } }, "required": ["kind"] }
+      },
+      "PetAgain": {
+        "allOf": [{ "$ref": "#/components/schemas/Pet" }],
+        "properties": { "kind": { "type": "string" } }
+      },
+      "NotOneOf": {
+        "type": "object",
+        "properties": { "a": { "type": "array", "items": { "type": "string" } }, "b": { "type": "string" } },
+        "not": { "oneOf": [{ "properties": { "a": { "maxItems": 1 } } }, { "required": ["b"] }] }
+      },
+      "Kind": { "enum": ["a", "b"] },
+      "OldKind": { "$ref": "#/components/schemas/Kind" },
+      "NewKind": { "$ref": "#/components/schemas/Kind" },
+      "Either2": {
+        "type": "object",
+        "properties": { "kind": { "anyOf": [{ "$ref": "#/components/schemas/OldKind" }, { "$ref": "#/components/schemas/NewKind" }] } },
+        "not": { "properties": { "kind": { "const": "a" } }, "required": ["kind"] }
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/watch": {
+      "post": {
+        "operationId": "watch",
+        "responses": { "202": { "description": "watching" } },
+        "callbacks": {
+          "on-event": {
+            "{$request.body#/b}": { "post": { "description": "The second by its expression.", "responses": { "204": { "description": "ok" } } } },
+            "{$request.body#/a}": { "post": { "description": "The first by its expression.", "responses": { "204": { "description": "ok" } } } }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "pet_added": {
+      "post": { "description": "The second by its name: - is before _.", "responses": { "204": { "description": "ok" } } }
+    },
+    "pet-added": {
+      "post": { "description": "The first by its name.", "responses": { "204": { "description": "ok" } } }
+    },
+    "params": {
+      "post": {
+        "operationId": "default",
+        "description": "A Dart word names no member here: no method is named after it.",
+        "parameters": [
+          { "name": "Body", "in": "header", "schema": { "type": "string" } },
+          { "name": "fromRawRequest", "in": "query", "schema": { "type": "string" } },
+          { "name": "toString", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Headers named as the variant's members.",
+            "headers": {
+              "Status-Code": { "schema": { "type": "integer" } },
+              "Body": { "schema": { "type": "string" } },
+              "content_type": { "schema": { "type": "string" } },
+              "To-Raw-Response": { "schema": { "type": "string" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

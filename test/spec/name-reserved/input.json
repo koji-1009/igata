@@ -1,0 +1,27 @@
+{
+  "openapi": "3.0.3",
+  "paths": {
+    "/files": {
+      "put": {
+        "requestBody": { "content": { "multipart/form-data": { "schema": { "$ref": "#/components/schemas/record" } } } },
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Blob": { "type": "string" },
+      "BinaryContent": { "type": "string" },
+      "Stream": { "type": "string" },
+      "ServerSentEvent": { "type": "string" },
+      "RequestParameterException": { "type": "string" },
+      "RequestBodyException": { "type": "string" },
+      "record": { "type": "object", "properties": { "file": { "type": "string", "format": "binary" }, "rest": { "type": "object" } } },
+      "paths": { "type": "string" },
+      "schemas": { "type": "string" },
+      "Error": { "type": "object", "required": ["message"], "properties": { "message": { "type": "string" } } },
+      "2fa": { "type": "boolean" },
+      "-": { "type": "string" }
+    }
+  }
+}

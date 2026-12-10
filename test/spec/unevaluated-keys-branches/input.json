@@ -1,0 +1,38 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "KeysBranchBool": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "anyOf": [true, { "properties": { "b": { "type": "string" } } }],
+        "unevaluatedProperties": false
+      },
+      "RequiredUnevaluated": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "anyOf": [{ "required": ["b"] }, { "required": ["c"] }],
+        "unevaluatedProperties": false
+      },
+      "OwnUnevaluated": {
+        "allOf": [{ "properties": { "a": { "type": "string" } } }],
+        "properties": { "b": { "type": "string" } },
+        "unevaluatedProperties": false
+      },
+      "MemberUnevaluated": {
+        "type": "object",
+        "allOf": [
+          { "properties": { "a": { "type": "string" } } },
+          { "properties": { "b": { "type": "string" } }, "unevaluatedProperties": false }
+        ]
+      },
+      "Base": { "type": "object", "properties": { "a": { "type": "string" } } },
+      "RefUnevaluated": {
+        "$ref": "#/components/schemas/Base",
+        "properties": { "b": { "type": "string" } },
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}

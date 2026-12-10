@@ -1,0 +1,6 @@
+#/components/schemas/NamesTooMany: a map whose values differ by key is Map<String, Object?>
+#/components/schemas/NamesSomeKeysOfBoth: a map whose values differ by key is Map<String, Object?>
+#/components/schemas/UnwrittenSome: a map whose values differ by key is Map<String, Object?>
+#/components/schemas/UnwrittenAnyText: a map whose values differ by key is Map<String, Object?>
+#/components/schemas/NamesUnwrittenAnyText: a map whose values differ by key is Map<String, Object?>
+#/components/schemas/UnwrittenApart: a map whose values differ by key is Map<String, Object?>

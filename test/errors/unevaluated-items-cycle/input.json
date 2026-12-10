@@ -1,0 +1,14 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Chain": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "unevaluatedItems": false,
+        "anyOf": [{ "$ref": "#/components/schemas/Chain" }, { "maxItems": 1 }]
+      }
+    }
+  }
+}

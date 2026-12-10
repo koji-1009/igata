@@ -1,0 +1,67 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "NeverPasses": {
+        "description": "What the schema admits decides its if: none of its values passes, so then asks nothing, with no warning.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "const": "c" }, "x": { "type": "string" } },
+        "if": { "properties": { "kind": { "enum": ["a", "b"] } } },
+        "then": { "required": ["x"] }
+      },
+      "ElseHolds": {
+        "description": "And else holds for every value.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "const": "c" }, "y": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": false,
+        "else": { "required": ["y"] }
+      },
+      "AlwaysPasses": {
+        "description": "Every value passes its if: then holds.",
+        "type": "object",
+        "required": ["flag"],
+        "properties": { "flag": { "const": true }, "x": { "type": "string" } },
+        "if": { "properties": { "flag": { "const": true } } },
+        "then": { "required": ["x"] }
+      },
+      "Nested": {
+        "description": "An allOf member's allOf member's if is read in the whole schema.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["a", "b"] }, "x": { "type": "string" } },
+        "allOf": [
+          { "allOf": [{ "if": { "properties": { "kind": { "const": "c" } } }, "then": { "required": ["x"] } }] }
+        ]
+      },
+      "OtherKinds": {
+        "description": "Strings pass an if of object keywords: what the objects admit does not decide it.",
+        "type": ["object", "string"],
+        "properties": { "kind": { "const": "c" } },
+        "required": ["kind"],
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "not": { "const": "x" } }
+      },
+      "Bounds": {
+        "description": "then and else that bound lengths and numbers alone add nothing a Dart type says, with no warning.",
+        "type": "object",
+        "required": ["v"],
+        "properties": { "v": { "type": ["string", "number"] } },
+        "if": { "properties": { "v": { "type": "string" } } },
+        "then": { "properties": { "v": { "minLength": 1 } } },
+        "else": { "properties": { "v": { "minimum": 0 } } }
+      },
+      "BoundsDropValues": {
+        "description": "Where then leaves out a value the schema lists, the parts differ in v alone: v is bb, which then leaves of the strings, or 1, with no warning.",
+        "type": "object",
+        "required": ["v"],
+        "properties": { "v": { "enum": ["a", "bb", 1] } },
+        "if": { "properties": { "v": { "type": "string" } } },
+        "then": { "properties": { "v": { "minLength": 2 } } }
+      }
+    }
+  }
+}

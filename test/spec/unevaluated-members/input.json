@@ -1,0 +1,30 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Strings": {
+        "description": "additionalProperties in a member evaluates the keys the schema requires but does not declare.",
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "allOf": [{ "additionalProperties": { "type": "string" } }],
+        "required": ["id", "name"],
+        "unevaluatedProperties": false
+      },
+      "First": {
+        "description": "A boolean member evaluates no item.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "anyOf": [true],
+        "unevaluatedItems": false
+      },
+      "Unsaid": {
+        "description": "Where the member's if admits the object, only id is evaluated, which two keys cannot be: else holds and evaluates extra, read for every value, since Dart has no type for the values if does not admit, with a warning.",
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "allOf": [{ "if": { "minProperties": 2 }, "then": { "required": ["id"] }, "else": { "properties": { "extra": { "type": "string" } } } }],
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+#/components/schemas/Amount/if: if / then / else: Dart has no type for the values if does not admit; else is read for every value
+#/components/schemas/Flag/if: if / then / else: Dart has no type for the values if does not admit; else is read for every value
+#/components/schemas/Patterned/else: decoded as PatternedObject2 only where #/components/schemas/Patterned/then does not decode: the keys and values Dart checks do not tell them apart
+#/components/schemas/TwoConditions/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on if / then / else

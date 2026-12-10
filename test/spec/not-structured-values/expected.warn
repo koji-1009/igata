@@ -1,0 +1,7 @@
+#/components/schemas/NotObject/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotObjectOrString/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotOpenObject/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotEmptyOptional/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotEmptyObject/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotEmptyArray/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotPair/not: not is ignored: Dart has no type for what it leaves out

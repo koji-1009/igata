@@ -1,0 +1,66 @@
+{
+  "openapi": "3.1.0",
+  "servers": [
+    { "url": "https://api.example.com", "description": "Each server of the document is a function, its variables named parameters." },
+    {
+      "url": "https://{region}.example.com/{base-path}",
+      "variables": {
+        "region": { "enum": ["us", "eu"], "default": "us" },
+        "base-path": { "default": "v1", "description": "The version." }
+      }
+    },
+    {
+      "url": "https://ports.example.com:{port}",
+      "description": "Only the strings an enum lists are values of a variable.",
+      "variables": { "port": { "enum": ["443", 8443], "default": "443" } }
+    },
+    { "url": "/local", "description": "A relative URL is kept: it resolves against where the document is served." }
+  ],
+  "paths": {
+    "/uploads": {
+      "servers": [{ "url": "https://uploads.example.com", "description": "The upload host." }],
+      "post": {
+        "operationId": "upload",
+        "description": "An operation's servers replace its path item's.",
+        "servers": [{ "url": "https://{tenant}.files.example.com", "variables": { "tenant": { "enum": ["a", "b"], "default": "a" } } }],
+        "responses": { "204": { "description": "ok" } }
+      },
+      "put": {
+        "operationId": "replaceUpload",
+        "description": "Empty servers are read as absent: its path item's apply.",
+        "servers": [],
+        "parameters": [{ "name": "server", "in": "query", "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "/assets": { "$ref": "#/components/pathItems/Assets" },
+    "/status": {
+      "servers": [],
+      "get": {
+        "operationId": "getStatus",
+        "description": "A path item's empty servers are read as absent too.",
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  },
+  "webhooks": {
+    "ping": {
+      "post": {
+        "description": "A webhook's servers are not read: the API sends it.",
+        "servers": [{ "url": "https://ignored.example.com" }],
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GetAssetServers": { "type": "object", "properties": { "url": { "type": "string" } } }
+    },
+    "pathItems": {
+      "Assets": {
+        "servers": [{ "url": "/assets" }],
+        "get": { "operationId": "getAsset", "responses": { "204": { "description": "ok" } } }
+      }
+    }
+  }
+}

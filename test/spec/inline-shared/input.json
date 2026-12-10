@@ -1,0 +1,29 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Order": {
+        "description": "A $ref to a schema inside a later component: that component is declared first, and the schema is the class made in it, named where it is.",
+        "type": "object",
+        "properties": { "shipTo": { "$ref": "#/components/schemas/Customer/properties/address" } }
+      },
+      "Customer": {
+        "type": "object",
+        "properties": { "address": { "type": "object", "properties": { "city": { "type": "string" } } } }
+      },
+      "Vip": {
+        "description": "allOf brings in a component's property: its schema is the class made there.",
+        "allOf": [{ "$ref": "#/components/schemas/Customer" }, { "properties": { "level": { "type": "integer" } } }]
+      },
+      "Account": {
+        "description": "What is sent differs by the readOnly id, not the inner object: the write view has the same inner class.",
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "readOnly": true },
+          "owner": { "type": "object", "properties": { "name": { "type": "string" } } }
+        }
+      }
+    }
+  }
+}

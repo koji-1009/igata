@@ -1,0 +1,49 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "ClosedBase": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "patternProperties": { "^x-": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "Extended": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ClosedBase" },
+          { "properties": { "b": { "type": "string" }, "x-c": { "type": "string" } } }
+        ]
+      },
+      "PatternsAndRest": {
+        "allOf": [
+          { "patternProperties": { "^x-": { "type": "string" } } },
+          { "additionalProperties": { "maxLength": 10 } }
+        ]
+      },
+      "MinMaxProps": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "allOf": [{ "minProperties": 1, "maxProperties": 3 }, { "minProperties": 2, "maxProperties": 2 }]
+      },
+      "MinMaxItems": {
+        "type": "array",
+        "items": { "type": "string" },
+        "allOf": [{ "minItems": 1, "maxItems": 3 }, { "minItems": 2, "maxItems": 2 }]
+      },
+      "ShortTuple": {
+        "allOf": [
+          { "prefixItems": [{ "type": "string" }], "items": false },
+          { "prefixItems": [{ "type": "string" }, { "type": "integer" }] }
+        ]
+      },
+      "TwoNames": {
+        "type": "object",
+        "allOf": [
+          { "propertyNames": { "enum": ["a", "b"] } },
+          { "propertyNames": { "enum": ["b", "c"] } }
+        ]
+      }
+    }
+  }
+}

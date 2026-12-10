@@ -1,0 +1,34 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Extensions": {
+        "description": "Every key propertyNames admits matches the pattern: the values are its type, and propertyNames is ignored, with a warning.",
+        "type": "object",
+        "patternProperties": { "^x-": { "type": "string" } },
+        "propertyNames": { "pattern": "^x-[ab]$" }
+      },
+      "Fallback": {
+        "description": "A key no pattern matches has additionalProperties' value: values that differ by key are `Map<String, Object?>`, with a note.",
+        "type": "object",
+        "patternProperties": { "^x-": { "type": "string" } },
+        "additionalProperties": { "type": "integer" },
+        "propertyNames": { "pattern": "^(x-[ab]|id)$" }
+      },
+      "Closed": {
+        "description": "Without patternProperties, a closed object admits no key, whatever propertyNames admits.",
+        "type": "object",
+        "propertyNames": { "pattern": "^x-" },
+        "additionalProperties": false
+      },
+      "ClosedExtensions": {
+        "description": "A closed object's keys are those patternProperties gives a value: a map of its type.",
+        "type": "object",
+        "patternProperties": { "^x-": { "type": "string" } },
+        "propertyNames": { "pattern": "^x-" },
+        "additionalProperties": false
+      }
+    }
+  }
+}

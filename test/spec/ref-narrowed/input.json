@@ -1,0 +1,24 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Point": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "number" }], "items": false, "minItems": 2 },
+      "IntPoint": { "$ref": "#/components/schemas/Point", "prefixItems": [{}, { "type": "integer" }] },
+      "Scalar": { "oneOf": [{ "type": "string" }, { "type": "integer" }, { "type": "boolean" }] },
+      "NoBool": { "$ref": "#/components/schemas/Scalar", "type": ["string", "integer"] },
+      "Names": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+      "Letters": { "$ref": "#/components/schemas/Names", "items": { "enum": ["a", "b"] } },
+      "Pair": {
+        "anyOf": [
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }, { "type": "boolean" }], "items": false, "minItems": 3 }
+        ]
+      },
+      "Short": {
+        "$ref": "#/components/schemas/Pair",
+        "anyOf": [{ "maxItems": 2 }, { "maxItems": 2, "prefixItems": [{ "const": "b" }] }]
+      }
+    }
+  }
+}

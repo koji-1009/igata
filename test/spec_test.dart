@@ -1,0 +1,85 @@
+// Specification runner.
+//
+// test/spec/<name>/: input.json or input.yaml → expected.dart, the outline of
+// the generated API (lib/src/emit/outline.dart), and expected.warn, one warning
+// per line as `location: message`, and expected.info, one note per line the
+// same way (absent means none), generated with the options in options.json
+// (absent means none). Each input is generated twice to check determinism.
+//
+// test/errors/<name>/: input.json or input.yaml → the CLI's stderr
+// (expected.err) and exit code (expected.code).
+//
+// Expectations are written by hand and never rewritten by the runner.
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+import 'package:igata/src/emit/outline.dart';
+import 'package:igata/src/generate.dart';
+
+import 'support/cases.dart';
+import 'support/memory_io.dart';
+
+void main() {
+  group('spec', () {
+    for (final dir in cases('spec')) {
+      test(p.basename(dir), () {
+        final (input, text) = readInput(dir);
+        final options = readOptions(dir);
+        String read(Uri url) => File.fromUri(url).readAsStringSync();
+        final url = p.toUri(p.join(dir, input));
+        final model = buildModel(text, url: url, read: read, options: options);
+        expect(
+          outline(model),
+          File(p.join(dir, 'expected.dart')).readAsStringSync(),
+          reason: 'expected.dart',
+        );
+        expect(
+          [
+            for (final w in model.diagnostics.warnings)
+              '${w.at}: ${w.message}\n',
+          ].join(),
+          readOrEmpty(p.join(dir, 'expected.warn')),
+          reason: 'expected.warn',
+        );
+        expect(
+          [
+            for (final i in model.diagnostics.infos) '${i.at}: ${i.message}\n',
+          ].join(),
+          readOrEmpty(p.join(dir, 'expected.info')),
+          reason: 'expected.info',
+        );
+        final once = generate(text, url: url, read: read, options: options);
+        final twice = generate(text, url: url, read: read, options: options);
+        expect(twice.files, once.files, reason: 'output is not deterministic');
+      });
+    }
+  });
+
+  group('errors', () {
+    for (final dir in cases('errors')) {
+      test(p.basename(dir), () async {
+        final (input, _) = readInput(dir);
+        final io = MemoryIo.fromDirectory(dir);
+        final code = await io.run(['generate', input, '-o', 'out']);
+        expect(
+          io.stderr,
+          File(p.join(dir, 'expected.err')).readAsStringSync(),
+          reason: 'expected.err',
+        );
+        expect(
+          '$code',
+          File(p.join(dir, 'expected.code')).readAsStringSync().trim(),
+          reason: 'exit code',
+        );
+        expect(io.stdout, '', reason: 'stdout is not empty');
+        expect(io.writtenByCommand, isEmpty, reason: 'files were written');
+      });
+    }
+  });
+}
+
+String readOrEmpty(String path) {
+  final file = File(path);
+  return file.existsSync() ? file.readAsStringSync() : '';
+}

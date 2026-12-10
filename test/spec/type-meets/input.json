@@ -1,0 +1,13 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "TypedEnum": { "description": "type next to enum: the values both allow.", "type": "string", "enum": ["a", 1] },
+      "NullableNarrowed": { "description": "type: [string, null] with type: string is String.", "allOf": [{ "type": ["string", "null"] }, { "type": "string" }] },
+      "EnumsMeet": { "description": "Two enums allow the values in both.", "allOf": [{ "enum": ["a", "b"] }, { "enum": ["b", "c"] }] },
+      "Contradiction": { "description": "No value is both: Never.", "type": "string", "enum": [1, 2] },
+      "NotAnObject": { "description": "Object keywords constrain only objects, so the strings type names pass them.", "type": "string", "allOf": [{ "properties": { "a": { "type": "string" } } }] }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+#/webhooks/newPet/post: operationId "addPet" is also #/paths/~1pets/post's; OpenAPI requires it to be unique

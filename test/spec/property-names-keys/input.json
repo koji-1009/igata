@@ -1,0 +1,49 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Listed": {
+        "description": "A key propertyNames lists that nothing declares has the value additionalProperties gives it.",
+        "type": "object",
+        "propertyNames": { "enum": ["a", "b"] },
+        "additionalProperties": { "type": "string" }
+      },
+      "ListedOpen": {
+        "description": "Without additionalProperties, it has any value.",
+        "type": "object",
+        "propertyNames": { "enum": ["a", "b"] }
+      },
+      "ListedNot": {
+        "description": "A key it lists that a not rules out is absent.",
+        "type": "object",
+        "propertyNames": { "enum": ["a", "b"] },
+        "not": { "required": ["b"] }
+      },
+      "Prefixed": {
+        "description": "Properties are fields and the other keys additionalProperties' map; propertyNames is ignored, with a warning.",
+        "type": "object",
+        "properties": { "x-id": { "type": "integer" } },
+        "propertyNames": { "pattern": "^x-" },
+        "additionalProperties": { "type": "string" }
+      },
+      "AtMostOne": {
+        "description": "A pattern of fixed text lists the keys too, which closes the object: a class with each alone.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "propertyNames": { "pattern": "^(a|b)$" },
+        "maxProperties": 1
+      },
+      "UnionNames": {
+        "type": "object",
+        "propertyNames": { "anyOf": [{ "enum": ["a", "b"] }, { "const": "c" }] },
+        "additionalProperties": { "type": "string" }
+      },
+      "OneOfNames": {
+        "type": "object",
+        "propertyNames": { "oneOf": [{ "enum": ["a", "b"] }, { "enum": ["b", "c"] }] },
+        "additionalProperties": { "type": "string" }
+      }
+    }
+  }
+}

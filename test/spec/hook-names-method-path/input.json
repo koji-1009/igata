@@ -1,0 +1,23 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/subs": {
+      "post": {
+        "operationId": "subscribe",
+        "responses": { "201": { "description": "ok" } },
+        "callbacks": {
+          "event": {
+            "{$request.body#/url}": {
+              "post": { "operationId": "onEvent", "description": "Named by its method, its operation's name and its own.", "responses": { "204": { "description": "ok" } } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "newPet": {
+      "post": { "operationId": "onNewPet", "description": "Named by its method and name.", "responses": { "204": { "description": "ok" } } }
+    }
+  }
+}

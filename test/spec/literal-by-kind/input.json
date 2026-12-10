@@ -1,0 +1,38 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "FalseTwice": {
+        "description": "number does not admit false by its kind, so false, which two members list, is left out.",
+        "oneOf": [{ "type": "number" }, { "enum": [false, "none"] }, { "enum": [false, "off"] }]
+      },
+      "TrueTwice": {
+        "description": "Nor true.",
+        "oneOf": [{ "type": "number" }, { "enum": [true, "all"] }, { "enum": [true, "any"] }]
+      },
+      "ZeroTwice": {
+        "description": "boolean does not admit a number by its kind.",
+        "oneOf": [{ "type": "boolean" }, { "enum": [0, "no"] }, { "enum": [0, "zero"] }]
+      },
+      "OneTwice": {
+        "description": "Nor does string.",
+        "oneOf": [{ "type": "string" }, { "const": 1 }, { "enum": [1, 2] }]
+      },
+      "OnTwice": {
+        "description": "boolean is true or false: true, which every member admits, is in none, and false in boolean alone.",
+        "oneOf": [{ "type": "boolean" }, { "enum": [true, "all"] }, { "enum": [true, "any"] }]
+      },
+      "Off": {
+        "description": "So not leaves false of boolean.",
+        "type": "boolean",
+        "not": { "const": true }
+      },
+      "NonZero": {
+        "description": "integer admits 0 by its kind: Dart has no type for the integers but 0, so not is ignored, with a warning.",
+        "type": "integer",
+        "not": { "const": 0 }
+      }
+    }
+  }
+}

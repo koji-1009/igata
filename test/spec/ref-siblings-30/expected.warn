@@ -1,0 +1,3 @@
+#/components/schemas/Negated/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/Either/oneOf/1: decoded as Tagged only where #/components/schemas/Either/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart
+#/components/schemas/EitherByName/oneOf/1: decoded as Tagged only where #/components/schemas/EitherByName/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart

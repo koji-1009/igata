@@ -1,0 +1,78 @@
+class Chunk {
+  String? text;
+}
+
+class CreateChatRequest {
+  bool? stream;
+}
+
+sealed class SendLinesBody { // oneOf
+  SendLinesBodyJson(List<Chunk>),
+  SendLinesBodyJsonLines(Stream<Object?>),
+  SendLinesBodyJsonSeq(Stream<Object?>),
+}
+
+// POST /chat
+mutation createChat: CreateChatOperation -> CreateChatResult {
+  required CreateChatRequest body; // application/json
+  /// JSON, or events where stream is true.
+  200 CreateChatResult200: Object? (application/json, text/event-stream);
+  unexpected CreateChatResultUnexpected;
+  dataOrThrow: Object?;
+}
+
+// GET /feed
+query watchFeed: WatchFeedOperation -> WatchFeedResult {
+  /// Events: the schema describes no event.
+  200 WatchFeedResult200: Stream<ServerSentEvent> (text/event-stream);
+  /// An error.
+  default WatchFeedResultDefault: Chunk (application/json);
+  unexpected WatchFeedResultUnexpected; // 204, 205, 304
+  dataOrThrow: Stream<ServerSentEvent>;
+}
+
+// GET /lines
+query readLines: ReadLinesOperation -> ReadLinesResult {
+  /// JSON Lines.
+  200 ReadLinesResult200: Stream<Object?> (application/jsonl);
+  /// NDJSON: the schema of the whole is not read.
+  2XX ReadLinesResult2XX: Stream<Object?> (application/x-ndjson);
+  unexpected ReadLinesResultUnexpected; // 204, 205
+  dataOrThrow: Stream<Object?>;
+}
+
+// POST /lines
+mutation sendLines: SendLinesOperation -> SendLinesResult {
+  SendLinesBody? body; // application/json, application/jsonl, application/x-ndjson, application/json-seq
+  String? contentType; // defaults: application/json, application/jsonl, application/json-seq
+  /// sent
+  204 SendLinesResult204;
+  unexpected SendLinesResultUnexpected;
+  dataOrThrow: void;
+}
+
+// PATCH /lines
+mutation patchLines: PatchLinesOperation -> PatchLinesResult {
+  Stream<Object?>? body; // application/x-ndjson
+  /// patched
+  204 PatchLinesResult204;
+  unexpected PatchLinesResultUnexpected;
+  dataOrThrow: void;
+}
+
+// GET /places
+query listPlaces: ListPlacesOperation -> ListPlacesResult {
+  /// A GeoJSON text sequence.
+  200 ListPlacesResult200: Stream<Object?> (application/geo+json-seq);
+  unexpected ListPlacesResultUnexpected;
+  dataOrThrow: Stream<Object?>;
+}
+
+// PUT /notes
+mutation putNote: PutNoteOperation -> PutNoteResult {
+  required String body; // text/event-stream
+  /// A request's event stream is text.
+  204 PutNoteResult204;
+  unexpected PutNoteResultUnexpected;
+  dataOrThrow: void;
+}

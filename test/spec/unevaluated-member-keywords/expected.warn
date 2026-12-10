@@ -1,0 +1,2 @@
+#/components/schemas/ThenWithoutElse/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ThenWithoutElse/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on if / then / else

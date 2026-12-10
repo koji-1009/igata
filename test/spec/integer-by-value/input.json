@@ -1,0 +1,43 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Huge": {
+        "description": "An integer is a number with no fraction, by its exact value: 1e400 is one, which no Dart int holds, so it is left out, with a warning.",
+        "type": "integer",
+        "enum": [1e400, 2]
+      },
+      "PastInt64": {
+        "description": "So is an integer past the 64-bit int, which a double holds.",
+        "type": "integer",
+        "enum": [9223372036854775808, 2]
+      },
+      "Tiny": {
+        "description": "1e-400 is not, though a double rounds it to 0.",
+        "type": "integer",
+        "enum": [1e-400, 2]
+      },
+      "Decimals": {
+        "description": "Values meet by their exact value, whatever their notation: 1.25 is 1.250, 100 is 1e2.",
+        "allOf": [{ "enum": [1.25, 100, 7] }, { "enum": [1.250, 1e2, 8] }]
+      },
+      "TinyMax": {
+        "description": "A count that is not an integer is ignored.",
+        "type": "array",
+        "maxItems": 1e-400
+      },
+      "TinyMaxProperties": {
+        "description": "So is maxProperties.",
+        "type": "object",
+        "maxProperties": 1e-400
+      },
+      "NegativeHuge": { "type": "integer", "enum": [-1e400, 2] },
+      "FarExponents": { "type": "integer", "enum": [1e99999999999999999999, 1e-99999999999999999999, 2] },
+      "Nested": { "enum": [[1e400], { "a": 1e-400 }, 2] },
+      "NotHuge": { "type": "integer", "not": { "enum": [1e400] } },
+      "NotNotHuge": { "type": "integer", "not": { "not": { "enum": [1e400, 2] } } },
+      "ZeroMax": { "type": "array", "maxItems": 0.0 }
+    }
+  }
+}

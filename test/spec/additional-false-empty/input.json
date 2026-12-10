@@ -1,0 +1,24 @@
+{
+  "openapi": "3.0.3",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Nothing": { "type": "object", "additionalProperties": false },
+      "Holder": {
+        "description": "Fields only an empty object or an empty array is a value of.",
+        "type": "object",
+        "required": ["nothing", "none"],
+        "properties": {
+          "nothing": { "$ref": "#/components/schemas/Nothing" },
+          "none": { "type": "array", "items": { "type": "string" }, "maxItems": 0 },
+          "maybeNothing": { "$ref": "#/components/schemas/Nothing" },
+          "maybeNone": { "type": "array", "items": { "type": "string" }, "maxItems": 0 }
+        }
+      },
+      "EmptyOrName": {
+        "description": "A variant only an empty array is a value of.",
+        "oneOf": [{ "type": "array", "items": { "type": "string" }, "maxItems": 0 }, { "type": "string" }]
+      }
+    }
+  }
+}

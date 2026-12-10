@@ -1,0 +1,58 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/things/{other}": {
+      "get": {
+        "operationId": "getThing",
+        "parameters": [
+          { "name": "other", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "freezed", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "ok", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Thing": {
+        "description": "Under freezed a field may not take a name freezed's code for its class declares or reads.",
+        "type": "object",
+        "properties": {
+          "other": { "type": "string" },
+          "freezed": { "type": "string" },
+          "pragma": { "type": "string" },
+          "call": { "$ref": "#/components/schemas/Detail" },
+          "useResult": { "$ref": "#/components/schemas/Detail" }
+        }
+      },
+      "Detail": {
+        "type": "object",
+        "properties": { "k": { "type": "string" } }
+      },
+      "Imported": {
+        "description": "Under freezed a field keeps a name its library imports, which toJson reads through this.",
+        "type": "object",
+        "required": ["deprecated"],
+        "properties": {
+          "required": { "$ref": "#/components/schemas/Detail" },
+          "deprecated": { "type": "boolean" },
+          "experimental": { "type": "string" }
+        }
+      },
+      "ThingPatterns": { "type": "string" },
+      "ThingCopyWith": { "type": "string" },
+      "ThingCopyWithImpl": { "type": "string" },
+      "Freezed": { "type": "string" },
+      "Default": { "type": "string" },
+      "JsonKey": { "type": "string" },
+      "DeepCollectionEquality": { "type": "string" },
+      "EqualUnmodifiableListView": { "type": "string" },
+      "EqualUnmodifiableMapView": { "type": "string" },
+      "TResult": { "type": "string" },
+      "Field": { "type": "string" },
+      "Mode": { "enum": ["other", "freezed"] }
+    }
+  }
+}

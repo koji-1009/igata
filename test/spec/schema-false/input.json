@@ -1,0 +1,18 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Nothing": false,
+      "NoExtras": { "type": "object", "properties": { "a": { "type": "string" }, "gone": false } },
+      "ClosedNoExtras": { "type": "object", "properties": { "a": { "type": "string" }, "gone": false }, "additionalProperties": false },
+      "Impossible": {
+        "description": "A key it requires that admits no value: no value is of it.",
+        "type": "object",
+        "required": ["a"],
+        "properties": { "a": false, "b": { "type": "string" } }
+      },
+      "ImpossibleRef": { "type": "object", "required": ["a"], "properties": { "a": { "$ref": "#/components/schemas/Nothing" }, "b": { "type": "string" } } }
+    }
+  }
+}

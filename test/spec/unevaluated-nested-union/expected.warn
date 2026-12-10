@@ -1,0 +1,1 @@
+#/components/schemas/Animal/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on which anyOf members match

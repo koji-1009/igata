@@ -1,0 +1,4 @@
+#/components/schemas/Alike/oneOf/1: decoded as AlikeObject2 only where #/components/schemas/Alike/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart
+#/components/schemas/Thrice/oneOf/1: decoded as ThriceObject2 only where #/components/schemas/Thrice/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart
+#/components/schemas/Thrice/oneOf/2: decoded as ThriceObject3 only where #/components/schemas/Thrice/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart
+#/components/schemas/Thrice/oneOf/2: decoded as ThriceObject3 only where #/components/schemas/Thrice/oneOf/1 does not decode: the keys and values Dart checks do not tell them apart

@@ -1,0 +1,58 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Alike": {
+        "description": "Both members require id alone: the second is decoded only where the first is not, with a warning.",
+        "oneOf": [
+          { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } },
+          { "type": "object", "required": ["id"], "properties": { "id": { "type": "integer" } } }
+        ]
+      },
+      "ByRequired": {
+        "description": "Members that require other keys are told apart: no warning.",
+        "oneOf": [
+          { "type": "object", "required": ["a"], "properties": { "a": { "type": "string" } } },
+          { "type": "object", "required": ["b"], "properties": { "b": { "type": "string" } } }
+        ]
+      },
+      "ByValue": {
+        "description": "Nor members that fix a key to other values.",
+        "oneOf": [
+          { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "a" } } },
+          { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "b" } } }
+        ]
+      },
+      "ByKeys": {
+        "description": "Nor closed members that admit other keys.",
+        "oneOf": [
+          { "type": "object", "properties": { "a": { "type": "string" } }, "additionalProperties": false },
+          { "type": "object", "properties": { "b": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "Cat": { "type": "object", "properties": { "name": { "type": "string" } } },
+      "Dog": { "type": "object", "properties": { "name": { "type": "integer" } } },
+      "ByDiscriminator": {
+        "description": "Nor members the discriminator's values tell apart.",
+        "oneOf": [{ "$ref": "#/components/schemas/Cat" }, { "$ref": "#/components/schemas/Dog" }],
+        "discriminator": { "propertyName": "kind" }
+      },
+      "AnyAlike": {
+        "description": "anyOf decodes the first member that matches: no warning.",
+        "anyOf": [
+          { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } },
+          { "type": "object", "required": ["id"], "properties": { "id": { "type": "integer" } } }
+        ]
+      },
+      "Thrice": {
+        "description": "The third is decoded only where neither before it is: a warning for each.",
+        "oneOf": [
+          { "type": "object", "properties": { "a": { "type": "string" } } },
+          { "type": "object", "properties": { "a": { "type": "integer" } } },
+          { "type": "object", "properties": { "a": { "type": "boolean" } } }
+        ]
+      }
+    }
+  }
+}

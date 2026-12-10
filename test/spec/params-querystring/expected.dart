@@ -1,0 +1,55 @@
+class GetSearchSelector {
+  String? foo;
+  bool? bar;
+}
+
+class GetFormParamsForm {
+  String? a;
+}
+
+// GET /search
+query getSearch: GetSearchOperation -> GetSearchResult {
+  /// Replaces the path item's querystring, whatever its name.
+  required GetSearchSelector selector; // querystring form
+  String? xId; // header 'x-id'
+  /// ok
+  200 GetSearchResult200;
+  unexpected GetSearchResultUnexpected;
+  dataOrThrow: void;
+}
+
+// POST /search
+mutation postSearch: PostSearchOperation -> PostSearchResult {
+  String? old; // querystring
+  /// ok
+  204 PostSearchResult204;
+  unexpected PostSearchResultUnexpected;
+  dataOrThrow: void;
+}
+
+// GET /json
+query getJson: GetJsonOperation -> GetJsonResult {
+  String? json; // querystring
+  /// ok
+  200 GetJsonResult200;
+  unexpected GetJsonResultUnexpected;
+  dataOrThrow: void;
+}
+
+// GET /multipart
+query getMultipart: GetMultipartOperation -> GetMultipartResult {
+  String? parts; // querystring
+  /// ok
+  200 GetMultipartResult200;
+  unexpected GetMultipartResultUnexpected;
+  dataOrThrow: void;
+}
+
+// GET /form-params
+query getFormParams: GetFormParamsOperation -> GetFormParamsResult {
+  GetFormParamsForm? form; // querystring form
+  /// ok
+  200 GetFormParamsResult200;
+  unexpected GetFormParamsResultUnexpected;
+  dataOrThrow: void;
+}

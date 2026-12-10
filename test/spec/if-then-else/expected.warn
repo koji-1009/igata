@@ -1,0 +1,2 @@
+#/components/schemas/Open/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/OpenRef/if: if / then / else is ignored: Dart has no type for a value that depends on another

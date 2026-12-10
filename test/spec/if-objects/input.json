@@ -1,0 +1,68 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "ByKey": {
+        "description": "Where a is there, so is b: a class with both, and one without a.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "if": { "required": ["a"] },
+        "then": { "required": ["b"] }
+      },
+      "ByValue": {
+        "description": "x is required for kind a and y for kind b: a class for each, told apart by kind.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["a", "b"] }, "x": { "type": "string" }, "y": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "required": ["x"] },
+        "else": { "required": ["y"] }
+      },
+      "Titled": {
+        "description": "then and else name and document their classes.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } },
+        "if": { "required": ["a"] },
+        "then": { "title": "Paired", "description": "With a, b too.", "required": ["b"] },
+        "else": { "title": "Single", "required": ["c"] }
+      },
+      "Nullable": {
+        "description": "null passes if, which asks only of objects.",
+        "type": ["object", "null"],
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "if": { "required": ["a"] },
+        "then": { "required": ["b"] }
+      },
+      "Closed": {
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "additionalProperties": false,
+        "if": { "required": ["a"] },
+        "then": { "required": ["b"] }
+      },
+      "EveryValue": {
+        "description": "No Dart type says the strings but a: else is read for every value, with a warning, if and then's class first.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "type": "string" }, "x": { "type": "string" }, "y": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "required": ["x"] },
+        "else": { "required": ["y"] }
+      },
+      "Either": {
+        "description": "An if of anyOf rejects the objects without a and b; the other side is a union of its own.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } },
+        "if": { "anyOf": [{ "required": ["a"] }, { "required": ["b"] }] },
+        "then": { "required": ["c"] }
+      },
+      "InAllOf": {
+        "description": "An allOf member's if / then / else is read with the schema's keywords.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "allOf": [{ "if": { "required": ["a"] }, "then": { "required": ["b"] } }]
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+#/paths/~1user_groups/get: named getUserGroups2, as GET /user-groups is named getUserGroups
+#/paths/~1things/get: named listItems2, as GET /items is named listItems

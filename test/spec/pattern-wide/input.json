@@ -1,0 +1,19 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Prefixed": { "description": "A pattern is not typed: a prefix is String.", "type": "string", "pattern": "^x-.*" },
+      "Versioned": { "description": "So is a repetition.", "type": "string", "pattern": "^v[0-9]+" },
+      "Json": { "description": "And a suffix.", "type": "string", "pattern": ".*\\.json$" },
+      "PrefixedKeys": { "description": "A patternProperties pattern beside additionalProperties false keys a map: its keys are not typed.", "type": "object", "patternProperties": { "^x-.*": { "type": "string" } }, "additionalProperties": false },
+      "Ref": { "description": "Alternatives are String too.", "type": "string", "pattern": "^refs/(heads|tags|pull)/.*$" },
+      "Digest": { "description": "So is a long count.", "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+      "Coded": { "description": "And a sequence of counts.", "type": "string", "pattern": "^[0-9]{3}[a-z]{2}$" },
+      "Semver": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+      "Email": { "description": "And a count without an end.", "type": "string", "pattern": "^[\\w.-]+@[\\w.-]+\\.[a-z]{2,}$" },
+      "WideKeys": { "description": "Any patternProperties pattern keys a map too.", "type": "object", "patternProperties": { "^[a-z]+$": { "type": "string" } }, "additionalProperties": false },
+      "Lookahead": { "description": "A lookahead is String too.", "type": "string", "pattern": "^(?=a)b" }
+    }
+  }
+}

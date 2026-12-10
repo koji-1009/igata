@@ -1,0 +1,46 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/notes": {
+      "post": {
+        "operationId": "sendNote",
+        "description": "Media types of one kind and type with other encodings are other variants.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": { "$ref": "#/components/schemas/Note" },
+              "encoding": { "text": { "contentType": "text/markdown" } }
+            },
+            "multipart/mixed": {
+              "schema": { "$ref": "#/components/schemas/Note" }
+            },
+            "multipart/related": {
+              "schema": { "$ref": "#/components/schemas/Note" },
+              "encoding": { "text": { "contentType": "text/markdown", "headers": {} } }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": { "$ref": "#/components/schemas/Note" },
+              "encoding": { "tags": { "style": "pipeDelimited" } }
+            },
+            "application/x-www-form-urlencoded; charset=utf-8": {
+              "schema": { "$ref": "#/components/schemas/Note" }
+            }
+          }
+        },
+        "responses": { "204": { "description": "sent" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Note": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

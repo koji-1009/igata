@@ -1,0 +1,14 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Json": {
+        "$ref": "#/components/schemas/Json/$defs/loop",
+        "$defs": {
+          "loop": { "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Json/$defs/loop" }] }
+        }
+      }
+    }
+  }
+}

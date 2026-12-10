@@ -1,0 +1,45 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/accounts": {
+      "post": {
+        "operationId": "createAccount",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Account" } } } },
+        "responses": { "200": { "description": "ok", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Account" } } } } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Between": {
+        "description": "Both bounds: for each two keys maxProperties leaves room for, a class requiring each of them, the third absent.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 2
+      },
+      "OrNull": {
+        "description": "null passes the counts, which ask only of objects.",
+        "type": ["object", "null"],
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "Listed": {
+        "description": "The keys propertyNames lists count too.",
+        "type": "object",
+        "propertyNames": { "enum": ["a", "b"] },
+        "additionalProperties": { "type": "string" },
+        "maxProperties": 1
+      },
+      "Account": {
+        "description": "A key a view leaves out is not counted in it: id is not sent, so a request has a name or an email.",
+        "type": "object",
+        "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" }, "email": { "type": "string" } },
+        "additionalProperties": false,
+        "minProperties": 1
+      }
+    }
+  }
+}

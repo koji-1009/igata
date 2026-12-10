@@ -1,0 +1,6 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/a": { "get": { "servers": { "url": "https://a.example.com" }, "responses": { "204": { "description": "ok" } } } }
+  }
+}

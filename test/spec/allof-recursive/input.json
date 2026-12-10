@@ -1,0 +1,26 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Item": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "parent": { "$ref": "#/components/schemas/Item" } }
+      },
+      "Folder": {
+        "allOf": [{ "$ref": "#/components/schemas/Item" }],
+        "properties": { "parent": { "$ref": "#/components/schemas/Folder" } }
+      },
+      "Leaf": { "type": "object", "properties": { "parent": { "$ref": "#/components/schemas/Leaf" } } },
+      "Branch": {
+        "allOf": [{ "$ref": "#/components/schemas/Leaf" }],
+        "properties": { "parent": { "$ref": "#/components/schemas/Branch" } }
+      },
+      "Base": { "type": "object", "properties": { "next": { "$ref": "#/components/schemas/Node" } } },
+      "Node": {
+        "allOf": [{ "$ref": "#/components/schemas/Base" }],
+        "properties": { "next": { "type": "object" } }
+      }
+    }
+  }
+}

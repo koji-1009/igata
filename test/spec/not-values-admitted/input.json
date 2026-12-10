@@ -1,0 +1,75 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "PropertyUnion": {
+        "type": "object",
+        "properties": { "v": { "oneOf": [{ "type": "string" }, { "type": "integer" }] } },
+        "not": { "const": { "v": true } }
+      },
+      "Choice": {
+        "type": "object",
+        "properties": { "code": { "type": "string" }, "secret": { "type": "string" } },
+        "oneOf": [{ "required": ["code"] }, { "required": ["secret"] }],
+        "not": { "const": { "code": "x", "secret": "y" } }
+      },
+      "Keyed": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "allOf": [{ "not": { "required": ["secret"] } }],
+        "not": { "const": { "secret": 1 } }
+      },
+      "Pair": {
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "minProperties": 2,
+        "not": { "const": { "a": "x" } }
+      },
+      "Single": {
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "maxProperties": 1,
+        "not": { "const": { "a": "x", "b": "y" } }
+      },
+      "Shut": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "additionalProperties": false,
+        "not": { "const": { "z": 1 } }
+      },
+      "Loose": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "not": { "const": { "a": "x", "z": 1 } }
+      },
+      "Two": {
+        "type": "array",
+        "items": { "type": "string" },
+        "minItems": 2,
+        "not": { "const": ["a"] }
+      },
+      "One": {
+        "type": "array",
+        "items": { "type": "string" },
+        "maxItems": 1,
+        "not": { "const": ["a", "b"] }
+      },
+      "Head": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "items": false,
+        "not": { "const": ["a", "b"] }
+      },
+      "Strings": {
+        "type": "array",
+        "items": { "type": "string" },
+        "not": { "const": [1] }
+      },
+      "Anything": {
+        "type": "array",
+        "not": { "const": [1] }
+      }
+    }
+  }
+}

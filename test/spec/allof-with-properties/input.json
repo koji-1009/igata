@@ -1,0 +1,30 @@
+{
+  "openapi": "3.0.3",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Base": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } },
+      "Named": {
+        "allOf": [{ "$ref": "#/components/schemas/Base" }],
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "labels": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      },
+      "Status": { "type": "string", "enum": ["in_progress", "completed"] },
+      "Call": { "type": "object", "properties": { "status": { "$ref": "#/components/schemas/Status" } } },
+      "CallResource": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Call" },
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": { "id": { "type": "string" }, "status": { "$ref": "#/components/schemas/Status" } }
+          }
+        ]
+      }
+    }
+  }
+}

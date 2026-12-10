@@ -1,0 +1,31 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/avatars": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "description": "3.1 marks file parts with contentMediaType instead of format: binary.",
+                "type": "object",
+                "properties": {
+                  "image": { "type": "string", "contentMediaType": "image/png" },
+                  "thumbnail": { "type": "string", "contentMediaType": "image/png", "contentEncoding": "base64" },
+                  "caption": { "type": "string", "contentMediaType": "text/plain" },
+                  "meta": { "type": "string", "contentMediaType": "application/json" },
+                  "file": { "type": "string", "contentEncoding": "binary" },
+                  "scan": { "type": "string", "contentMediaType": "image/png", "contentEncoding": "Binary" },
+                  "encoded": { "type": "string", "contentEncoding": "base64" },
+                  "files": { "type": "array", "items": { "type": "string", "contentEncoding": "binary" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "stored" } }
+      }
+    }
+  }
+}

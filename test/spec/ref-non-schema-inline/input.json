@@ -1,0 +1,21 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Item": {
+        "type": "object",
+        "required": ["price"],
+        "properties": { "price": { "type": "number" }, "id": { "$ref": "#/components/x-common/id" } }
+      },
+      "Price": { "$ref": "#/components/schemas/Item/properties/price" },
+      "Shared": { "$ref": "#/components/x-common/id" },
+      "Order": {
+        "type": "object",
+        "properties": { "shipTo": { "type": "object", "properties": { "city": { "type": "string" } } } }
+      },
+      "ShipTo": { "$ref": "#/components/schemas/Order/properties/shipTo" }
+    },
+    "x-common": { "id": { "type": "string", "format": "uuid" } }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Base": { "type": "object", "properties": { "x": { "type": "string" }, "y": { "type": "string" } } },
+      "DependentDiamond": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "dependentSchemas": {
+          "a": {
+            "oneOf": [
+              { "allOf": [{ "$ref": "#/components/schemas/Base" }, { "required": ["x"] }] },
+              { "allOf": [{ "$ref": "#/components/schemas/Base" }, { "required": ["y"] }] }
+            ]
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "DependentNested": {
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "dependentSchemas": {
+          "a": { "dependentSchemas": { "b": { "properties": { "c": { "type": "string" } } } } }
+        },
+        "unevaluatedProperties": false
+      },
+      "DependentOpen": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "dependentSchemas": {
+          "a": { "allOf": [{ "patternProperties": { "^x-": { "type": "string" } } }] }
+        },
+        "unevaluatedProperties": false
+      },
+      "Anything": true,
+      "DependentAnything": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "dependentSchemas": { "a": { "$ref": "#/components/schemas/Anything" } },
+        "unevaluatedProperties": false
+      },
+      "MemberAnything": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "allOf": [{ "$ref": "#/components/schemas/Anything" }],
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}

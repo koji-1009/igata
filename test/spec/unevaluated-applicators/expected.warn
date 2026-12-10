@@ -1,0 +1,7 @@
+#/components/schemas/OpenUndecided/if: if / then / else: Dart has no type for the values if does not admit; else is read for every value
+#/components/schemas/Dependent/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on dependentSchemas
+#/components/schemas/ElseOnly/if: if / then / else: Dart has no type for the values if does not admit; else is read for every value
+#/components/schemas/BranchPattern/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on which anyOf members match
+#/components/schemas/IfAlone/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on if / then / else
+#/components/schemas/Undecided/if: if / then / else: Dart has no type for the values if does not admit; else is read for every value
+#/components/schemas/RestItems/unevaluatedItems/not: not is ignored: Dart has no type for what it leaves out

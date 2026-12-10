@@ -1,0 +1,66 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/items/{ids}/{section}": {
+      "get": {
+        "operationId": "getItems",
+        "parameters": [
+          { "name": "ids", "in": "path", "required": true, "style": "label", "explode": true, "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "section", "in": "path", "required": true, "style": "matrix", "schema": { "type": "string" } },
+          { "name": "tags", "in": "query", "explode": false, "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "numbers", "in": "query", "style": "pipeDelimited", "schema": { "type": "array", "items": { "type": "integer" } } },
+          { "name": "metadata", "in": "query", "style": "deepObject", "explode": true, "schema": { "type": "object", "additionalProperties": { "type": "string" } } },
+          { "name": "redirect", "in": "query", "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "x-ids", "in": "header", "explode": true, "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "x-range", "in": "header", "content": { "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/Range" } } } },
+          { "name": "prefs", "in": "cookie", "explode": false, "schema": { "type": "array", "items": { "type": "string" } } },
+          {
+            "name": "window",
+            "in": "cookie",
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": { "$ref": "#/components/schemas/Range" },
+                "encoding": { "from": { "style": "form", "explode": false } }
+              }
+            }
+          }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/search": {
+      "get": {
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "querystring",
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ids": { "type": "array", "items": { "type": "integer" } },
+                    "range": { "type": "object", "additionalProperties": { "type": "integer" } },
+                    "q": { "type": "string" }
+                  }
+                },
+                "encoding": {
+                  "ids": { "style": "pipeDelimited" },
+                  "range": { "style": "deepObject", "explode": true },
+                  "q": {}
+                }
+              }
+            }
+          }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Range": { "type": "object", "properties": { "from": { "type": "integer" }, "to": { "type": "integer" } } }
+    }
+  }
+}

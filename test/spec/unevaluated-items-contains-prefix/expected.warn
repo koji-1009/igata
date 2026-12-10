@@ -1,0 +1,5 @@
+#/components/schemas/NoneMaybe/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NoneMaybe/maxContains: maxContains is ignored: a Dart list does not say how many items match
+#/components/schemas/Undecided/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Mixed/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Wider/contains: contains is ignored: a Dart list does not say which items match

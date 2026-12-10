@@ -1,0 +1,2 @@
+#/components/schemas/ItemsSchema: a list whose items differ by position is List<Object?> where its length varies
+#/components/schemas/PrefixSchema: a list whose items differ by position is List<Object?> where its length varies

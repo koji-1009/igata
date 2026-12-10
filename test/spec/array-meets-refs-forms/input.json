@@ -1,0 +1,68 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Tags": { "type": "array", "items": { "type": "string" } },
+      "Listed": { "type": ["array"], "items": { "type": "string" } },
+      "OneListed": {
+        "description": "type that names array alone is an array, which maxItems beside a reference to it leaves: the reference stays.",
+        "allOf": [{ "$ref": "#/components/schemas/Listed" }, { "maxItems": 1 }]
+      },
+      "Either": { "anyOf": [{ "type": "array", "items": { "type": "string" } }] },
+      "OneEither": {
+        "description": "So are members that all are.",
+        "allOf": [{ "$ref": "#/components/schemas/Either" }, { "maxItems": 1 }]
+      },
+      "Alias": { "$ref": "#/components/schemas/Tags" },
+      "OneAlias": {
+        "description": "So is a $ref to one, through another component.",
+        "allOf": [{ "$ref": "#/components/schemas/Alias" }, { "maxItems": 1 }]
+      },
+      "Wrapped": { "allOf": [{ "$ref": "#/components/schemas/Tags" }], "description": "Tags, described." },
+      "OneWrapped": {
+        "description": "And an allOf member that is one.",
+        "allOf": [{ "$ref": "#/components/schemas/Wrapped" }, { "maxItems": 1 }]
+      },
+      "Titled": { "allOf": [{ "$ref": "#/components/schemas/Tags" }, { "title": "Tags" }] },
+      "OneTitled": {
+        "description": "Its other members need not be arrays.",
+        "allOf": [{ "$ref": "#/components/schemas/Titled" }, { "maxItems": 1 }]
+      },
+      "Maybe": { "anyOf": [{ "type": "array", "items": { "type": "string" } }, false, { "not": {} }] },
+      "OneMaybe": {
+        "description": "A member that admits nothing (false, not: {}) leaves the others, arrays all.",
+        "allOf": [{ "$ref": "#/components/schemas/Maybe" }, { "maxItems": 1 }]
+      },
+      "NotOthers": {
+        "type": ["array", "string"],
+        "items": { "type": "string" },
+        "not": { "type": ["string", "number", "boolean", "null", "object"] }
+      },
+      "OneNotOthers": {
+        "description": "One keyword that names arrays is enough: a not that leaves arrays alone,",
+        "allOf": [{ "$ref": "#/components/schemas/NotOthers" }, { "maxItems": 1 }]
+      },
+      "CountedEnum": { "enum": [["a"], "none"], "minItems": 1 },
+      "OneCountedEnum": {
+        "description": "array keywords next to values of other kinds, which pass them,",
+        "allOf": [{ "$ref": "#/components/schemas/CountedEnum" }, { "maxItems": 1 }]
+      },
+      "TypedPair": { "type": ["array", "string"], "const": ["a", "b"] },
+      "OneTypedPair": {
+        "description": "or array values next to a type that names other kinds.",
+        "allOf": [{ "$ref": "#/components/schemas/TypedPair" }, { "minItems": 1 }]
+      },
+      "Origin": { "const": [0, 0] },
+      "AtOrigin": {
+        "description": "A const array is a value of an enum, which minItems leaves too.",
+        "allOf": [{ "$ref": "#/components/schemas/Origin" }, { "minItems": 1 }]
+      },
+      "Corners": { "enum": [[0, 0], [1, 1]] },
+      "AtCorner": {
+        "description": "So are several.",
+        "allOf": [{ "$ref": "#/components/schemas/Corners" }, { "minItems": 1 }]
+      }
+    }
+  }
+}

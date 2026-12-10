@@ -1,0 +1,22 @@
+{
+  "openapi": "3.0.3",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Positive": { "type": "number", "minimum": 0, "exclusiveMinimum": true, "maximum": 1, "exclusiveMaximum": false },
+      "Below": { "type": "integer", "maximum": 10, "exclusiveMaximum": true },
+      "Lone": { "type": "integer", "exclusiveMinimum": true },
+      "Constant": { "type": "string", "const": "x", "maxLength": 3 },
+      "Owner": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "$ref": "#/components/schemas/Positive",
+            "description": "Only the description next to $ref is read in 3.0.",
+            "maximum": 5
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Choice": { "type": ["string", "null"], "enum": ["a", "b", null] },
+      "Empty": { "enum": [] },
+      "NotNullable": {
+        "oneOf": [{ "enum": ["a", "b", null] }, { "type": "integer" }],
+        "type": ["string", "integer"]
+      },
+      "Flags": {
+        "type": "object",
+        "properties": { "f": { "enum": [true, false, null] }, "g": { "type": "boolean", "enum": [false, true] } }
+      }
+    }
+  }
+}

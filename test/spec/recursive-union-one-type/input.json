@@ -1,0 +1,43 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Any": { "anyOf": [{ "$ref": "#/components/schemas/Tree" }, {}] },
+      "Tree": { "type": "object", "properties": { "kids": { "type": "array", "items": { "$ref": "#/components/schemas/Any" } } } },
+      "Outer": { "type": "array", "items": { "$ref": "#/components/schemas/Inner" } },
+      "Inner": { "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Outer" }, {}] },
+      "Inner2": { "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Outer2" }, {}] },
+      "Outer2": { "type": "array", "items": { "$ref": "#/components/schemas/Inner2" } },
+      "Branch": {
+        "anyOf": [
+          { "type": "object", "properties": { "kids": { "type": "array", "items": { "$ref": "#/components/schemas/Branch" } } } },
+          { "type": "object", "required": ["kids"], "properties": { "kids": { "type": "array", "items": { "$ref": "#/components/schemas/Branch" } } } }
+        ]
+      },
+      "Chain": {
+        "anyOf": [
+          { "type": "array", "items": { "$ref": "#/components/schemas/Chain" } },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Chain" }, "minItems": 1 }
+        ]
+      },
+      "Pair": {
+        "anyOf": [
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "$ref": "#/components/schemas/Pair" }], "items": false, "minItems": 2 },
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "$ref": "#/components/schemas/Pair" }], "items": false, "minItems": 2, "uniqueItems": true }
+        ]
+      },
+      "Knot": { "anyOf": [{ "$ref": "#/components/schemas/Strands" }, { "$ref": "#/components/schemas/Strands", "minItems": 1 }] },
+      "Strands": { "type": "array", "items": { "$ref": "#/components/schemas/Knot" } },
+      "Rope": { "type": "array", "items": { "$ref": "#/components/schemas/Strand" } },
+      "Strand": { "anyOf": [{ "$ref": "#/components/schemas/Rope" }, { "$ref": "#/components/schemas/Rope", "minItems": 1 }] },
+      "Ring": { "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Link" }] },
+      "Link": {
+        "anyOf": [
+          { "type": "array", "items": { "$ref": "#/components/schemas/Ring" } },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Ring" }, "minItems": 1 }
+        ]
+      }
+    }
+  }
+}

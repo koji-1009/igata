@@ -1,0 +1,2 @@
+#/components/schemas/Extensions/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/Fallback/propertyNames: propertyNames is ignored: a Dart map is keyed by any string

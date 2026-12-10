@@ -1,0 +1,78 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "TwoOfThree": {
+        "description": "minProperties 2 of three properties is a class for each two of them, which it requires.",
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 2,
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } }
+      },
+      "RequiredAtMost": {
+        "description": "maxProperties 2 beside one required property leaves room for one optional property: a class for each, the other absent.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["a"],
+        "maxProperties": 2,
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } }
+      },
+      "RequiredBetween": {
+        "description": "A minProperties the required properties already meet asks nothing more: the classes are those of maxProperties.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["a"],
+        "minProperties": 1,
+        "maxProperties": 2,
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } }
+      },
+      "AtLeastOne": {
+        "description": "A maxProperties as many as the properties asks nothing; minProperties 1 of two is a class requiring each.",
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 2,
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } }
+      },
+      "Contradictory": {
+        "description": "minProperties above maxProperties admits nothing.",
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 2,
+        "maxProperties": 1,
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } }
+      },
+      "ManySets": {
+        "description": "maxProperties 6 of thirteen properties would make more than 1000 classes: it is not read, with a note.",
+        "type": "object",
+        "properties": {
+          "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" }, "d": { "type": "string" }, "e": { "type": "string" }, "f": { "type": "string" }, "g": { "type": "string" },
+          "h": { "type": "string" }, "i": { "type": "string" }, "j": { "type": "string" }, "k": { "type": "string" }, "l": { "type": "string" }, "m": { "type": "string" }
+        },
+        "additionalProperties": false,
+        "maxProperties": 6
+      },
+      "ManyAsked": {
+        "description": "So is minProperties 7 of thirteen.",
+        "type": "object",
+        "properties": {
+          "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" }, "d": { "type": "string" }, "e": { "type": "string" }, "f": { "type": "string" }, "g": { "type": "string" },
+          "h": { "type": "string" }, "i": { "type": "string" }, "j": { "type": "string" }, "k": { "type": "string" }, "l": { "type": "string" }, "m": { "type": "string" }
+        },
+        "additionalProperties": false,
+        "minProperties": 7
+      },
+      "NamesTooFew": { "type": "object", "propertyNames": { "enum": ["a", "b"] }, "minProperties": 3 },
+      "TooFewOrText": {
+        "anyOf": [{ "type": "object", "propertyNames": { "enum": ["a", "b"] }, "minProperties": 3 }, { "type": "string" }]
+      },
+      "TooFewEither": {
+        "anyOf": [
+          { "type": "object", "propertyNames": { "enum": ["a", "b"] }, "minProperties": 3 },
+          { "type": "object", "propertyNames": { "enum": ["c"] }, "minProperties": 2 }
+        ]
+      }
+    }
+  }
+}

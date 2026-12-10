@@ -1,0 +1,73 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/chat": {
+      "post": {
+        "operationId": "createChat",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "stream": { "type": "boolean" } } } } } },
+        "responses": {
+          "200": {
+            "description": "JSON, or events where stream is true.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Chunk" } },
+              "text/event-stream": { "schema": { "$ref": "#/components/schemas/Chunk" } }
+            }
+          }
+        }
+      }
+    },
+    "/feed": {
+      "get": {
+        "operationId": "watchFeed",
+        "responses": {
+          "200": { "description": "Events: the schema describes no event.", "content": { "text/event-stream": { "schema": { "$ref": "#/components/schemas/Chunk" } } } },
+          "default": { "description": "An error.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Chunk" } } } }
+        }
+      }
+    },
+    "/lines": {
+      "get": {
+        "operationId": "readLines",
+        "responses": {
+          "200": { "description": "JSON Lines.", "content": { "application/jsonl": {} } },
+          "2XX": { "description": "NDJSON: the schema of the whole is not read.", "content": { "application/x-ndjson": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Chunk" } } } } }
+        }
+      },
+      "post": {
+        "operationId": "sendLines",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Chunk" } } },
+            "application/jsonl": {},
+            "application/x-ndjson": {},
+            "application/json-seq": {}
+          }
+        },
+        "responses": { "204": { "description": "sent" } }
+      },
+      "patch": {
+        "operationId": "patchLines",
+        "requestBody": { "content": { "application/x-ndjson": {} } },
+        "responses": { "204": { "description": "patched" } }
+      }
+    },
+    "/places": {
+      "get": {
+        "operationId": "listPlaces",
+        "responses": { "200": { "description": "A GeoJSON text sequence.", "content": { "application/geo+json-seq": {} } } }
+      }
+    },
+    "/notes": {
+      "put": {
+        "operationId": "putNote",
+        "requestBody": { "required": true, "content": { "text/event-stream": {} } },
+        "responses": { "204": { "description": "A request's event stream is text." } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Chunk": { "type": "object", "properties": { "text": { "type": "string" } } }
+    }
+  }
+}

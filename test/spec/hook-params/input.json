@@ -1,0 +1,57 @@
+{
+  "openapi": "3.2.0",
+  "webhooks": {
+    "query": {
+      "parameters": [{ "name": "X-Trace", "in": "header", "description": "A path item's parameters are the webhook's too.", "schema": { "type": "string" } }],
+      "post": {
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "description": "No path holds it.", "schema": { "type": "string" } },
+          { "name": "Accept", "in": "header", "schema": { "type": "string" } },
+          { "name": "Content-Type", "in": "header", "schema": { "type": "string" } },
+          { "name": "Authorization", "in": "header", "schema": { "type": "string" } },
+          { "name": "X-Ids", "in": "header", "schema": { "type": "array", "items": { "type": "integer" } } },
+          { "name": "X-Color", "in": "header", "explode": true, "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "ids", "in": "query", "style": "pipeDelimited", "explode": false, "schema": { "type": "array", "items": { "type": "integer" } } },
+          { "name": "filter", "in": "query", "style": "deepObject", "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "labels", "in": "query", "style": "deepObject", "schema": { "$ref": "#/components/schemas/Labels" } },
+          { "name": "invite", "in": "query", "style": "deepObject", "schema": { "$ref": "#/components/schemas/Invite" } },
+          { "name": "session", "in": "cookie", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "search": {
+      "post": {
+        "parameters": [
+          {
+            "name": "q",
+            "in": "querystring",
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": { "$ref": "#/components/schemas/Query" },
+                "encoding": { "tags": { "style": "pipeDelimited", "explode": false } }
+              }
+            }
+          }
+        ],
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "raw": {
+      "post": {
+        "parameters": [{ "name": "q", "in": "querystring", "content": { "text/plain": { "schema": { "type": "string" } } } }],
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Color": { "type": "object", "properties": { "R": { "type": "integer" }, "G": { "type": "integer" } } },
+      "Query": { "type": "object", "properties": { "term": { "type": "string" }, "tags": { "type": "array", "items": { "type": "string" } } } },
+      "Labels": { "type": "object", "properties": { "name": { "type": "string" } }, "additionalProperties": { "type": "integer" } },
+      "GroupInvite": { "type": "object", "required": ["group"], "properties": { "group": { "type": "string" } } },
+      "GuildInvite": { "type": "object", "required": ["guild"], "properties": { "guild": { "type": "integer" } } },
+      "Invite": { "oneOf": [{ "$ref": "#/components/schemas/GroupInvite" }, { "$ref": "#/components/schemas/GuildInvite" }] }
+    }
+  }
+}

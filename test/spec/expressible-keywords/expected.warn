@@ -1,0 +1,15 @@
+#/components/schemas/NotTwo/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotInteger/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotObject/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotTuple/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/PatternNames/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/ContainsFew/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ContainsFew/maxContains: maxContains is ignored: a Dart list does not say how many items match
+#/components/schemas/ContainsNoX/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ContainsNoX/maxContains: maxContains is ignored: a Dart list does not say how many items match
+#/components/schemas/ContainsNoObject/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ContainsNoObject/maxContains: maxContains is ignored: a Dart list does not say how many items match
+#/components/schemas/ContainsNoArray/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ContainsNoArray/maxContains: maxContains is ignored: a Dart list does not say how many items match
+#/components/schemas/ContainsPastPrefix/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ContainsPastPrefix/maxContains: maxContains is ignored: a Dart list does not say how many items match

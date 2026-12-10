@@ -1,0 +1,1 @@
+#/components/schemas/Sensor/else: decoded as SensorObject2 only where #/components/schemas/Sensor/then does not decode: the keys and values Dart checks do not tell them apart

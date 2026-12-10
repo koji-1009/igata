@@ -1,0 +1,12 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Entry": {
+        "description": "Where a position holds any value, the list is `List<Object?>`, without a note.",
+        "prefixItems": [{}, {}, {}, {}, { "type": "string" }]
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+#/components/schemas/ItemsBranchRef/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ItemsBranchRef/unevaluatedItems: unevaluatedItems is ignored: which items are left to it depends on if / then / else
+#/components/schemas/ItemsBranchAllOf/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ItemsBranchAllOf/unevaluatedItems: unevaluatedItems is ignored: which items are left to it depends on if / then / else
+#/components/schemas/ItemsBranchIf/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ItemsBranchIf/unevaluatedItems: unevaluatedItems is ignored: which items are left to it depends on if / then / else
+#/components/schemas/ItemsBranchNone/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ItemsNested/allOf/0/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ItemsNested/unevaluatedItems: unevaluatedItems is ignored: which items are left to it depends on if / then / else

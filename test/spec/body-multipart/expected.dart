@@ -1,0 +1,28 @@
+class PostFilesRequest {
+  required BinaryContent file;
+  List<BinaryContent>? pages;
+  String? caption;
+  String? raw;
+}
+
+class PostScansRequest {
+  BinaryContent? scan;
+}
+
+// POST /files
+mutation postFiles: PostFilesOperation -> PostFilesResult {
+  required PostFilesRequest body; // multipart/form-data
+  /// uploaded
+  201 PostFilesResult201;
+  unexpected PostFilesResultUnexpected;
+  dataOrThrow: void;
+}
+
+// POST /scans
+mutation postScans: PostScansOperation -> PostScansResult {
+  PostScansRequest? body; // Multipart/Form-Data
+  /// A media type's type and subtype are compared in any case: its parts are bytes too.
+  201 PostScansResult201;
+  unexpected PostScansResultUnexpected;
+  dataOrThrow: void;
+}

@@ -1,0 +1,46 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/pets": {
+      "$ref": "#/components/pathItems/Pets",
+      "description": "A field next to $ref is read with those of the Path Item it refers to.",
+      "summary": "Pets, here and in the target: summary is not one that conflicts.",
+      "x-owner": "So are extensions.",
+      "parameters": [
+        { "name": "X-Trace", "in": "header", "description": "Next to $ref, so it applies to the referenced get too.", "schema": { "type": "string" } }
+      ],
+      "post": {
+        "operationId": "addPet",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } },
+        "responses": { "201": { "description": "Created." } }
+      }
+    },
+    "/cats": {
+      "$ref": "#/components/pathItems/Cats"
+    }
+  },
+  "components": {
+    "pathItems": {
+      "Cats": {
+        "description": "A Path Item that refers to another: each $ref is read through, servers too.",
+        "$ref": "#/components/pathItems/CatsBase"
+      },
+      "CatsBase": {
+        "servers": [{ "url": "https://cats.example.com" }],
+        "get": { "responses": { "200": { "description": "The cats." } } }
+      },
+      "Pets": {
+        "description": "description is in both, and the description of a Path Item is not read.",
+        "summary": "Pets",
+        "x-owner": "pets-team",
+        "get": {
+          "operationId": "listPets",
+          "responses": { "200": { "description": "The pets.", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Pet" } } } } } }
+        }
+      }
+    },
+    "schemas": {
+      "Pet": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }
+    }
+  }
+}

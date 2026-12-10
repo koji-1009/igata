@@ -1,0 +1,179 @@
+/// Without a, or with b.
+sealed class Pair { // anyOf
+  PairObject1,
+  PairObject2,
+}
+
+class PairObject1 implements Pair {
+  String? b;
+  absent 'a';
+}
+
+class PairObject2 implements Pair {
+  String? a;
+  required String b;
+}
+
+/// Each key's classes meet the next's; a class another admits every object of is left out: a class without a and c, and one with b.
+sealed class Two { // anyOf
+  TwoObject1,
+  TwoObject2,
+}
+
+class TwoObject1 implements Two {
+  String? b;
+  absent 'a';
+  absent 'c';
+}
+
+class TwoObject2 implements Two {
+  String? a;
+  required String b;
+  String? c;
+}
+
+/// A class that requires a key it leaves out is none.
+sealed class Chained { // anyOf
+  ChainedObject1,
+  ChainedObject2,
+  ChainedObject3,
+}
+
+class ChainedObject1 implements Chained {
+  String? c;
+  absent 'a';
+  absent 'b';
+}
+
+class ChainedObject2 implements Chained {
+  String? b;
+  required String c;
+  absent 'a';
+}
+
+class ChainedObject3 implements Chained {
+  String? a;
+  required String b;
+  required String c;
+}
+
+/// A required key requires its keys.
+class Required {
+  required String a;
+  required String b;
+}
+
+/// A key whose keys every object has asks nothing.
+class Met {
+  String? a;
+  required String b;
+}
+
+/// A key it requires that no property declares is any value.
+sealed class Undeclared { // anyOf
+  UndeclaredObject1,
+  UndeclaredObject2,
+}
+
+class UndeclaredObject1 implements Undeclared {
+  Map<String, Object?> additionalProperties;
+  absent 'a';
+}
+
+class UndeclaredObject2 implements Undeclared {
+  String? a;
+  required Object? b;
+}
+
+/// null passes dependentRequired, which asks only of objects.
+sealed class OrNull { // anyOf, or null
+  OrNullObject1,
+  OrNullObject2,
+}
+
+class OrNullObject1 implements OrNull {
+  String? b;
+  absent 'a';
+}
+
+class OrNullObject2 implements OrNull {
+  String? a;
+  required String b;
+}
+
+/// Without number, or as its schema says: with an expiry, a string.
+sealed class Card { // anyOf
+  CardObject1,
+  CardNumbered,
+}
+
+class CardObject1 implements Card {
+  Omittable<Object?> expiry;
+  absent 'number';
+}
+
+/// Numbered
+class CardNumbered implements Card {
+  String? number;
+  required String expiry;
+}
+
+/// Strings, which type names too, pass it: a class without a, one with b, or a String.
+sealed class OrString { // oneOf
+  OrStringObject1,
+  OrStringString(String),
+}
+
+sealed class OrStringObject1 implements OrString { // anyOf
+  OrStringObject1Object1,
+  OrStringObject1Object2,
+}
+
+class OrStringObject1Object1 implements OrStringObject1 {
+  String? b;
+  absent 'a';
+}
+
+class OrStringObject1Object2 implements OrStringObject1 {
+  String? a;
+  required String b;
+}
+
+/// Without type, every value of another kind passes it.
+sealed class Typeless { // oneOf, or null
+  TypelessObject1,
+  TypelessList(List<Object?>),
+  TypelessString(String),
+  TypelessNum(num),
+  TypelessBool(bool),
+}
+
+sealed class TypelessObject1 implements Typeless { // anyOf
+  TypelessObject1Object1,
+  TypelessObject1Object2,
+}
+
+class TypelessObject1Object1 implements TypelessObject1 {
+  Map<String, Object?> additionalProperties;
+  absent 'a';
+}
+
+class TypelessObject1Object2 implements TypelessObject1 {
+  required Object? b;
+}
+
+/// A member's, of every kind, is of the kinds the schema says.
+sealed class InMember { // anyOf, or null
+  InMemberObject1,
+  InMemberObject2,
+}
+
+class InMemberObject1 implements InMember {
+  String? b;
+  absent 'a';
+}
+
+class InMemberObject2 implements InMember {
+  String? a;
+  required String b;
+}

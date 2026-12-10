@@ -1,0 +1,26 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "X": {
+        "description": "allOf meets the references: n holds both nodes at once, a class of X's own that refers to itself.",
+        "allOf": [{ "$ref": "#/components/schemas/B" }, { "$ref": "#/components/schemas/A" }]
+      },
+      "A": {
+        "description": "A schema in a component's $defs is named in that component, after the property that reaches it: AN.",
+        "properties": { "n": { "$ref": "#/components/schemas/A/$defs/node" } },
+        "$defs": {
+          "node": { "properties": { "a": { "type": "string" }, "next": { "$ref": "#/components/schemas/A/$defs/node" } } }
+        }
+      },
+      "B": {
+        "description": "So B's is BN: nothing is numbered.",
+        "properties": { "n": { "$ref": "#/components/schemas/B/$defs/node" } },
+        "$defs": {
+          "node": { "properties": { "b": { "type": "number" }, "next": { "$ref": "#/components/schemas/B/$defs/node" } } }
+        }
+      }
+    }
+  }
+}

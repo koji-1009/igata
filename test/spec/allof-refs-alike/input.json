@@ -1,0 +1,18 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Tuple": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
+      "Tuple2": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
+      "TupleBoth": { "allOf": [{ "$ref": "#/components/schemas/Tuple" }, { "$ref": "#/components/schemas/Tuple2" }] },
+      "Mixed": { "oneOf": [{ "enum": ["a", "b"] }, { "type": "integer" }] },
+      "Mixed2": { "oneOf": [{ "enum": ["a", "b"] }, { "type": "integer" }] },
+      "MixedBoth": { "allOf": [{ "$ref": "#/components/schemas/Mixed" }, { "$ref": "#/components/schemas/Mixed2" }] },
+      "Odd": { "type": "string", "enum": ["a b", "a_b"] },
+      "Wide": { "type": "string", "enum": ["a_b", "a b", "c"] },
+      "OddBoth": { "allOf": [{ "$ref": "#/components/schemas/Wide" }, { "$ref": "#/components/schemas/Odd" }] },
+      "OddBytes": { "allOf": [{ "$ref": "#/components/schemas/Wide" }, { "$ref": "#/components/schemas/Odd" }], "format": "binary" }
+    }
+  }
+}

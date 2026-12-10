@@ -1,0 +1,76 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/search/{other}": {
+      "get": {
+        "operationId": "search",
+        "description": "Parameters may be named as what the generated methods declare.",
+        "parameters": [
+          { "name": "other", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "query", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "identical", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "override", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "headers", "in": "header", "schema": { "type": "string" } },
+          { "name": "baseUrl", "in": "header", "schema": { "type": "string" } },
+          { "name": "cookies", "in": "cookie", "schema": { "type": "string" } }
+        ],
+        "responses": { "204": { "description": "searched" } }
+      }
+    },
+    "/forms": {
+      "post": {
+        "operationId": "sendForm",
+        "parameters": [
+          { "name": "pairs", "in": "header", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "type": "object", "properties": { "a": { "type": "string" } } }
+            }
+          }
+        },
+        "responses": { "204": { "description": "sent" } }
+      }
+    },
+    "/files": {
+      "post": {
+        "operationId": "upload",
+        "parameters": [
+          { "name": "parts", "in": "header", "schema": { "type": "string" } },
+          { "name": "content", "in": "header", "schema": { "type": "string" } },
+          { "name": "bodyStream", "in": "header", "schema": { "type": "string" } },
+          { "name": "type", "in": "cookie", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": { "type": "object", "properties": { "file": { "type": "string", "format": "binary" } } }
+            }
+          }
+        },
+        "responses": { "204": { "description": "uploaded" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Pair": {
+        "description": "A property may be named as the parameter of `==`, what it calls, or the annotation its members take.",
+        "type": "object",
+        "required": ["other"],
+        "properties": {
+          "other": { "type": "string" },
+          "identical": { "type": "boolean" },
+          "override": { "type": "string" }
+        }
+      },
+      "Mode": {
+        "description": "A value may be named as the annotation its enum's members take.",
+        "oneOf": [{ "type": "integer" }, { "enum": ["override", "keep"] }]
+      }
+    }
+  }
+}

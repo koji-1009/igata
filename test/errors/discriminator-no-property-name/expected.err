@@ -1,0 +1,1 @@
+#/components/schemas/Pet/discriminator: a discriminator must have a propertyName

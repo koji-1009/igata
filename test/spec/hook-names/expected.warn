@@ -1,0 +1,2 @@
+#/paths/~1watch/post/callbacks/on-event/{$request.body#~1b}/post: named postWatchOnEvent2, as POST {$request.body#/a} is named postWatchOnEvent
+#/webhooks/pet_added/post: named postPetAdded2, as POST pet-added is named postPetAdded

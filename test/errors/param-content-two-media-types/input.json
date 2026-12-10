@@ -1,0 +1,17 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/a": {
+      "get": {
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "content": { "application/json": { "schema": { "type": "object" } }, "text/plain": {} }
+          }
+        ],
+        "responses": { "200": { "description": "ok" } }
+      }
+    }
+  }
+}

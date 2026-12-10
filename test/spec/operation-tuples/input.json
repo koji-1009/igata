@@ -1,0 +1,42 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/rank": {
+      "get": {
+        "operationId": "getRank",
+        "responses": {
+          "200": {
+            "description": "A pet and its rank.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "prefixItems": [{ "$ref": "#/components/schemas/Pet" }, { "type": "integer" }],
+                  "items": false,
+                  "minItems": 2
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putRank",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Pet": { "type": "object", "properties": { "name": { "type": "string" } } }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Link": {
+        "type": ["string", "object"],
+        "if": { "type": "string" },
+        "then": { "minLength": 1 },
+        "else": { "properties": { "id": { "type": "string" } }, "required": ["id"] },
+        "unevaluatedProperties": false
+      },
+      "Tag": {
+        "type": ["object", "string"],
+        "if": { "type": "object" },
+        "then": { "properties": { "name": { "type": "string" } } },
+        "else": { "maxLength": 20 },
+        "unevaluatedProperties": false
+      },
+      "Words": {
+        "type": ["array", "string"],
+        "if": { "type": "array" },
+        "then": { "prefixItems": [{ "type": "string" }, { "type": "string" }] },
+        "else": { "minLength": 1 },
+        "unevaluatedItems": false
+      },
+      "Nest": {
+        "type": ["string", "object"],
+        "properties": { "kind": { "enum": ["a", "b"] }, "x": { "type": "string" } },
+        "if": { "type": "string" },
+        "then": { "minLength": 1 },
+        "else": {
+          "required": ["kind"],
+          "if": { "properties": { "kind": { "const": "c" } } },
+          "then": { "required": ["x"] }
+        }
+      }
+    }
+  }
+}

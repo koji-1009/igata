@@ -1,0 +1,3 @@
+#/components/schemas/Named/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/Retyped/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Counts/contains: contains is ignored: a Dart list does not say which items match

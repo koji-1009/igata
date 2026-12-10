@@ -1,0 +1,40 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Measure": {
+        "type": "object",
+        "required": ["v"],
+        "properties": { "v": { "type": ["string", "number"] }, "unit": { "type": "string" } },
+        "patternProperties": { "^x-": { "type": "string" } },
+        "additionalProperties": false,
+        "if": { "properties": { "v": { "type": "string" } } },
+        "else": { "properties": { "v": { "type": "integer" } } }
+      },
+      "Reading": {
+        "type": "object",
+        "required": ["v"],
+        "properties": { "v": { "type": ["string", "number"] } },
+        "if": { "properties": { "v": { "type": "string" } } },
+        "then": { "properties": { "v": { "minLength": 1 } } },
+        "else": { "properties": { "v": false } }
+      },
+      "Gauge": {
+        "type": "object",
+        "required": ["v"],
+        "properties": { "v": { "type": ["string", "number"] } },
+        "if": { "properties": { "v": { "type": "string" } } },
+        "then": { "properties": { "v": { "type": "integer" } } }
+      },
+      "Sensor": {
+        "type": "object",
+        "required": ["v"],
+        "properties": { "v": { "type": ["string", "number"] }, "unit": { "type": "string" } },
+        "if": { "properties": { "v": { "type": "string" } } },
+        "then": { "properties": { "unit": { "const": "text" } } },
+        "else": { "properties": { "v": { "type": "integer" } } }
+      }
+    }
+  }
+}

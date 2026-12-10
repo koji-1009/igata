@@ -1,0 +1,100 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/invites": {
+      "post": {
+        "operationId": "createInvite",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "anyOf": [
+                  { "$ref": "#/components/schemas/GroupInvite" },
+                  { "$ref": "#/components/schemas/GuildInvite" }
+                ]
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "created" } }
+      }
+    },
+    "/invites/users": {
+      "post": {
+        "operationId": "inviteUsers",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "allOf": [
+                  {
+                    "anyOf": [
+                      { "$ref": "#/components/schemas/GroupInvite" },
+                      { "$ref": "#/components/schemas/GuildInvite" }
+                    ]
+                  },
+                  { "type": "object", "properties": { "users": { "type": "string", "contentEncoding": "binary" } } }
+                ]
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "created" } }
+      }
+    },
+    "/attachments": {
+      "post": {
+        "operationId": "attach",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "oneOf": [
+                  { "$ref": "#/components/schemas/Attachment" },
+                  { "$ref": "#/components/schemas/GroupInvite" }
+                ]
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "attached" } }
+      }
+    },
+    "/scans": {
+      "post": {
+        "operationId": "scan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": { "anyOf": [{ "$ref": "#/components/schemas/Attachment" }, { "type": "null" }] }
+            }
+          }
+        },
+        "responses": { "204": { "description": "scanned" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GroupInvite": {
+        "type": "object",
+        "properties": { "group": { "type": "string" } },
+        "required": ["group"]
+      },
+      "GuildInvite": {
+        "type": "object",
+        "properties": { "guild": { "type": "integer" } },
+        "required": ["guild"]
+      },
+      "Attachment": {
+        "type": "object",
+        "properties": { "file": { "type": "string", "format": "binary" } },
+        "required": ["file"]
+      }
+    }
+  }
+}

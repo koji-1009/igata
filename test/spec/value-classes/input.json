@@ -1,0 +1,99 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/trees": {
+      "post": {
+        "operationId": "putTree",
+        "parameters": [{ "name": "shape", "in": "query", "schema": { "$ref": "#/components/schemas/Even" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Tree" } } } },
+        "responses": { "200": { "description": "the list", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Maybe" } } } } }
+      }
+    }
+  },
+  "webhooks": {
+    "treeAdded": {
+      "post": {
+        "operationId": "treeAdded",
+        "parameters": [{ "name": "shape", "in": "query", "schema": { "$ref": "#/components/schemas/Even" } }],
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cons" } } } },
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Tree": {
+        "description": "A map of itself is a class that holds the map.",
+        "type": "object",
+        "additionalProperties": { "$ref": "#/components/schemas/Tree" }
+      },
+      "Maybe": {
+        "description": "One that admits null too holds the rest, and its uses say ?.",
+        "type": ["array", "null"],
+        "items": { "$ref": "#/components/schemas/Maybe" }
+      },
+      "Cons": {
+        "description": "So does a record: a list linked by its pairs.",
+        "type": ["array", "null"],
+        "prefixItems": [{ "type": "integer" }, { "$ref": "#/components/schemas/Cons" }],
+        "items": false,
+        "minItems": 2
+      },
+      "Even": {
+        "description": "Of two that reach each other, the one reached first reaches itself through the other's typedef: it is the class.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Odd" }
+      },
+      "Odd": {
+        "description": "The other, made inside it, is a typedef.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Even" }
+      },
+      "Outer": {
+        "description": "Reached first, it reaches itself only through the class Pair: a typedef.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Pair" }
+      },
+      "Pair": {
+        "description": "A record that reaches itself is a class, wherever it is reached from.",
+        "type": "array",
+        "prefixItems": [{ "$ref": "#/components/schemas/Outer" }, { "$ref": "#/components/schemas/Pair" }],
+        "items": false,
+        "minItems": 2
+      },
+      "Shape": {
+        "description": "Reached through a class as well, it is that class there too.",
+        "type": "array",
+        "prefixItems": [
+          { "type": "object", "properties": { "inner": { "$ref": "#/components/schemas/Shape" } } },
+          { "$ref": "#/components/schemas/Shape" }
+        ],
+        "items": false,
+        "minItems": 2
+      },
+      "Doc": {
+        "description": "One inside a schema is named after where it is.",
+        "type": "object",
+        "properties": { "path": { "type": "array", "items": { "$ref": "#/components/schemas/Doc/properties/path" } } }
+      },
+      "Holder": {
+        "type": "object",
+        "required": ["tree"],
+        "properties": { "tree": { "$ref": "#/components/schemas/Tree" }, "maybe": { "$ref": "#/components/schemas/Maybe" } }
+      },
+      "Short": {
+        "description": "A reference that adds nothing to its type is its declaration.",
+        "$ref": "#/components/schemas/Tree",
+        "minProperties": 1
+      },
+      "TreeOrText": {
+        "description": "In a union, a variant holds it.",
+        "oneOf": [{ "$ref": "#/components/schemas/Tree" }, { "type": "string" }]
+      },
+      "MaybeOrText": {
+        "description": "A variant holds what is not null.",
+        "oneOf": [{ "$ref": "#/components/schemas/Maybe" }, { "type": "string" }]
+      }
+    }
+  }
+}

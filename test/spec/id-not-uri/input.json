@@ -1,0 +1,20 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Name": { "description": "An $id that is not a URI names no resource: the schema is read where it is.", "$id": "http://[", "type": "string" },
+      "Malformed": {
+        "description": "Nor does one with a malformed percent-encoding: its $refs resolve against the document.",
+        "$id": "schemas/v%zz/malformed.json",
+        "type": "object",
+        "properties": { "name": { "$ref": "#/components/schemas/Name" } }
+      },
+      "ThroughPointer": {
+        "description": "A pointer into it reaches a schema whose $refs resolve against the document too.",
+        "type": "object",
+        "properties": { "name": { "$ref": "#/components/schemas/Malformed/properties/name" } }
+      }
+    }
+  }
+}

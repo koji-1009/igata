@@ -1,0 +1,1 @@
+#/paths/~1subscriptions/post/callbacks/event/{$request.body#~1url}/post: operationId "subscribe" is also #/paths/~1subscriptions/post's; OpenAPI requires it to be unique

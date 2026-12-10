@@ -1,0 +1,56 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Json": {
+        "description": "A union whose member refers to it refers to its sealed class.",
+        "anyOf": [
+          { "type": "string" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Json" } }
+        ]
+      },
+      "Expr": {
+        "description": "So does a class among its members.",
+        "oneOf": [
+          { "type": "integer" },
+          {
+            "type": "object",
+            "required": ["op"],
+            "properties": {
+              "op": { "type": "string" },
+              "args": { "type": "array", "items": { "$ref": "#/components/schemas/Expr" } }
+            }
+          }
+        ]
+      },
+      "Rows": {
+        "description": "A typedef can refer to itself through a class.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Row" }
+      },
+      "Row": {
+        "type": "object",
+        "properties": { "children": { "$ref": "#/components/schemas/Rows" } }
+      },
+      "Grid": {
+        "description": "An inline class too.",
+        "type": "array",
+        "items": { "type": "object", "properties": { "sub": { "$ref": "#/components/schemas/Grid" } } }
+      },
+      "Outer": {
+        "description": "And through a union.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Inner" }
+      },
+      "Inner": {
+        "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Outer" }]
+      },
+      "Nested": {
+        "description": "Not without one: there it is a class that holds its value.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Nested" }
+      }
+    }
+  }
+}

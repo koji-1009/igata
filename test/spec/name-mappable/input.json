@@ -1,0 +1,50 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/things": {
+      "get": {
+        "operationId": "listThings",
+        "parameters": [
+          { "name": "call", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "ok", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Thing": {
+        "description": "Under dart_mappable a field may not take the name of the method beside its getter in the copy class.",
+        "type": "object",
+        "properties": {
+          "call": { "type": "array", "items": { "type": "string" } },
+          "other": { "type": "string" }
+        }
+      },
+      "ThingMapper": { "type": "string" },
+      "ThingMappable": { "type": "string" },
+      "ThingCopyWith": { "type": "string" },
+      "ThingValueCopy": { "type": "string" },
+      "Class": { "type": "string" },
+      "MappableClass": { "type": "string" },
+      "GenerateMethods": { "type": "string" },
+      "ClassMapperBase": { "type": "string" },
+      "MapperContainer": { "type": "string" },
+      "Field": { "type": "string" },
+      "MappableFields": { "type": "string" },
+      "DecodingData": { "type": "string" },
+      "ObjectCopyWith": { "type": "string" },
+      "ClassCopyWith": { "type": "string" },
+      "ClassCopyWithBase": { "type": "string" },
+      "ListCopyWith": { "type": "string" },
+      "MapCopyWith": { "type": "string" },
+      "CopyWithData": { "type": "string" },
+      "FieldCopyWithData": { "type": "string" },
+      "Then": { "type": "string" },
+      "Default": { "type": "string" },
+      "Mode": { "enum": ["call"] }
+    }
+  }
+}

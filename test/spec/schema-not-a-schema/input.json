@@ -1,0 +1,16 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Odd": {
+        "type": "object",
+        "properties": { "a": 5, "b": "x", "c": [] },
+        "required": ["a"]
+      },
+      "OddItems": { "type": "array", "items": 5 },
+      "OddMember": { "anyOf": [5, { "type": "string" }] },
+      "OddIf": { "type": "string", "enum": ["a", "bb"], "if": 5, "then": { "maxLength": 1 } }
+    }
+  }
+}

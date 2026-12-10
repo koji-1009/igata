@@ -1,0 +1,6 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/a": { "get": { "responses": { "200": { "description": "ok" }, "default": { "description": "error", "content": [] } } } }
+  }
+}

@@ -1,0 +1,12 @@
+#/components/schemas/NamesApart/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesOpen/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesTwo/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesTwoPatterns/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesWithinTwo/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesTooMany/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesWithProperty/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesSomeKeysOfBoth/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesUnwritten/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesUnwrittenAnyText/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/FiniteNames/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesUnwrittenWithin/propertyNames: propertyNames is ignored: a Dart map is keyed by any string

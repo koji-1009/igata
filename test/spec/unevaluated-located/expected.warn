@@ -1,0 +1,9 @@
+#/components/schemas/PropertiesSchema/unevaluatedProperties/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/ItemsSchema/unevaluatedItems/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/ContainsSchema/contains/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/PrefixSchema/prefixItems/0/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/Conditional/then/properties/x/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/Conditional/else/properties/y/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/IfContains/if/contains/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/ThenContains/then/contains/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/ElseContains/else/contains/not: not is ignored: Dart has no type for what it leaves out

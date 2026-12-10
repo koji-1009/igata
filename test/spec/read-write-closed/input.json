@@ -1,0 +1,33 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/advisories": {
+      "post": {
+        "operationId": "createAdvisory",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Advisory" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Advisory" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Advisory": {
+        "type": "object",
+        "required": ["id", "summary"],
+        "properties": {
+          "id": { "type": "string", "readOnly": true },
+          "summary": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

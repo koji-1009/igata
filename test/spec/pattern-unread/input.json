@@ -1,0 +1,27 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Others": {
+        "description": "Which keys a lookahead matches is not read: values that may differ by key are `Map<String, Object?>`, with a note.",
+        "type": "object",
+        "patternProperties": { "^(?!x-)": { "type": "number" } },
+        "additionalProperties": { "type": "string" }
+      },
+      "SameType": {
+        "description": "Values of one type are of it, whichever keys the pattern matches.",
+        "type": "object",
+        "patternProperties": { "^(?!x-)": { "type": "string" } },
+        "additionalProperties": { "type": "string" }
+      },
+      "NamesWithin": {
+        "description": "Nor is it read where every key propertyNames admits matches it: `Map<String, Object?>`, with a note.",
+        "type": "object",
+        "propertyNames": { "pattern": "^a" },
+        "patternProperties": { "^(?=a)": { "type": "number" } },
+        "additionalProperties": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Base": { "type": "object", "properties": { "a": { "type": "string" } }, "additionalProperties": { "type": "string" } },
+      "Extended": {
+        "description": "Base's additionalProperties evaluates every key, so unevaluatedProperties leaves none: c is admitted.",
+        "type": "object",
+        "allOf": [{ "$ref": "#/components/schemas/Base" }],
+        "required": ["c"],
+        "unevaluatedProperties": false
+      },
+      "Beside": {
+        "description": "The same with the $ref beside the keyword.",
+        "$ref": "#/components/schemas/Base",
+        "required": ["c"],
+        "unevaluatedProperties": false
+      },
+      "Pair": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "number" }] },
+      "AtMostPair": {
+        "description": "Pair's prefixItems evaluate the first two items; no others are admitted, and those differ by position, so `List<Object?>`, with a note.",
+        "type": "array",
+        "allOf": [{ "$ref": "#/components/schemas/Pair" }],
+        "unevaluatedItems": false
+      },
+      "Named": { "type": "object", "properties": { "name": { "type": "string" } } },
+      "Owned": { "allOf": [{ "$ref": "#/components/schemas/Named" }], "properties": { "owner": { "type": "string" } } },
+      "Dated": { "allOf": [{ "$ref": "#/components/schemas/Named" }], "properties": { "date": { "type": "string" } } },
+      "Entry": {
+        "description": "Both members reach Named, which evaluates name.",
+        "allOf": [{ "$ref": "#/components/schemas/Owned" }, { "$ref": "#/components/schemas/Dated" }],
+        "required": ["name"],
+        "unevaluatedProperties": false
+      },
+      "Strings": { "type": "array", "items": { "type": "string" } },
+      "AnyStrings": {
+        "description": "Strings' items evaluate every item: unevaluatedItems leaves none.",
+        "type": "array",
+        "allOf": [{ "$ref": "#/components/schemas/Strings" }],
+        "unevaluatedItems": false
+      },
+      "Point": {
+        "type": "object",
+        "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+        "required": ["x", "y"]
+      },
+      "PointPair": {
+        "type": "array",
+        "prefixItems": [{ "$ref": "#/components/schemas/Point" }, { "$ref": "#/components/schemas/Point" }],
+        "minItems": 2
+      },
+      "Segment": { "$ref": "#/components/schemas/PointPair", "unevaluatedItems": false }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+#/components/schemas/Huge/enum/0: 1e400 is left out: no Dart int holds it
+#/components/schemas/PastInt64/enum/0: 9223372036854775808 is left out: no Dart int holds it
+#/components/schemas/NegativeHuge/enum/0: -1e400 is left out: no Dart int holds it
+#/components/schemas/FarExponents/enum/0: 1e99999999999999999999 is left out: no Dart int holds it
+#/components/schemas/Nested/enum/0: [1e400] is left out: no Dart value holds it
+#/components/schemas/Nested/enum/1: {"a": 1e-400} is left out: no Dart value holds it

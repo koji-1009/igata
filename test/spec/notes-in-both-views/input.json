@@ -1,0 +1,18 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Item": {
+        "type": "object",
+        "properties": {
+          "rest": {
+            "type": "array",
+            "prefixItems": [{ "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "n": { "type": "string" } } }],
+            "items": { "type": "number" }
+          }
+        }
+      }
+    }
+  }
+}

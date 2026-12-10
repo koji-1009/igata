@@ -1,0 +1,44 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Pairs": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "contains": { "type": "string" },
+        "minContains": 2,
+        "unevaluatedItems": false,
+        "not": { "const": ["a"] }
+      },
+      "PairsMax": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "contains": { "type": "string" },
+        "maxContains": 2,
+        "unevaluatedItems": false,
+        "not": { "const": ["a", "b", "c"] }
+      },
+      "NotOne": { "type": "array", "minItems": 1, "not": { "const": [1] } },
+      "NotAnyArrays": {
+        "type": "array",
+        "not": { "anyOf": [{ "const": [1] }, { "minItems": 3 }] }
+      },
+      "NotOneOfArrays": {
+        "type": "array",
+        "not": { "oneOf": [{ "maxItems": 1 }, { "minItems": 3 }] }
+      },
+      "TwoOrMore": { "type": "array", "minItems": 2 },
+      "FewOrText": {
+        "type": ["array", "string"],
+        "items": { "type": "string" },
+        "not": { "$ref": "#/components/schemas/TwoOrMore", "minItems": 3 }
+      },
+      "OneAtMost": {
+        "type": "array",
+        "items": { "type": "string" },
+        "not": { "anyOf": [{ "$ref": "#/components/schemas/TwoOrMore" }, { "minItems": 3 }] }
+      }
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Pair": { "prefixItems": [true, { "type": "integer" }] },
+      "ItemsBranchRef": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "if": { "prefixItems": [{ "const": "a" }] },
+        "then": { "$ref": "#/components/schemas/Pair" },
+        "unevaluatedItems": false
+      },
+      "ItemsBranchAllOf": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "if": { "prefixItems": [{ "const": "a" }] },
+        "then": { "allOf": [{ "prefixItems": [true, { "type": "integer" }] }] },
+        "unevaluatedItems": false
+      },
+      "ItemsBranchIf": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "if": { "prefixItems": [{ "const": "a" }] },
+        "then": {
+          "if": { "minItems": 3 },
+          "then": { "prefixItems": [true, { "type": "integer" }] }
+        },
+        "unevaluatedItems": false
+      },
+      "ItemsBranchNone": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "type": "string" }],
+        "if": { "prefixItems": [{ "const": "a" }] },
+        "then": { "allOf": [{ "minItems": 2 }] },
+        "unevaluatedItems": false
+      },
+      "ItemsNested": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "allOf": [
+          {
+            "if": { "prefixItems": [{ "const": "a" }] },
+            "then": { "prefixItems": [true, { "type": "integer" }] }
+          }
+        ],
+        "unevaluatedItems": false
+      },
+      "Tuple": { "prefixItems": [{ "type": "string" }] },
+      "ItemsDiamond": {
+        "type": "array",
+        "anyOf": [
+          { "$ref": "#/components/schemas/Tuple" },
+          { "allOf": [{ "$ref": "#/components/schemas/Tuple" }, { "minItems": 1 }] }
+        ],
+        "unevaluatedItems": false
+      },
+      "TupleClosed": {
+        "$ref": "#/components/schemas/Tuple",
+        "type": "array",
+        "unevaluatedItems": false
+      },
+      "MemberClosed": {
+        "allOf": [{ "prefixItems": [{ "type": "string" }] }],
+        "type": "array",
+        "unevaluatedItems": false
+      },
+      "Spread": {
+        "type": "array",
+        "anyOf": [
+          { "prefixItems": [{ "type": "integer" }], "contains": { "type": "string" } },
+          { "type": "string" }
+        ],
+        "unevaluatedItems": false
+      },
+      "SpreadTyped": {
+        "anyOf": [
+          { "type": "array", "prefixItems": [{ "type": "integer" }], "contains": { "type": "string" } },
+          { "type": "string" }
+        ],
+        "unevaluatedItems": false
+      },
+      "AnyOfTuples": {
+        "type": "array",
+        "anyOf": [{ "prefixItems": [{ "type": "string" }] }, { "prefixItems": [{ "type": "integer" }] }],
+        "unevaluatedItems": false
+      },
+      "ElseFalseItems": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "unevaluatedItems": false,
+        "if": { "minItems": 1 },
+        "then": { "prefixItems": [{ "maxLength": 3 }] },
+        "else": false
+      },
+      "AnyOfContains": {
+        "type": "array",
+        "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }],
+        "unevaluatedItems": false
+      }
+    }
+  }
+}

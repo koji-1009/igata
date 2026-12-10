@@ -1,0 +1,30 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Toggle": {
+        "oneOf": [{ "type": ["boolean", "null"] }, { "enum": [true, "auto"] }]
+      },
+      "Size": {
+        "oneOf": [{ "anyOf": [{ "enum": ["small", "large"] }, { "type": "integer" }] }, { "const": "small" }]
+      },
+      "Limit": {
+        "oneOf": [{ "anyOf": [{ "const": "none" }, { "type": "integer" }] }, { "const": "none" }]
+      },
+      "AllShared": {
+        "oneOf": [{ "anyOf": [{ "const": "a" }, { "const": 1 }] }, { "enum": ["a", 1] }]
+      },
+      "MaybeOn": {
+        "type": ["boolean", "null"],
+        "not": { "const": false }
+      },
+      "OnOrText": {
+        "type": ["boolean", "string"],
+        "not": { "const": false }
+      },
+      "NullTwice": { "oneOf": [{ "type": ["string", "null"] }, { "type": "null" }] },
+      "OnOff": { "oneOf": [{ "const": true, "title": "On" }, { "const": false, "title": "Off" }] }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/files/{id}": {
+      "put": {
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/octet-stream": {} }
+        },
+        "responses": {
+          "200": {
+            "description": "Binary media types are read as Uint8List whatever the schema says, text and XML as String; JSON and wildcards keep the schema. Of different types, data is Object?, with a note.",
+            "content": {
+              "image/png": { "schema": { "type": "string" } },
+              "application/vnd.api+json": { "schema": { "type": "object", "properties": { "id": { "type": "string" } } } },
+              "text/html": { "schema": { "type": "string" } },
+              "application/xml": { "schema": { "type": "string" } },
+              "*/*": { "schema": { "type": "string" } },
+              "application/*": { "schema": { "type": "number" } },
+              "Application/PDF; version=1.7": {}
+            }
+          }
+        }
+      }
+    }
+  }
+}

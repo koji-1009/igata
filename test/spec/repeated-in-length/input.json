@@ -1,0 +1,14 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Page": {
+        "description": "maxItems leaves a list of the items.",
+        "type": "array",
+        "items": { "type": "string" },
+        "maxItems": 100
+      }
+    }
+  }
+}

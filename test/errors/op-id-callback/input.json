@@ -1,0 +1,14 @@
+{
+  "openapi": "3.0.3",
+  "paths": {
+    "/subscriptions": {
+      "post": {
+        "operationId": "subscribe",
+        "responses": { "201": { "description": "ok" } },
+        "callbacks": {
+          "event": { "{$request.body#/url}": { "post": { "operationId": "subscribe", "responses": { "204": { "description": "ok" } } } } }
+        }
+      }
+    }
+  }
+}

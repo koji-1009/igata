@@ -1,0 +1,11 @@
+#/components/schemas/Bounded/anyOf/0/maxContains: maxContains is ignored: a Dart list does not say how many items match
+#/components/schemas/Apart/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Conditional/then/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Conditional/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/PrefixedMember/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/BesideOwn/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/BesideOwn/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/PrefixInOther/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/PrefixInOther/anyOf/1/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/PrefixTwo/anyOf/1/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/TwoStrings/anyOf/0/contains: contains is ignored: a Dart list does not say which items match

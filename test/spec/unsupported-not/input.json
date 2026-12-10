@@ -1,0 +1,35 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "NonEmpty": { "type": "string", "not": { "const": "" } },
+      "Partly": {
+        "description": "true is left out of boolean; \"a\", which string admits by its kind, is not, with a warning on it.",
+        "type": ["boolean", "string"],
+        "not": { "enum": [true, "a"] }
+      },
+      "PartlyNull": {
+        "description": "null is left out; \"a\" and \"b\" are not, with a warning on each.",
+        "type": ["string", "null"],
+        "not": { "enum": [null, "a", "b"] }
+      },
+      "PartlyRef": {
+        "description": "null is left out of the member that lists it, and of the reference too: not const null leaves every other kind.",
+        "anyOf": [{ "type": "null" }, { "$ref": "#/components/schemas/MaybeNull" }],
+        "not": { "const": null }
+      },
+      "MaybeNull": { "description": "A schema that admits null among other values.", "not": { "type": "string" } },
+      "TwoViews": {
+        "description": "A warning in a schema of two types is reported once.",
+        "type": "object",
+        "properties": { "id": { "type": "integer", "readOnly": true }, "x": { "not": { "const": "a" } } }
+      },
+      "Labels": {
+        "description": "unevaluatedProperties with nothing beside it to evaluate is additionalProperties; the warning is where it is.",
+        "type": "object",
+        "unevaluatedProperties": { "type": "string", "not": { "pattern": "^x" } }
+      }
+    }
+  }
+}

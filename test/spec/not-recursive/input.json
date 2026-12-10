@@ -1,0 +1,23 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "properties": { "title": { "type": "string" }, "cause": { "$ref": "#/components/schemas/Problem" } }
+      },
+      "NotProblem": { "not": { "$ref": "#/components/schemas/Problem" } },
+      "Node": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "next": { "$ref": "#/components/schemas/Node" } },
+        "not": { "properties": { "next": { "type": "null" } } }
+      },
+      "Link": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "next": { "$ref": "#/components/schemas/Link" } },
+        "not": { "const": { "name": "a", "next": { "name": "b" } } }
+      }
+    }
+  }
+}

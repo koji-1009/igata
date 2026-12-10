@@ -1,0 +1,43 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Q": { "type": "object", "patternProperties": { "^n": { "type": "integer" } }, "additionalProperties": false },
+      "R": { "patternProperties": { "^s": { "type": "string" } } },
+      "Escaped": {
+        "type": "object",
+        "properties": { "name": { "type": "string" } },
+        "patternProperties": { "^x\\-": { "type": "string" } }
+      },
+      "EscapedRequired": {
+        "type": "object",
+        "required": ["x-a"],
+        "patternProperties": { "^x\\-": { "type": "string" } }
+      },
+      "NoValues": {
+        "type": "object",
+        "patternProperties": { "^a": false },
+        "additionalProperties": false,
+        "propertyNames": { "pattern": "^a" }
+      },
+      "NullableValues": {
+        "type": "object",
+        "patternProperties": { "^a": { "type": ["string", "null"] } },
+        "additionalProperties": { "type": "string" }
+      },
+      "Extensions": {
+        "description": "A pattern's schema is located under patternProperties.",
+        "type": "object",
+        "patternProperties": { "^x-": { "type": "string", "not": { "const": "" } } }
+      },
+      "Tagged": {
+        "type": "object",
+        "patternProperties": {
+          "^t": { "type": "object", "properties": { "rid": { "type": "string", "readOnly": true }, "v": { "type": "string" } } }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

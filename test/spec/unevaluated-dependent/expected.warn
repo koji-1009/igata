@@ -1,0 +1,3 @@
+#/components/schemas/DependentDiamond/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on dependentSchemas
+#/components/schemas/DependentNested/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on dependentSchemas
+#/components/schemas/DependentOpen/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on dependentSchemas

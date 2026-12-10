@@ -1,0 +1,41 @@
+/// A union whose member refers to it refers to its sealed class.
+sealed class Json { // anyOf
+  JsonString(String),
+  JsonList(List<Json>),
+}
+
+/// So does a class among its members.
+sealed class Expr { // oneOf
+  ExprInt(int),
+  ExprObject2,
+}
+
+class ExprObject2 implements Expr {
+  required String op;
+  List<Expr>? args;
+}
+
+class Row {
+  Rows? children;
+}
+
+/// A typedef can refer to itself through a class.
+typedef Rows = List<Row>;
+
+class GridItem {
+  Grid? sub;
+}
+
+/// An inline class too.
+typedef Grid = List<GridItem>;
+
+sealed class Inner { // anyOf
+  InnerString(String),
+  InnerOuter(Outer),
+}
+
+/// And through a union.
+typedef Outer = List<Inner>;
+
+/// Not without one: there it is a class that holds its value.
+class Nested(List<Nested>);

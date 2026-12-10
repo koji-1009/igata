@@ -1,0 +1,3 @@
+#/components/schemas/NotOne/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotAnyArrays/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotOneOfArrays/not: not is ignored: Dart has no type for what it leaves out

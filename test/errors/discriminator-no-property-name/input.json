@@ -1,0 +1,14 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Cat": { "type": "object", "properties": { "petType": { "type": "string" } } },
+      "Dog": { "type": "object", "properties": { "petType": { "type": "string" } } },
+      "Pet": {
+        "oneOf": [{ "$ref": "#/components/schemas/Cat" }, { "$ref": "#/components/schemas/Dog" }],
+        "discriminator": { "mapping": { "cat": "Cat", "dog": "Dog" } }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+typedef Upload = String;
+
+/// Its $dynamicRef reaches bytes: a part with it is bytes.
+typedef Alias = Upload;
+
+typedef UploadInner = String;
+
+/// Its $ref resolves against its own $id and reaches bytes.
+typedef UploadHolder = UploadInner;
+
+class PostUploadRequest {
+  BinaryContent? alias;
+  BinaryContent? held;
+}
+
+// POST /upload
+mutation postUpload: PostUploadOperation -> PostUploadResult {
+  required PostUploadRequest body; // multipart/form-data
+  /// ok
+  204 PostUploadResult204;
+  unexpected PostUploadResultUnexpected;
+  dataOrThrow: void;
+}

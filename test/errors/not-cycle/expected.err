@@ -1,0 +1,1 @@
+#/components/schemas/Odd: the schema reaches itself without an object or array in between, which no Dart type says: Odd → Odd

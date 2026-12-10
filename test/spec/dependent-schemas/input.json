@@ -1,0 +1,55 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/cards": {
+      "post": {
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Card" } } } },
+        "responses": { "200": { "description": "ok", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Card" } } } } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Required": {
+        "description": "A key present asks what its schema asks, here another key: a class without the key, and one as the schema says.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "dependentSchemas": { "a": { "required": ["b"] } }
+      },
+      "Typed": {
+        "description": "So when its schema types keys too; other kinds the type names pass.",
+        "type": ["object", "null"],
+        "properties": { "card": { "type": "string" } },
+        "dependentSchemas": { "card": { "properties": { "billing": { "type": "string" } }, "required": ["billing"] } }
+      },
+      "Closed": {
+        "description": "A schema no object with the key matches leaves the key out.",
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "dependentSchemas": { "a": false }
+      },
+      "Open": {
+        "description": "A schema every object matches asks nothing.",
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "dependentSchemas": { "a": true }
+      },
+      "Located": {
+        "description": "A schema of a key is located under dependentSchemas.",
+        "type": "object",
+        "dependentSchemas": { "a": { "properties": { "b": { "type": "string", "not": { "const": "" } } } } }
+      },
+      "Card": {
+        "description": "Both ask id and created where number is there; a key a view leaves out is not asked for in it: id is not sent, created is not returned.",
+        "type": "object",
+        "properties": {
+          "number": { "type": "string" },
+          "id": { "type": "string", "readOnly": true },
+          "created": { "type": "string", "writeOnly": true }
+        },
+        "dependentSchemas": { "number": { "required": ["id", "created"] } },
+        "dependentRequired": { "number": ["id", "created"] }
+      }
+    }
+  }
+}

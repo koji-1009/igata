@@ -1,0 +1,41 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Letter": {
+        "enum": ["a", "b"],
+        "if": { "const": "a" },
+        "then": { "const": "a" },
+        "else": { "const": "b" }
+      },
+      "Shape": {
+        "type": "object",
+        "properties": { "x": { "type": "string" } },
+        "if": { "type": "string", "minLength": 2 },
+        "then": { "maxLength": 5 },
+        "else": { "required": ["x"] }
+      },
+      "Code": {
+        "type": ["string", "integer"],
+        "if": { "type": "string", "minLength": 2 },
+        "then": { "maxLength": 5 },
+        "else": { "type": "integer" }
+      },
+      "Labeled": {
+        "type": ["string", "object"],
+        "properties": { "x": { "type": "string" } },
+        "if": { "not": { "const": "a" }, "required": ["x"] },
+        "then": { "type": "string" },
+        "else": { "maxLength": 1 }
+      },
+      "ShortOrNone": {
+        "type": "array",
+        "items": { "type": "string" },
+        "if": { "minLength": 1 },
+        "then": { "minItems": 1 },
+        "else": { "maxItems": 0 }
+      }
+    }
+  }
+}

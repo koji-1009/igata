@@ -1,0 +1,23 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Chain": {
+        "description": "A key that requires a key no object has is not there, nor is a key that requires it.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "e": { "type": "string" } },
+        "dependentRequired": { "b": ["a"], "a": ["c"] },
+        "additionalProperties": false
+      },
+      "RequiredTrigger": {
+        "description": "Where that key is required, there is no object.",
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "required": ["a"],
+        "dependentRequired": { "a": ["c"] },
+        "additionalProperties": false
+      }
+    }
+  }
+}

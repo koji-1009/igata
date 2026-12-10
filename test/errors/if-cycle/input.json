@@ -1,0 +1,14 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Code": {
+        "type": "string",
+        "enum": ["a", "bb"],
+        "if": { "$ref": "#/components/schemas/Code" },
+        "then": { "maxLength": 1 }
+      }
+    }
+  }
+}

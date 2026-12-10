@@ -1,0 +1,16 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Values": { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "number" }] } },
+      "Nullable": { "type": "array", "items": { "type": ["string", "null"] } },
+      "More": { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "number" }] } },
+      "Doubles": { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "type": "number", "format": "double" }] } },
+      "Labels": {
+        "type": "array",
+        "items": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": { "type": "string" } }] }
+      }
+    }
+  }
+}

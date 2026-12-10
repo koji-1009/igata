@@ -1,0 +1,166 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Amount": {
+        "type": "number",
+        "if": { "type": "integer" },
+        "then": { "minimum": 0 },
+        "else": { "maximum": 100 }
+      },
+      "Flag": {
+        "type": ["boolean", "string"],
+        "if": { "const": true },
+        "else": { "minLength": 1 }
+      },
+      "Nothing": {
+        "type": "string",
+        "if": { "maxLength": 3 },
+        "then": { "type": "integer" },
+        "else": { "type": "boolean" }
+      },
+      "NothingByKind": {
+        "type": ["string", "boolean"],
+        "if": { "type": "string" },
+        "then": { "type": "integer" },
+        "else": { "type": "number" }
+      },
+      "Square": {
+        "type": "object",
+        "properties": {
+          "shape": { "const": "square" },
+          "side": { "type": "number" },
+          "radius": { "type": "number" }
+        },
+        "required": ["shape"],
+        "if": { "properties": { "shape": { "const": "circle" } }, "required": ["shape"] },
+        "then": { "required": ["radius"] },
+        "else": { "required": ["side"] }
+      },
+      "Both": {
+        "type": "object",
+        "properties": { "x": { "type": "string" }, "y": { "type": "string" } },
+        "if": { "required": ["x"] },
+        "then": { "required": ["y"] },
+        "else": { "required": ["x"] }
+      },
+      "Odd": {
+        "type": ["object", "array"],
+        "properties": { "a": { "type": "string" } },
+        "if": { "required": ["a"] },
+        "then": { "minItems": 1, "maxItems": 0 }
+      },
+      "Patterned": {
+        "type": "object",
+        "properties": { "kind": { "type": ["string", "integer"] } },
+        "required": ["kind"],
+        "if": { "properties": { "kind": { "type": "string" } } },
+        "then": { "patternProperties": { "^x": { "type": "string" } } },
+        "else": { "patternProperties": { "^y": { "type": "string" } } }
+      },
+      "TwoConditions": {
+        "type": "object",
+        "properties": {
+          "kind": { "enum": ["a", "b"] },
+          "size": { "enum": ["s", "l"] }
+        },
+        "required": ["kind", "size"],
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "properties": { "x": { "type": "string" } } },
+        "else": { "properties": { "y": { "type": "string" } } },
+        "allOf": [
+          {
+            "if": { "properties": { "size": { "const": "s" } } },
+            "then": { "properties": { "p": { "type": "string" } } },
+            "else": { "properties": { "q": { "type": "string" } } }
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "UnionBound": {
+        "type": "object",
+        "properties": {
+          "v": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
+          "w": { "type": "string" }
+        },
+        "if": { "required": ["w"] },
+        "then": { "properties": { "v": { "minLength": 1 } } },
+        "else": { "properties": { "v": { "maximum": 9 } } }
+      },
+      "UnionNarrowed": {
+        "type": "object",
+        "properties": {
+          "v": { "oneOf": [{ "type": "integer" }, { "enum": ["a", "bb"] }] },
+          "w": { "type": "string" }
+        },
+        "if": { "required": ["w"] },
+        "then": { "properties": { "v": { "maxLength": 1 } } }
+      },
+      "UnionCollapsed": {
+        "type": "object",
+        "properties": {
+          "v": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
+          "w": { "type": "string" }
+        },
+        "if": { "required": ["w"] },
+        "then": { "properties": { "v": { "minLength": 3, "maxLength": 1 } } }
+      },
+      "Undeclared": {
+        "type": "object",
+        "properties": { "kind": { "enum": ["a", "b"] } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "properties": { "n": { "minimum": 0 } } },
+        "else": { "properties": { "n": { "maximum": 0 } } }
+      },
+      "UnreadablePattern": {
+        "type": "object",
+        "patternProperties": { "^x\\-": { "type": "string" } },
+        "if": { "required": ["k"] },
+        "then": { "properties": { "n": { "minimum": 0 } } }
+      },
+      "NoFacet": {
+        "type": "object",
+        "if": { "properties": { "kind": { "const": "a" } }, "required": ["kind"] },
+        "then": { "properties": { "n": { "minimum": 0 } } },
+        "else": { "properties": { "n": { "maximum": 0 } } }
+      },
+      "NotKind": {
+        "type": "object",
+        "properties": { "n": { "type": "integer" } },
+        "if": { "not": { "properties": { "kind": { "const": "x" } }, "required": ["kind"] } },
+        "then": { "properties": { "n": { "minimum": 0 } } },
+        "else": { "properties": { "n": { "maximum": 0 } } }
+      },
+      "SizedEnum": {
+        "type": "object",
+        "properties": { "size": { "type": "string", "enum": ["s", "m", "l"] }, "unit": { "type": "string" } },
+        "if": { "properties": { "unit": { "const": "cm" } }, "required": ["unit"] },
+        "then": { "properties": { "size": { "maxLength": 1 } } }
+      },
+      "IfAllOfTypes": {
+        "type": "object",
+        "properties": { "a": { "type": ["string", "integer"] }, "b": { "type": "string" } },
+        "if": {
+          "allOf": [
+            { "properties": { "a": { "type": "string" } } },
+            { "properties": { "a": { "type": ["string", "integer", "boolean"] } } }
+          ]
+        },
+        "then": { "properties": { "b": { "maxLength": 2 } } }
+      },
+      "IfNestedIf": {
+        "type": "string",
+        "enum": ["a", "b"],
+        "if": { "if": { "const": "a" }, "then": { "minLength": 1 } },
+        "then": { "maxLength": 1 }
+      },
+      "IfNotEmpty": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "if": { "not": { "const": {} }, "required": ["a"] },
+        "then": { "properties": { "a": { "maxLength": 2 } } }
+      }
+    }
+  }
+}

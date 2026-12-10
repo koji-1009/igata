@@ -1,0 +1,30 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "OneNamed": {
+        "description": "maxItems beside a reference to a schema that names no arrays adds nothing: the reference stays, and its warning comes where the reference reaches it.",
+        "allOf": [{ "$ref": "#/components/schemas/Named" }, { "maxItems": 1 }]
+      },
+      "OneRetyped": {
+        "description": "Nor beside a reference to a $ref beside type: array, whose warning comes where the reference reaches it too.",
+        "allOf": [{ "$ref": "#/components/schemas/Retyped" }, { "maxItems": 1 }]
+      },
+      "OneRetypedOrNull": {
+        "description": "Nor among the members of a union.",
+        "allOf": [{ "$ref": "#/components/schemas/RetypedOrNull" }, { "maxItems": 1 }]
+      },
+      "RetypedOrNull": { "anyOf": [{ "$ref": "#/components/schemas/Retyped" }, { "type": "null" }] },
+      "Counts": { "type": "array", "items": { "type": "string" }, "contains": { "const": "a" } },
+      "Named": { "type": ["object", "null"], "propertyNames": { "minLength": 2 } },
+      "Base": { "description": "Any value." },
+      "Retyped": {
+        "$ref": "#/components/schemas/Base",
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "a" }
+      }
+    }
+  }
+}

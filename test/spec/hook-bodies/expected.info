@@ -1,0 +1,1 @@
+#/webhooks/mixed/post/requestBody/content: its media types are of different types, so body is Object?

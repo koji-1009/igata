@@ -1,0 +1,6 @@
+#/components/schemas/NonEmpty/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/Partly/not/enum/1: not is ignored for this value: Dart has no type that leaves it out
+#/components/schemas/PartlyNull/not/enum/1: not is ignored for this value: Dart has no type that leaves it out
+#/components/schemas/PartlyNull/not/enum/2: not is ignored for this value: Dart has no type that leaves it out
+#/components/schemas/TwoViews/properties/x/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/Labels/unevaluatedProperties/not: not is ignored: Dart has no type for what it leaves out

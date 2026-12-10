@@ -1,0 +1,9 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Odd": { "type": "integer", "not": { "$ref": "#/components/schemas/Odd" } }
+    }
+  }
+}

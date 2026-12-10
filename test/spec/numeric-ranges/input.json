@@ -1,0 +1,36 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Range": { "type": "integer", "minimum": 1, "maximum": 5 },
+      "Exclusive": { "type": "integer", "exclusiveMinimum": 0, "exclusiveMaximum": 4 },
+      "Negative": { "type": "integer", "minimum": -2, "maximum": 1 },
+      "Wide": { "description": "Bounds are not typed: the integers between them are int.", "type": "integer", "minimum": -12, "maximum": 345 },
+      "Offset": { "description": "So for any bounds.", "type": "integer", "minimum": 115, "maximum": 337 },
+      "Fractional": { "description": "The integers between fractional bounds.", "type": "integer", "minimum": 0.5, "maximum": 3.5 },
+      "FractionalExclusive": { "description": "Exclusive bounds between integers leave none out.", "type": "integer", "exclusiveMinimum": 0.5, "exclusiveMaximum": 3.5 },
+      "TighterExclusive": { "description": "The tighter of maximum and exclusiveMaximum applies.", "type": "integer", "minimum": 1, "maximum": 10, "exclusiveMaximum": 5 },
+      "HighPorts": { "description": "However few values the bounds admit, they are int.", "type": "integer", "minimum": 60000, "maximum": 60003 },
+      "Exponents": { "description": "Bounds in exponent notation are read exactly.", "type": "integer", "minimum": 98, "maximum": 1e+2 },
+      "LargeExponent": { "type": "integer", "minimum": 9999999998, "maximum": 1e10 },
+      "Step": { "type": "integer", "minimum": 0, "maximum": 10, "multipleOf": 5 },
+      "DecimalStep": { "description": "A finite set of numbers between bounds is num too.", "type": "number", "minimum": 0, "maximum": 1, "multipleOf": 0.25 },
+      "WholeDecimalStep": { "description": "The integers that are multiples of 1.5.", "type": "integer", "minimum": 0, "maximum": 7, "multipleOf": 1.5 },
+      "AroundZero": { "description": "A finite set of numbers around 0 is num too.", "type": "number", "minimum": -1, "maximum": 1, "multipleOf": 0.5 },
+      "SmallStep": { "description": "So for a small step.", "type": "number", "minimum": 0, "maximum": 0.2, "multipleOf": 0.05 },
+      "Hundreds": { "description": "A step in exponent notation is read exactly too.", "type": "number", "minimum": 0, "maximum": 300, "multipleOf": 1e2 },
+      "NegativeStep": { "type": "number", "minimum": -1, "maximum": 0, "multipleOf": 0.5 },
+      "OpenStep": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "multipleOf": 0.5 },
+      "NoStep": { "description": "Any number between bounds is num.", "type": "number", "minimum": 0, "maximum": 1 },
+      "TooMany": { "description": "Bounds are int however many integers they admit.", "type": "integer", "minimum": 0, "maximum": 99999 },
+      "AtLimit": { "description": "So for 99999.", "type": "integer", "minimum": 1, "maximum": 99999 },
+      "StepTooMany": { "description": "Many steps between bounds are num.", "type": "number", "minimum": 0, "maximum": 1, "multipleOf": 0.0001 },
+      "UnsafeTooMany": { "description": "Bounds past what a double holds exactly are int too.", "type": "integer", "minimum": 9007199254740993, "maximum": 9007199254750993 },
+      "Listed": { "type": "integer", "minimum": 1, "maximum": 3, "enum": [0, 2, 5] },
+      "Empty": { "type": "number", "minimum": 0.1, "maximum": 0.2, "multipleOf": 0.25 },
+      "Unbounded": { "type": "integer", "minimum": 0 },
+      "Typeless": { "description": "Without type, the numbers are those the keywords for numbers admit, and the other kinds pass.", "minimum": 0, "maximum": 1, "multipleOf": 0.5 }
+    }
+  }
+}

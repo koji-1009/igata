@@ -1,0 +1,10 @@
+{
+  "openapi": "3.0.3",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Tricky": { "type": "string", "description": "A */ ends no Dart line comment.\r\nNor does /* open one */." },
+      "LoneReturn": { "type": "string", "title": "A title\rover lines", "description": "A carriage return alone\rends a Dart line too." }
+    }
+  }
+}

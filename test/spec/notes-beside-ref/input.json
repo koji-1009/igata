@@ -1,0 +1,16 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Tuple": { "type": "array" },
+      "Pair": {
+        "allOf": [{ "$ref": "#/components/schemas/Tuple" }],
+        "oneOf": [
+          { "prefixItems": [{ "type": "number" }, { "type": "number" }], "items": { "type": "string" } },
+          { "prefixItems": [{ "type": "string" }], "items": { "type": "number" } }
+        ]
+      }
+    }
+  }
+}

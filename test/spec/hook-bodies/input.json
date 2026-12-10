@@ -1,0 +1,144 @@
+{
+  "openapi": "3.2.0",
+  "webhooks": {
+    "text": {
+      "post": {
+        "requestBody": {
+          "description": "Text, and events, which a request's are, are a String.",
+          "required": true,
+          "content": { "text/plain": { "schema": { "type": "string" } }, "text/event-stream": {} }
+        },
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "bytes": {
+      "post": {
+        "requestBody": { "description": "Received bytes are bytes.", "content": { "application/octet-stream": {} } },
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "upload": {
+      "post": {
+        "requestBody": {
+          "description": "A multipart body is its schema in the read view, its binary parts BinaryContent.",
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": { "type": "string", "format": "binary" },
+                  "name": { "type": "string" },
+                  "id": { "type": "integer", "readOnly": true },
+                  "secret": { "type": "string", "writeOnly": true },
+                  "pair": { "type": "array", "prefixItems": [{ "type": "integer" }, { "type": "string" }], "items": false, "minItems": 2 },
+                  "bag": { "type": "array" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "lines": {
+      "post": {
+        "requestBody": { "required": true, "content": { "application/jsonl": { "itemSchema": { "$ref": "#/components/schemas/Item" } } } },
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "mixed": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" } }, "text/plain": { "schema": { "type": "string" } } }
+        },
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "same": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Item" } },
+            "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/Item" } }
+          }
+        },
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "reply": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Media types of other kinds are a sealed class.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" } }, "text/plain": { "schema": { "type": "string" } } }
+          },
+          "201": { "description": "A range names the media type sent.", "content": { "image/*": {} } },
+          "202": {
+            "description": "A multipart body in the write view.",
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "file": { "type": "string", "format": "binary" }, "note": { "type": "string", "readOnly": true } }
+                }
+              }
+            }
+          },
+          "2XX": { "description": "Sent as it is written.", "content": { "application/x-ndjson": {} } },
+          "204": { "description": "No content, whatever the document gives it.", "content": { "application/json": {} } },
+          "default": { "description": "Sent events are text.", "content": { "text/event-stream": {} } }
+        }
+      }
+    },
+    "ping": {
+      "head": {
+        "responses": { "200": { "description": "A response to HEAD has no content.", "content": { "application/json": {} } } }
+      }
+    },
+    "invite": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/Invite" } },
+            "multipart/form-data": { "schema": { "$ref": "#/components/schemas/Invite" } }
+          }
+        },
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "anything": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": { "application/x-www-form-urlencoded": { "schema": {} }, "multipart/form-data": { "schema": {} } }
+        },
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "quiet": {
+      "post": {
+        "requestBody": { "description": "Without responses, the responses have no variant.", "content": { "application/json": {} } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Item": { "type": "object", "required": ["id"], "properties": { "id": { "type": "integer" } } },
+      "GroupInvite": {
+        "type": "object",
+        "required": ["group"],
+        "properties": { "group": { "type": "string" }, "to": { "type": "string" } }
+      },
+      "GuildInvite": {
+        "type": "object",
+        "required": ["guild"],
+        "properties": { "guild": { "type": "integer" }, "to": { "type": "array", "items": { "type": "string" } } }
+      },
+      "Invite": { "oneOf": [{ "$ref": "#/components/schemas/GroupInvite" }, { "$ref": "#/components/schemas/GuildInvite" }] }
+    }
+  }
+}

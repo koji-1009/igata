@@ -1,0 +1,80 @@
+class GroupInvite implements GroupInviteOrGuildInvite, AttachRequest {
+  required String group;
+}
+
+class GuildInvite implements GroupInviteOrGuildInvite {
+  required int guild;
+}
+
+class Attachment {
+  required String file;
+}
+
+sealed class GroupInviteOrGuildInvite { // anyOf
+  GroupInvite,
+  GuildInvite,
+}
+
+sealed class InviteUsersRequest { // anyOf
+  InviteUsersRequestObject1,
+  InviteUsersRequestObject2,
+}
+
+class InviteUsersRequestObject1 implements InviteUsersRequest {
+  BinaryContent? users;
+  required String group;
+}
+
+class InviteUsersRequestObject2 implements InviteUsersRequest {
+  BinaryContent? users;
+  required int guild;
+}
+
+sealed class AttachRequest { // oneOf
+  AttachRequestObject1,
+  GroupInvite,
+}
+
+class AttachRequestObject1 implements AttachRequest {
+  required BinaryContent file;
+}
+
+class ScanRequest {
+  required BinaryContent file;
+}
+
+// POST /invites
+mutation createInvite: CreateInviteOperation -> CreateInviteResult {
+  required GroupInviteOrGuildInvite body; // multipart/form-data
+  /// created
+  204 CreateInviteResult204;
+  unexpected CreateInviteResultUnexpected;
+  dataOrThrow: void;
+}
+
+// POST /invites/users
+mutation inviteUsers: InviteUsersOperation -> InviteUsersResult {
+  required InviteUsersRequest body; // multipart/form-data
+  /// created
+  204 InviteUsersResult204;
+  unexpected InviteUsersResultUnexpected;
+  dataOrThrow: void;
+}
+
+// POST /attachments
+mutation attach: AttachOperation -> AttachResult {
+  required AttachRequest body; // multipart/form-data
+  /// attached
+  204 AttachResult204;
+  unexpected AttachResultUnexpected;
+  dataOrThrow: void;
+}
+
+// POST /scans
+mutation scan: ScanOperation -> ScanResult {
+  required ScanRequest? body; // multipart/form-data
+  /// scanned
+  204 ScanResult204;
+  unexpected ScanResultUnexpected;
+  dataOrThrow: void;
+}

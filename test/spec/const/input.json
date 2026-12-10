@@ -1,0 +1,24 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Kind": { "const": "user" },
+      "Version": { "const": 1.50 },
+      "Off": { "const": false },
+      "Empty": { "const": null },
+      "Pick": { "type": "string", "enum": ["a", "b"], "const": "a" },
+      "Shape": { "const": { "a": [1, "x", null], "b": {} } },
+      "Fixed": {
+        "type": "object",
+        "required": ["type", "ratio", "pair", "shape"],
+        "properties": {
+          "type": { "const": 1 },
+          "ratio": { "const": 1.5 },
+          "pair": { "const": [1, 2] },
+          "shape": { "const": { "a": 1 } }
+        }
+      }
+    }
+  }
+}

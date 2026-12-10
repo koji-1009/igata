@@ -1,0 +1,48 @@
+typedef Name = String?;
+
+typedef Tags = List<String?>?;
+
+class Point { // or null
+  required num x;
+  Omittable<num?> y;
+}
+
+enum Choice { // or null
+  a('a'),
+  b('b'),
+}
+
+/// nullable adds null to the type; an enum without null still keeps it out (OAS 3.0.3).
+enum Closed {
+  a('a'),
+}
+
+/// nullable without type takes no effect.
+enum Untyped {
+  a('a'),
+}
+
+/// Nor beside object keywords.
+class UntypedObject {
+  String? a;
+}
+
+/// A 3.0 Schema Object has no const: it says nothing.
+typedef Fixed = String?;
+
+typedef NotNull = String;
+
+/// 3.0 ignores the keywords next to $ref, nullable among them.
+typedef MaybeNotNull = NotNull;
+
+/// null must also pass allOf.
+typedef StillNotNull = NotNull;
+
+typedef MaybePoint = Point?;
+
+/// null that nullable adds to several oneOf members is in none of them.
+sealed class Value { // oneOf
+  ValueString(String),
+  ValueInt(int),
+  ValueStringList(List<String>),
+}

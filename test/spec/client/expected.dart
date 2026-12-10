@@ -1,0 +1,158 @@
+class Item {
+  required String name;
+}
+
+class Thing {
+  required int id;
+}
+
+class Problem {
+  required String title;
+}
+
+sealed class ReplaceItemBody { // oneOf
+  ReplaceItemBodyJson(Item),
+  ReplaceItemBodyText(String),
+}
+
+class UploadImageRequest {
+  required BinaryContent file;
+  String? caption;
+}
+
+class ListOrgItemsFilter {
+  String? q;
+}
+
+enum ListOrgItemsXVersion {
+  $1('1'),
+  $2('2'),
+}
+
+class SubmitFormRequest {
+  required String q;
+}
+
+// PUT /items
+mutation replaceItem: ReplaceItemOperation -> ReplaceItemResult {
+  ReplaceItemBody? body; // application/json, text/plain
+  /// replaced
+  204 ReplaceItemResult204;
+  unexpected ReplaceItemResultUnexpected;
+  dataOrThrow: void;
+}
+
+// POST /items
+mutation createItem: CreateItemOperation -> CreateItemResult {
+  required Item body; // application/json
+  /// created
+  201 CreateItemResult201: Item (application/json);
+  unexpected CreateItemResultUnexpected;
+  dataOrThrow: Item;
+}
+
+// PUT /items/{id}/image
+mutation uploadImage: UploadImageOperation -> UploadImageResult {
+  required String id; // path
+  required UploadImageRequest body; // multipart/form-data
+  /// uploaded
+  204 UploadImageResult204;
+  unexpected UploadImageResultUnexpected;
+  dataOrThrow: void;
+}
+
+// GET /orgs/{org}/items
+query listOrgItems: ListOrgItemsOperation -> ListOrgItemsResult {
+  required String org; // path
+  required int limit; // query
+  required ListOrgItemsXVersion xVersion; // header 'x-version'
+  String? xTrace; // header 'x-trace'
+  List<String>? tags; // query
+  ListOrgItemsFilter? filter; // query
+  /// ok
+  200 ListOrgItemsResult200: List<Item> (application/json);
+  unexpected ListOrgItemsResultUnexpected;
+  dataOrThrow: List<Item>;
+}
+
+// POST /orgs/{org}/items
+mutation importOrgItems: ImportOrgItemsOperation -> ImportOrgItemsResult {
+  required String org; // path
+  String? xTrace; // header 'x-trace'
+  bool? dryRun; // query 'dry-run'
+  /// accepted
+  202 ImportOrgItemsResult202;
+  unexpected ImportOrgItemsResultUnexpected;
+  dataOrThrow: void;
+}
+
+// POST /forms
+mutation submitForm: SubmitFormOperation -> SubmitFormResult {
+  required SubmitFormRequest body; // application/x-www-form-urlencoded
+  /// submitted
+  204 SubmitFormResult204;
+  unexpected SubmitFormResultUnexpected;
+  dataOrThrow: void;
+}
+
+// GET /files/{name}
+query getFile: GetFileOperation -> GetFileResult {
+  required String name; // path
+  /// the file
+  200 GetFileResult200: Uint8List (application/octet-stream);
+  unexpected GetFileResultUnexpected;
+  dataOrThrow: Uint8List;
+}
+
+// PUT /files/{name}
+mutation putFile: PutFileOperation -> PutFileResult {
+  required String name; // path
+  required BinaryContent body; // application/octet-stream
+  /// stored
+  204 PutFileResult204;
+  unexpected PutFileResultUnexpected;
+  dataOrThrow: void;
+}
+
+// GET /events
+query streamEvents: StreamEventsOperation -> StreamEventsResult {
+  /// events
+  200 StreamEventsResult200: Stream<ServerSentEvent> (text/event-stream);
+  unexpected StreamEventsResultUnexpected;
+  dataOrThrow: Stream<ServerSentEvent>;
+}
+
+// GET /things/{id}
+query getThing: GetThingOperation -> GetThingResult {
+  required int id; // path
+  /// ok
+  200 GetThingResult200: Thing (application/json);
+  /// other success
+  2XX GetThingResult2XX: String (text/plain);
+  /// missing
+  404 GetThingResult404: Problem (application/json);
+  /// client error
+  4XX GetThingResult4XX: Problem (application/problem+json);
+  unexpected GetThingResultUnexpected; // 204, 205
+  dataOrThrow: Object?;
+}
+
+// DELETE /things/{id}
+mutation deleteThing: DeleteThingOperation -> DeleteThingResult {
+  required int id; // path
+  /// deleted
+  204 DeleteThingResult204;
+  /// error
+  default DeleteThingResultDefault: Problem (application/json);
+  unexpected DeleteThingResultUnexpected; // 205, 304
+  dataOrThrow: void;
+}
+
+// HEAD /things/{id}
+query headThing: HeadThingOperation -> HeadThingResult {
+  required int id; // path
+  /// exists
+  200 HeadThingResult200;
+  unexpected HeadThingResultUnexpected;
+  dataOrThrow: void;
+}

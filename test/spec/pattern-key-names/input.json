@@ -1,0 +1,47 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Named": {
+        "description": "A pattern of fixed text names its keys: properties after those declared; the other keys are dropped, as without patternProperties.",
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "patternProperties": { "^(a|b)$": { "type": "number" } }
+      },
+      "NamedAndOthers": {
+        "description": "A named key has the type of every pattern that matches it; the other patterns key the map of the other keys.",
+        "type": "object",
+        "patternProperties": { "^(a|x-b)$": { "type": "number" }, "^x-": { "type": "integer" } },
+        "additionalProperties": false
+      },
+      "NamedRequired": {
+        "description": "A required key a pattern names is a required field where the pattern names it.",
+        "type": "object",
+        "required": ["b"],
+        "patternProperties": { "^(a|b)$": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "NamedInAllOf": {
+        "description": "A key a member names meets what another member declares.",
+        "allOf": [
+          { "type": "object", "patternProperties": { "^(a|b)$": { "type": "number" } } },
+          { "properties": { "a": { "type": "integer" } } }
+        ]
+      },
+      "NamesOwnPattern": {
+        "description": "propertyNames of a pattern of fixed text lists the keys it matches that its other keywords do not reject.",
+        "type": "object",
+        "propertyNames": { "pattern": "^(a|b|c)$", "not": { "const": "b" } },
+        "additionalProperties": { "type": "string" }
+      },
+      "NamesAndPatterns": {
+        "description": "Each key it lists has the type of the patterns that match it, or else additionalProperties'.",
+        "type": "object",
+        "propertyNames": { "pattern": "^(x-a|id)$" },
+        "patternProperties": { "^x-": { "type": "string" } },
+        "additionalProperties": { "type": "integer" }
+      }
+    }
+  }
+}

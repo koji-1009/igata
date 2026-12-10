@@ -1,0 +1,17 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Words": {
+        "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "array", "items": { "type": "integer" } }]
+      },
+      "Tagged": { "allOf": [{ "$ref": "#/components/schemas/Words" }], "contains": { "const": "tag" } },
+      "TaggedClosed": {
+        "allOf": [{ "$ref": "#/components/schemas/Words" }],
+        "contains": { "const": "tag" },
+        "unevaluatedItems": false
+      }
+    }
+  }
+}

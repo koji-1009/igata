@@ -1,0 +1,4 @@
+#/components/schemas/Names/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesDeclared/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesAndPatterns/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NamesUnwritten/propertyNames: propertyNames is ignored: a Dart map is keyed by any string

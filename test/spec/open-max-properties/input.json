@@ -1,0 +1,13 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "OnlyA": { "description": "maxProperties in an open object says how many of its properties at most are present: other keys count too.", "type": "object", "properties": { "a": { "type": "string" }, "b": { "type": "string" } }, "required": ["a"], "maxProperties": 1 },
+      "AtMostOne": { "description": "Without required, one of its properties or none may be there: a class without b, and one without a.", "type": "object", "properties": { "a": { "type": "string" }, "b": { "type": "string" } }, "maxProperties": 1 },
+      "RoomForOne": { "description": "Beside a required one, as many more as maxProperties leaves room for: a class for each, the others absent.", "type": "object", "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } }, "required": ["a"], "maxProperties": 2 },
+      "TooManyRequired": { "description": "More required than that admits no object.", "type": "object", "properties": { "a": { "type": "string" }, "b": { "type": "string" } }, "required": ["a", "b"], "maxProperties": 1 },
+      "NoFewest": { "description": "minProperties says nothing of them: other keys may make the count.", "type": "object", "properties": { "a": { "type": "string" }, "b": { "type": "string" } }, "minProperties": 2 }
+    }
+  }
+}

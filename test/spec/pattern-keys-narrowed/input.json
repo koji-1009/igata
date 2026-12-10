@@ -1,0 +1,125 @@
+{
+  "openapi": "3.1.0",
+  "components": {
+    "schemas": {
+      "NamesApart": {
+        "description": "No key propertyNames admits matches ^y-: its type is left out of the values.",
+        "type": "object",
+        "propertyNames": { "pattern": "^x-" },
+        "patternProperties": { "^y-": { "type": "number" } },
+        "additionalProperties": { "type": "string" }
+      },
+      "NamesOpen": {
+        "description": "Every key propertyNames admits matches ^x-: the values are its type.",
+        "type": "object",
+        "propertyNames": { "pattern": "^x-a" },
+        "patternProperties": { "^x-": { "type": "number" } }
+      },
+      "NamesTwo": {
+        "type": "object",
+        "propertyNames": { "pattern": "^x-(a|b)" },
+        "patternProperties": { "^x-": { "type": "number" } },
+        "additionalProperties": false
+      },
+      "NamesTwoPatterns": {
+        "type": "object",
+        "propertyNames": { "pattern": "^x-a" },
+        "patternProperties": { "^x-": { "type": "number" }, "^x-ab": { "type": "integer" } }
+      },
+      "NamesWithinTwo": {
+        "description": "Every key propertyNames admits matches both patterns: the values are of both types.",
+        "type": "object",
+        "propertyNames": { "pattern": "^x-ab" },
+        "patternProperties": { "^x-": { "type": "number" }, "^x-a": { "type": "integer" } }
+      },
+      "NamesTooMany": {
+        "description": "Keys propertyNames admits may match the pattern or not: values that differ by key are `Map<String, Object?>`, with a note.",
+        "type": "object",
+        "propertyNames": { "pattern": "a[\\s\\S]*a[\\s\\S]*a[\\s\\S]*a[\\s\\S]*a[\\s\\S]*a[\\s\\S]*a" },
+        "patternProperties": { "b[\\s\\S]*b[\\s\\S]*b[\\s\\S]*b[\\s\\S]*b[\\s\\S]*b[\\s\\S]*b": { "type": "number" } },
+        "additionalProperties": { "type": "string" }
+      },
+      "NamesWithProperty": {
+        "type": "object",
+        "properties": { "x-ab": { "type": "string" } },
+        "propertyNames": { "pattern": "^x-a" },
+        "patternProperties": { "^x-": { "type": ["string", "number"] } }
+      },
+      "NamesSomeKeysOfBoth": {
+        "description": "So where some keys propertyNames admits match -y$ and some do not.",
+        "type": "object",
+        "propertyNames": { "pattern": "^x-" },
+        "patternProperties": { "-y$": { "type": "number" } },
+        "additionalProperties": { "type": "string" }
+      },
+      "UnwrittenIncludes": {
+        "description": "^[a-z-]+$ matches both keys of ^x-[ab]$: they have its type too, so the values are its type.",
+        "type": "object",
+        "patternProperties": { "^x-[ab]$": { "type": ["number", "string"] }, "^[a-z-]+$": { "type": ["number", "boolean"] } },
+        "additionalProperties": false
+      },
+      "UnwrittenSome": {
+        "type": "object",
+        "patternProperties": { "^x-[aB]$": { "type": ["number", "string"] }, "^[a-z-]+$": { "type": ["number", "boolean"] } },
+        "additionalProperties": false
+      },
+      "UnwrittenAnyText": {
+        "description": "^[a-z-]+$ matches some keys of ^x- and not others: `Map<String, Object?>`, with a note.",
+        "type": "object",
+        "patternProperties": { "^x-": { "type": "number" }, "^[a-z-]+$": { "type": "boolean" } },
+        "additionalProperties": false
+      },
+      "NamesUnwritten": {
+        "type": "object",
+        "propertyNames": { "pattern": "^x-[ab]$" },
+        "patternProperties": { "^[a-z-]+$": { "type": "number" } },
+        "additionalProperties": { "type": "string" }
+      },
+      "NamesUnwrittenAnyText": {
+        "description": "So for the keys propertyNames admits, beside additionalProperties.",
+        "type": "object",
+        "propertyNames": { "pattern": "^x-" },
+        "patternProperties": { "^[a-z-]+$": { "type": "number" } },
+        "additionalProperties": { "type": "string" }
+      },
+      "FiniteKeys": {
+        "description": "A pattern of some keys keys a map too.",
+        "type": "object",
+        "patternProperties": { "^x-[ab]$": { "type": "number" } },
+        "additionalProperties": false
+      },
+      "FiniteNames": {
+        "type": "object",
+        "propertyNames": { "pattern": "^x-[ab]$" },
+        "additionalProperties": { "type": "number" }
+      },
+      "NamedTwice": {
+        "description": "a has both patterns' types, which admit no value.",
+        "type": "object",
+        "patternProperties": { "^(a|b)$": { "type": "number" }, "^a$": { "type": "string" } }
+      },
+      "NamedTwiceClosed": {
+        "type": "object",
+        "patternProperties": { "^(a|b)$": { "type": "number" }, "^a$": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "UnwrittenWithin": {
+        "description": "^x-[\\s\\S]+ matches every key of ^x-a: they have its type too, so the values are its type.",
+        "type": "object",
+        "patternProperties": { "^x-a": { "type": ["number", "string"] }, "^x-[\\s\\S]+": { "type": ["number", "boolean"] } },
+        "additionalProperties": false
+      },
+      "UnwrittenApart": {
+        "type": "object",
+        "patternProperties": { "^x-": { "type": "number" }, "^[0-9]+$": { "type": "boolean" } },
+        "additionalProperties": false
+      },
+      "NamesUnwrittenWithin": {
+        "type": "object",
+        "propertyNames": { "pattern": "^x-a" },
+        "patternProperties": { "^x-[\\s\\S]+": { "type": "number" } },
+        "additionalProperties": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/events": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Each line is an Event.",
+            "content": { "application/jsonl": { "itemSchema": { "$ref": "#/components/schemas/Event" } } }
+          },
+          "202": {
+            "description": "Each event is read from its object as its itemSchema's type.",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": { "type": "object", "required": ["data"], "properties": { "data": { "type": "string" }, "event": { "type": "string" }, "retry": { "type": "integer" } }, "not": { "minProperties": 4 } }
+              }
+            }
+          },
+          "206": {
+            "description": "A stream beside a whole array is Object?.",
+            "content": {
+              "application/json-seq": { "itemSchema": { "$ref": "#/components/schemas/Event" } },
+              "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Event" } } }
+            }
+          }
+        }
+      },
+      "post": {
+        "requestBody": { "required": true, "content": { "application/x-ndjson": { "itemSchema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "204": { "description": "Items are written in the write view." } }
+      },
+      "put": {
+        "requestBody": { "content": { "multipart/mixed": { "itemSchema": { "type": "string" } } } },
+        "responses": {
+          "200": {
+            "description": "itemSchema types no other media type.",
+            "content": { "application/json": { "itemSchema": { "type": "integer" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Event": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" } } }
+    }
+  }
+}

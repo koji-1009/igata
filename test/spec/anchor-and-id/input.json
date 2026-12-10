@@ -1,0 +1,51 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Node": {
+        "description": "A $ref to an $anchor or $id that names a component schema refers to that type.",
+        "$anchor": "node",
+        "type": "object",
+        "properties": { "next": { "$ref": "#node" } }
+      },
+      "Tag": { "$id": "https://example.com/schemas/tag", "type": "string" },
+      "Category": {
+        "description": "An $id with an empty fragment names the resource without it.",
+        "$id": "https://example.com/schemas/category#",
+        "type": "object",
+        "properties": { "parent": { "$ref": "https://example.com/schemas/category" } }
+      },
+      "Post": {
+        "type": "object",
+        "properties": {
+          "tag": { "$ref": "https://example.com/schemas/tag" },
+          "author": { "$ref": "#person" },
+          "node": { "$ref": "#node" },
+          "label": { "$ref": "https://example.com/schemas/labels#/$defs/label" },
+          "member": { "$ref": "#member" }
+        }
+      }
+    },
+    "x-groups": {
+      "Group": {
+        "description": "An $anchor after an example (data, not a schema) is found too.",
+        "type": "object",
+        "example": { "members": [{ "nick": "a" }] },
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": { "$anchor": "member", "type": "object", "properties": { "nick": { "type": "string" } } }
+          }
+        }
+      }
+    },
+    "x-people": {
+      "Person": { "$anchor": "person", "type": "object", "properties": { "name": { "type": "string" } } }
+    },
+    "x-labels": {
+      "$id": "https://example.com/schemas/labels",
+      "$defs": { "label": { "type": "string", "maxLength": 20 } }
+    }
+  }
+}

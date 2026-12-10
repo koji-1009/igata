@@ -1,0 +1,17 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/user_groups": {
+      "get": { "description": "Named after method and path as /user-groups is: the first by method and path as written keeps the name, wherever it is.", "responses": { "204": { "description": "ok" } } }
+    },
+    "/user-groups": {
+      "get": { "responses": { "204": { "description": "ok" } } }
+    },
+    "/things": {
+      "get": { "operationId": "listItems", "description": "operationIds that are one name in camelCase.", "responses": { "204": { "description": "ok" } } }
+    },
+    "/items": {
+      "get": { "operationId": "list_items", "responses": { "204": { "description": "ok" } } }
+    }
+  }
+}

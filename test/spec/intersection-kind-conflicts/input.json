@@ -1,0 +1,93 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/owned": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "allOf": [{ "anyOf": [{ "$ref": "#/components/schemas/Named" }, { "type": "string" }] }, { "$ref": "#/components/schemas/Owned" }] }
+            }
+          }
+        },
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Named": { "type": "object", "properties": { "name": { "type": "string" } } },
+      "Dated": { "type": "object", "properties": { "date": { "type": "string" } } },
+      "Owned": { "type": "object", "properties": { "owner": { "type": "string" } } },
+      "Code": { "type": "string", "maxLength": 8 },
+      "Label": { "type": "string", "minLength": 1 },
+      "Count": { "type": "integer" },
+      "CountAndString": {
+        "description": "A reference to whole numbers met with a string: Never.",
+        "allOf": [{ "$ref": "#/components/schemas/Count" }, { "type": "string" }]
+      },
+      "MembersOfIntersections": {
+        "description": "An anyOf member that is an allOf of references meets the reference next to it: a class of their properties.",
+        "allOf": [
+          { "anyOf": [{ "allOf": [{ "$ref": "#/components/schemas/Named" }, { "$ref": "#/components/schemas/Dated" }] }, { "type": "string" }] },
+          { "$ref": "#/components/schemas/Owned" }
+        ]
+      },
+      "MapOf": {
+        "description": "References are read for their kinds in map values too.",
+        "type": "object",
+        "additionalProperties": { "allOf": [{ "anyOf": [{ "$ref": "#/components/schemas/Named" }, { "type": "string" }] }, { "$ref": "#/components/schemas/Owned" }] }
+      },
+      "KeyedMap": {
+        "description": "And in those keyed by a pattern.",
+        "type": "object",
+        "patternProperties": { "^x-": { "allOf": [{ "anyOf": [{ "$ref": "#/components/schemas/Named" }, { "type": "string" }] }, { "$ref": "#/components/schemas/Owned" }] } },
+        "additionalProperties": false
+      },
+      "OnePair": {
+        "description": "And in tuples.",
+        "type": "array",
+        "prefixItems": [{ "allOf": [{ "anyOf": [{ "$ref": "#/components/schemas/Named" }, { "type": "string" }] }, { "$ref": "#/components/schemas/Owned" }] }],
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "PairThenAny": {
+        "description": "An open one whose rest is any value is `List<Object?>`.",
+        "type": "array",
+        "prefixItems": [{ "allOf": [{ "anyOf": [{ "$ref": "#/components/schemas/Named" }, { "type": "string" }] }, { "$ref": "#/components/schemas/Owned" }] }],
+        "minItems": 1
+      },
+      "StringsAmongArrays": {
+        "description": "Members that can be strings or arrays meet a string: they have strings in common.",
+        "allOf": [
+          {
+            "anyOf": [
+              { "allOf": [{ "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] }, { "$ref": "#/components/schemas/Code" }] },
+              { "allOf": [{ "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "number" } }] }, { "$ref": "#/components/schemas/Label" }] }
+            ]
+          },
+          { "type": "string" }
+        ]
+      },
+      "StringAndArray": {
+        "description": "No value is both a string and an array, whatever the members between them allow: Never.",
+        "allOf": [
+          { "type": "string" },
+          {
+            "anyOf": [
+              { "allOf": [{ "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] }, { "$ref": "#/components/schemas/Named" }] },
+              { "allOf": [{ "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "number" } }] }, { "$ref": "#/components/schemas/Dated" }] }
+            ]
+          },
+          { "type": "array", "items": { "type": "string" } },
+          {
+            "anyOf": [
+              { "allOf": [{ "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] }, { "$ref": "#/components/schemas/Dated" }] },
+              { "allOf": [{ "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "number" } }] }, { "$ref": "#/components/schemas/Named" }] }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

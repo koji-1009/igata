@@ -1,0 +1,16 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Cat": { "type": "object", "properties": { "meow": { "type": "string" } }, "required": ["meow"] },
+      "Dog": { "type": "object", "properties": { "bark": { "type": "string" } }, "required": ["bark"] },
+      "Bird": { "type": "object", "properties": { "chirp": { "type": "string" } }, "required": ["chirp"] },
+      "CatOrDog": { "oneOf": [{ "$ref": "#/components/schemas/Cat" }, { "$ref": "#/components/schemas/Dog" }] },
+      "Animal": {
+        "anyOf": [{ "$ref": "#/components/schemas/CatOrDog" }, { "$ref": "#/components/schemas/Bird" }],
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Count": { "type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5 },
+      "Ratio": { "type": "number", "minimum": 0.5, "exclusiveMinimum": 0, "exclusiveMaximum": 10 },
+      "Amount": { "type": "number", "minimum": 0, "maximum": 1.7976931348623157e308 },
+      "Code": {
+        "description": "A code.",
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 8,
+        "pattern": "^[A-Z]+\\d*$",
+        "format": "x-code",
+        "default": "AB"
+      },
+      "Ended": { "title": "Ended.\n", "description": "With a line break.\n\n", "type": "string", "maxLength": 3 },
+      "Tags": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 10, "uniqueItems": true },
+      "Labels": { "type": "object", "additionalProperties": { "type": "string" }, "minProperties": 1, "maxProperties": 5 },
+      "Short": { "maxLength": 4 },
+      "OtherKinds": { "type": "string", "minimum": 1, "maxItems": 3, "maxLength": 4 },
+      "ObjectsAlone": { "minItems": 1, "allOf": [{ "type": "object" }] },
+      "Listed": { "type": "string", "enum": ["a", "bb"], "maxLength": 5000 },
+      "ListedByMember": { "type": "string", "maxLength": 1, "allOf": [{ "enum": ["a", "bb"] }] },
+      "ListedByMembers": { "type": ["string", "null"], "maxLength": 5, "oneOf": [{ "const": "a" }, { "const": "b" }, { "type": "null" }] },
+      "Fixed": { "const": 3, "minimum": 1 },
+      "NoCounts": { "type": "string", "minLength": -1, "maxLength": 2.5 },
+      "NoBounds": { "type": "number", "minimum": "1", "maximum": true, "multipleOf": -2 },
+      "NoUnique": { "type": "array", "items": { "type": "integer" }, "uniqueItems": false },
+      "Owner": {
+        "type": "object",
+        "required": ["count"],
+        "properties": {
+          "count": { "$ref": "#/components/schemas/Count" },
+          "limited": { "$ref": "#/components/schemas/Count", "maximum": 50 },
+          "name": { "type": "string", "maxLength": 40 },
+          "nick": { "type": "string", "allOf": [{ "description": "A nick.", "minLength": 1 }, { "maxLength": 9 }] },
+          "both": { "type": "string", "maxLength": 5, "allOf": [{ "maxLength": 9 }] },
+          "maybe": { "anyOf": [{ "type": "string", "description": "M.", "maxLength": 2 }, { "type": "null" }] }
+        }
+      },
+      "OneLeft": { "type": "string", "oneOf": [{ "type": "string", "description": "S.", "maxLength": 3 }, { "type": "integer" }] },
+      "NotInteger": {
+        "oneOf": [{ "type": "string", "description": "S.", "minLength": 1 }, { "type": "integer", "description": "I." }],
+        "if": { "type": "integer" },
+        "then": false
+      },
+      "OrNull": { "oneOf": [{ "type": "string", "description": "S.", "maxLength": 10 }, { "type": "null" }] },
+      "AnyWide": {
+        "anyOf": [
+          { "type": "object", "description": "Wide.", "properties": { "a": { "type": "string" } }, "maxProperties": 1 },
+          { "type": "object", "properties": { "a": { "type": "string" } }, "required": ["a"] }
+        ]
+      },
+      "Shape": {
+        "oneOf": [
+          { "type": "object", "properties": { "r": { "type": "number" } }, "required": ["r"], "maxProperties": 1 },
+          { "type": "string", "maxLength": 2 }
+        ]
+      },
+      "Kinds": { "oneOf": [{ "title": "First", "const": 1 }, { "title": "Second", "const": 2 }] },
+      "SecondOrNull": {
+        "oneOf": [{ "type": "null" }, { "type": "integer", "enum": [2], "allOf": [{ "$ref": "#/components/schemas/Kinds" }] }]
+      },
+      "Tightest": { "type": "string", "minLength": 1, "allOf": [{ "minLength": 3, "pattern": "^a" }, { "pattern": "b$" }] },
+      "Window": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "minProperties": 1,
+        "maxProperties": 3,
+        "allOf": [{ "minProperties": 2, "maxProperties": 2 }]
+      },
+      "Few": {
+        "type": "array",
+        "items": { "type": "string" },
+        "minItems": 2,
+        "maxItems": 2,
+        "uniqueItems": true,
+        "allOf": [{ "minItems": 1, "maxItems": 3, "uniqueItems": true }]
+      },
+      "Step": { "type": "integer", "multipleOf": 2, "allOf": [{ "multipleOf": 3 }, { "multipleOf": 2 }] },
+      "Range": {
+        "type": "number",
+        "minimum": 0,
+        "exclusiveMinimum": 0.5,
+        "exclusiveMaximum": 10,
+        "allOf": [{ "minimum": 1, "exclusiveMinimum": 0, "maximum": 8, "exclusiveMaximum": 5 }]
+      },
+      "Renamed": {
+        "type": "object",
+        "properties": { "name": { "type": "string", "maxLength": 100, "pattern": "^[a-z]" } },
+        "allOf": [{ "properties": { "name": { "maxLength": 50, "pattern": "^[a-z]" } } }]
+      }
+    }
+  }
+}

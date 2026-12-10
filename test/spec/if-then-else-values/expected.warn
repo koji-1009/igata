@@ -1,0 +1,5 @@
+#/components/schemas/Values/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/Count/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/Unread/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ThenString/if: if / then / else: Dart has no type for the values if does not admit; else is read for every value
+#/components/schemas/ThenString/then/not: not is ignored: Dart has no type for what it leaves out

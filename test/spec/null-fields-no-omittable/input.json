@@ -1,0 +1,12 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Nil": { "type": "null" },
+      "OptionalText": { "type": "object", "properties": { "a": { "type": ["string", "null"] } } },
+      "OptionalNull": { "type": "object", "properties": { "a": { "type": "null" } } },
+      "OptionalNil": { "type": "object", "properties": { "a": { "$ref": "#/components/schemas/Nil" } } }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Huge": { "description": "A maxItems is not typed, however large: the items are a list.", "type": "array", "items": { "type": "string" }, "maxItems": 100000 },
+      "AtLimit": { "description": "So is one of 9999.", "type": "array", "items": { "type": "string" }, "maxItems": 9999 },
+      "PastLimit": { "description": "Or of 10000.", "type": "array", "items": { "type": "string" }, "maxItems": 10000 },
+      "NonEmptyHuge": { "description": "Or one beside minItems.", "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 100000 },
+      "ManyRequired": { "description": "Nor is a large minItems.", "type": "array", "items": { "type": "string" }, "minItems": 10000 },
+      "ClosedHuge": { "description": "A maxItems past prefixItems with items false admits no more items.", "type": "array", "prefixItems": [{ "type": "string" }], "items": false, "maxItems": 100000 },
+      "ContradictionHuge": { "description": "maxItems below minItems admits nothing, however large.", "type": "array", "minItems": 100001, "maxItems": 100000 },
+      "IfShortHuge": { "description": "An if whose parts are lists of different items is ignored, with a warning.", "type": "array", "if": { "maxItems": 100000 }, "then": { "items": { "type": "string" } }, "else": { "items": { "type": "number" } } },
+      "IfShortAtLimit": { "description": "So without else, where the arrays if leaves out are any list.", "type": "array", "if": { "maxItems": 9998 }, "then": { "items": { "type": "string" } } },
+      "IfShortPastLimit": { "description": "Whatever the maxItems in if.", "type": "array", "if": { "maxItems": 9999 }, "then": { "items": { "type": "string" } }, "else": { "items": { "type": "number" } } },
+      "NotShortHuge": { "description": "not reads maxItems: the longer arrays it leaves are a list, with no warning.", "type": "array", "items": { "type": "string" }, "not": { "maxItems": 100000 } },
+      "NotMemberHuge": { "description": "So in a member of not.", "type": "array", "items": { "type": "string" }, "not": { "allOf": [{ "maxItems": 100000 }] } },
+      "IfRefHuge": { "description": "An if that reaches its maxItems by a reference is ignored, with a warning.", "type": "array", "$defs": { "short": { "maxItems": 100000 } }, "if": { "$ref": "#/components/schemas/IfRefHuge/$defs/short" }, "then": { "items": { "type": "string" } }, "else": { "items": { "type": "number" } } },
+      "ContainsMany": { "description": "A minContains where every item matches is a length: not typed.", "type": "array", "contains": {}, "minContains": 100000 },
+      "ContainsMost": { "description": "Nor is a maxContains.", "type": "array", "items": { "type": "string" }, "contains": {}, "maxContains": 100000 },
+      "SoleMany": { "description": "Nor where unevaluatedItems leaves only the items contains matches.", "type": "array", "contains": { "type": "string" }, "minContains": 100000, "unevaluatedItems": false },
+      "SoleMost": { "description": "With maxContains too.", "type": "array", "contains": { "type": "string" }, "maxContains": 100000, "unevaluatedItems": false },
+      "ManyPatternKeys": { "description": "patternProperties of one type beside additionalProperties false are a map of it: its keys are not typed.", "type": "object", "patternProperties": { "^[a-zA-Z]{3}-": { "type": "string" } }, "additionalProperties": false },
+      "SharedPattern": { "description": "Values that differ by key are `Map<String, Object?>`, with a note; propertyNames is ignored, with a warning.", "type": "object", "propertyNames": { "pattern": "^([0-9]{2}|x)" }, "patternProperties": { "[0-9]{2}$": { "type": "integer" } }, "additionalProperties": { "type": "string" } },
+      "KeysAtLimit": { "description": "However few strings the pattern admits, patternProperties of one type are a map of it.", "type": "object", "patternProperties": { "^[a-c][0-9]{2}-": { "type": "string" } }, "additionalProperties": false },
+      "PatternKeys": { "description": "Patterns of different types are `Map<String, Object?>`, with a note.", "type": "object", "patternProperties": { "^[a-c][0-9]{2}-": { "type": "string" }, "^z-": { "type": "number" } }, "additionalProperties": false },
+      "NameKeys": { "description": "Properties beside propertyNames are fields; propertyNames is ignored, with a warning.", "type": "object", "properties": { "a00-x": { "type": "integer" } }, "propertyNames": { "anyOf": [{ "pattern": "^[a-c][0-9]{2}-" }, { "pattern": "^z-" }] }, "additionalProperties": { "type": "string" } },
+      "ManyNames": { "description": "propertyNames is ignored, with a warning, whatever its pattern.", "type": "object", "propertyNames": { "pattern": "^([a-z]{3}|[A-Z]{3})-" }, "additionalProperties": { "type": "string" } },
+      "SharedNames": { "description": "So are patterns all keys must match.", "type": "object", "propertyNames": { "allOf": [{ "pattern": "^[0-9]{2}" }, { "pattern": "[0-9]{2}$" }] }, "additionalProperties": { "type": "string" } },
+      "Base": { "type": "object", "properties": { "id": { "type": "string" } } },
+      "Dependent": {
+        "description": "Each key of dependentRequired doubles the cases: a10 would make them 1024, so it is not read, with a note; those of a1 to a9 are a class without them and one with b.",
+        "type": "object",
+        "allOf": [{ "$ref": "#/components/schemas/Base" }],
+        "properties": { "a1": { "type": "string" }, "a2": { "type": "string" }, "a3": { "type": "string" }, "a4": { "type": "string" }, "a5": { "type": "string" }, "a6": { "type": "string" }, "a7": { "type": "string" }, "a8": { "type": "string" }, "a9": { "type": "string" }, "a10": { "type": "string" }, "b": { "type": "string" } },
+        "dependentRequired": { "a1": ["b"], "a2": ["b"], "a3": ["b"], "a4": ["b"], "a5": ["b"], "a6": ["b"], "a7": ["b"], "a8": ["b"], "a9": ["b"], "a10": ["b"] }
+      },
+      "Leading": { "type": "string", "pattern": "^[0-9]{3}" },
+      "Trailing": { "type": "string", "pattern": "[0-9]{3}$" },
+      "BothEnds": { "description": "A reference that adds only a pattern adds nothing: the first reference stays.", "allOf": [{ "$ref": "#/components/schemas/Leading" }, { "$ref": "#/components/schemas/Trailing" }] },
+      "Card": { "type": "object", "properties": { "kind": { "const": "card" }, "number": { "type": "string" } }, "required": ["kind", "number"] },
+      "Bank": { "type": "object", "properties": { "kind": { "const": "bank" }, "iban": { "type": "string" } }, "required": ["kind", "iban"] },
+      "Wallet": { "type": "object", "properties": { "kind": { "const": "wallet" }, "address": { "type": "string" } }, "required": ["kind", "address"] },
+      "Cash": { "type": "object", "properties": { "kind": { "const": "cash" }, "currency": { "type": "string" } }, "required": ["kind", "currency"] },
+      "Check": { "type": "object", "properties": { "kind": { "const": "check" }, "routing": { "type": "string" } }, "required": ["kind", "routing"] },
+      "Credit": { "type": "object", "properties": { "kind": { "const": "credit" }, "limit": { "type": "integer" } }, "required": ["kind", "limit"] },
+      "Payment": {
+        "description": "Each member of the oneOf is a variant, closed by unevaluatedProperties.",
+        "oneOf": [{ "$ref": "#/components/schemas/Card" }, { "$ref": "#/components/schemas/Bank" }, { "$ref": "#/components/schemas/Wallet" }, { "$ref": "#/components/schemas/Cash" }, { "$ref": "#/components/schemas/Check" }, { "$ref": "#/components/schemas/Credit" }],
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}

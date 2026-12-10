@@ -1,0 +1,15 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Holder": {
+        "type": "object",
+        "properties": {
+          "a": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
+          "b": { "oneOf": [{ "type": "string" }, { "type": "integer" }, { "type": "null" }] }
+        }
+      }
+    }
+  }
+}

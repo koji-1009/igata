@@ -1,0 +1,2 @@
+#/components/schemas/ManySets/maxProperties: maxProperties is ignored: which keys are there makes more than 1000 cases
+#/components/schemas/ManyAsked/minProperties: minProperties is ignored: which keys are there makes more than 1000 cases

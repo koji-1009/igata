@@ -1,0 +1,20 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Present": {
+        "description": "Values no member admits by its kind (null and false, for a string) are left out without a warning.",
+        "type": ["string", "null"],
+        "not": { "enum": [null, false] }
+      },
+      "NotA": { "not": { "const": "a" }, "required": ["x"] },
+      "RefListed": { "$ref": "#/components/schemas/NotA", "type": "string", "enum": ["a", "b"] },
+      "DynamicListed": { "$dynamicRef": "#/components/schemas/NotA", "type": "string", "enum": ["a", "b"] },
+      "RefString": { "$ref": "#/components/schemas/NotA", "type": "string" },
+      "NotTrue": { "not": { "const": true }, "required": ["x"] },
+      "RefBoolean": { "$ref": "#/components/schemas/NotTrue", "type": "boolean" },
+      "MemberBooleanOrNull": { "allOf": [{ "$ref": "#/components/schemas/NotTrue" }], "type": ["boolean", "null"] }
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "IfList": {
+        "type": "array",
+        "items": { "type": "string" },
+        "if": { "const": ["a"] },
+        "then": { "maxItems": 1 },
+        "else": { "minItems": 2 }
+      },
+      "NotKindTyped": {
+        "type": "object",
+        "properties": { "kind": { "type": "string" }, "n": { "type": "integer" } },
+        "if": { "not": { "properties": { "kind": { "const": "x" } }, "required": ["kind"] } },
+        "then": { "required": ["n"] }
+      },
+      "BoundsBoth": {
+        "type": "array",
+        "if": { "minItems": 2, "maxItems": 3 },
+        "then": { "items": { "type": "string" } },
+        "else": { "items": { "type": "integer" } }
+      },
+      "IfNotProps": {
+        "type": "object",
+        "properties": { "kind": { "enum": ["a", "b"] }, "v": { "type": "string" } },
+        "if": { "not": { "properties": { "kind": { "const": "a" } } } },
+        "then": { "required": ["v"] }
+      },
+      "IfOneOfKinds": {
+        "type": "object",
+        "properties": { "kind": { "type": "string", "enum": ["a", "b", "c"] }, "x": { "type": "string" } },
+        "if": {
+          "oneOf": [
+            { "properties": { "kind": { "const": "a" } }, "required": ["kind"] },
+            { "properties": { "kind": { "const": "b" } }, "required": ["kind"] }
+          ]
+        },
+        "then": { "properties": { "x": { "maxLength": 3 } } }
+      },
+      "IfAnyOfRequired": {
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } },
+        "if": { "anyOf": [{ "required": ["a"] }, { "required": ["b"] }] },
+        "then": { "properties": { "c": { "maxLength": 3 } } }
+      },
+      "PassedNot": {
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "if": { "properties": { "a": { "const": "x" } }, "required": ["a"] },
+        "then": { "properties": { "b": { "type": "string" } }, "not": { "const": "y" } },
+        "else": { "properties": { "b": { "type": "integer" } } }
+      },
+      "ItemsTwice": {
+        "type": "array",
+        "allOf": [
+          { "contains": { "type": "string" }, "minContains": 0, "unevaluatedItems": { "type": "integer" } },
+          { "contains": { "type": "string" }, "minContains": 0, "unevaluatedItems": { "type": "string" } }
+        ],
+        "if": { "minItems": 2 },
+        "then": { "maxItems": 3 },
+        "else": { "maxItems": 5 }
+      },
+      "IfOneOfTwice": {
+        "type": "string",
+        "enum": ["a", "b"],
+        "if": { "oneOf": [{ "type": "string" }, { "const": "a" }] },
+        "then": { "maxLength": 1 }
+      },
+      "IfObjects": {
+        "enum": [{ "a": 1 }, { "a": "x" }],
+        "if": { "oneOf": [{ "properties": { "a": { "type": "integer" } } }, { "required": ["b"] }] },
+        "then": { "maxProperties": 1 }
+      },
+      "IfNestedUndecided": {
+        "enum": [{ "a": 1 }],
+        "if": { "if": { "properties": { "a": { "type": "integer" } } }, "then": { "required": ["a"] } },
+        "then": { "maxProperties": 1 }
+      },
+      "IfNotListed": {
+        "type": "array",
+        "items": { "type": "integer" },
+        "if": { "not": { "const": [1] }, "minItems": 1 },
+        "then": { "items": { "minimum": 0 } },
+        "else": { "items": { "maximum": 9 } }
+      }
+    }
+  }
+}

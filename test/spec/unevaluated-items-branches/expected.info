@@ -1,0 +1,2 @@
+#/components/schemas/Spread: a list whose items differ by position is List<Object?> where its length varies
+#/components/schemas/SpreadTyped/anyOf/0: a list whose items differ by position is List<Object?> where its length varies

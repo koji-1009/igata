@@ -1,0 +1,151 @@
+class Base {
+  BaseKind? kind;
+}
+
+enum BaseKind {
+  a('a'),
+  b('b'),
+  c('c'),
+}
+
+/// if: false admits nothing: else applies.
+class Never2 {
+  required Object? b;
+}
+
+/// if: true admits everything: then applies.
+class Always {
+  required Object? a;
+}
+
+/// if admits the objects without a, and names b and c, which it asks nothing of: a class without a, with x, and one with a and y.
+sealed class Properties { // oneOf
+  PropertiesObject1,
+  PropertiesObject2,
+}
+
+class PropertiesObject1 implements Properties {
+  Omittable<Object?> b;
+  /// any
+  Omittable<Object?> c;
+  required Object? x;
+  absent 'a';
+}
+
+class PropertiesObject2 implements Properties {
+  required Object? y;
+  required Object? a;
+}
+
+/// The values meet where the schema and its $ref target declare them, and the target is read once.
+sealed class Derived { // oneOf
+  DerivedObject1,
+  DerivedObject2,
+}
+
+class DerivedObject1 implements Derived {
+  DerivedObject1Kind? kind;
+  required Object? x;
+}
+
+enum DerivedObject1Kind {
+  a('a'),
+}
+
+class DerivedObject2 implements Derived {
+  String get kind => 'b';
+  required Object? y;
+}
+
+/// An if on the values of const, boolean and null: a class where flag is true or absent, and one where it is false.
+sealed class Listed { // oneOf
+  ListedObject1,
+  ListedObject2,
+}
+
+class ListedObject1 implements Listed {
+  ListedObject1One? one;
+  ListedObject1Flag? flag;
+  Omittable<Null> none;
+  required Object? x;
+}
+
+enum ListedObject1One {
+  a('a'),
+}
+
+enum ListedObject1Flag {
+  true$(true),
+}
+
+class ListedObject2 implements Listed {
+  ListedObject2One? one;
+  bool get flag => false;
+  Omittable<Null> none;
+  required Object? y;
+}
+
+enum ListedObject2One {
+  a('a'),
+}
+
+/// So where if names values by bounds, patterns, types, arrays and objects.
+class Values {
+  ValuesCode? code;
+  ValuesName? name;
+  Omittable<ValuesV?> v;
+  ValuesW? w;
+}
+
+enum ValuesCode {
+  $200(200),
+  $404(404),
+}
+
+enum ValuesName {
+  ab('ab'),
+  cd('cd'),
+}
+
+enum ValuesV {
+  a('a'),
+  $1(1),
+  $1_5(1.5),
+  true$(true),
+  value5(<Object?>[1]),
+  value6(<String, Object?>{'a': 1}),
+}
+
+enum ValuesW {
+  value1(<Object?>[1]),
+  value2(<String, Object?>{'a': 1}),
+}
+
+/// Array keywords without type let the other kinds the schema can be pass.
+///
+/// Min items: `1`
+typedef Items = List<Object?>?;
+
+/// Parts of different kinds are read: the integers, then the strings.
+sealed class Integer { // oneOf
+  IntegerInt(int),
+  IntegerString(String),
+}
+
+/// An if on how many keys there are is ignored, with a warning.
+typedef Count = Map<String, Object?>;
+
+/// So is one on a keyword values are not read for.
+class Unread {
+  UnreadO? o;
+}
+
+enum UnreadO {
+  value1(<String, Object?>{'a': 1}),
+}
+
+enum PartsListed {
+  b('b'),
+}
+
+typedef ThenString = String;

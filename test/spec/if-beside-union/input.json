@@ -1,0 +1,16 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Either": {
+        "oneOf": [
+          { "type": "object", "properties": { "a": { "type": "string" } }, "required": ["a"] },
+          { "type": "object", "properties": { "b": { "type": "integer" } }, "required": ["b"] }
+        ],
+        "if": { "required": ["a"] },
+        "then": { "properties": { "c": { "type": "string" } }, "required": ["c"] }
+      }
+    }
+  }
+}

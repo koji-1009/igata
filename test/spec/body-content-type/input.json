@@ -1,0 +1,104 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Content types", "version": "1" },
+  "paths": {
+    "/markdown": {
+      "post": {
+        "operationId": "renderMarkdown",
+        "parameters": [{ "name": "content_type", "in": "query", "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": { "schema": { "type": "string" } },
+            "text/x-markdown": { "schema": { "type": "string" } }
+          }
+        },
+        "responses": { "200": { "description": "html", "content": { "text/html": { "schema": { "type": "string" } } } } }
+      }
+    },
+    "/notes": {
+      "put": {
+        "operationId": "putNote",
+        "requestBody": { "content": { "text/*": { "schema": { "type": "string" } } } },
+        "responses": { "204": { "description": "stored" } }
+      },
+      "post": {
+        "operationId": "postNote",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Note" } } } },
+        "responses": { "204": { "description": "posted" } }
+      },
+      "patch": {
+        "operationId": "patchNote",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/merge-patch+json": { "schema": { "$ref": "#/components/schemas/Note" } },
+            "application/json": { "schema": { "$ref": "#/components/schemas/Note" } }
+          }
+        },
+        "responses": { "204": { "description": "patched" } }
+      }
+    },
+    "/images": {
+      "put": {
+        "operationId": "putImage",
+        "requestBody": { "required": true, "content": { "image/*": {} } },
+        "responses": { "204": { "description": "stored" } }
+      },
+      "post": {
+        "operationId": "postImage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Note" } },
+            "image/*": { "schema": { "type": "string", "format": "binary" } }
+          }
+        },
+        "responses": { "204": { "description": "stored" } }
+      }
+    },
+    "/any": {
+      "put": {
+        "operationId": "putAny",
+        "requestBody": { "required": true, "content": { "*/*": { "schema": { "$ref": "#/components/schemas/Note" } } } },
+        "responses": { "204": { "description": "stored" } }
+      },
+      "post": {
+        "operationId": "postAny",
+        "requestBody": { "required": true, "content": { "application/*": { "schema": { "type": "string", "format": "binary" } } } },
+        "responses": { "204": { "description": "stored" } }
+      }
+    },
+    "/forms": {
+      "post": {
+        "operationId": "postForm",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/*": { "schema": { "$ref": "#/components/schemas/Note" } }
+          }
+        },
+        "responses": { "204": { "description": "stored" } }
+      }
+    },
+    "/drafts": {
+      "put": {
+        "operationId": "putDraft",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Note" } },
+            "text/plain": { "schema": { "type": "string" } },
+            "application/merge-patch+json": { "schema": { "$ref": "#/components/schemas/Note" } }
+          }
+        },
+        "responses": { "204": { "description": "stored" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Note": { "type": "object", "properties": { "text": { "type": "string" } } }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Kind": { "enum": ["a", "b", "c"] },
+      "ByKeyOrString": {
+        "description": "Object keywords alone, dependentRequired among them, let the strings type names pass; the objects are a class with a and b, and one without a.",
+        "type": ["object", "string"],
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "if": { "required": ["a"] },
+        "then": { "dependentRequired": { "a": ["b"] } }
+      },
+      "ByKeyOrEmpty": {
+        "description": "The strings stay String though then bounds their length; the objects are a class with a and b, and one without a.",
+        "type": ["object", "string"],
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "if": { "required": ["a"] },
+        "then": { "required": ["b"], "maxLength": 0 }
+      },
+      "InAllOf": {
+        "description": "Each member's if reads the values the schema declares, through a $ref too.",
+        "type": "object",
+        "properties": { "kind": { "$ref": "#/components/schemas/Kind" }, "x": { "type": "string" }, "y": { "type": "string" } },
+        "required": ["kind"],
+        "allOf": [
+          { "if": { "properties": { "kind": { "enum": ["a", "b"] } }, "required": ["kind"] }, "then": { "required": ["x"] } },
+          { "if": { "properties": { "kind": { "const": "c" } } }, "then": { "required": ["y"] }, "else": false }
+        ]
+      },
+      "ByType": {
+        "description": "if: { type } fails for the other kinds, and a property's type for its others.",
+        "type": ["object", "string", "null"],
+        "properties": { "n": { "type": ["number", "string"] } },
+        "if": { "type": "string" },
+        "then": { "const": "s" },
+        "else": { "if": { "properties": { "n": { "type": "number" } } }, "then": { "properties": { "n": { "const": 1 } } } }
+      },
+      "Nothing": {
+        "description": "if without then and else asks nothing.",
+        "type": "object",
+        "if": { "properties": { "a": { "pattern": "^x" } } }
+      },
+      "Open": {
+        "description": "An if on a property of any string is ignored, with a warning.",
+        "type": "object",
+        "properties": { "kind": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "required": ["x"] }
+      },
+      "ThenAlone": {
+        "description": "then without if asks nothing, with no warning.",
+        "type": "object",
+        "properties": { "x": { "type": "string" } },
+        "then": { "required": ["x"] }
+      },
+      "OpenRef": {
+        "description": "A $ref in an if / then that is ignored is resolved, wherever it points.",
+        "type": "object",
+        "properties": { "kind": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "$ref": "#/components/schemas/OpenRef/properties/kind" }
+      }
+    }
+  }
+}

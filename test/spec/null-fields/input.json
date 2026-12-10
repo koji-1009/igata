@@ -1,0 +1,24 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Nil": { "type": "null" },
+      "NullField": { "type": "object", "required": ["a"], "properties": { "a": { "type": "null" } } },
+      "NilField": { "type": "object", "required": ["a"], "properties": { "a": { "$ref": "#/components/schemas/Nil" } } },
+      "NullList": { "type": "object", "required": ["a"], "properties": { "a": { "type": "array", "items": { "type": "null" } } } },
+      "NullMap": { "type": "object", "required": ["a"], "properties": { "a": { "type": "object", "additionalProperties": { "type": "null" } } } },
+      "NilListOrNull": { "type": "object", "required": ["a"], "properties": { "a": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/Nil" } } } },
+      "NullExtras": { "type": "object", "properties": { "a": { "type": "string" } }, "additionalProperties": { "type": "null" } },
+      "NullsOrText": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "null" } }] },
+      "OptionalNulls": {
+        "type": "object",
+        "properties": {
+          "a": { "type": "null" },
+          "b": { "type": ["array", "null"], "items": { "type": "null" } },
+          "c": { "type": ["object", "null"], "additionalProperties": { "type": "null" } }
+        }
+      }
+    }
+  }
+}

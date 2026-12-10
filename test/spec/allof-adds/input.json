@@ -1,0 +1,86 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/upload": {
+      "post": {
+        "operationId": "upload",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": { "file": { "$ref": "#/components/schemas/Binary" } }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "uploaded" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Pet": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "tag": { "type": "string" } },
+        "required": ["name"]
+      },
+      "Amount": { "type": "number" },
+      "Text": { "type": "string" },
+      "Words": { "type": "array", "items": { "type": "string" } },
+      "Described": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Pet" },
+          { "properties": { "name": { "description": "The name." } } }
+        ]
+      },
+      "Double": { "allOf": [{ "$ref": "#/components/schemas/Amount" }, { "format": "double" }] },
+      "Binary": { "allOf": [{ "$ref": "#/components/schemas/Text" }, { "format": "binary" }] },
+      "NoSecret": {
+        "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "not": { "required": ["secret"] } }]
+      },
+      "Counted": { "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "maxProperties": 1 }] },
+      "CountedLoose": { "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "minProperties": 1 }] },
+      "Extra": {
+        "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "additionalProperties": { "type": "string" } }]
+      },
+      "Kinded": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Pet" },
+          { "not": { "properties": { "tag": { "const": "x" } }, "required": ["tag"] } }
+        ]
+      },
+      "WithX": { "allOf": [{ "$ref": "#/components/schemas/Words" }, { "contains": { "const": "x" } }] },
+      "NoIntegers": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Words" },
+          { "type": "array", "contains": { "type": "integer" }, "minContains": 0, "maxContains": 0 }
+        ]
+      },
+      "Pairs": { "enum": [["a", 1], ["b", 2]] },
+      "LongPairs": { "allOf": [{ "$ref": "#/components/schemas/Pairs" }, { "minItems": 3 }] },
+      "ShortPairs": { "allOf": [{ "$ref": "#/components/schemas/Pairs" }, { "maxItems": 1 }] },
+      "TypedPairs": {
+        "allOf": [{ "$ref": "#/components/schemas/Pairs" }, { "prefixItems": [{ "type": "string" }] }]
+      },
+      "BoundPairs": { "allOf": [{ "$ref": "#/components/schemas/Pairs" }, { "minItems": 2 }] },
+      "Node": {
+        "type": "object",
+        "properties": { "next": { "$ref": "#/components/schemas/Node" }, "v": { "type": "string" } }
+      },
+      "Wrapped": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Node" },
+          { "properties": { "next": { "$ref": "#/components/schemas/Node" } } }
+        ]
+      },
+      "Linked": {
+        "type": "object",
+        "properties": { "next": { "$ref": "#/components/schemas/Linked" }, "v": { "type": "string" } }
+      },
+      "Shaped": { "properties": { "next": { "$ref": "#/components/schemas/Shaped" } } },
+      "Joined": { "allOf": [{ "$ref": "#/components/schemas/Linked" }, { "$ref": "#/components/schemas/Shaped" }] }
+    }
+  }
+}

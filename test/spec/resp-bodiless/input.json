@@ -1,0 +1,54 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Bodiless", "version": "1" },
+  "paths": {
+    "/things": {
+      "get": {
+        "operationId": "getThings",
+        "responses": {
+          "200": { "description": "the things", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } },
+          "204": { "description": "none", "content": { "application/json": { "schema": { "type": "object", "properties": { "count": { "type": "integer" } } } } } },
+          "304": { "description": "not modified", "content": { "text/plain": { "schema": { "type": "string" } } } },
+          "default": { "description": "error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      },
+      "put": {
+        "operationId": "putThings",
+        "responses": {
+          "2XX": { "description": "stored", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } },
+          "3XX": { "description": "moved" },
+          "default": { "description": "error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      },
+      "post": {
+        "operationId": "postThings",
+        "responses": {
+          "201": { "description": "created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } },
+          "205": { "description": "reset", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } },
+          "default": { "description": "error", "content": {} }
+        }
+      },
+      "delete": {
+        "operationId": "deleteThings",
+        "responses": {
+          "200": { "description": "deleted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } },
+          "2xx": { "description": "other", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } },
+          "404": { "description": "missing" }
+        }
+      },
+      "head": {
+        "operationId": "headThings",
+        "responses": {
+          "200": { "description": "exists", "content": { "application/json": { "schema": { "type": "object", "properties": { "size": { "type": "integer" } } } } } },
+          "default": { "description": "error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Thing": { "type": "object", "required": ["id"], "properties": { "id": { "type": "integer" } } },
+      "Error": { "type": "object", "properties": { "message": { "type": "string" } } }
+    }
+  }
+}
