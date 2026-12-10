@@ -1,0 +1,308 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Requests", "version": "1" },
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "getRoot",
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/bücher/{isbn}/alte ausgaben": {
+      "get": {
+        "operationId": "getOldEditions",
+        "parameters": [{ "name": "isbn", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/files/{name}": {
+      "get": {
+        "operationId": "getFile",
+        "parameters": [{ "name": "name", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/files/{name}?download=1&as=raw": {
+      "get": {
+        "operationId": "downloadFile",
+        "parameters": [{ "name": "name", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/search?beta=true": {
+      "get": {
+        "operationId": "searchBeta",
+        "parameters": [{ "name": "q", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/styles/{simple}/{simpleExploded}/{label}/{labelExploded}/{matrix}/{matrixExploded}": {
+      "get": {
+        "operationId": "pathStyles",
+        "parameters": [
+          { "name": "simple", "in": "path", "required": true, "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "simpleExploded", "in": "path", "required": true, "explode": true, "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "label", "in": "path", "required": true, "style": "label", "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "labelExploded", "in": "path", "required": true, "style": "label", "explode": true, "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "matrix", "in": "path", "required": true, "style": "matrix", "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "matrixExploded", "in": "path", "required": true, "style": "matrix", "explode": true, "schema": { "type": "array", "items": { "type": "string" } } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/more-styles/{label}/{matrix}/{matrixArray}/{matrixObject}": {
+      "get": {
+        "operationId": "moreStyles",
+        "parameters": [
+          { "name": "label", "in": "path", "required": true, "style": "label", "schema": { "type": "string" } },
+          { "name": "matrix", "in": "path", "required": true, "style": "matrix", "schema": { "type": "integer" } },
+          { "name": "matrixArray", "in": "path", "required": true, "style": "matrix", "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "matrixObject", "in": "path", "required": true, "style": "matrix", "explode": true, "schema": { "$ref": "#/components/schemas/Color" } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/search": {
+      "get": {
+        "operationId": "search",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "tags", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "ids", "in": "query", "explode": false, "schema": { "type": "array", "items": { "type": "integer" } } },
+          { "name": "spaced", "in": "query", "style": "spaceDelimited", "explode": false, "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "piped", "in": "query", "style": "pipeDelimited", "explode": false, "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "color", "in": "query", "style": "deepObject", "explode": true, "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "point", "in": "query", "schema": { "$ref": "#/components/schemas/Point" } },
+          { "name": "flat", "in": "query", "explode": false, "schema": { "$ref": "#/components/schemas/Point" } },
+          { "name": "path", "in": "query", "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } },
+          { "name": "exact", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "filter", "in": "query", "style": "deepObject", "explode": true, "schema": { "$ref": "#/components/schemas/Filter" } },
+          { "name": "points", "in": "query", "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Point" } } },
+          { "name": "within", "in": "query", "explode": false, "schema": { "$ref": "#/components/schemas/Filter" } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/headers": {
+      "get": {
+        "operationId": "sendHeaders",
+        "parameters": [
+          { "name": "X-Request-Id", "in": "header", "required": true, "schema": { "type": "string" } },
+          { "name": "X-Tags", "in": "header", "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "X-Color", "in": "header", "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "X-Color-Exploded", "in": "header", "explode": true, "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "X-Optional", "in": "header", "schema": { "type": "integer" } },
+          { "name": "X-Point", "in": "header", "content": { "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/Point" } } } },
+          { "name": "session", "in": "cookie", "required": true, "schema": { "type": "string" } },
+          { "name": "trail", "in": "cookie", "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "prefs", "in": "cookie", "explode": false, "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "window", "in": "cookie", "content": { "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/Point" } } } },
+          { "name": "X-Filter", "in": "header", "schema": { "$ref": "#/components/schemas/Filter" } },
+          { "name": "color", "in": "cookie", "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "tint", "in": "cookie", "explode": false, "schema": { "$ref": "#/components/schemas/Color" } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/notes": {
+      "put": {
+        "operationId": "putNote",
+        "requestBody": { "required": true, "content": { "text/plain": { "schema": { "type": "string" } } } },
+        "responses": { "204": { "description": "Stored." } }
+      },
+      "post": {
+        "operationId": "postNote",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Point" } },
+            "text/plain": { "schema": { "type": "string" } }
+          }
+        },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
+    "/blobs": {
+      "put": {
+        "operationId": "putBlob",
+        "requestBody": { "required": true, "content": { "application/octet-stream": {} } },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
+    "/markdown": {
+      "post": {
+        "operationId": "renderMarkdown",
+        "requestBody": {
+          "required": true,
+          "content": { "text/plain": { "schema": { "type": "string" } }, "text/x-markdown": { "schema": { "type": "string" } } }
+        },
+        "responses": { "204": { "description": "Rendered." } }
+      }
+    },
+    "/images": {
+      "put": {
+        "operationId": "putImage",
+        "requestBody": { "required": true, "content": { "image/*": {} } },
+        "responses": { "204": { "description": "Stored." } }
+      },
+      "post": {
+        "operationId": "postImage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Point" } },
+            "image/*": { "schema": { "type": "string", "format": "binary" } }
+          }
+        },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
+    "/anything": {
+      "put": {
+        "operationId": "putAnything",
+        "requestBody": { "required": true, "content": { "*/*": { "schema": { "$ref": "#/components/schemas/Point" } } } },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
+    "/assets/{id}": {
+      "servers": [
+        {
+          "url": "https://{region}.assets.example.com/v2",
+          "variables": { "region": { "default": "us", "enum": ["us", "eu"] } }
+        }
+      ],
+      "get": {
+        "operationId": "getAsset",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Found." } }
+      }
+    },
+    "/parts": {
+      "post": {
+        "operationId": "postParts",
+        "requestBody": { "content": { "multipart/*": { "schema": { "$ref": "#/components/schemas/Point" } } } },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
+    "/forms": {
+      "post": {
+        "operationId": "postForm",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "tags": { "type": "array", "items": { "type": "string" } },
+                  "ids": { "type": "array", "items": { "type": "integer" } }
+                }
+              },
+              "encoding": { "ids": { "style": "form", "explode": false } }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
+    "/uploads": {
+      "post": {
+        "operationId": "upload",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "title": { "type": "string" },
+                  "file": { "type": "string", "format": "binary" },
+                  "point": { "$ref": "#/components/schemas/Point" },
+                  "count": { "type": "integer" },
+                  "labels": { "type": "array", "items": { "type": "string" } },
+                  "caption": { "type": ["string", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
+    "/sheets": {
+      "post": {
+        "operationId": "sendSheet",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "allOf": [
+                  { "anyOf": [{ "$ref": "#/components/schemas/Point" }, { "$ref": "#/components/schemas/Color" }] },
+                  { "type": "object", "properties": { "sheet": { "type": "string", "contentEncoding": "binary" } } }
+                ]
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
+    "/attachments": {
+      "post": {
+        "operationId": "attach",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sdp": { "type": "string" },
+                  "scan": { "type": "string", "format": "binary" },
+                  "photos": { "type": "array", "items": { "type": "string", "format": "binary" } },
+                  "meta": { "$ref": "#/components/schemas/Point" },
+                  "notes": { "type": "string" },
+                  "raw": { "type": "string", "format": "binary" }
+                }
+              },
+              "encoding": {
+                "sdp": { "contentType": "application/sdp" },
+                "scan": { "contentType": "image/png" },
+                "photos": { "contentType": "image/*" },
+                "meta": { "contentType": "application/vnd.point+json" },
+                "notes": { "contentType": "text/plain, text/markdown" },
+                "raw": { "headers": {} }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Color": {
+        "type": "object",
+        "required": ["R", "G", "B"],
+        "properties": { "R": { "type": "integer" }, "G": { "type": "integer" }, "B": { "type": "integer" } }
+      },
+      "Point": {
+        "type": "object",
+        "required": ["x", "y"],
+        "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } }
+      },
+      "Filter": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "owner": { "type": "object", "properties": { "name": { "type": "string" } } },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

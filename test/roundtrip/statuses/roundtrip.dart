@@ -1,0 +1,408 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:test/test.dart';
+
+import 'api.dart';
+
+/// A response of [status] with [body], of [contentType] where it is given.
+RawResponse response(int status, [String body = '', String? contentType]) =>
+    RawResponse(
+      statusCode: status,
+      headers: {
+        if (contentType != null) 'Content-Type': [contentType],
+      },
+      body: Uint8List.fromList(utf8.encode(body)),
+    );
+
+/// The message of the [ResponseBodyException] that decoding [raw] with
+/// [operation] throws.
+String failure(ApiSchema operation, RawResponse raw) {
+  try {
+    operation.decodeResponse(raw);
+  } on ResponseBodyException catch (e) {
+    expect(e.response, same(raw));
+    return e.message;
+  }
+  fail('$raw decoded');
+}
+
+/// Matches the [ApiStatusException] of [result].
+Matcher statusException<R>(R result, int status) => isA<ApiStatusException<R>>()
+    .having((e) => e.result, 'result', same(result))
+    .having((e) => e.statusCode, 'statusCode', status);
+
+void main() {
+  const getThing = GetThingOperation(id: 1);
+  const deleteThing = DeleteThingOperation(id: 1);
+  const listThings = ListThingsOperation();
+  const getReport = GetReportOperation();
+  const putThing = PutThingOperation(id: 1);
+  const headThing = HeadThingOperation(id: 1);
+
+  group(
+    'a status is the variant of its code, else its range, else default',
+    () {
+      test('a code with content', () {
+        final result = getThing.decodeResponse(
+          response(200, '{"id": 1, "label": "one"}', 'application/json'),
+        );
+        expect(
+          result,
+          isA<GetThingResult200>().having(
+            (r) => r.data,
+            'data',
+            const Thing(id: 1, label: 'one'),
+          ),
+        );
+        expect(result.status, 200);
+        expect(result.isOk, isTrue);
+        expect(result.response.statusCode, 200);
+      });
+
+      test('a code without content', () {
+        final result = getThing.decodeResponse(response(204));
+        expect(result, isA<GetThingResult204>());
+        expect(result.isOk, isTrue);
+      });
+
+      test('a range', () {
+        expect(
+          getThing.decodeResponse(response(201, '{"id": 2}')),
+          isA<GetThingResult2XX>().having(
+            (r) => r.data,
+            'data',
+            const Thing(id: 2),
+          ),
+        );
+        expect(
+          getThing.decodeResponse(response(400, 'bad', 'text/plain')),
+          isA<GetThingResult4XX>().having((r) => r.data, 'data', 'bad'),
+        );
+      });
+
+      test('a code before its range', () {
+        expect(
+          getThing.decodeResponse(response(404, '{"title": "gone"}')),
+          isA<GetThingResult404>().having(
+            (r) => r.data,
+            'data',
+            const Problem(title: 'gone'),
+          ),
+        );
+      });
+
+      test('default', () {
+        final result = getThing.decodeResponse(
+          response(500, '{"title": "oops"}'),
+        );
+        expect(
+          result,
+          isA<GetThingResultDefault>().having(
+            (r) => r.data,
+            'data',
+            const Problem(title: 'oops'),
+          ),
+        );
+        expect(result.isOk, isFalse);
+        final any = listThings.decodeResponse(response(200, '[{"id": 1}]'));
+        expect(
+          any,
+          isA<ListThingsResultDefault>().having((r) => r.data, 'data', [
+            {'id': 1},
+          ]),
+        );
+        expect(any.isOk, isTrue);
+      });
+
+      test('Unexpected, without default', () {
+        expect(
+          deleteThing.decodeResponse(response(500)),
+          isA<DeleteThingResultUnexpected>(),
+        );
+        final ok = deleteThing.decodeResponse(response(200));
+        expect(ok, isA<DeleteThingResultUnexpected>());
+        expect(ok.isOk, isTrue);
+      });
+    },
+  );
+
+  group('a response to HEAD, a 204, a 205 and a 304 have no content', () {
+    test('a HEAD response has no data, whatever the document gives it', () {
+      final result = headThing.decodeResponse(response(200));
+      expect(result, isA<HeadThingResult200>());
+      expect(() => result.dataOrThrow, returnsNormally);
+      expect(headThing.toRawRequest(null).headers, isEmpty);
+    });
+
+    test('nor has a 204 the document gives content', () {
+      expect(putThing.decodeResponse(response(204)), isA<PutThingResult204>());
+    });
+
+    test('one a range or default with content would take is Unexpected', () {
+      expect(
+        getThing.decodeResponse(response(205)),
+        isA<GetThingResultUnexpected>(),
+      );
+      final notModified = getThing.decodeResponse(response(304));
+      expect(notModified, isA<GetThingResultUnexpected>());
+      expect(
+        () => notModified.dataOrThrow,
+        throwsA(statusException(notModified, 304)),
+      );
+      expect(
+        listThings.decodeResponse(response(204)),
+        isA<ListThingsResultUnexpected>(),
+      );
+    });
+  });
+
+  group('dataOrThrow', () {
+    test('is the data of a documented 2xx status', () {
+      expect(
+        getThing.decodeResponse(response(200, '{"id": 1}')).dataOrThrow,
+        const Thing(id: 1),
+      );
+      expect(
+        getThing.decodeResponse(response(250, '{"id": 2}')).dataOrThrow,
+        const Thing(id: 2),
+      );
+    });
+
+    test('is null for one without content beside one with', () {
+      expect(getThing.decodeResponse(response(204)).dataOrThrow, isNull);
+    });
+
+    test('returns where none has content', () {
+      final result = deleteThing.decodeResponse(response(204));
+      expect(() => result.dataOrThrow, returnsNormally);
+    });
+
+    test('throws for any other status', () {
+      final error = getThing.decodeResponse(response(404, '{"title": "x"}'));
+      expect(() => error.dataOrThrow, throwsA(statusException(error, 404)));
+      final other = getThing.decodeResponse(response(503, '{"title": "x"}'));
+      expect(() => other.dataOrThrow, throwsA(statusException(other, 503)));
+      final undocumented = deleteThing.decodeResponse(response(200));
+      expect(
+        () => undocumented.dataOrThrow,
+        throwsA(statusException(undocumented, 200)),
+      );
+      final missing = deleteThing.decodeResponse(
+        response(404, '{"title": "x"}'),
+      );
+      expect(() => missing.dataOrThrow, throwsA(statusException(missing, 404)));
+    });
+
+    test('throws for default, even of a 2xx status', () {
+      final result = listThings.decodeResponse(response(200, '[]'));
+      expect(() => result.dataOrThrow, throwsA(statusException(result, 200)));
+    });
+  });
+
+  group(
+    'a status of several media types reads the one of its content-type',
+    () {
+      Object? data(RawResponse raw) =>
+          getReport.decodeResponse(raw).dataOrThrow;
+
+      test('JSON', () {
+        expect(
+          data(response(200, '{"id": 1}', 'application/json')),
+          const Thing(id: 1),
+        );
+        expect(
+          data(response(200, '{"id": 1}', 'Application/JSON; charset=utf-8')),
+          const Thing(id: 1),
+        );
+      });
+
+      test('text', () {
+        expect(
+          data(response(200, 'id\n1', 'text/csv; charset=utf-8')),
+          'id\n1',
+        );
+      });
+
+      test('a range', () {
+        expect(
+          data(response(200, 'PNG', 'image/png')),
+          isA<Uint8List>().having((b) => utf8.decode(b), 'text', 'PNG'),
+        );
+      });
+
+      test('the first where none is of its content-type, or it has none', () {
+        expect(data(response(200, '{"id": 1}')), const Thing(id: 1));
+        expect(
+          data(response(200, '{"id": 1}', 'application/xml')),
+          const Thing(id: 1),
+        );
+        expect(
+          failure(getReport, response(200, '<id/>', 'application/xml')),
+          'body is not valid JSON',
+        );
+      });
+
+      test('Unexpected for another status', () {
+        expect(
+          getReport.decodeResponse(response(404, 'gone', 'text/plain')),
+          isA<GetReportResultUnexpected>(),
+        );
+      });
+    },
+  );
+
+  group('a body its type does not admit throws ResponseBodyException', () {
+    test('a value, with where it is', () {
+      expect(
+        failure(getThing, response(200, '{"label": "x"}')),
+        r'$: missing required key id',
+      );
+      expect(
+        failure(getThing, response(404, '{"title": 1}')),
+        r'$.title: expected a string, got a number',
+      );
+      expect(
+        failure(getThing, response(200)),
+        r'$: expected an object, got null',
+      );
+    });
+
+    test('not JSON', () {
+      expect(failure(getThing, response(200, '{')), 'body is not valid JSON');
+      expect(
+        failure(
+          getThing,
+          RawResponse(statusCode: 200, body: Uint8List.fromList([0x7b, 0xff])),
+        ),
+        'body is not UTF-8',
+      );
+    });
+
+    test('but text replaces malformed UTF-8', () {
+      expect(
+        getThing.decodeResponse(
+          RawResponse(statusCode: 400, body: Uint8List.fromList([0x61, 0xff])),
+        ),
+        isA<GetThingResult4XX>().having((r) => r.data, 'data', 'a�'),
+      );
+    });
+  });
+
+  group('ApiClient', () {
+    test(
+      'sends the request the operation builds, and decodes its response',
+      () async {
+        final sent = <RawRequest>[];
+        final client = ApiClient<ApiSchema>(
+          baseUrl: Uri.parse('https://example.com/v1/'),
+          fetch: (request) async {
+            sent.add(request);
+            return response(200, '{"id": 7}', 'application/json');
+          },
+        );
+        expect((await client.getThing(id: 7)).dataOrThrow, const Thing(id: 7));
+        expect(sent, hasLength(1));
+        expect(sent.single.method, 'GET');
+        expect(sent.single.url, Uri.parse('https://example.com/v1/things/7'));
+        expect(sent.single.headers, {'accept': 'application/json, text/plain'});
+        expect(sent.single.body, isNull);
+      },
+    );
+
+    test('sends relative URLs without a base URL', () async {
+      final sent = <RawRequest>[];
+      final client = ApiClient<ApiSchema>(
+        fetch: (request) async {
+          sent.add(request);
+          return response(204);
+        },
+      );
+      expect(await client.deleteThing(id: 3), isA<DeleteThingResult204>());
+      expect(sent.single.method, 'DELETE');
+      expect(sent.single.url, Uri.parse('/things/3'));
+      expect(sent.single.headers, {'accept': 'application/json'});
+      await client.getReport();
+      expect(sent.last.url, Uri.parse('/report'));
+      expect(sent.last.headers, {
+        'accept': 'application/json, text/csv, image/*',
+      });
+    });
+
+    test('lets ResponseBodyException through', () async {
+      final client = ApiClient<ApiSchema>(
+        fetch: (request) async => response(200, '{"id": "7"}'),
+      );
+      await expectLater(
+        client.getThing(id: 7),
+        throwsA(
+          isA<ResponseBodyException>().having(
+            (e) => e.message,
+            'message',
+            r'$.id: expected an integer, got a string',
+          ),
+        ),
+      );
+    });
+  });
+
+  test('toString says the status', () {
+    expect('${response(200, '{"id": 1}')}', 'RawResponse(200, 9 bytes)');
+    final error = getThing.decodeResponse(response(404, '{"title": "x"}'));
+    expect(
+      () => error.dataOrThrow,
+      throwsA(
+        isA<ApiStatusException<Object?>>().having(
+          (e) => '$e',
+          'toString',
+          'ApiStatusException: status 404',
+        ),
+      ),
+    );
+    expect(
+      () => getThing.decodeResponse(response(200, '{')),
+      throwsA(
+        isA<ResponseBodyException>().having(
+          (e) => '$e',
+          'toString',
+          'ResponseBodyException (status 200): body is not valid JSON',
+        ),
+      ),
+    );
+  });
+
+  group('FakeApiClient', () {
+    final fake = FakeApiClient<ApiSchema>(
+      (operation) => switch (operation) {
+        GetThingOperation(:final id) => GetThingResult200(
+          response(200),
+          Thing(id: id),
+        ),
+        DeleteThingOperation() => response(404, '{"title": "gone"}'),
+        PutThingOperation() || HeadThingOperation() => response(204),
+        GetReportOperation() => response(200, 'id', 'text/csv'),
+        ListThingsOperation() => 'not a result',
+      },
+    );
+
+    test('answers with the result the handler gives', () async {
+      expect((await fake.getThing(id: 3)).dataOrThrow, const Thing(id: 3));
+    });
+
+    test('decodes the response the handler gives', () async {
+      expect(
+        await fake.deleteThing(id: 3),
+        isA<DeleteThingResult404>().having(
+          (r) => r.data,
+          'data',
+          const Problem(title: 'gone'),
+        ),
+      );
+      expect((await fake.getReport()).dataOrThrow, 'id');
+    });
+
+    test('throws StateError for any other answer', () async {
+      await expectLater(fake.listThings(), throwsStateError);
+    });
+  });
+}

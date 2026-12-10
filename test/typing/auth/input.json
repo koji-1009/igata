@@ -1,0 +1,20 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Auth", "version": "1" },
+  "paths": {
+    "/login": {
+      "post": {
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "required": ["user"], "properties": { "user": { "type": "string" } } }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Logged in." } }
+      }
+    }
+  }
+}

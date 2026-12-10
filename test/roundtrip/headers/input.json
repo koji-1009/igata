@@ -1,0 +1,57 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Response headers", "version": "1" },
+  "paths": {
+    "/items": {
+      "get": {
+        "operationId": "listItems",
+        "responses": {
+          "200": {
+            "description": "Items.",
+            "headers": {
+              "X-Rate-Limit": { "schema": { "type": "integer" } },
+              "X-Ratio": { "schema": { "type": "number" } },
+              "X-Done": { "required": true, "schema": { "type": "boolean" } },
+              "X-Request-Id": { "schema": { "type": "string" } },
+              "X-Ids": { "schema": { "type": "array", "items": { "type": "integer" } } },
+              "X-Matrix": { "schema": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } } } },
+              "X-Pair": { "schema": { "type": "array", "prefixItems": [{ "type": "integer" }, { "type": "string" }], "items": false, "minItems": 2 } },
+              "X-Color": { "schema": { "$ref": "#/components/schemas/Color" } },
+              "X-Color-Exploded": { "explode": true, "schema": { "$ref": "#/components/schemas/Color" } },
+              "X-Tagged": { "schema": { "$ref": "#/components/schemas/Tagged" } },
+              "X-Counts": { "explode": true, "schema": { "type": "object", "additionalProperties": { "type": "integer" } } },
+              "X-Mode": { "schema": { "enum": ["fast", "slow"] } },
+              "X-Level": { "schema": { "enum": [1, 2] } },
+              "X-Flag": { "schema": { "enum": [true] } },
+              "X-Scale": { "schema": { "enum": [0.5, 1] } },
+              "X-Either": { "schema": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } },
+              "X-Data": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Color" } } } },
+              "X-Note": { "content": { "text/plain": { "schema": { "type": "integer" } } } },
+              "X-Raw": { "content": { "application/json": {} } },
+              "X-Any": { "schema": {} }
+            },
+            "content": { "application/json": { "schema": { "type": "array", "items": { "type": "string" } } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Color": {
+        "type": "object",
+        "required": ["R", "G", "B"],
+        "properties": { "R": { "type": "integer" }, "G": { "type": "integer" }, "B": { "type": "integer" } }
+      },
+      "Tagged": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "meta": { "type": "object", "additionalProperties": { "type": "integer" } }
+        },
+        "additionalProperties": { "type": "boolean" }
+      }
+    }
+  }
+}

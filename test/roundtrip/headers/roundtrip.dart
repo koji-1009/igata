@@ -1,0 +1,246 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:test/test.dart';
+
+import 'api.dart';
+
+/// The 200 variant of a response with [headers] (and `X-Done: true` unless
+/// [headers] say otherwise).
+ListItemsResult200 items(Map<String, List<String>> headers) {
+  final result = const ListItemsOperation().decodeResponse(
+    RawResponse(
+      statusCode: 200,
+      headers: {
+        'content-type': ['application/json'],
+        'x-done': ['true'],
+        ...headers,
+      },
+      body: Uint8List.fromList(utf8.encode('[]')),
+    ),
+  );
+  return result as ListItemsResult200;
+}
+
+/// Matches the [ResponseHeaderException] for [header] with [message].
+Matcher headerException(String header, String message) => throwsA(
+  isA<ResponseHeaderException>()
+      .having((e) => e.header, 'header', header)
+      .having((e) => e.message, 'message', message)
+      .having((e) => e.response.statusCode, 'response', 200),
+);
+
+void main() {
+  test('a scalar is the value its text writes', () {
+    final result = items({
+      'X-Rate-Limit': ['42'],
+      'X-Ratio': ['1.5'],
+      'X-Done': ['false'],
+      'X-Request-Id': ['abc'],
+    });
+    expect(result.xRateLimit, 42);
+    expect(result.xRatio, 1.5);
+    expect(result.xDone, isFalse);
+    expect(result.xRequestId, 'abc');
+    expect(items({}).xDone, isTrue);
+  });
+
+  test('a header not sent is null, or throws where it is required', () {
+    final result = items({});
+    expect(result.xRateLimit, isNull);
+    expect(result.xIds, isNull);
+    expect(result.xColor, isNull);
+    expect(
+      () => items({'X-Done': []}).xDone,
+      headerException('X-Done', 'missing'),
+    );
+  });
+
+  test('an array is its parts between commas', () {
+    expect(
+      items({
+        'X-Ids': ['1, 2,3'],
+      }).xIds,
+      [1, 2, 3],
+    );
+    expect(
+      items({
+        'X-Ids': ['1', '2'],
+      }).xIds,
+      [1, 2],
+    );
+    expect(
+      items({
+        'X-Ids': [''],
+      }).xIds,
+      isEmpty,
+    );
+    expect(
+      items({
+        'X-Matrix': ['[1,2], [3]'],
+      }).xMatrix,
+      [
+        [1, 2],
+        [3],
+      ],
+    );
+    expect(
+      items({
+        'X-Pair': ['7,seven'],
+      }).xPair,
+      (7, 'seven'),
+    );
+  });
+
+  test(
+    "an object is its keys and values, each read by its property's type",
+    () {
+      const color = Color(r: 100, g: 200, b: 150);
+      expect(
+        items({
+          'X-Color': ['R,100,G,200,B,150'],
+        }).xColor,
+        color,
+      );
+      expect(
+        items({
+          'X-Color-Exploded': ['R=100, G=200, B=150'],
+        }).xColorExploded,
+        color,
+      );
+      final tagged = items({
+        'X-Tagged': [
+          r'id,1,tags,["a","b,c","d\",e"],meta,{"x":1,"y":2},extra,true',
+        ],
+      }).xTagged!;
+      expect(tagged.id, 1);
+      expect(tagged.tags, ['a', 'b,c', 'd",e']);
+      expect(tagged.meta, {'x': 1, 'y': 2});
+      expect(tagged.additionalProperties, {'extra': true});
+      expect(
+        items({
+          'X-Counts': ['a=1,b=2'],
+        }).xCounts,
+        {'a': 1, 'b': 2},
+      );
+      expect(
+        items({
+          'X-Counts': [''],
+        }).xCounts,
+        isEmpty,
+      );
+    },
+  );
+
+  test("an enum's value is read as its values are", () {
+    final result = items({
+      'X-Mode': ['slow'],
+      'X-Level': ['2'],
+      'X-Flag': ['true'],
+      'X-Scale': ['0.5'],
+    });
+    expect(result.xMode, ListItemsResponse200XMode.slow);
+    expect(result.xLevel, ListItemsResponse200XLevel.$2);
+    expect(result.xFlag, ListItemsResponse200XFlag.true$);
+    expect(result.xScale, ListItemsResponse200XScale.$0_5);
+  });
+
+  test("a union's value and Object?'s are the text", () {
+    final result = items({
+      'X-Either': ['5'],
+      'X-Any': ['5'],
+    });
+    expect(result.xEither, const IntOrStringString('5'));
+    expect(result.xAny, '5');
+  });
+
+  test("content is read as JSON where its media type is JSON's", () {
+    final result = items({
+      'X-Data': ['{"R": 1, "G": 2, "B": 3}'],
+      'X-Note': ['12'],
+      'X-Raw': ['[1, "a"]'],
+    });
+    expect(result.xData, const Color(r: 1, g: 2, b: 3));
+    expect(result.xNote, '12');
+    expect(result.xRaw, [1, 'a']);
+  });
+
+  test('a text its type does not admit throws ResponseHeaderException', () {
+    for (final text in ['many', 'true', '"5"']) {
+      expect(
+        () => items({
+          'X-Rate-Limit': [text],
+        }).xRateLimit,
+        headerException(
+          'X-Rate-Limit',
+          r'$: expected an integer, got a string',
+        ),
+      );
+    }
+    for (final text in ['yes', '1']) {
+      expect(
+        () => items({
+          'X-Done': [text],
+        }).xDone,
+        headerException('X-Done', r'$: expected a boolean, got a string'),
+      );
+    }
+    for (final text in ['1,x', '1,"2"', '1,"2,3"']) {
+      expect(
+        () => items({
+          'X-Ids': [text],
+        }).xIds,
+        headerException('X-Ids', r'$[1]: expected an integer, got a string'),
+      );
+    }
+    expect(
+      () => items({
+        'X-Color': ['R,1,G'],
+      }).xColor,
+      headerException('X-Color', r'$: expected keys and values'),
+    );
+    expect(
+      () => items({
+        'X-Color-Exploded': ['R=1,G'],
+      }).xColorExploded,
+      headerException('X-Color-Exploded', r'$: expected key=value pairs'),
+    );
+    expect(
+      () => items({
+        'X-Data': ['nope'],
+      }).xData,
+      headerException('X-Data', r'$: not JSON'),
+    );
+    expect(
+      () => items({
+        'X-Matrix': ['[1'],
+      }).xMatrix,
+      headerException('X-Matrix', r'$: not JSON'),
+    );
+    expect(
+      () => items({
+        'X-Mode': ['medium'],
+      }).xMode,
+      headerException(
+        'X-Mode',
+        r'$: expected one of "fast", "slow", got a string',
+      ),
+    );
+  });
+
+  test('ResponseHeaderException says the status and the header', () {
+    try {
+      items({
+        'X-Rate-Limit': ['many'],
+      }).xRateLimit;
+      fail('read');
+    } on ResponseHeaderException catch (e) {
+      expect(e.cause, isA<FormatException>());
+      expect(
+        '$e',
+        r'ResponseHeaderException (status 200, X-Rate-Limit): $: expected an '
+            'integer, got a string',
+      );
+    }
+  });
+}

@@ -1,0 +1,98 @@
+{
+  "openapi": "3.2.0",
+  "info": { "title": "Streams", "version": "1" },
+  "paths": {
+    "/events": {
+      "get": {
+        "operationId": "watchEvents",
+        "responses": {
+          "200": { "description": "Events.", "content": { "text/event-stream": {} } },
+          "default": { "description": "A problem.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      }
+    },
+    "/typed-events": {
+      "get": {
+        "operationId": "watchTypedEvents",
+        "responses": {
+          "200": {
+            "description": "Events with a type.",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "type": "object",
+                  "required": ["data", "event"],
+                  "properties": { "data": { "type": "string" }, "event": { "type": "string" }, "id": { "type": "string" }, "retry": { "type": "integer" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat": {
+      "post": {
+        "operationId": "chat",
+        "responses": {
+          "200": {
+            "description": "An item, or events.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Item" } },
+              "text/event-stream": {}
+            }
+          },
+          "4XX": { "description": "A problem.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      }
+    },
+    "/items": {
+      "get": {
+        "operationId": "listItems",
+        "responses": {
+          "200": { "description": "JSON Lines of items.", "content": { "application/jsonl": { "itemSchema": { "$ref": "#/components/schemas/Item" } } } },
+          "201": { "description": "NDJSON of any values.", "content": { "application/x-ndjson": {} } },
+          "202": { "description": "A JSON text sequence of items.", "content": { "application/json-seq": { "itemSchema": { "$ref": "#/components/schemas/Item" } } } }
+        }
+      },
+      "patch": {
+        "operationId": "tailItems",
+        "responses": {
+          "200": { "description": "One item.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" } } } },
+          "2XX": { "description": "JSON Lines of items.", "content": { "application/jsonl": { "itemSchema": { "$ref": "#/components/schemas/Item" } } } },
+          "5XX": { "description": "A problem.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } } } },
+          "default": { "description": "A problem.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      },
+      "post": {
+        "operationId": "addItems",
+        "requestBody": { "required": true, "content": { "application/x-ndjson": { "itemSchema": { "$ref": "#/components/schemas/Item" } } } },
+        "responses": { "204": { "description": "Added." } }
+      },
+      "put": {
+        "operationId": "putItems",
+        "requestBody": { "required": true, "content": { "application/json-seq": {} } },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
+    "/batches": {
+      "post": {
+        "operationId": "addBatch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } } },
+            "application/jsonl": { "itemSchema": { "$ref": "#/components/schemas/Item" } },
+            "application/octet-stream": {}
+          }
+        },
+        "responses": { "204": { "description": "Added." } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Item": { "type": "object", "required": ["id"], "properties": { "id": { "type": "integer" }, "name": { "type": "string" } } },
+      "Problem": { "type": "object", "properties": { "message": { "type": "string" } } }
+    }
+  }
+}

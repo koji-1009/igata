@@ -1,0 +1,76 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Statuses", "version": "1" },
+  "paths": {
+    "/things/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+      "get": {
+        "operationId": "getThing",
+        "responses": {
+          "200": { "description": "The thing.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } },
+          "204": { "description": "Nothing yet." },
+          "2XX": { "description": "Another success.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } },
+          "404": { "description": "No such thing.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } } } },
+          "4XX": { "description": "A bad request.", "content": { "text/plain": { "schema": { "type": "string" } } } },
+          "default": { "description": "An error.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      },
+      "delete": {
+        "operationId": "deleteThing",
+        "responses": {
+          "204": { "description": "Deleted." },
+          "404": { "description": "No such thing.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      },
+      "put": {
+        "operationId": "putThing",
+        "responses": {
+          "204": { "description": "Stored.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } }
+        }
+      },
+      "head": {
+        "operationId": "headThing",
+        "responses": {
+          "200": { "description": "It exists.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } }
+        }
+      }
+    },
+    "/things": {
+      "get": {
+        "operationId": "listThings",
+        "responses": {
+          "default": { "description": "The things, or an error.", "content": { "application/json": { "schema": {} } } }
+        }
+      }
+    },
+    "/report": {
+      "get": {
+        "operationId": "getReport",
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } },
+              "text/csv": { "schema": { "type": "string" } },
+              "image/*": {}
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Thing": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "integer" }, "label": { "type": "string" } }
+      },
+      "Problem": {
+        "type": "object",
+        "required": ["title"],
+        "properties": { "title": { "type": "string" } }
+      }
+    }
+  }
+}

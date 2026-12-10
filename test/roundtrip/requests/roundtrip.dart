@@ -1,0 +1,1045 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:test/test.dart';
+
+import 'api.dart';
+
+final base = Uri.parse('https://api.example.com/base');
+
+const color = Color(r: 100, g: 200, b: 150);
+
+/// The body of [request] as UTF-8 text.
+String text(RawRequest request) => utf8.decode(request.body!);
+
+/// The bytes the body stream of [request] gives.
+Future<List<int>> streamed(RawRequest request) async => [
+  for (final chunk in await request.bodyStream!.toList()) ...chunk,
+];
+
+/// The parts of a multipart [request], each as its headers (by lower-case
+/// name) and its bytes as text; of [body], where given, in place of the
+/// request's bytes.
+List<List<Object>> parts(RawRequest request, [List<int>? body]) {
+  final contentType = request.headers['content-type']!;
+  const prefix = 'multipart/form-data; boundary=';
+  expect(contentType, startsWith(prefix));
+  final boundary = contentType.substring(prefix.length);
+  final chunks = utf8.decode(body ?? request.body!).split('--$boundary');
+  expect(chunks.first, '');
+  expect(chunks.last, '--\r\n');
+  return [
+    for (final chunk in chunks.sublist(1, chunks.length - 1))
+      [
+        {
+          for (final line
+              in chunk.substring(2, chunk.indexOf('\r\n\r\n')).split('\r\n'))
+            line.substring(0, line.indexOf(': ')).toLowerCase(): line.substring(
+              line.indexOf(': ') + 2,
+            ),
+        },
+        chunk.substring(chunk.indexOf('\r\n\r\n') + 4, chunk.length - 2),
+      ],
+  ];
+}
+
+void main() {
+  group('the path', () {
+    test('its text is percent-encoded where a path cannot hold it', () {
+      const editions = GetOldEditionsOperation(isbn: '978');
+      expect(
+        editions.toRawRequest(base).url.toString(),
+        'https://api.example.com/base/b%C3%BCcher/978/alte%20ausgaben',
+      );
+      expect(editions.canonicalKey, 'GET /b%C3%BCcher/978/alte%20ausgaben');
+    });
+
+    test('a trailing / is kept', () {
+      const root = GetRootOperation();
+      expect(
+        root.toRawRequest(base).url.toString(),
+        'https://api.example.com/base/',
+      );
+      expect(root.toRawRequest(null).url.toString(), '/');
+      expect(root.canonicalKey, 'GET /');
+    });
+  });
+
+  group('path parameters', () {
+    test('a value is percent-encoded', () {
+      expect(
+        const GetFileOperation(
+          name: 'a/b c?#%é',
+        ).toRawRequest(base).url.toString(),
+        'https://api.example.com/base/files/a%2Fb%20c%3F%23%25%C3%A9',
+      );
+    });
+
+    test('each style', () {
+      expect(
+        const PathStylesOperation(
+          simple: ['blue', 'black', 'brown'],
+          simpleExploded: color,
+          label: ['blue', 'black', 'brown'],
+          labelExploded: color,
+          matrix: color,
+          matrixExploded: ['blue', 'black', 'brown'],
+        ).toRawRequest(null).url.toString(),
+        '/styles/blue,black,brown/R=100,G=200,B=150/.blue,black,brown/'
+        '.R=100.G=200.B=150/;matrix=R,100,G,200,B,150/'
+        ';matrixExploded=blue;matrixExploded=black;matrixExploded=brown',
+      );
+      expect(
+        const MoreStylesOperation(
+          label: 'blue',
+          matrix: 5,
+          matrixArray: ['blue', 'black'],
+          matrixObject: color,
+        ).toRawRequest(null).url.toString(),
+        '/more-styles/.blue/;matrix=5/;matrixArray=blue,black/'
+        ';R=100;G=200;B=150',
+      );
+    });
+
+    test('one that would change the path is not sent', () async {
+      final client = ApiClient<ApiSchema>(
+        baseUrl: base,
+        fetch: (request) async => fail('sent $request'),
+      );
+      for (final name in ['', '.', '..']) {
+        await expectLater(
+          client.getFile(name: name),
+          throwsA(
+            isA<PathParameterError>().having(
+              (e) => e.parameter,
+              'parameter',
+              'name',
+            ),
+          ),
+        );
+      }
+      expect(
+        const GetFileOperation(name: '...').toRawRequest(null).url.toString(),
+        '/files/...',
+      );
+    });
+  });
+
+  group('query parameters', () {
+    test('each style, in order', () {
+      const search = SearchOperation(
+        q: 'a b&c',
+        tags: ['x', 'y'],
+        ids: [1, 2, 3],
+        spaced: ['a', 'b'],
+        piped: ['a', 'b'],
+        color: color,
+        point: Point(x: 1, y: 2),
+        flat: Point(x: 3, y: 4),
+        path: '/a/b?c',
+        exact: true,
+      );
+      const query =
+          'q=a%20b%26c&tags=x&tags=y&ids=1,2,3&spaced=a%20b&piped=a%7Cb'
+          '&color%5BR%5D=100&color%5BG%5D=200&color%5BB%5D=150&x=1&y=2'
+          '&flat=x,3,y,4&path=/a/b?c&exact=true';
+      expect(
+        search.toRawRequest(base).url.toString(),
+        'https://api.example.com/base/search?$query',
+      );
+      expect(search.canonicalKey, 'GET /search?$query');
+      expect(search.queryParametersAll, {
+        'q': ['a b&c'],
+        'tags': ['x', 'y'],
+        'ids': ['1,2,3'],
+        'spaced': ['a b'],
+        'piped': ['a|b'],
+        'color[R]': ['100'],
+        'color[G]': ['200'],
+        'color[B]': ['150'],
+        'x': ['1'],
+        'y': ['2'],
+        'flat': ['x,3,y,4'],
+        'path': ['/a/b?c'],
+        'exact': ['true'],
+      });
+    });
+
+    test('deepObject nests an object and repeats an array', () {
+      const search = SearchOperation(
+        q: 'x',
+        filter: Filter(
+          name: 'n',
+          owner: FilterOwner(name: 'o'),
+          tags: ['a', 'b'],
+        ),
+      );
+      const query =
+          'q=x&filter%5Bname%5D=n&filter%5Bowner%5D%5Bname%5D=o'
+          '&filter%5Btags%5D=a&filter%5Btags%5D=b';
+      expect(search.toRawRequest(null).url.toString(), '/search?$query');
+      expect(search.queryParametersAll, {
+        'q': ['x'],
+        'filter[name]': ['n'],
+        'filter[owner][name]': ['o'],
+        'filter[tags]': ['a', 'b'],
+      });
+    });
+
+    test('an object in an array is its JSON', () {
+      const search = SearchOperation(q: 'x', points: [Point(x: 1, y: 2)]);
+      expect(
+        search.toRawRequest(null).url.toString(),
+        '/search?q=x&points=%7B%22x%22%3A1%2C%22y%22%3A2%7D',
+      );
+      expect(search.queryParametersAll, {
+        'q': ['x'],
+        'points': ['{"x":1,"y":2}'],
+      });
+    });
+
+    test('one left out, or an empty array or object, is not sent', () {
+      const search = SearchOperation(
+        q: '',
+        tags: [],
+        filter: Filter(),
+        within: Filter(),
+      );
+      expect(search.toRawRequest(null).url.toString(), '/search?q=');
+      expect(search.canonicalKey, 'GET /search?q=');
+      expect(search.queryParametersAll, {
+        'q': [''],
+      });
+    });
+  });
+
+  group('a query in the path', () {
+    test('is sent as written', () {
+      const download = DownloadFileOperation(name: 'a b');
+      expect(
+        download.toRawRequest(base).url.toString(),
+        'https://api.example.com/base/files/a%20b?download=1&as=raw',
+      );
+      expect(download.canonicalKey, 'GET /files/a%20b?download=1&as=raw');
+      expect(download.queryParametersAll, {
+        'download': ['1'],
+        'as': ['raw'],
+      });
+    });
+
+    test('comes before the parameters', () {
+      const search = SearchBetaOperation(q: 'x');
+      expect(
+        search.toRawRequest(base).url.toString(),
+        'https://api.example.com/base/search?beta=true&q=x',
+      );
+      expect(search.canonicalKey, 'GET /search?beta=true&q=x');
+      expect(search.queryParametersAll, {
+        'beta': ['true'],
+        'q': ['x'],
+      });
+    });
+  });
+
+  group('the base URL', () {
+    test('keeps its path and query', () async {
+      final sent = <RawRequest>[];
+      final client = ApiClient<ApiSchema>(
+        baseUrl: Uri.parse('https://api.example.com/base/?key=k'),
+        fetch: (request) async {
+          sent.add(request);
+          return RawResponse(statusCode: 204);
+        },
+      );
+      await client.search(q: 'x');
+      expect(
+        sent.single.url.toString(),
+        'https://api.example.com/base/search?key=k&q=x',
+      );
+      expect(sent.single.method, 'GET');
+    });
+
+    test('without a scheme gives a relative URL', () {
+      const search = SearchOperation(q: 'x');
+      expect(
+        search.toRawRequest(Uri.parse('/v2')).url.toString(),
+        '/v2/search?q=x',
+      );
+      expect(
+        search.toRawRequest(Uri.parse('//api.example.com/v2')).url.toString(),
+        '//api.example.com/v2/search?q=x',
+      );
+    });
+
+    test(
+      "withOrigin takes the origin's scheme, host and port, and keeps the path "
+      'and query',
+      () async {
+        final sent = <RawRequest>[];
+        Future<RawResponse> fetch(RawRequest request) async {
+          sent.add(request);
+          return RawResponse(statusCode: 204);
+        }
+
+        final client = ApiClient<ApiSchema>(
+          baseUrl: Uri.parse('https://api.example.com:8443/base?key=k'),
+          fetch: fetch,
+        );
+        await client
+            .withOrigin(Uri.parse('https://staging.example.com'))
+            .search(q: 'x');
+        await client
+            .withOrigin(Uri.parse('http://localhost:8080'))
+            .search(q: 'x');
+        await ApiClient<ApiSchema>(
+          fetch: fetch,
+        ).withOrigin(Uri.parse('http://localhost:8080')).search(q: 'x');
+        expect(
+          [for (final request in sent) request.url.toString()],
+          [
+            'https://staging.example.com/base/search?key=k&q=x',
+            'http://localhost:8080/base/search?key=k&q=x',
+            'http://localhost:8080/search?q=x',
+          ],
+        );
+      },
+    );
+
+    test('withBaseUrl replaces it, or leaves it out', () async {
+      final sent = <RawRequest>[];
+      final client = ApiClient<ApiSchema>(
+        baseUrl: base,
+        fetch: (request) async {
+          sent.add(request);
+          return RawResponse(statusCode: 204);
+        },
+      );
+      await client
+          .withBaseUrl(Uri.parse('https://other.example.com/v3'))
+          .search(q: 'x');
+      await client.withBaseUrl(null).search(q: 'x');
+      expect(
+        [for (final request in sent) request.url.toString()],
+        ['https://other.example.com/v3/search?q=x', '/search?q=x'],
+      );
+    });
+  });
+
+  group('an operation with servers of its own', () {
+    test('is sent to its server, whatever the base URL', () async {
+      final sent = <RawRequest>[];
+      final client = ApiClient<ApiSchema>(
+        baseUrl: base,
+        fetch: (request) async {
+          sent.add(request);
+          return RawResponse(statusCode: 204);
+        },
+      );
+      final eu = GetAssetServers.server1(region: 'eu');
+      await client.getAsset(server: eu, id: 'a b');
+      await client
+          .withOrigin(Uri.parse('http://localhost:8080'))
+          .getAsset(server: eu, id: '1');
+      await client.withBaseUrl(null).getAsset(server: eu, id: '1');
+      expect(
+        [for (final request in sent) request.url.toString()],
+        [
+          'https://eu.assets.example.com/v2/assets/a%20b',
+          'https://eu.assets.example.com/v2/assets/1',
+          'https://eu.assets.example.com/v2/assets/1',
+        ],
+      );
+      expect(
+        GetAssetOperation(
+          server: Uri.parse('/mock'),
+          id: '1',
+        ).toRawRequest(base).url.toString(),
+        '/mock/assets/1',
+      );
+    });
+
+    test("its servers' functions put in the variables", () {
+      expect(
+        GetAssetServers.server1(),
+        Uri.parse('https://us.assets.example.com/v2'),
+      );
+      expect(
+        () => GetAssetServers.server1(region: 'ap'),
+        throwsA(isA<ArgumentError>().having((e) => e.name, 'name', 'region')),
+      );
+    });
+
+    test('its server is part of its value, not of canonicalKey', () {
+      final us = GetAssetOperation(server: GetAssetServers.server1(), id: '1');
+      final eu = GetAssetOperation(
+        server: GetAssetServers.server1(region: 'eu'),
+        id: '1',
+      );
+      expect(
+        us,
+        GetAssetOperation(
+          server: Uri.parse('https://us.assets.example.com/v2'),
+          id: '1',
+        ),
+      );
+      expect(
+        us.hashCode,
+        GetAssetOperation(server: GetAssetServers.server1(), id: '1').hashCode,
+      );
+      expect(us, isNot(eu));
+      expect(us.canonicalKey, 'GET /assets/1');
+      expect(eu.canonicalKey, us.canonicalKey);
+    });
+  });
+
+  test('a wrapper changes the request with copyWith', () async {
+    final sent = <RawRequest>[];
+    HttpFetch withToken(HttpFetch fetch) =>
+        (request) => fetch(
+          request.copyWith(
+            headers: {...request.headers, 'authorization': 'Bearer t'},
+          ),
+        );
+    final client = ApiClient<ApiSchema>(
+      baseUrl: base,
+      fetch: withToken((request) async {
+        sent.add(request);
+        return RawResponse(statusCode: 204);
+      }),
+    );
+    await client.putNote(body: 'n');
+    final request = sent.single;
+    expect(request.method, 'PUT');
+    expect(request.url.toString(), 'https://api.example.com/base/notes');
+    expect(request.headers, {
+      'content-type': 'text/plain',
+      'authorization': 'Bearer t',
+    });
+    expect(text(request), 'n');
+    expect('$request', 'RawRequest(PUT https://api.example.com/base/notes)');
+    final mirrored = request.copyWith(
+      url: Uri.parse('https://mirror.example.com/notes'),
+    );
+    expect(mirrored.method, 'PUT');
+    expect(mirrored.url.toString(), 'https://mirror.example.com/notes');
+    expect(mirrored.headers, request.headers);
+    expect(mirrored.body, request.body);
+    expect(mirrored.bodyStream, isNull);
+    final stream = Stream.value([1]);
+    expect(request.copyWith(bodyStream: stream).bodyStream, same(stream));
+  });
+
+  test('header and cookie parameters', () {
+    expect(
+      const SendHeadersOperation(
+        xRequestId: 'abc',
+        xTags: ['a', 'b'],
+        xColor: color,
+        xColorExploded: color,
+        xPoint: Point(x: 1, y: 2),
+        session: 's 1',
+        trail: ['x', 'y'],
+        prefs: ['p', 'q'],
+        window: Point(x: 3, y: 4),
+        xFilter: Filter(name: 'n'),
+        color: color,
+        tint: color,
+      ).toRawRequest(null).headers,
+      {
+        'x-request-id': 'abc',
+        'x-tags': 'a,b',
+        'x-color': 'R,100,G,200,B,150',
+        'x-color-exploded': 'R=100,G=200,B=150',
+        'x-point': 'x=1&y=2',
+        'x-filter': 'name,n',
+        'cookie':
+            'session=s%201; trail=x; trail=y; prefs=p,q; window=x%3D3%26y%3D4; '
+            'R=100; G=200; B=150; tint=R,100,G,200,B,150',
+      },
+    );
+    expect(
+      const SendHeadersOperation(
+        xRequestId: 'abc',
+        xTags: [],
+        session: 's',
+        trail: [],
+        xFilter: Filter(),
+      ).toRawRequest(null).headers,
+      {'x-request-id': 'abc', 'cookie': 'session=s'},
+    );
+  });
+
+  group('bodies', () {
+    test('text', () {
+      final request = const PutNoteOperation(body: 'héllo').toRawRequest(null);
+      expect(request.method, 'PUT');
+      expect(request.headers, {'content-type': 'text/plain'});
+      expect(text(request), 'héllo');
+    });
+
+    test('binary', () {
+      final bytes = Uint8List.fromList([0, 1, 255]);
+      final request = PutBlobOperation(
+        body: BinaryContent(bytes, filename: 'a.bin', contentType: 'a/b'),
+      ).toRawRequest(null);
+      expect(request.headers, {'content-type': 'application/octet-stream'});
+      expect(request.body, [0, 1, 255]);
+      expect(request.bodyStream, isNull);
+    });
+
+    test(
+      'binary, of a stream: the stream, with its length where known',
+      () async {
+        final request = PutBlobOperation(
+          body: BinaryContent.stream(
+            Stream.fromIterable([
+              [0, 1],
+              [255],
+            ]),
+            length: 3,
+          ),
+        ).toRawRequest(null);
+        expect(request.headers, {
+          'content-type': 'application/octet-stream',
+          'content-length': '3',
+        });
+        expect(request.body, isNull);
+        expect(await request.bodyStream!.toList(), [
+          [0, 1],
+          [255],
+        ]);
+        final unknown = PutBlobOperation(
+          body: BinaryContent.stream(Stream.value([1])),
+        ).toRawRequest(null);
+        expect(unknown.headers, {'content-type': 'application/octet-stream'});
+        expect(await streamed(unknown), [1]);
+      },
+    );
+
+    test('a form', () {
+      final request = const PostFormOperation(
+        body: PostFormRequest(name: 'a b', tags: ['x', 'y'], ids: [1, 2]),
+      ).toRawRequest(null);
+      expect(request.headers, {
+        'content-type': 'application/x-www-form-urlencoded',
+      });
+      expect(text(request), 'name=a%20b&tags=x&tags=y&ids=1,2');
+      expect(
+        text(
+          const PostFormOperation(
+            body: PostFormRequest(name: 'n'),
+          ).toRawRequest(null),
+        ),
+        'name=n',
+      );
+    });
+
+    test('multipart', () {
+      final request = UploadOperation(
+        body: UploadRequest(
+          title: 'T',
+          file: BinaryContent(Uint8List.fromList(utf8.encode('PDF'))),
+          point: const Point(x: 1, y: 2),
+          count: 3,
+          labels: const ['a', 'b'],
+        ),
+      ).toRawRequest(null);
+      expect(parts(request), [
+        [
+          {'content-disposition': 'form-data; name="title"'},
+          'T',
+        ],
+        [
+          {
+            'content-disposition': 'form-data; name="file"; filename="blob"',
+            'content-type': 'application/octet-stream',
+          },
+          'PDF',
+        ],
+        [
+          {
+            'content-disposition': 'form-data; name="point"',
+            'content-type': 'application/json',
+          },
+          '{"x":1,"y":2}',
+        ],
+        [
+          {'content-disposition': 'form-data; name="count"'},
+          '3',
+        ],
+        [
+          {'content-disposition': 'form-data; name="labels"'},
+          'a',
+        ],
+        [
+          {'content-disposition': 'form-data; name="labels"'},
+          'b',
+        ],
+      ]);
+      expect(
+        parts(
+          UploadOperation(
+            body: UploadRequest(
+              file: BinaryContent(Uint8List(0)),
+              caption: const Present(null),
+            ),
+          ).toRawRequest(null),
+        ),
+        [
+          [
+            {
+              'content-disposition': 'form-data; name="file"; filename="blob"',
+              'content-type': 'application/octet-stream',
+            },
+            '',
+          ],
+        ],
+      );
+    });
+
+    test('multipart, of a union: the parts of its variant', () {
+      final request = SendSheetOperation(
+        body: SendSheetRequestObject1(
+          sheet: BinaryContent(Uint8List.fromList(utf8.encode('S'))),
+          x: 1,
+          y: 2,
+        ),
+      ).toRawRequest(null);
+      expect(parts(request), [
+        [
+          {
+            'content-disposition': 'form-data; name="sheet"; filename="blob"',
+            'content-type': 'application/octet-stream',
+          },
+          'S',
+        ],
+        [
+          {'content-disposition': 'form-data; name="x"'},
+          '1',
+        ],
+        [
+          {'content-disposition': 'form-data; name="y"'},
+          '2',
+        ],
+      ]);
+    });
+
+    test("multipart, a file part of its content's name and media type", () {
+      final request = UploadOperation(
+        body: UploadRequest(
+          file: BinaryContent(
+            Uint8List.fromList(utf8.encode('PDF')),
+            filename: 'a "b".pdf',
+            contentType: 'application/pdf',
+          ),
+        ),
+      ).toRawRequest(null);
+      expect(parts(request), [
+        [
+          {
+            'content-disposition':
+                'form-data; name="file"; filename="a %22b%22.pdf"',
+            'content-type': 'application/pdf',
+          },
+          'PDF',
+        ],
+      ]);
+    });
+
+    test('multipart, with a part of a stream: a stream', () async {
+      final request = UploadOperation(
+        body: UploadRequest(
+          title: 'T',
+          file: BinaryContent.stream(
+            Stream.fromIterable([utf8.encode('PD'), utf8.encode('F')]),
+            length: 3,
+          ),
+          count: 1,
+        ),
+      ).toRawRequest(null);
+      expect(request.body, isNull);
+      final bytes = await streamed(request);
+      expect(request.headers['content-length'], '${bytes.length}');
+      expect(parts(request, bytes), [
+        [
+          {'content-disposition': 'form-data; name="title"'},
+          'T',
+        ],
+        [
+          {
+            'content-disposition': 'form-data; name="file"; filename="blob"',
+            'content-type': 'application/octet-stream',
+          },
+          'PDF',
+        ],
+        [
+          {'content-disposition': 'form-data; name="count"'},
+          '1',
+        ],
+      ]);
+      final unknown = UploadOperation(
+        body: UploadRequest(
+          file: BinaryContent.stream(Stream.value(utf8.encode('PDF'))),
+        ),
+      ).toRawRequest(null);
+      expect(unknown.headers.keys, ['content-type']);
+      expect(parts(unknown, await streamed(unknown)), [
+        [
+          {
+            'content-disposition': 'form-data; name="file"; filename="blob"',
+            'content-type': 'application/octet-stream',
+          },
+          'PDF',
+        ],
+      ]);
+    });
+
+    test("multipart, a part of the media type its field's encoding names", () {
+      List<int> bytes(String text) => utf8.encode(text);
+      final request = AttachOperation(
+        body: AttachRequest(
+          sdp: 'v=0',
+          scan: BinaryContent(Uint8List.fromList(bytes('S'))),
+          photos: [
+            BinaryContent(
+              Uint8List.fromList(bytes('P')),
+              filename: 'p.jpg',
+              contentType: 'image/jpeg',
+            ),
+            BinaryContent(Uint8List.fromList(bytes('Q'))),
+          ],
+          meta: const Point(x: 1, y: 2),
+          notes: 'n',
+          raw: BinaryContent(
+            Uint8List.fromList(bytes('R')),
+            contentType: 'text/csv',
+          ),
+        ),
+      ).toRawRequest(null);
+      expect(parts(request), [
+        [
+          {
+            'content-disposition': 'form-data; name="sdp"',
+            'content-type': 'application/sdp',
+          },
+          'v=0',
+        ],
+        [
+          {
+            'content-disposition': 'form-data; name="scan"; filename="blob"',
+            'content-type': 'image/png',
+          },
+          'S',
+        ],
+        [
+          {
+            'content-disposition': 'form-data; name="photos"; filename="p.jpg"',
+            'content-type': 'image/jpeg',
+          },
+          'P',
+        ],
+        [
+          {
+            'content-disposition': 'form-data; name="photos"; filename="blob"',
+            'content-type': 'application/octet-stream',
+          },
+          'Q',
+        ],
+        [
+          {
+            'content-disposition': 'form-data; name="meta"',
+            'content-type': 'application/vnd.point+json',
+          },
+          '{"x":1,"y":2}',
+        ],
+        [
+          {'content-disposition': 'form-data; name="notes"'},
+          'n',
+        ],
+        [
+          {
+            'content-disposition': 'form-data; name="raw"; filename="blob"',
+            'content-type': 'text/csv',
+          },
+          'R',
+        ],
+      ]);
+      expect(
+        parts(
+          AttachOperation(
+            body: AttachRequest(
+              scan: BinaryContent(
+                Uint8List.fromList(bytes('S')),
+                contentType: 'image/webp',
+              ),
+            ),
+          ).toRawRequest(null),
+        ),
+        [
+          [
+            {
+              'content-disposition': 'form-data; name="scan"; filename="blob"',
+              'content-type': 'image/webp',
+            },
+            'S',
+          ],
+        ],
+      );
+    });
+
+    test('of several media types, the one of its variant', () {
+      final json = const PostNoteOperation(
+        body: PostNoteBodyJson(Point(x: 1, y: 2)),
+      ).toRawRequest(null);
+      expect(json.headers, {'content-type': 'application/json'});
+      expect(jsonDecode(text(json)), {'x': 1, 'y': 2});
+      final plain = const PostNoteOperation(
+        body: PostNoteBodyText('hi'),
+      ).toRawRequest(null);
+      expect(plain.headers, {'content-type': 'text/plain'});
+      expect(text(plain), 'hi');
+    });
+
+    test('one not required may be left out', () {
+      final request = const PostNoteOperation().toRawRequest(null);
+      expect(request.method, 'POST');
+      expect(request.headers, isEmpty);
+      expect(request.body, isNull);
+    });
+  });
+
+  group('the media type a body is sent as', () {
+    test('is the first of several, or the one contentType names', () {
+      expect(
+        const RenderMarkdownOperation(body: '# a').toRawRequest(null).headers,
+        {'content-type': 'text/plain'},
+      );
+      final named = const RenderMarkdownOperation(
+        body: '# a',
+        contentType: 'Text/X-Markdown; charset=utf-8',
+      ).toRawRequest(null);
+      expect(named.headers, {'content-type': 'Text/X-Markdown; charset=utf-8'});
+      expect(text(named), '# a');
+    });
+
+    test("is one a range covers, or the range's default", () {
+      final png = PutImageOperation(
+        body: BinaryContent(Uint8List.fromList([1])),
+        contentType: 'image/png',
+      ).toRawRequest(null);
+      expect(png.headers, {'content-type': 'image/png'});
+      expect(png.body, [1]);
+      const point = Point(x: 1, y: 2);
+      expect(
+        const PutAnythingOperation(body: point).toRawRequest(null).headers,
+        {'content-type': 'application/json'},
+      );
+      final vendor = const PutAnythingOperation(
+        body: point,
+        contentType: 'application/vnd.point+json',
+      ).toRawRequest(null);
+      expect(vendor.headers, {'content-type': 'application/vnd.point+json'});
+      expect(jsonDecode(text(vendor)), {'x': 1, 'y': 2});
+      expect(
+        const PostPartsOperation(
+          body: point,
+        ).toRawRequest(null).headers['content-type'],
+        startsWith('multipart/form-data; boundary='),
+      );
+      expect(
+        const PostPartsOperation(
+          body: point,
+          contentType: 'multipart/mixed',
+        ).toRawRequest(null).headers['content-type'],
+        startsWith('multipart/mixed; boundary='),
+      );
+    });
+
+    test("is the variant's", () {
+      expect(
+        const PostImageOperation(
+          body: PostImageBodyJson(Point(x: 1, y: 2)),
+        ).toRawRequest(null).headers,
+        {'content-type': 'application/json'},
+      );
+      expect(
+        PostImageOperation(
+          body: PostImageBodyBytes(BinaryContent(Uint8List(0))),
+          contentType: 'image/jpeg',
+        ).toRawRequest(null).headers,
+        {'content-type': 'image/jpeg'},
+      );
+    });
+
+    test('throws ArgumentError where the body cannot be sent as it', () {
+      Matcher invalid(String message) => throwsA(
+        isA<ArgumentError>()
+            .having((e) => e.name, 'name', 'contentType')
+            .having((e) => e.message, 'message', message),
+      );
+      expect(
+        () => PutImageOperation(
+          body: BinaryContent(Uint8List(0)),
+        ).toRawRequest(null),
+        invalid('image/* names no media type to send'),
+      );
+      expect(
+        () => PutImageOperation(
+          body: BinaryContent(Uint8List(0)),
+          contentType: 'image/*',
+        ).toRawRequest(null),
+        invalid('is a range, not a media type'),
+      );
+      expect(
+        () => const RenderMarkdownOperation(
+          body: '',
+          contentType: 'text/html',
+        ).toRawRequest(null),
+        invalid('is not text/plain or text/x-markdown'),
+      );
+      expect(
+        () => const PostImageOperation(
+          body: PostImageBodyJson(Point(x: 1, y: 2)),
+          contentType: 'image/png',
+        ).toRawRequest(null),
+        invalid('is not application/json'),
+      );
+    });
+
+    test('is not checked without a body', () {
+      expect(
+        const PostPartsOperation(contentType: 'text/plain').toRawRequest(null),
+        isA<RawRequest>().having((r) => r.body, 'body', isNull),
+      );
+    });
+  });
+
+  test('operations of equal values are equal', () {
+    final pairs = <(Object, Object)>[
+      (
+        const SearchOperation(q: 'x', tags: ['a'], color: color),
+        SearchOperation(
+          q: 'x',
+          tags: ['a'],
+          color: Color(r: 100, g: 200, b: 150),
+        ),
+      ),
+      (
+        PutBlobOperation(body: BinaryContent(Uint8List.fromList([1, 2]))),
+        PutBlobOperation(body: BinaryContent(Uint8List.fromList([1, 2]))),
+      ),
+      (
+        UploadOperation(
+          body: UploadRequest(
+            file: BinaryContent(Uint8List.fromList([1])),
+            labels: const ['a'],
+          ),
+        ),
+        UploadOperation(
+          body: UploadRequest(
+            file: BinaryContent(Uint8List.fromList([1])),
+            labels: const ['a'],
+          ),
+        ),
+      ),
+      (
+        const PostNoteOperation(body: PostNoteBodyJson(Point(x: 1, y: 2))),
+        PostNoteOperation(body: PostNoteBodyJson(Point(x: 1, y: 2))),
+      ),
+      (
+        const RenderMarkdownOperation(body: 'a', contentType: 'text/plain'),
+        RenderMarkdownOperation(body: 'a', contentType: 'text/plain'),
+      ),
+    ];
+    for (final (a, b) in pairs) {
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+    }
+    expect(
+      const SearchOperation(q: 'x', tags: ['a']),
+      isNot(const SearchOperation(q: 'x', tags: ['b'])),
+    );
+    expect(
+      const SearchOperation(q: 'x'),
+      isNot(const SearchOperation(q: 'x', tags: [])),
+    );
+    expect(
+      const RenderMarkdownOperation(body: 'a'),
+      isNot(
+        const RenderMarkdownOperation(body: 'a', contentType: 'text/plain'),
+      ),
+    );
+  });
+
+  group('binary content', () {
+    Uint8List bytes(List<int> values) => Uint8List.fromList(values);
+
+    test('is equal by its bytes, or the same stream, and the rest', () {
+      final stream = Stream.value([1]);
+      final pairs = [
+        (
+          BinaryContent(bytes([1, 2]), filename: 'a', contentType: 'b'),
+          BinaryContent(bytes([1, 2]), filename: 'a', contentType: 'b'),
+        ),
+        (
+          BinaryContent.stream(stream, length: 1),
+          BinaryContent.stream(stream, length: 1),
+        ),
+      ];
+      for (final (a, b) in pairs) {
+        expect(a, b);
+        expect(a.hashCode, b.hashCode);
+      }
+      final others = [
+        (BinaryContent(bytes([1, 2])), BinaryContent(bytes([1, 3]))),
+        (BinaryContent(bytes([1, 2])), BinaryContent(bytes([1]))),
+        (
+          BinaryContent(bytes([1])),
+          BinaryContent.stream(Stream.value([1]), length: 1),
+        ),
+        (BinaryContent.stream(stream), BinaryContent.stream(Stream.value([1]))),
+        (BinaryContent(bytes([])), BinaryContent(bytes([]), filename: 'a')),
+        (BinaryContent(bytes([])), BinaryContent(bytes([]), contentType: 'b')),
+      ];
+      for (final (a, b) in others) {
+        expect(a, isNot(b));
+      }
+      expect(BinaryContent(bytes([])), isNot(bytes([])));
+    });
+
+    test('reads back what it was given', () {
+      final content = BinaryContent(
+        bytes([1, 2, 3]),
+        filename: 'cat.png',
+        contentType: 'image/png',
+      );
+      expect(content.bytes, [1, 2, 3]);
+      expect(content.stream, isNull);
+      expect(content.length, 3);
+      expect(content.filename, 'cat.png');
+      expect(content.contentType, 'image/png');
+      expect('$content', 'BinaryContent(3 bytes, cat.png, image/png)');
+      final stream = Stream.value([1]);
+      final streamed = BinaryContent.stream(stream);
+      expect(streamed.bytes, isNull);
+      expect(streamed.stream, same(stream));
+      expect(streamed.length, isNull);
+      expect('$streamed', 'BinaryContent(? bytes)');
+    });
+
+    test('is decoded as it is', () {
+      final file = BinaryContent(bytes([1]));
+      expect(UploadRequest.fromJson({'file': file}).file, same(file));
+      expect(
+        () => UploadRequest.fromJson({'file': 'x'}),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            r'$.file: expected binary content, got a string',
+          ),
+        ),
+      );
+    });
+  });
+}

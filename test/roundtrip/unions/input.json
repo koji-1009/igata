@@ -1,0 +1,85 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Unions", "version": "1" },
+  "paths": {
+    "/bags": {
+      "post": {
+        "operationId": "echoBag",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Bag" } } } },
+        "responses": {
+          "200": { "description": "The bag.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Bag" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Bag": {
+        "type": "object",
+        "properties": {
+          "scalar": { "$ref": "#/components/schemas/Scalar" },
+          "shape": { "$ref": "#/components/schemas/Shape" },
+          "choice": { "$ref": "#/components/schemas/Choice" },
+          "pet": { "$ref": "#/components/schemas/Pet" },
+          "value": { "$ref": "#/components/schemas/Value" },
+          "words": { "$ref": "#/components/schemas/Words" },
+          "maybe": { "oneOf": [{ "$ref": "#/components/schemas/Shape" }, { "type": "null" }] },
+          "figure": { "$ref": "#/components/schemas/Figure" },
+          "counted": { "$ref": "#/components/schemas/Counted" }
+        }
+      },
+      "Counted": {
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 1
+      },
+      "Scalar": { "oneOf": [{ "type": "string" }, { "type": "integer" }, { "type": "boolean" }] },
+      "Shape": {
+        "oneOf": [{ "$ref": "#/components/schemas/Circle" }, { "$ref": "#/components/schemas/Square" }],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": { "circle": "#/components/schemas/Circle", "square": "#/components/schemas/Square" }
+        }
+      },
+      "Circle": {
+        "type": "object",
+        "required": ["kind", "radius"],
+        "properties": { "kind": { "type": "string" }, "radius": { "type": "number" } }
+      },
+      "Square": {
+        "type": "object",
+        "required": ["kind", "side"],
+        "properties": { "kind": { "type": "string" }, "side": { "type": "number" } }
+      },
+      "Choice": {
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "oneOf": [{ "required": ["a"] }, { "required": ["b"] }]
+      },
+      "Pet": { "anyOf": [{ "$ref": "#/components/schemas/Cat" }, { "$ref": "#/components/schemas/Dog" }] },
+      "Cat": { "type": "object", "required": ["meow"], "properties": { "meow": { "type": "boolean" } } },
+      "Dog": { "type": "object", "required": ["bark"], "properties": { "bark": { "type": "boolean" } } },
+      "Value": {
+        "oneOf": [
+          { "type": "object", "required": ["v"], "properties": { "v": { "type": "integer" } } },
+          { "type": "object", "required": ["v"], "properties": { "v": { "type": "string" } } }
+        ]
+      },
+      "Words": { "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "string" }] },
+      "Figure": {
+        "anyOf": [
+          { "type": "object", "required": ["kind"], "properties": { "kind": { "type": "string" } }, "not": { "required": ["radius"] } },
+          {
+            "type": "object",
+            "required": ["kind", "side"],
+            "properties": { "kind": { "type": "string" }, "side": { "type": "number" } },
+            "additionalProperties": false
+          },
+          { "type": "object", "required": ["kind", "radius"], "properties": { "kind": { "type": "string" }, "radius": { "type": "number" } } }
+        ]
+      }
+    }
+  }
+}

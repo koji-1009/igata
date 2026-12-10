@@ -1,0 +1,260 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:test/test.dart';
+
+import 'api.dart';
+
+/// A response of status 200 whose body is [json].
+RawResponse ok(String json) =>
+    RawResponse(statusCode: 200, body: Uint8List.fromList(utf8.encode(json)));
+
+/// The item [json] decodes to.
+Item decode(String json) =>
+    const EchoItemOperation().decodeResponse(ok(json)).dataOrThrow;
+
+/// The JSON value [item] encodes to.
+Object? encode(Item item) => jsonDecode(
+  utf8.decode(EchoItemOperation(body: item).toRawRequest(null).body!),
+);
+
+/// The items [json] decodes to.
+List<Item> decodeAll(String json) =>
+    const EchoItemsOperation().decodeResponse(ok(json)).dataOrThrow;
+
+/// The JSON value [items] encode to.
+Object? encodeAll(List<Item> items) => jsonDecode(
+  utf8.decode(EchoItemsOperation(body: items).toRawRequest(null).body!),
+);
+
+/// Where decoding [json] with [decoder] fails.
+String failure(String json, [Object? Function(String) decoder = decode]) {
+  try {
+    decoder(json);
+  } on ResponseBodyException catch (e) {
+    return e.message.substring(0, e.message.indexOf(': '));
+  }
+  fail('$json decoded');
+}
+
+/// The message of the failure decoding [json].
+String message(String json) {
+  try {
+    decode(json);
+  } on ResponseBodyException catch (e) {
+    return e.message;
+  }
+  fail('$json decoded');
+}
+
+void main() {
+  group('JSON the schema admits decodes and encodes to the same JSON', () {
+    for (final json in [
+      '{"id": 1, "name": null, "object": "item"}',
+      '{"id": 2, "name": "two", "object": "item", "note": "n", "tag": null, '
+          '"count": 1.5, "ratio": 2.5, "flags": [true, false], "kind": "b", '
+          '"attrs": {"x": 1, "y": -2}, "extra": {"k": "v", "n": 3}, '
+          '"children": [{"id": 3, "name": "three", "object": "item", '
+          '"tag": "t"}]}',
+      '{"id": 1.0, "name": "", "object": "item", "count": 0, "ratio": 1, '
+          '"flags": [], "attrs": {}, "extra": {}, "children": []}',
+      '{"id": 4, "name": null, "object": "item", "required": {"k": "r"}, '
+          '"deprecated": true, "print": "p", "experimental": "e"}',
+      r'{"id": 5, "name": null, "object": "item", "mark": {"a": 1}, '
+          r'"marked": {"m": "say \"hi\""}}',
+    ]) {
+      test(json, () => expect(encode(decode(json)), jsonDecode(json)));
+    }
+  });
+
+  test('values are of their Dart types', () {
+    final item = decode(
+      '{"id": 1.0, "name": "one", "object": "item", "ratio": 2, "kind": "a", '
+      '"attrs": {"x": 1}, "extra": {"k": "v", "n": 3}}',
+    );
+    expect(item.id, 1);
+    expect(item.name, 'one');
+    expect(item.object, 'item');
+    expect(item.note, isNull);
+    expect(item.tag, const Omitted<String?>());
+    expect(item.count, isNull);
+    expect(item.ratio, isA<double>());
+    expect(item.ratio, 2);
+    expect(item.flags, isNull);
+    expect(item.kind, ItemKind.a);
+    expect(item.attrs, {'x': 1});
+    expect(item.extra?.k, 'v');
+    expect(item.extra?.additionalProperties, {'n': 3});
+    expect(item.children, isNull);
+  });
+
+  group('an optional property that admits null', () {
+    test('left out is Omitted, and is left out', () {
+      final item = decode('{"id": 1, "name": null, "object": "item"}');
+      expect(item.tag, const Omitted<String?>());
+      expect(encode(item), isNot(contains('tag')));
+    });
+
+    test('null is Present(null), and is null', () {
+      final item = decode(
+        '{"id": 1, "name": null, "object": "item", "tag": null}',
+      );
+      expect(item.tag, const Present<String?>(null));
+      expect(encode(item), containsPair('tag', null));
+    });
+
+    test('a value is Present with it', () {
+      final item = decode(
+        '{"id": 1, "name": null, "object": "item", "tag": "t"}',
+      );
+      expect(item.tag, const Present<String?>('t'));
+      expect(encode(item), containsPair('tag', 't'));
+    });
+  });
+
+  group('a value made in Dart encodes as its properties say', () {
+    test('an optional property left out is left out, Omitted too', () {
+      expect(encode(const Item(id: 1, name: null)), {
+        'id': 1,
+        'name': null,
+        'object': 'item',
+      });
+    });
+
+    test('Present(null) is null', () {
+      expect(encode(const Item(id: 1, name: 'n', tag: Present(null))), {
+        'id': 1,
+        'name': 'n',
+        'object': 'item',
+        'tag': null,
+      });
+    });
+
+    test('values', () {
+      expect(
+        encode(
+          const Item(
+            id: 1,
+            name: 'n',
+            note: 'x',
+            tag: Present('t'),
+            count: 2,
+            ratio: 0.5,
+            flags: [true],
+            kind: ItemKind.b,
+            attrs: {'a': 1},
+            children: [Item(id: 2, name: null)],
+          ),
+        ),
+        {
+          'id': 1,
+          'name': 'n',
+          'object': 'item',
+          'note': 'x',
+          'tag': 't',
+          'count': 2,
+          'ratio': 0.5,
+          'flags': [true],
+          'kind': 'b',
+          'attrs': {'a': 1},
+          'children': [
+            {'id': 2, 'name': null, 'object': 'item'},
+          ],
+        },
+      );
+    });
+  });
+
+  test('values decoded from the same JSON are equal', () {
+    const json =
+        '{"id": 2, "name": "two", "object": "item", "tag": null, '
+        '"flags": [true], "attrs": {"x": 1}, "extra": {"n": 3}, '
+        '"children": [{"id": 3, "name": null, "object": "item"}]}';
+    expect(decode(json), decode(json));
+    expect(decode(json).hashCode, decode(json).hashCode);
+    expect(decode(json), isNot(decode(json.replaceFirst('"x": 1', '"x": 2'))));
+    expect(decode(json), isNot(decode(json.replaceFirst('"tag": null, ', ''))));
+  });
+
+  test('a key the schema does not declare is not kept', () {
+    expect(
+      encode(decode('{"id": 1, "name": null, "object": "item", "other": 1}')),
+      {'id': 1, 'name': null, 'object': 'item'},
+    );
+  });
+
+  group('JSON the schema does not admit fails where it is', () {
+    for (final (json, at) in [
+      ('[]', r'$'),
+      ('{"name": null, "object": "item"}', r'$'),
+      ('{"id": 1, "object": "item"}', r'$'),
+      ('{"id": 1, "name": null}', r'$'),
+      ('{"id": "1", "name": null, "object": "item"}', r'$.id'),
+      ('{"id": 1.5, "name": null, "object": "item"}', r'$.id'),
+      ('{"id": null, "name": null, "object": "item"}', r'$.id'),
+      ('{"id": 1, "name": 2, "object": "item"}', r'$.name'),
+      ('{"id": 1, "name": null, "object": "items"}', r'$.object'),
+      ('{"id": 1, "name": null, "object": "item", "note": null}', r'$.note'),
+      ('{"id": 1, "name": null, "object": "item", "count": "1"}', r'$.count'),
+      ('{"id": 1, "name": null, "object": "item", "kind": "c"}', r'$.kind'),
+      (
+        '{"id": 1, "name": null, "object": "item", "flags": [true, 1]}',
+        r'$.flags[1]',
+      ),
+      (
+        '{"id": 1, "name": null, "object": "item", "attrs": {"x": 1, "y": 1.5}}',
+        r'$.attrs.y',
+      ),
+      (
+        '{"id": 1, "name": null, "object": "item", "extra": {"k": 1}}',
+        r'$.extra.k',
+      ),
+      (
+        '{"id": 1, "name": null, "object": "item", "extra": {"n": "3"}}',
+        r'$.extra.n',
+      ),
+      (
+        '{"id": 1, "name": null, "object": "item", "children": '
+            '[{"id": 2, "name": null, "object": "item"}, '
+            '{"id": 3, "object": "item"}]}',
+        r'$.children[1]',
+      ),
+    ]) {
+      test(json, () => expect(failure(json), at));
+    }
+  });
+
+  test('a failure names the values the schema lists as JSON', () {
+    expect(
+      message('{"id": 1, "name": null, "object": "item", "mark": "hi"}'),
+      r'$.mark: expected one of "say \"hi\"", {"a": 1}, got a string',
+    );
+    expect(
+      message(
+        '{"id": 1, "name": null, "object": "item", "marked": {"m": "hi"}}',
+      ),
+      r'$.marked.m: expected "say \"hi\"", got a string',
+    );
+  });
+
+  group('a list of items', () {
+    test('decodes and encodes to the same JSON', () {
+      const json =
+          '[{"id": 1, "name": null, "object": "item"}, '
+          '{"id": 2, "name": "b", "object": "item", "tag": null}]';
+      expect(encodeAll(decodeAll(json)), jsonDecode(json));
+    });
+
+    test('fails where an item does not decode', () {
+      expect(
+        failure(
+          '[{"id": 1, "name": null, "object": "item"}, '
+          '{"id": "2", "name": null, "object": "item"}]',
+          decodeAll,
+        ),
+        r'$[1].id',
+      );
+      expect(failure('{}', decodeAll), r'$');
+    });
+  });
+}

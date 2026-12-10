@@ -1,0 +1,70 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Holders", "version": "1" },
+  "paths": {
+    "/nested": {
+      "post": {
+        "operationId": "echoNested",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Nested" } } } },
+        "responses": {
+          "200": { "description": "The value.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Nested" } } } }
+        }
+      }
+    },
+    "/tree": {
+      "post": {
+        "operationId": "echoTree",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Tree" } } } },
+        "responses": {
+          "200": { "description": "The value.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Tree" } } } }
+        }
+      }
+    },
+    "/cons": {
+      "post": {
+        "operationId": "echoCons",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cons" } } } },
+        "responses": {
+          "200": { "description": "The value.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cons" } } } }
+        }
+      }
+    },
+    "/even": {
+      "post": {
+        "operationId": "echoEven",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Even" } } } },
+        "responses": {
+          "200": { "description": "The value.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Even" } } } }
+        }
+      }
+    },
+    "/shape": {
+      "post": {
+        "operationId": "sendShape",
+        "parameters": [
+          { "name": "shape", "in": "query", "schema": { "$ref": "#/components/schemas/Even" } },
+          { "name": "x-tree", "in": "header", "schema": { "$ref": "#/components/schemas/Tree" } }
+        ],
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cons" } } } },
+        "responses": { "204": { "description": "Sent." } }
+      }
+    }
+  },
+  "webhooks": {
+    "shape": { "$ref": "#/paths/~1shape" }
+  },
+  "components": {
+    "schemas": {
+      "Nested": { "type": "array", "items": { "$ref": "#/components/schemas/Nested" } },
+      "Tree": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Tree" } },
+      "Cons": {
+        "type": ["array", "null"],
+        "prefixItems": [{ "type": "integer" }, { "$ref": "#/components/schemas/Cons" }],
+        "items": false,
+        "minItems": 2
+      },
+      "Even": { "type": "array", "items": { "$ref": "#/components/schemas/Odd" } },
+      "Odd": { "type": "array", "items": { "$ref": "#/components/schemas/Even" } }
+    }
+  }
+}

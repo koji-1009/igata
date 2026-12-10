@@ -1,0 +1,67 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Models", "version": "1" },
+  "paths": {
+    "/items": {
+      "post": {
+        "operationId": "echoItem",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" } } } },
+        "responses": {
+          "200": { "description": "The item.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" } } } }
+        }
+      }
+    },
+    "/items/batch": {
+      "post": {
+        "operationId": "echoItems",
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The items.",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Item": {
+        "type": "object",
+        "required": ["id", "name", "object"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": ["string", "null"] },
+          "object": { "const": "item" },
+          "note": { "type": "string" },
+          "tag": { "type": ["string", "null"] },
+          "count": { "type": "number" },
+          "ratio": { "type": "number", "format": "double" },
+          "flags": { "type": "array", "items": { "type": "boolean" } },
+          "kind": { "enum": ["a", "b"] },
+          "mark": { "enum": ["say \"hi\"", { "a": 1 }] },
+          "marked": { "$ref": "#/components/schemas/Marked" },
+          "attrs": { "type": "object", "additionalProperties": { "type": "integer" } },
+          "extra": { "$ref": "#/components/schemas/Extra" },
+          "children": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+          "required": { "$ref": "#/components/schemas/Extra" },
+          "deprecated": { "type": "boolean" },
+          "print": { "type": "string" },
+          "experimental": { "type": ["string", "null"] }
+        }
+      },
+      "Extra": {
+        "type": "object",
+        "properties": { "k": { "type": "string" } },
+        "additionalProperties": { "type": "integer" }
+      },
+      "Marked": {
+        "type": "object",
+        "required": ["m"],
+        "properties": { "m": { "const": "say \"hi\"" } }
+      }
+    }
+  }
+}

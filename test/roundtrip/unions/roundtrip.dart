@@ -1,0 +1,184 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:test/test.dart';
+
+import 'api.dart';
+
+/// A response of status 200 whose body is [json].
+RawResponse ok(String json) =>
+    RawResponse(statusCode: 200, body: Uint8List.fromList(utf8.encode(json)));
+
+/// The bag [json] decodes to.
+Bag decode(String json) =>
+    const EchoBagOperation().decodeResponse(ok(json)).dataOrThrow;
+
+/// The JSON value [bag] encodes to.
+Object? encode(Bag bag) => jsonDecode(
+  utf8.decode(EchoBagOperation(body: bag).toRawRequest(null).body!),
+);
+
+/// Where decoding [json] fails.
+String failure(String json) {
+  try {
+    decode(json);
+  } on ResponseBodyException catch (e) {
+    return e.message.substring(0, e.message.indexOf(': '));
+  }
+  fail('$json decoded');
+}
+
+void main() {
+  group('a value is the variant that admits it', () {
+    test('by its kind', () {
+      expect(decode('{"scalar": "a"}').scalar, const ScalarString('a'));
+      expect(decode('{"scalar": 1}').scalar, const ScalarInt(1));
+      expect(decode('{"scalar": 1.0}').scalar, const ScalarInt(1));
+      expect(decode('{"scalar": true}').scalar, const ScalarBool(true));
+      expect(
+        decode('{"words": ["a", "b"]}').words,
+        const WordsStringList(['a', 'b']),
+      );
+      expect(decode('{"words": "a"}').words, const WordsString('a'));
+    });
+
+    test('by the discriminator', () {
+      expect(
+        decode('{"shape": {"kind": "circle", "radius": 1}}').shape,
+        const Circle(kind: 'circle', radius: 1),
+      );
+      expect(
+        decode('{"shape": {"kind": "square", "side": 2}}').shape,
+        const Square(kind: 'square', side: 2),
+      );
+    });
+
+    test('by the keys it has where the mapping names no member', () {
+      expect(
+        decode('{"shape": {"kind": "triangle", "side": 2}}').shape,
+        const Square(kind: 'triangle', side: 2),
+      );
+    });
+
+    test('by the keys each member requires', () {
+      expect(
+        decode('{"choice": {"a": "x"}}').choice,
+        const ChoiceObject1(a: 'x'),
+      );
+      expect(
+        decode('{"choice": {"b": "y"}}').choice,
+        const ChoiceObject2(b: 'y'),
+      );
+      expect(decode('{"pet": {"meow": true}}').pet, const Cat(meow: true));
+      expect(decode('{"pet": {"bark": false}}').pet, const Dog(bark: false));
+    });
+
+    test('by trying the members in order', () {
+      expect(decode('{"value": {"v": 1}}').value, const ValueObject1(v: 1));
+      expect(decode('{"value": {"v": "x"}}').value, const ValueObject2(v: 'x'));
+    });
+
+    test('by trying the most specific member first', () {
+      expect(
+        decode('{"figure": {"kind": "k", "side": 1}}').figure,
+        const FigureObject2(kind: 'k', side: 1),
+      );
+      expect(
+        decode('{"figure": {"kind": "k", "side": 1, "x": 2}}').figure,
+        const FigureObject1(kind: 'k'),
+      );
+      expect(
+        decode('{"figure": {"kind": "k", "radius": 2}}').figure,
+        const FigureObject3(kind: 'k', radius: 2),
+      );
+    });
+
+    test('by the keys its counts leave', () {
+      expect(
+        decode('{"counted": {"a": "x"}}').counted,
+        const CountedObject1(a: 'x'),
+      );
+      expect(
+        decode('{"counted": {"b": "y"}}').counted,
+        const CountedObject2(b: 'y'),
+      );
+    });
+
+    test('or null', () {
+      expect(decode('{}').maybe, const Omitted<Shape?>());
+      expect(decode('{"maybe": null}').maybe, const Present<Shape?>(null));
+      expect(
+        decode('{"maybe": {"kind": "circle", "radius": 2}}').maybe,
+        const Present<Shape?>(Circle(kind: 'circle', radius: 2)),
+      );
+    });
+
+    test('of anyOf, the first that admits it, without the keys of others', () {
+      final bag = decode('{"pet": {"meow": true, "bark": true}}');
+      expect(bag.pet, const Cat(meow: true));
+      expect(encode(bag), {
+        'pet': {'meow': true},
+      });
+    });
+  });
+
+  group('JSON the schema admits decodes and encodes to the same JSON', () {
+    for (final json in [
+      '{"scalar": "a", "words": ["a", "b"], "choice": {"a": "x"}, '
+          '"pet": {"meow": true}, "value": {"v": 1}, "maybe": null}',
+      '{"scalar": 1, "words": "w", "choice": {"b": "y"}, '
+          '"pet": {"bark": false}, "value": {"v": "x"}, '
+          '"shape": {"kind": "circle", "radius": 1.5}}',
+      '{"scalar": false, "shape": {"kind": "triangle", "side": 2}, '
+          '"maybe": {"kind": "square", "side": 3}, "counted": {"b": "y"}}',
+    ]) {
+      test(json, () => expect(encode(decode(json)), jsonDecode(json)));
+    }
+  });
+
+  test('values made in Dart encode as their variants say', () {
+    expect(
+      encode(
+        const Bag(
+          scalar: ScalarBool(true),
+          shape: Square(kind: 'square', side: 1),
+          choice: ChoiceObject2(b: 'b'),
+          pet: Dog(bark: true),
+          value: ValueObject2(v: 'v'),
+          words: WordsStringList([]),
+          maybe: Present(null),
+        ),
+      ),
+      {
+        'scalar': true,
+        'shape': {'kind': 'square', 'side': 1},
+        'choice': {'b': 'b'},
+        'pet': {'bark': true},
+        'value': {'v': 'v'},
+        'words': <Object?>[],
+        'maybe': null,
+      },
+    );
+  });
+
+  group('JSON the schema does not admit fails where it is', () {
+    for (final (json, at) in [
+      ('{"scalar": 1.5}', r'$.scalar'),
+      ('{"scalar": null}', r'$.scalar'),
+      ('{"scalar": []}', r'$.scalar'),
+      ('{"words": ["a", 1]}', r'$.words[1]'),
+      ('{"shape": {"kind": "square", "radius": 1}}', r'$.shape'),
+      ('{"shape": {"kind": "circle", "radius": "1"}}', r'$.shape.radius'),
+      ('{"shape": {"kind": "triangle"}}', r'$.shape'),
+      ('{"choice": {"a": "x", "b": "y"}}', r'$.choice'),
+      ('{"choice": {}}', r'$.choice'),
+      ('{"pet": {}}', r'$.pet'),
+      ('{"value": {"v": true}}', r'$.value.v'),
+      ('{"maybe": {"kind": "circle"}}', r'$.maybe'),
+      ('{"counted": {}}', r'$.counted'),
+      ('{"counted": {"a": "x", "b": "y"}}', r'$.counted'),
+    ]) {
+      test(json, () => expect(failure(json), at));
+    }
+  });
+}
