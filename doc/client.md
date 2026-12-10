@@ -1,0 +1,264 @@
+# Client
+
+```dart
+import 'package:http/http.dart' as http;
+
+import 'api/api.dart';
+import 'api/http_fetch.dart';
+
+final api = ApiClient<ApiSchema>(
+  baseUrl: ApiServers.server1(),
+  fetch: httpFetch(http.Client()),
+);
+
+Future<Pet> fetchPet(int id) async {
+  final result = await api.getPet(id: id, include: 'owner');
+  return result.dataOrThrow;
+}
+```
+
+The generated operations run on the runtime, `client.dart`: one file that imports only `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`. It declares what the operations are written against (`ApiOperation`, `HttpFetch`, `RawRequest`, `RawResponse`, `BinaryContent`, the bytes they send, and `ServerSentEvent`, an event they read), the clients that send them (`ApiClient`, `FakeApiClient`), the exceptions, and the functions the generated code calls to build requests and read responses (`joinApiUri` and those named `igata…`).
+
+## `HttpFetch`
+
+```dart
+typedef HttpFetch = Future<RawResponse> Function(RawRequest request);
+```
+
+Every request goes through one function, which sends a `RawRequest` and returns the `RawResponse`; any HTTP library can provide it.
+
+- `RawRequest` has `method` (as the document writes it: `GET`, `COPY`), `url` (a `Uri`: absolute, or only the path and query when the client has no base URL), `headers` (lower-case names), `body` (`Uint8List`, or `null` for none) and `bodyStream` (a `Stream<List<int>>` sent in place of `body`: a body of a `BinaryContent.stream`, or a multipart body with a part of one, its length in `content-length` where it is known; see [Binary content](#binary-content)), `streamResponse` (`true` asks for the response's body as a stream, see [Streams](#streams)), and `copyWith`. It is a plain value, so a wrapper may change it or send it again, but one with a `bodyStream`, which can be read once. Its `toString` is `RawRequest(GET https://api.example.com/pets/1)`.
+- `RawResponse` has `statusCode`, `headers` (by lower-case name, a list of values each, since a header may be sent several times), `body` (`Uint8List`, empty when there is none) and `bodyStream` (a `Stream<List<int>>` of the body as it arrives, in place of `body`, where the request asked for it with `streamResponse`; it can be read once). `header(name)` joins a header's values with `, `, and `contentType` is `header('content-type')`. Its `toString` is `RawResponse(200, 12 bytes)`, or `RawResponse(200, stream)`.
+
+Authentication, retries, logging and timeouts are a wrapper around it:
+
+```dart
+HttpFetch withToken(HttpFetch fetch, Future<String> Function() token) =>
+    (request) async => fetch(
+      request.copyWith(
+        headers: {...request.headers, 'authorization': 'Bearer ${await token()}'},
+      ),
+    );
+```
+
+## Adapters
+
+`igata init -a <adapter>` writes an `HttpFetch` over an HTTP library next to the runtime. It is yours, as the runtime is.
+
+| Adapter | File | Function | Notes |
+| --- | --- | --- | --- |
+| `dart_io` | `io_fetch.dart` | `ioFetch(HttpClient client)` | needs an absolute URL: give the `ApiClient` a `baseUrl` |
+| `http` | `http_fetch.dart` | `httpFetch(http.Client client)` | needs `http`, and an absolute URL; `package:http` joins the values of a header sent several times into one |
+| `dio` | `dio_fetch.dart` | `dioFetch(Dio dio)` | needs `dio` 5.8 or later; an `ApiClient` without `baseUrl` sends relative URLs, which dio puts under its own `BaseOptions.baseUrl`; every status is returned as a response (`validateStatus: (_) => true`), and the body is read as bytes |
+
+Each sends a `bodyStream` as it arrives (dart:io `addStream`, `http.StreamedRequest`, dio's `Stream` data), with the `content-length` the request has, or else chunked, and, where the request has `streamResponse`, returns the body as it arrives, as `bodyStream` (dart:io's `HttpClientResponse`, `http.StreamedResponse`'s `stream`, dio's `ResponseType.stream`). An adapter for another library is a function of that shape: send `request.method` to `request.url` with `request.headers` and `request.body` or `request.bodyStream`, and return the status, headers and body bytes, or the body as `bodyStream` where `request.streamResponse` is `true` (an adapter that returns the bytes there works too, but gives a stream only once the body has ended).
+
+## `ApiClient`
+
+```dart
+const ApiClient({Uri? baseUrl, required HttpFetch fetch});
+```
+
+- `send(operation)` builds the operation's request with the base URL (`toRawRequest`), passes it to `fetch`, reads a `bodyStream` whole where the operation does not read the response as a stream (`readsStream`), and returns the result the operation reads from the response (`decodeResponse`).
+- `baseUrl` is where the operations' paths go (see [URL](#url)), but for an operation with servers of its own, which names its `server` (see [Servers](#servers)). `null` sends relative URLs, for an `HttpFetch` that resolves them (dio with its own base URL).
+- `withOrigin(origin)` is the client with the scheme, host and port of `origin` (none where `origin` has none, whatever the base URL's), keeping the base URL's path and query (a staging host for the same API); `withBaseUrl(baseUrl)` is the client with another base URL, or none.
+- `ApiClient<ApiSchema>` sends only the operations of its document: each document's operations extend one sealed class, `ApiOperationBase`, and `ApiSchema` is `ApiOperationBase<Object?>`, so another document's operation does not compile. `Api` is the `--name` option.
+
+`ApiDispatcher<TSchema>` is what sends operations (`ApiClient` and `FakeApiClient` both are); take it as a parameter where a fake may stand in.
+
+## Operations
+
+For each operation the document declares under `paths`, `operations.igata.dart` has:
+
+- **A class**, `GetPetOperation`, named after the operation (see [types](types.md#names)), with a `const` constructor whose named arguments are, where the operation has servers of its own, `server` (see [Servers](#servers)), its parameters, its body (`body`) and, where the body can be sent as more than one media type, `contentType` (see [Headers and bodies](#headers-and-bodies)), the required ones `required`. It extends `ApiOperationBase<GetPetResult>` and implements `QueryOperation` for the safe methods (`GET`, `HEAD`, `OPTIONS`, `TRACE`, `QUERY`) or `MutationOperation` for the others, which a client wrapper can tell apart (to cache or retry only queries).
+- `method`, `pathSegments` (each percent-encoded), `queryParametersAll` (the query's names and decoded values, in the order they are sent), and `canonicalKey`: the method, path and query, without the host or the base URL's path (`GET /pets/1?include=owner`), equal for operations that send the same request.
+- `toRawRequest(baseUrl)`, `decodeResponse(response)` and `readsStream(response)` (whether `decodeResponse` reads the response's body as a stream, see [Streams](#streams)), which `ApiClient.send` calls. An operation with `server` sends to it, whatever `baseUrl` is.
+- `==` and `hashCode` by its fields (lists and maps by their content, `BinaryContent` as [Binary content](#binary-content) says, a `Stream` as the same object), and `toString` (`GetPetOperation(GET /pets/1?include=owner)`).
+- **A method of the extension `ApiOperations` on `ApiDispatcher<ApiSchema>`**, named after the operation in lowerCamelCase, with the same named arguments: `api.getPet(id: 1)` is `api.send(GetPetOperation(id: 1))`.
+- **A sealed result**, `GetPetResult` (see [Results](#results)).
+- Where the operation has servers of its own, **their functions**, `UploadAssetServers` (see [Servers](#servers)).
+
+A method of `additionalOperations` (3.2) is an operation too, sent with the method as the document writes it (`COPY`). The operations of `webhooks` and `callbacks`, which the API sends, are classes for the receiver (see [Webhooks and callbacks](#webhooks-and-callbacks)).
+
+## Requests
+
+### URL
+
+- The base URL's path is kept, without its trailing `/`, and the operation's path goes after it: `https://api.example.com/v1` and `/pets/{id}` send `https://api.example.com/v1/pets/1`. The base URL's query is kept, before the operation's, joined with `&`.
+- Without a base URL, the URL is the operation's path and query only: `/pets/1?include=owner`.
+- A base URL without a scheme, as a relative server URL is (`/v2`, `//api.example.com/v2`), gives a URL as relative: `/v2/pets/1`, `//api.example.com/v2/pets/1`, for the `HttpFetch` to resolve.
+- The path's own text is sent as written, but a character a path cannot hold as it is, which is percent-encoded from its UTF-8 bytes (`/bücher` is `/b%C3%BCcher`). Its `/`s are kept, a trailing one too: `/` sends `https://api.example.com/v1/`.
+- What follows a `?` in a path key (OpenAI's `/responses?beta=true`) is query: OpenAPI appends the path to the server's URL, where `?` starts the query. It is sent as written, before the parameters, and is part of `queryParametersAll` and `canonicalKey`.
+
+### Parameters
+
+- An operation's parameters are its path item's and its own, its own replacing a path item's of the same `in` and `name` (header names compared without case, as HTTP compares them; an `in: querystring` one whatever its name, as a request has one query). Required parameters come first, each group in document order. A path parameter is required whatever its `required` says, as the path cannot be built without it. A parameter whose `in` is none of `path`, `query`, `header`, `cookie` (and `querystring` in 3.2) is left out, and so are header parameters named `Accept`, `Content-Type` or `Authorization`, as OpenAPI requires: set those in `HttpFetch`.
+- A parameter's `style` and `explode` are OpenAPI's: path `simple` (default), `label` or `matrix`; query `form` (default, exploded), `spaceDelimited`, `pipeDelimited` or `deepObject`; header `simple`; cookie `form`. An array is joined by the style's delimiter, or repeated where exploded; an object is its keys and values, or `key=value` pairs where exploded (`deepObject`: `filter%5Bname%5D=n`; an object in it nests its keys, `filter%5Bowner%5D%5Bname%5D=o`, and an array in it repeats its key, `filter%5Btags%5D=a&filter%5Btags%5D=b`).
+- Values are percent-encoded as `encodeURIComponent` does, and the delimiters are not: `[`, `]` and `|` are encoded, as OpenAPI requires (`ids=1%7C2`). `allowReserved: true` keeps the characters RFC 3986 reserves. A number or boolean is its text (`1`, `1.5`, `true`); an object or array inside an array or object is its JSON, but where `deepObject` nests it.
+- A parameter left out (`null`) is not sent, nor is a `null` item of an array or field of an object, nor, in a query, header or cookie, an array or object left with no item or field (`[]`, `{}`, `[null]`).
+- A path value that is empty, `.` or `..` would reach another endpoint: `toRawRequest` throws `PathParameterError` before anything is sent.
+- Header parameters are sent with lower-case names, their values as text (not percent-encoded). Cookie parameters are joined in one `cookie` header with `; `, their values percent-encoded.
+- A parameter defined by `content` is a `String` (the text its media type serializes to, which you pass), sent as any string parameter is; with `application/x-www-form-urlencoded` it is its schema's type, serialized as a form (below).
+- The `in: querystring` parameter (3.2) is the whole query after the path's: an object for `application/x-www-form-urlencoded`, serialized as a form; for any other media type the text of the query, already encoded, sent as written.
+
+### Headers and bodies
+
+- `accept` lists the media types of every response of the operation whose content is read (see [Results](#results)), without parameters, in document order, once each; an operation whose responses have none sends no `accept`.
+- A body is encoded by its media type:
+  - JSON (`application/json`, `+json`, and the ranges `*/*` and `application/*`): the value's JSON, as UTF-8.
+  - JSON Lines (`application/jsonl`, `application/x-ndjson`) and JSON text sequences (`application/json-seq`, `+json-seq`): a `Stream` of items (see [Streams](#streams)), each sent as the stream gives it, as its JSON and a line feed (`\n`), after a record separator (U+001E) in a JSON text sequence, in UTF-8. The body is a `bodyStream`, sent chunked.
+  - Text (`text/*`, `application/xml`, `+xml`): the string as UTF-8. So is a `text/event-stream` body, which servers send: a request's is text, as written.
+  - `application/x-www-form-urlencoded`: each field of the object serialized as a query parameter is, by its `encoding`'s `style` and `explode` (default `form`, exploded), joined with `&`.
+  - `multipart/*`: one part per field, in the object's order, with `content-disposition: form-data; name="<field>"`. An array repeats the field. Binary content (`format: binary`, a `BinaryContent`) is a file part (see [Binary content](#binary-content)); a string, number or boolean a text part; any other value its JSON text with `content-type: application/json`; `null` is left out. The field's `encoding` gives its parts their `content-type` where its `contentType` is one media type, not a range or a list (`image/*`, `image/png, image/jpeg`): `encoding: { sdp: { contentType: application/sdp } }` sends the text part `sdp` with `content-type: application/sdp`, in place of a text part's none and a JSON part's `application/json`, and a file part's where its `BinaryContent` names none.
+  - Any other media type (`application/octet-stream`, `image/png`): the `BinaryContent` as it is. So is a wildcard's (`*/*`) body whose schema is binary.
+- A body of several media types is a sealed class with a variant per media type, named after its kind (`ReplaceItemBodyJson(item)`, `ReplaceItemBodyText(text)`; `JsonLines`, `JsonSeq`, `Form`, `Multipart`, `Bytes`); media types of the same kind (JSON, JSON Lines, JSON text sequences, text, form, multipart, bytes), Dart type and `encoding` (as it is read: the style and explode of a form's fields, the media type of a multipart field's parts) are one body, or one variant.
+- `content-type` is the media type the body is sent as, as written, parameters included (`text/plain; charset=utf-8`), a multipart body's with the boundary added (`multipart/form-data; boundary=…`).
+- Where the body, or a variant of it, can be sent as more than one media type (one body of several, or a range: `text/*`, `image/*`, `*/*`), the operation takes `contentType`, the one to send: one of its media types, or one a range of them covers (`image/png` for `image/*`), compared without parameters, in any case, and sent as written (a multipart one with the boundary). Left out (`null`), it is the first media type, or for a range: `application/json` for JSON (`*/*`, `application/*`), `application/octet-stream` for bytes under `*/*` or `application/*`, `text/plain` for `text/*`, `multipart/form-data` for `multipart/*`; another range (`image/*`) has none. The body is encoded by the kind of the media type the document gives, whatever `contentType` names.
+- `toRawRequest` throws `ArgumentError` before anything is sent where `contentType` is none of the media types of the body (of its variant), is itself a range, or is left out where the range names none. Without a body, `contentType` is not read.
+- An optional body left out (`null`) sends no body and no `content-type`. A request body on GET or HEAD is left out (a browser cannot send one), with a warning where it is required.
+
+### Binary content
+
+The bytes a request sends, a binary body or a multipart part (see [types](types.md#media-types)), are a `BinaryContent`:
+
+```dart
+BinaryContent(bytes, filename: 'cat.png', contentType: 'image/png');
+BinaryContent.stream(file.openRead(), length: file.lengthSync(), filename: 'talk.mp3');
+```
+
+- `BinaryContent(bytes, {filename, contentType})` sends `bytes`, a `Uint8List`. `BinaryContent.stream(stream, {length, filename, contentType})` sends what `stream`, a `Stream<List<int>>`, gives while the request is sent, without holding it all in memory; `length` is the number of bytes it gives, where known. `bytes`, `stream`, `length` (the bytes' length, or the stream's as given), `filename` and `contentType` read them back.
+- As a body it is sent as it is: its bytes as the request's `body`, or its stream as `bodyStream` (with `content-length` where its length is known). The media type of a body is the operation's (`contentType`, above); `filename` and `contentType` are a multipart part's.
+- As a multipart part it is a file part: `filename="<its filename>"`, or `blob` where it has none (as a browser's `FormData` names a `Blob`), with `content-type:` its `contentType`, or else the media type the field's `encoding` names, or else `application/octet-stream`. A part that is a stream makes the multipart body a stream (`bodyStream`), whose length is known where every part's is.
+- Two are equal where they have the same bytes (by content) or the same stream (the same object), and the same `length`, `filename` and `contentType`. `toString` is `BinaryContent(1024 bytes, cat.png, image/png)` (`? bytes` for a stream of unknown length).
+
+## Results
+
+`decodeResponse` returns the operation's sealed result, one variant per status the document lists:
+
+| Status | Variant |
+| --- | --- |
+| a code (`200`, `404`) | `GetPetResult200`, `GetPetResult404` |
+| a range (`2XX`, `4XX`) | `GetPetResult2XX`, `GetPetResult4XX` |
+| `default` | `GetPetResultDefault` |
+| none of them, without `default`; a 204, 205 or 304 that a range or `default` with content would take | `GetPetResultUnexpected` |
+
+- A response's status picks the variant of its code, or else of its range, or else `default`, or else `Unexpected`.
+- HTTP sends a response to HEAD, and a 204, 205 or 304, without content (RFC 9110). So a HEAD operation's variants, and the variants of the codes 204, 205 and 304, have no `data`, whatever `content` the document gives them, which is not read. A 204, 205 or 304 the document does not list by its code, which a range or `default` with content would take, is `Unexpected`: it cannot carry that content.
+- Every variant has `status`, `response` (the `RawResponse`, with its headers) and `isOk` (a 2xx status). A variant whose status has content has `data`, of the content's type, and one whose response lists headers a getter for each (see [Response headers](#response-headers)).
+- `dataOrThrow` returns the `data` of a 2xx status the document lists by its code or as `2XX`, and throws `ApiStatusException` for any other result, `default`'s and an undocumented 2xx too (`default` describes errors, mostly). Its type is the data's type where they agree; nullable where some of those statuses have no content; `void` where none has; `Object?` where they differ; `Never` where the document lists no 2xx status, since it always throws.
+- A `switch` over the result is checked for exhaustiveness; the variant's doc comment is the response's description.
+- HTTP error statuses do not throw: they are variants.
+
+### Response bodies
+
+- A status with one media type reads the body as that type, whatever the response's `content-type`. With several, it reads it as the first one the `content-type` matches (the media type without parameters, in any case, or a range that holds it: `image/*`, `*/*`), or as the first one where none does or there is no `content-type`. `data` has the type the media types share, or `Object?` where they differ (with a note).
+- JSON is decoded from UTF-8 (an empty body is `null`) into the schema's type (see [types](types.md#decoding)). Text, and a form or multipart response, are a `String` (malformed UTF-8 replaced). JSON Lines, JSON text sequences and `text/event-stream` are a `Stream` of their items (see [Streams](#streams)). Any other media type is the `Uint8List`.
+
+### Streams
+
+The content of a sequential media type, as OpenAPI 3.2 calls them, is a `Stream` of its items, read as they arrive:
+
+| Media type | An item | Without `itemSchema` |
+| --- | --- | --- |
+| JSON Lines: `application/jsonl`, `application/x-ndjson` | a JSON value per line (up to `\n`); a line of white space is none | `Object?` |
+| JSON text sequences: `application/json-seq`, `+json-seq` | a JSON value after each record separator (U+001E), up to the next; white space alone is none | `Object?` |
+| `text/event-stream` | an event | `ServerSentEvent` |
+
+```dart
+final result = await api.watchEvents();
+if (result case WatchEventsResult200(:final data)) {
+  await for (final event in data) {
+    print('${event.event}: ${event.data}');
+  }
+}
+```
+
+- `data` is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), or else the one above (see [types](types.md#media-types)). A JSON sequence's items are read from UTF-8 as JSON into `T`; an event with an `itemSchema` is read into `T` from the object OpenAPI makes of it, its `toJson()`.
+- A `text/event-stream` is read as the HTML standard reads one: as UTF-8 (malformed bytes replaced, a leading byte order mark dropped), in lines that end at `\r\n`, `\n` or `\r`. A line that starts with `:` is a comment; any other is a field, its name before the first `:` and its value after it, without one space that follows the `:` (a line without `:` is a name with an empty value); an empty line ends an event. Fields other than `data`, `event`, `id` and `retry` are ignored. An event is one where it has `data`; one the body ends before its empty line is not.
+- `ServerSentEvent(data, {event, id, retry})` has `data` (the values of its `data` lines joined with `\n`), `event` (the value of its last `event` line, `null` where it has none or that is empty: the type `message`), `id` (the last event ID: the value of the last `id` line, in this event or one before it, `null` where there is none or it is empty; a value with U+0000 is ignored) and `retry` (the value of its last `retry` line of digits only, as an `int`, the reconnection time in milliseconds; a value too large for an `int` is ignored). `toJson()` is `{"data": …}` with `event`, `id` and `retry` where they are not `null`; `==` compares the four, and `toString` is `ServerSentEvent({"data":"hi","event":"ping"})`.
+- The stream gives each item once its end has arrived, and ends with the body. A value its type does not admit (`$[2].id: expected a string, got a number`, the item counted from 0), a JSON sequence's item that is not JSON (`$[2]: not valid JSON`), or a JSON sequence that is not UTF-8 (`body is not UTF-8`) ends it with a `ResponseBodyException`, after the items before it. An error of the body itself (a lost connection) ends it as it is.
+- The body is read once, when the stream is listened to. A stream that is not listened to, or whose subscription is not cancelled, keeps the response open.
+- An operation with such a response sends its request with `streamResponse: true`, which asks the `HttpFetch` for the body as it arrives (`RawResponse.bodyStream`). `readsStream(response)` says whether `decodeResponse` reads a response as a stream, by its status and content-type, as `decodeResponse` picks the media type; where it does not (a JSON error), `ApiClient.send` and `FakeApiClient` read the `bodyStream` whole first. A response whose body is in `body` gives a stream of the items in it.
+
+### Response headers
+
+- A variant whose response lists `headers` has a getter for each (but `Content-Type`, which OpenAPI says to ignore), named as a member is from the header's name (`X-RateLimit-Limit` is `xRateLimitLimit`, see [types](types.md#names)), of its schema's type. A header defined by `content` has its media type's schema's type where that is JSON (`Object?` without a schema), read from the text as JSON, and is a `String` for any other media type.
+- A getter reads the header when it is called, from `response.header(name)` (its values joined with `, `): `null` where the response does not have it, unless its `required` is `true`: then its type is not nullable, and a response without it throws `ResponseHeaderException`.
+- The text is read in the `simple` style, the only one OpenAPI gives headers: a string is the text; a number or boolean is the JSON value it writes; an array is its parts between commas (`1,2`, `1, 2`); an object is its keys and values between commas (`R,100,G,200`), or its `key=value` parts where `explode` is `true` (`R=100,G=200`), each value read by its property's type; an array or object inside one of them is its JSON text (`[1,2],[3]`), as the request side writes it. A comma inside the JSON text of an array or object does not split the text, each part is trimmed, and an empty text is an empty array or object. The value of a union, of an enum of values of several types, and of `Object?` is the text.
+- A text its type does not admit throws `ResponseHeaderException`, which has `response`, `header` (the name) and `message` (`$: expected an integer, got a string`).
+
+## Servers
+
+`ApiServers` (`<Name>Servers`) has a static function per entry of the document's top-level `servers`, in order: `server1()`, `server2()`, …, documented with the server's description.
+
+- Each variable is a named argument of type `String`, by its name in lowerCamelCase (`base-path` is `basePath`), whose default is the variable's `default`, which OpenAPI requires: a variable without one, or whose default is not a string, is an error.
+- A name in braces in the URL (`{region}`) that `variables` does not have is an error: there is no value to put in.
+- Where a variable has an `enum`, the strings it lists are its values, and any other throws `ArgumentError`.
+- The function returns the URL with the values put in, as a `Uri`. A relative URL (`/v2`) is returned as it is: it resolves against where the document is served, which only you know.
+
+An operation whose `servers` are not empty, or else whose path item's are not, is not served by the document's servers: its own replace its path item's, and an empty `servers: []` is read as absent.
+
+- Its class takes `required Uri server`, where it is sent, in place of the client's base URL (which `withOrigin` and `withBaseUrl` do not change): `api.uploadAsset(server: UploadAssetServers.server1(), …)`.
+- `UploadAssetServers` (`<Operation>Servers`) has a static function per server of the operation, as `ApiServers` has for the document's, with the same rules. They are where the document says it is served, not the only URLs that serve it, so `server` takes any `Uri`: another deployment's (GitHub Enterprise Server), a proxy's, a mock's, or the origin of a URL an earlier response gave (`upload_url`).
+- The URL is built as with a base URL (see [URL](#url)), and `canonicalKey` leaves the server out as it leaves the base URL out.
+
+## Exceptions
+
+| Thrown | When |
+| --- | --- |
+| `ApiStatusException<R>` | `dataOrThrow` on a result without the data asked for; has `result` (the variant), `response` and `statusCode`; its `toString` is `ApiStatusException: status 404` |
+| `ResponseBodyException` | a body that is not UTF-8 (`body is not UTF-8`) or not JSON (`body is not valid JSON`) where JSON is documented, or a JSON value the type does not admit (`$.items[1].id: expected an integer, got a string`, see [types](types.md#decoding)); for a stream, the error that ends it (see [Streams](#streams)); has `response`, `message` and `cause`; its `toString` is `ResponseBodyException (status 200): body is not valid JSON` |
+| `ResponseHeaderException` | a header getter on a response without the header its document requires (`missing`), or whose text its type does not admit (`$: expected an integer, got a string`, `$: expected keys and values`, `$: expected key=value pairs`, `$: not JSON`, see [Response headers](#response-headers)); has `response`, `header`, `message` and `cause`; its `toString` is `ResponseHeaderException (status 200, X-Rate-Limit): $: expected an integer, got a string` |
+| `PathParameterError` | a path parameter that is empty, `.` or `..`; an `ArgumentError` with `parameter` (its name) and the value, thrown before `fetch` is called |
+| `ArgumentError` | a `contentType` the body cannot be sent as (see [Headers and bodies](#headers-and-bodies)), thrown before `fetch` is called; a webhook's or callback's response whose `statusCode` is not of its range, or whose `contentType` its body cannot be sent as, from `toRawResponse` |
+| `RequestParameterException` | `fromRawRequest` of a webhook's or callback's request without a parameter its document requires (`missing`), or with a text its type does not admit (`$: expected an integer, got a string`, `$: not percent-encoded`; see [Webhooks and callbacks](#webhooks-and-callbacks)); has `request`, `location` (`query`, `querystring`, `header` or `cookie`), `name`, `message` and `cause`; its `toString` is `RequestParameterException (header X-Signature): missing` |
+| `RequestBodyException` | `fromRawRequest` of a request whose body cannot be read as its media type: not UTF-8 (`body is not UTF-8`) or not JSON (`body is not valid JSON`) where JSON is documented, a multipart body without a boundary or of no parts (`body is not multipart`), a value its type does not admit (`$.id: expected an integer, got a string`); for a stream, the error that ends it; has `request`, `message` and `cause`; its `toString` is `RequestBodyException (POST /hooks/pets): body is not valid JSON` |
+
+An exception the `HttpFetch` throws (a network failure, a timeout) reaches the caller as it is.
+
+## Tests
+
+```dart
+import 'dart:convert';
+
+final fake = FakeApiClient<ApiSchema>(
+  (operation) => switch (operation) {
+    GetPetOperation(:final id) => RawResponse(
+      statusCode: 200,
+      body: utf8.encode('{"id": $id, "name": "Tama"}'),
+    ),
+    PutPetOperation() => RawResponse(statusCode: 204),
+  },
+);
+```
+
+- `FakeApiClient<ApiSchema>(handler)` answers operations without HTTP. The handler receives the operation as the document's sealed type, so its `switch` is checked for exhaustiveness and stops compiling when the document gains an operation. It returns (or completes with) a `RawResponse`, which the operation decodes as a real one, or the operation's result itself; anything else is a `StateError`. A stream's response may have its body in `body` (`utf8.encode('data: hi\n\n')`) or in `bodyStream`.
+- To check the requests themselves, give an `ApiClient` an `HttpFetch` that records them, or call `toRawRequest(baseUrl)`.
+
+## Webhooks and callbacks
+
+```dart
+Future<RawResponse> receive(RawRequest request) async {
+  final hook = PetAddedWebhook.fromRawRequest(request);
+  await store(hook.body);
+  return const PetAddedWebhookResponse200().toRawResponse();
+}
+```
+
+A webhook or callback is a request the API sends to a receiver you implement, and the response the receiver sends back (see [types](types.md#webhooks-and-callbacks)). So its classes go the other way round: the request is read from a `RawRequest`, and the response is written as a `RawResponse`, each as a igata client writes and reads them. Your HTTP server turns its request into a `RawRequest` (the method; the URL with its query as sent; the headers by lower-case name, those sent several times with their values joined by `, `; the body's bytes in `body`) and the `RawResponse` into its response; `ApiClient` takes no part. For each operation of `webhooks` and `callbacks`, `operations.igata.dart` has, a callback's after its operation's result (and servers), a webhook's after the extension:
+
+- **A class of the request**, `PetAddedWebhook` (a callback's `PostSubscribeEventCallback`), with a `const` constructor whose named arguments are its parameters and its body (`body`), the required ones `required`; `==` and `hashCode` by its fields, as an operation's, and `toString` (`PetAddedWebhook(POST pet-added)`).
+- `PetAddedWebhook.fromRawRequest(request)`, which reads the request as a client sends it (see [Requests](#requests)):
+  - A query parameter from the query of `request.url`, by its style and explode: a string, number or boolean from its value (the first, where it is repeated; empty where the key has no `=`); an array from its values where exploded, or else from its value split at the style's delimiter (`,`, or with `spaceDelimited` and `pipeDelimited` a space and `|` once the value is decoded); an object from its keys and values (`R,100,G,200`), or where exploded from keys of their own (every key of the query that is no parameter's name, nor a `name[…]` key of one), or with `deepObject` from its `name[key]` keys (`name[key][key]` for an object in it, a key repeated for an array). Each part is percent-decoded (`+` a space, malformed UTF-8 replaced) once it is split; a text that is not percent-encoded (a `%` without two hex digits, a character that is not ASCII) is an error (`$: not percent-encoded`). A number or boolean is the JSON value its text writes, or else the text, which its type rejects; an array or object inside an array or object is its JSON text, but where `deepObject` nests it. A union whose every member is an object (a class or a map) is read as an object: each key as the members that declare it read it, or, where none does, as the members read their other values (as text, where one does not say what they are); where they read it differently, as its text. Any other union's value, and `Object?`'s, are the text.
+  - A header from its text in the `simple` style, as a response header is read (see [Response headers](#response-headers)), and a cookie from the `cookie` header's `name=value` pairs, as a query parameter is (its values percent-decoded, `+` as it is).
+  - A parameter defined by `content` is its text (decoded, for a query or cookie), but with `application/x-www-form-urlencoded`: its text is a form, read as a form body is (below). The `in: querystring` parameter (3.2) is the URL's query as sent, still percent-encoded, or for a form the object the whole query is, read as a form body is.
+  - The body from `body`, by the media type the request's `content-type` matches, or else the first, as a response's is chosen (see [Response bodies](#response-bodies)): JSON from UTF-8 (an empty body is `null`); text from UTF-8, malformed bytes replaced; bytes as they are. JSON Lines and JSON text sequences are a `Stream` of items (see [Streams](#streams)) from `bodyStream`, or else `body`. An optional body is `null` where the request has none (no `bodyStream`, and `body` empty or `null`).
+  - A form body's object from its `name=value` pairs (UTF-8): each property by its `encoding` as a query parameter is, an exploded object's keys being those that are no property's name, nor a `name[…]` key of one; each other key, where no property is an exploded object (which has them), as its text, a list where the key is repeated, read by the type of the object's other values (`additionalProperties`) as a parameter's value is. A form body of a map, or without a schema, has each key so, read by the map's value type. One of a union whose every member is an object is read as an object of properties is, its properties the keys its members declare, but one they declare as different kinds of value (a value, an array, an object), each read as such a union's object's (above). One of any other union has each key as its text.
+  - A multipart body's object from its parts, split at the boundary its `content-type` names, each property from the parts of its name: binary content from its part as `BinaryContent` (its bytes, the part's `filename` and `content-type`); an array (one of `prefixItems` too) from a part for each item, each read as a property of the item's type is; a union's value and `Object?`'s as `BinaryContent` where the part has a `filename`, as the JSON its text is where its `content-type` is JSON, or else as its text, a list where there are several parts; any other value from its first part: a string its text (UTF-8, malformed bytes replaced), a number or boolean the JSON its text writes, an object its JSON text (and an array, where it is an item). Each other field is read by the type of the object's other values, as a property is. A multipart body of a map (or without a schema) has each field read by the map's value type (as a union's value is, without a schema); one of a union whose every member is an object has each field read as the members that declare it read it, or, where none does, as the members read their other values (as a union's value is, where one does not say what they are), and where they read it differently as a union's value is; one of any other union has each field as a union's value is. A body of no parts is an object of no fields.
+  - A required parameter the request does not have, or a text its type does not admit, throws `RequestParameterException`. A body it cannot read as its media type (`body is not valid JSON`, `body is not UTF-8`, `body is not multipart`: no `boundary` in its `content-type`, no closing delimiter, or a part without a header block or a `name`), or a value its type does not admit, throws `RequestBodyException`, and so does an item of a stream, which ends it.
+- **A sealed class of the responses**, `PetAddedWebhookResponse`, with `statusCode` and `toRawResponse()`, and a variant for each status the document lists: `PetAddedWebhookResponse200`, `PetAddedWebhookResponse4XX`, `PetAddedWebhookResponseDefault`. Its `const` constructor takes the status code first for a range or `default`, and its named arguments are its body (`body`, required) where the status has content, `contentType` where that can be sent as more than one media type, as an operation's, and its headers, named as members (see [types](types.md#names)), the required ones `required`. `==` and `hashCode` are by its status and fields, and `toString` is `PetAddedWebhookResponse200(200)`.
+- `toRawResponse()` writes the response as an operation writes a request (see [Headers and bodies](#headers-and-bodies)): the status; each header that is not `null` by its lower-case name, in the `simple` style (a header defined by a JSON `content` as its JSON text, by any other `content` as the string); and the body encoded by its media type, with its `content-type`, a stream (binary content of a stream, a multipart body with a part of one, a JSON sequence) as `bodyStream`. It throws `ArgumentError` where the status code is not of the range (`2XX`) of its variant, and where `contentType` names a media type the body cannot be sent as.
+
+## Owning the runtime
+
+`igata init` writes `client.dart` into your project, and `generate` writes it into the output directory where there is none; neither overwrites it but `init --force`. It is yours: edit it as you like. The generated operations refer to the constant `igataRuntimeVersion1`, so generated code and a runtime of incompatible versions do not compile together. After upgrading igata, run `igata init --force` (with the same `-o`) and reapply your edits.
