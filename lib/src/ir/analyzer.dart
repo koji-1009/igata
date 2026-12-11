@@ -12,16 +12,13 @@ import 'value_sets.dart';
 import 'values.dart';
 
 /// Reads schemas, memoized by location.
-final class Analyzer {
-  /// Creates an analyzer for [document].
-  Analyzer(this.document, {required this.looseNullable});
-
+final class Analyzer(
   /// The document.
-  final Document document;
+  final Document document, {
 
   /// Read 3.0 `nullable: true` as "this schema or null".
-  final bool looseNullable;
-
+  required final bool looseNullable,
+}) {
   /// What schemas do not admit, as their keywords say it.
   late final Refuter refuter = Refuter(document, looseNullable: looseNullable);
 
@@ -5210,22 +5207,15 @@ final class Analyzer {
 /// ([refuted]), else for every value; and the kinds each part can be at
 /// most, where `if` admits the value ([first]) and where it does not
 /// ([second]).
-final class _Conditional {
-  const _Conditional(
-    this.refuted,
-    this.first,
-    this.second, {
-    required this.everyValue,
-  });
-
-  final ValueSet? refuted;
-  final int first;
-  final int second;
+final class const _Conditional(
+  final ValueSet? refuted,
+  final int first,
+  final int second, {
 
   /// Whether `else` is read for every value where some value is of a kind
   /// it admits: values `if` admits that `then` does not are typed too.
-  final bool everyValue;
-}
+  required final bool everyValue,
+});
 
 /// What a schema evaluates of the items of an array wherever it matches
 /// (kanagata's `Evaluated`, for items): the first [length], every one

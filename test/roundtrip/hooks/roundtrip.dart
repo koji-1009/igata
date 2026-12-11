@@ -243,48 +243,45 @@ void main() {
       );
     });
 
-    test(
-      'a number or boolean is the JSON value its text writes, or else the text, which its type rejects',
-      () {
-        final hook = params(query: 'ratio=-2e3&flag=false&level=1&scale=1');
-        expect(hook.ratio, -2000);
-        expect(hook.flag, isFalse);
-        expect(hook.level, Level.$1);
-        expect(hook.scale, Scale.$1);
-        for (final (query, name, message) in [
-          ('ratio=x', 'ratio', r'$: expected a number, got a string'),
-          ('flag=1', 'flag', r'$: expected a boolean, got a string'),
-          ('level=3', 'level', r'$: expected one of 1, 2, got a number'),
-          (
-            'mode=medium',
-            'mode',
-            r'$: expected one of "fast", "slow", got a string',
-          ),
-          ('on=false', 'on', r'$: expected one of true, got a boolean'),
-          ('ids=1&ids=x', 'ids', r'$[1]: expected an integer, got a string'),
-          ('csv=1,x', 'csv', r'$[1]: expected an integer, got a string'),
-          ('counts=a,x', 'counts', r'$.a: expected an integer, got a string'),
-        ]) {
-          expect(
-            () => params(query: query),
-            parameterException('query', name, message),
-          );
-        }
+    test('a number or boolean is the JSON value its text writes, or else the text, which its type rejects', () {
+      final hook = params(query: 'ratio=-2e3&flag=false&level=1&scale=1');
+      expect(hook.ratio, -2000);
+      expect(hook.flag, isFalse);
+      expect(hook.level, Level.$1);
+      expect(hook.scale, Scale.$1);
+      for (final (query, name, message) in [
+        ('ratio=x', 'ratio', r'$: expected a number, got a string'),
+        ('flag=1', 'flag', r'$: expected a boolean, got a string'),
+        ('level=3', 'level', r'$: expected one of 1, 2, got a number'),
+        (
+          'mode=medium',
+          'mode',
+          r'$: expected one of "fast", "slow", got a string',
+        ),
+        ('on=false', 'on', r'$: expected one of true, got a boolean'),
+        ('ids=1&ids=x', 'ids', r'$[1]: expected an integer, got a string'),
+        ('csv=1,x', 'csv', r'$[1]: expected an integer, got a string'),
+        ('counts=a,x', 'counts', r'$.a: expected an integer, got a string'),
+      ]) {
         expect(
-          () => SendParamsWebhook.fromRawRequest(
-            request(
-              query: 'id=1.5',
-              headers: {'x-name': 'n', 'cookie': 'session=s'},
-            ),
-          ),
-          parameterException(
-            'query',
-            'id',
-            r'$: expected an integer, got a number',
-          ),
+          () => params(query: query),
+          parameterException('query', name, message),
         );
-      },
-    );
+      }
+      expect(
+        () => SendParamsWebhook.fromRawRequest(
+          request(
+            query: 'id=1.5',
+            headers: {'x-name': 'n', 'cookie': 'session=s'},
+          ),
+        ),
+        parameterException(
+          'query',
+          'id',
+          r'$: expected an integer, got a number',
+        ),
+      );
+    });
 
     test("a union's value and Object?'s are the text", () {
       final hook = params(query: 'either=5&any=5');
@@ -332,19 +329,16 @@ void main() {
       );
     });
 
-    test(
-      'an exploded object is every key of the query that no other parameter has',
-      () {
-        final hook = params(
-          query: 'R=1&G=2&ids=3&filter%5Bname%5D=f&color%5Bx%5D=1',
-        );
-        expect(hook.shade, const Color(r: 1, g: 2));
-        expect(hook.ids, [3]);
-        expect(hook.filter, const Filter(name: 'f'));
-        expect(params(query: 'utm=1').shade, const Color());
-        expect(params(cookie: 'R=1; G=2').theme, const Color(r: 1, g: 2));
-      },
-    );
+    test('an exploded object is every key of the query that no other parameter has', () {
+      final hook = params(
+        query: 'R=1&G=2&ids=3&filter%5Bname%5D=f&color%5Bx%5D=1',
+      );
+      expect(hook.shade, const Color(r: 1, g: 2));
+      expect(hook.ids, [3]);
+      expect(hook.filter, const Filter(name: 'f'));
+      expect(params(query: 'utm=1').shade, const Color());
+      expect(params(cookie: 'R=1; G=2').theme, const Color(r: 1, g: 2));
+    });
 
     test('deepObject is its name[key] keys, nested and repeated', () {
       final hook = params(
@@ -561,9 +555,8 @@ void main() {
         ]) {
           expect(
             SendInviteWebhook.fromRawRequest(
-              SendInviteOperation(
-                body: SendInviteBodyForm(invite),
-              ).toRawRequest(base),
+              SendInviteOperation(body: SendInviteBodyForm(invite))
+                  .toRawRequest(base),
             ),
             SendInviteWebhook(body: invite),
           );
@@ -754,9 +747,8 @@ void main() {
         ]) {
           expect(
             SendInviteWebhook.fromRawRequest(
-              SendInviteOperation(
-                body: SendInviteBodyMultipart(invite),
-              ).toRawRequest(base),
+              SendInviteOperation(body: SendInviteBodyMultipart(invite))
+                  .toRawRequest(base),
             ),
             SendInviteWebhook(body: invite),
           );
@@ -827,9 +819,8 @@ void main() {
         );
         expect(
           read(
-            const SendBodyOperation(
-              body: SendBodyBodyText('hi'),
-            ).toRawRequest(base),
+            const SendBodyOperation(body: SendBodyBodyText('hi'))
+                .toRawRequest(base),
           ).body,
           'hi',
         );
@@ -904,9 +895,8 @@ void main() {
     test('of bytes is its bytes', () async {
       expect(
         SendBytesWebhook.fromRawRequest(
-          SendBytesOperation(
-            body: BinaryContent(Uint8List.fromList([1, 2])),
-          ).toRawRequest(base),
+          SendBytesOperation(body: BinaryContent(Uint8List.fromList([1, 2])))
+              .toRawRequest(base),
         ).body,
         [1, 2],
       );
@@ -980,9 +970,8 @@ void main() {
       );
       expect(values, [1, 'a', null]);
       await expectLater(
-        SendRawLinesWebhook.fromRawRequest(
-          request(body: [0xFF, 0x0A]),
-        ).body.toList(),
+        SendRawLinesWebhook.fromRawRequest(request(body: [0xFF, 0x0A])).body
+            .toList(),
         bodyException('body is not UTF-8'),
       );
     });
@@ -1007,13 +996,11 @@ void main() {
         'x-note': ['n'],
         'content-type': ['application/json'],
       });
-      final result =
-          const SendParamsOperation(
-                id: 1,
-                xName: 'n',
-                session: 's',
-              ).decodeResponse(raw)
-              as SendParamsResult200;
+      final result = const SendParamsOperation(
+        id: 1,
+        xName: 'n',
+        session: 's',
+      ).decodeResponse(raw) as SendParamsResult200;
       expect(result.data, const Pet(id: 1, name: 'Tama'));
       expect(result.xCount, 2);
       expect(result.xIds, [1, 2]);
@@ -1031,12 +1018,10 @@ void main() {
       });
       expect(
         (const SendParamsOperation(
-                  id: 1,
-                  xName: 'n',
-                  session: 's',
-                ).decodeResponse(raw)
-                as SendParamsResult4XX)
-            .data,
+          id: 1,
+          xName: 'n',
+          session: 's',
+        ).decodeResponse(raw) as SendParamsResult4XX).data,
         'nope',
       );
       expect(
@@ -1050,9 +1035,8 @@ void main() {
           ),
         ),
       );
-      final otherwise = const SendParamsWebhookResponseDefault(
-        503,
-      ).toRawResponse();
+      final otherwise = const SendParamsWebhookResponseDefault(503)
+          .toRawResponse();
       expect(otherwise.statusCode, 503);
       expect(otherwise.headers, isEmpty);
       expect(otherwise.body, isEmpty);
@@ -1118,9 +1102,9 @@ void main() {
         [3],
       ]);
       expect(
-        () => ReplyWebhookResponse201(
-          body: BinaryContent(Uint8List(0)),
-        ).toRawResponse(),
+        () =>
+            ReplyWebhookResponse201(body: BinaryContent(Uint8List(0)))
+                .toRawResponse(),
         throwsArgumentError,
       );
 
@@ -1142,9 +1126,8 @@ void main() {
         {'note': 'n'},
       );
 
-      final form = const ReplyWebhookResponse203(
-        body: Color(r: 1, g: 2),
-      ).toRawResponse();
+      final form = const ReplyWebhookResponse203(body: Color(r: 1, g: 2))
+          .toRawResponse();
       expect((decode(form) as ReplyResult203).data, 'R=1&G=2');
 
       final lines = ReplyWebhookResponse2XX(
@@ -1189,14 +1172,12 @@ void main() {
         ),
       );
       expect('$hook', r'DeliverCallback(POST {$request.body#/url})');
-      final result =
-          operation.decodeResponse(
-                const DeliverCallbackResponse200(
-                  body: Color(r: 1, g: 2),
-                  xAck: true,
-                ).toRawResponse(),
-              )
-              as DeliverResult200;
+      final result = operation.decodeResponse(
+        const DeliverCallbackResponse200(
+          body: Color(r: 1, g: 2),
+          xAck: true,
+        ).toRawResponse(),
+      ) as DeliverResult200;
       expect(result.data, const Color(r: 1, g: 2));
       expect(result.xAck, isTrue);
       expect(

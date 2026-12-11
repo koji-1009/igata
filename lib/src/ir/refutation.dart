@@ -10,16 +10,13 @@ import 'value_sets.dart';
 import 'values.dart';
 
 /// Reads what schemas do not admit.
-final class Refuter {
-  /// Creates a refuter for [document].
-  Refuter(this.document, {required this.looseNullable});
-
+final class Refuter(
   /// The document.
-  final Document document;
+  final Document document, {
 
   /// Read 3.0 `nullable: true` as "this schema or null".
-  final bool looseNullable;
-
+  required final bool looseNullable,
+}) {
   OasVersion get _version => document.version;
 
   /// Whether keyword [k] says something of the values a schema admits in

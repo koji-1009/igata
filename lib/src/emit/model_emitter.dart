@@ -502,6 +502,10 @@ void _toJson(
         case Presence.optional:
           // A field whose value can only be `null` is written as no key.
           if (_named(f.type) is NeverType) continue;
+          if (codec.isIdentity(f.type.nonNull)) {
+            w.line('$key: ?$self,');
+            continue;
+          }
           w.line(
             'if ($self case final ${f.name}\$?) '
             '$key: ${codec.encode(f.type.nonNull, '${f.name}\$')},',

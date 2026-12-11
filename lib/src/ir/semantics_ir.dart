@@ -71,41 +71,31 @@ abstract final class Kind {
 
 /// Annotations of a schema, and the value constraints it states, which no
 /// Dart type says.
-final class Doc {
-  /// Creates annotations.
-  const Doc({
-    this.title,
-    this.description,
-    this.deprecated = false,
-    this.hasDefault = false,
-    this.defaultValue,
-    this.constraints = const {},
-  });
-
-  /// No annotations.
-  static const none = Doc();
-
+final class const Doc({
   /// `title`.
-  final String? title;
+  final String? title,
 
   /// `description`.
-  final String? description;
+  final String? description,
 
   /// `deprecated: true`.
-  final bool deprecated;
+  final bool deprecated = false,
 
   /// Whether `default` is present.
-  final bool hasDefault;
+  final bool hasDefault = false,
 
   /// `default`.
-  final Object? defaultValue;
+  final Object? defaultValue,
 
   /// The value constraints (bounds, `multipleOf`, lengths, `pattern`,
   /// counts, `uniqueItems: true`), by the keyword 2020-12 names each: of
   /// every kind of value, which [Info.noted] leaves to the kinds a schema
   /// admits. `pattern` and `multipleOf` are lists, as a value meets each
   /// that the schemas it meets state.
-  final Map<String, Object?> constraints;
+  final Map<String, Object?> constraints = const {},
+}) {
+  /// No annotations.
+  static const none = Doc();
 
   /// The kind of value the constraint [keyword] ([constraints]) is of.
   static int kindOf(String keyword) => switch (keyword) {
@@ -167,24 +157,21 @@ final class Doc {
 }
 
 /// The schemas of one property, met.
-final class PropertyFacet {
-  /// Creates a property facet.
-  PropertyFacet(this.schemas, {this.within = const [], this.parts});
-
+final class PropertyFacet(
   /// Every schema that applies to the property's value; of a facet of
   /// [parts], those of the first.
-  final List<Node> schemas;
+  final List<Node> schemas, {
 
   /// The values the property's value is among beside what [schemas] (or
   /// [parts]) say, each with where that is said: what a `not` or an `if`
   /// leaves of it (`Analyzer.restrict`).
-  final List<(ValueSet, Node)> within;
+  final List<(ValueSet, Node)> within = const [],
 
   /// Where the value is that of one of several parts, those parts, in
   /// their order (the parts of an `if` / `then` / `else` that differ in
   /// this property alone); `null` for a facet of [schemas] alone.
-  final List<PropertyFacet>? parts;
-
+  final List<PropertyFacet>? parts,
+}) {
   /// Whether [schemas] alone say the value.
   bool get plain => within.isEmpty && parts == null;
 
@@ -217,26 +204,65 @@ final class PropertyFacet {
 }
 
 /// What a schema says of objects.
-final class ObjectFacet {
-  /// Creates an object facet.
-  ObjectFacet({
-    Map<String, PropertyFacet>? properties,
-    Set<String>? required,
-    this.additional,
-    this.unevaluated,
-    this.closed = false,
-    this.allowed,
-    this.patterns = const [],
-    this.closedBeyondPatterns = false,
-    this.hasPropertiesKeyword = false,
-    this.forbidden = const {},
-    this.minProperties,
-    this.minPropertiesAt,
-    this.maxProperties,
-    this.maxPropertiesAt,
-    this.names = const [],
-  }) : properties = properties ?? {},
-       required = required ?? <String>{};
+final class ObjectFacet({
+  Map<String, PropertyFacet>? properties,
+  Set<String>? required,
+
+  /// Schemas every other key's value meets (`additionalProperties`), or
+  /// `null` when other keys may have any value.
+  final List<Node>? additional,
+
+  /// While the parts of the schema that says it are met: the schemas of
+  /// its `unevaluatedProperties`, which the values of the keys none of its
+  /// parts evaluates meet (none where it admits every value). Then they are
+  /// [additional] ([evaluated]): to the schemas it is met with, it evaluates
+  /// every key.
+  final List<Node>? unevaluated,
+
+  /// Whether keys other than [allowed] are forbidden.
+  final bool closed = false,
+
+  /// When [closed]: the keys allowed.
+  final Set<String>? allowed,
+
+  /// `patternProperties`: patterns and their schemas.
+  final List<(String, Node)> patterns = const [],
+
+  /// Whether keys that no property and no pattern names are forbidden
+  /// (`additionalProperties: false` beside `patternProperties`): the other
+  /// keys' values are those the patterns give.
+  final bool closedBeyondPatterns = false,
+
+  /// Whether `properties` was written (even empty).
+  final bool hasPropertiesKeyword = false,
+
+  /// Keys no object has: those other members of a `oneOf` require (see
+  /// `Lowering`).
+  final Set<String> forbidden = const {},
+
+  /// `minProperties`: the fewest keys an object has.
+  final int? minProperties,
+
+  /// Where [minProperties] is said: the keyword, set with it.
+  final Node? minPropertiesAt,
+
+  /// `maxProperties`: the most keys an object has.
+  final int? maxProperties,
+
+  /// Where [maxProperties] is said: the keyword, set with it.
+  final Node? maxPropertiesAt,
+
+  /// The schemas of `propertyNames`, which every key meets: read by the
+  /// lowering, which keys the object by the strings they admit.
+  final List<Node> names = const [],
+}) {
+  this : properties = properties ?? {}, required = required ?? <String>{};
+
+  /// Declared properties, in document order.
+  final Map<String, PropertyFacet> properties;
+
+  /// Required keys.
+  final Set<String> required;
 
   /// This facet, with the [keys] no object has.
   ObjectFacet forbidding(Set<String> keys) => keyed(forbidden: keys);
@@ -329,10 +355,6 @@ final class ObjectFacet {
       names: names,
     );
   }
-
-  /// The schemas of `propertyNames`, which every key meets: read by the
-  /// lowering, which keys the object by the strings they admit.
-  final List<Node> names;
 
   /// Whether no object whose keys are among [keys], those of them in
   /// [required] always there, has as many keys as [minProperties] and
@@ -442,56 +464,6 @@ final class ObjectFacet {
     names: names,
   );
 
-  /// Declared properties, in document order.
-  final Map<String, PropertyFacet> properties;
-
-  /// Required keys.
-  final Set<String> required;
-
-  /// Schemas every other key's value meets (`additionalProperties`), or
-  /// `null` when other keys may have any value.
-  final List<Node>? additional;
-
-  /// While the parts of the schema that says it are met: the schemas of
-  /// its `unevaluatedProperties`, which the values of the keys none of its
-  /// parts evaluates meet (none where it admits every value). Then they are
-  /// [additional] ([evaluated]): to the schemas it is met with, it evaluates
-  /// every key.
-  final List<Node>? unevaluated;
-
-  /// Whether keys other than [allowed] are forbidden.
-  final bool closed;
-
-  /// When [closed]: the keys allowed.
-  final Set<String>? allowed;
-
-  /// `patternProperties`: patterns and their schemas.
-  final List<(String, Node)> patterns;
-
-  /// Whether keys that no property and no pattern names are forbidden
-  /// (`additionalProperties: false` beside `patternProperties`): the other
-  /// keys' values are those the patterns give.
-  final bool closedBeyondPatterns;
-
-  /// Whether `properties` was written (even empty).
-  final bool hasPropertiesKeyword;
-
-  /// Keys no object has: those other members of a `oneOf` require (see
-  /// `Lowering`).
-  final Set<String> forbidden;
-
-  /// `minProperties`: the fewest keys an object has.
-  final int? minProperties;
-
-  /// Where [minProperties] is said: the keyword, set with it.
-  final Node? minPropertiesAt;
-
-  /// `maxProperties`: the most keys an object has.
-  final int? maxProperties;
-
-  /// Where [maxProperties] is said: the keyword, set with it.
-  final Node? maxPropertiesAt;
-
   /// Whether the schema says anything of objects beyond their kind.
   bool get isEmpty =>
       properties.isEmpty &&
@@ -508,22 +480,19 @@ final class ObjectFacet {
 
 /// What `minProperties` and `maxProperties` say of which keys an object has
 /// ([ObjectFacet.counted]).
-final class Counted {
-  /// Creates what they say.
-  const Counted(this.cases, {required this.closes, required this.unread});
-
+final class const Counted(
   /// The cases of which keys are there, in order, at least one: the keys
   /// each requires and those it leaves out.
-  final List<({Set<String> required, Set<String> absent})> cases;
+  final List<({Set<String> required, Set<String> absent})> cases, {
 
   /// Whether an open object has no key but those it requires: they are as
   /// many as `maxProperties`.
-  final bool closes;
+  required final bool closes,
 
   /// The keywords not read, each with where it is: they would make more
   /// than 1000 cases.
-  final List<(String, Node)> unread;
-
+  required final List<(String, Node)> unread,
+}) {
   /// Whether [other] says the same: the same cases, in the same order.
   bool same(Counted other) =>
       closes == other.closes &&
@@ -540,92 +509,94 @@ final class Counted {
 
 /// The items of an array from [from] on, each one of [values]: those
 /// `maxContains: 0` leaves, where what its `contains` admits is said.
-final class ItemsWithin {
-  /// Creates the bound.
-  const ItemsWithin(this.from, this.values, this.at);
-
+final class const ItemsWithin(
   /// The first item it bounds.
-  final int from;
+  final int from,
 
   /// The values each item is.
-  final ValueSet values;
+  final ValueSet values,
 
   /// Where the `contains` is, for a warning where no Dart type says them.
-  final String at;
-}
+  final String at,
+);
 
 /// The items of an array from [from] on, each matching one of
 /// [alternatives] at least (each the schemas one item meets): those an
 /// `unevaluatedItems` is left to, which a `contains` beside it evaluates
 /// where they match it, and which match the `unevaluatedItems` otherwise.
-final class ItemsAnyOf {
-  /// Creates the bound.
-  const ItemsAnyOf(this.from, this.alternatives);
-
+final class const ItemsAnyOf(
   /// The first item it bounds.
-  final int from;
+  final int from,
 
   /// What each item matches one of.
-  final List<List<Node>> alternatives;
-}
+  final List<List<Node>> alternatives,
+);
 
 /// What a schema says of arrays.
-final class ArrayFacet {
-  /// Creates an array facet.
-  ArrayFacet({
-    this.items = const [],
-    this.prefix = const [],
-    this.closed = false,
-    this.evaluatesRest = false,
-    this.unevaluated,
-    this.holders = const [],
-    this.branchHolders = const [],
-    this.unsaid = const [],
-    this.said = const {},
-    this.anyOf = const [],
-    this.minItems,
-    this.maxItems,
-    this.contains = const [],
-    this.within = const [],
-    this.matchless = false,
-  });
+final class ArrayFacet({
+  /// Schemas every item past [prefix] meets.
+  final List<Node> items = const [],
+
+  /// Schemas of the first items, by position.
+  final List<List<Node>> prefix = const [],
+
+  /// Whether no item past [prefix] is allowed (`items: false`).
+  final bool closed = false,
 
   /// Whether a keyword that admits every item evaluates those past
   /// [prefix] (`items: true`, an `unevaluatedItems` read as `true`).
-  final bool evaluatesRest;
+  final bool evaluatesRest = false,
 
   /// While the parts of the schema that says it are met: the schemas of
   /// its `unevaluatedItems`, which the items none of its parts evaluates
   /// meet (none where it admits every value). Then they type those items
   /// (`Analyzer._evaluated`): to the schemas it is met with, it evaluates
   /// every item.
-  final List<Node>? unevaluated;
+  final List<Node>? unevaluated,
 
   /// The schemas of its parts whose `contains` evaluates the items it
   /// matches (one whose `maxContains` is not 0), for the `unevaluatedItems`
   /// of a schema they are parts of: what it is left to need not match it.
-  final List<Node> holders;
+  final List<Node> holders = const [],
 
   /// The [holders] of the other members of an `anyOf` it is a member of:
   /// they evaluate the items they match where those members match too,
   /// which need not be where it does.
-  final List<Node> branchHolders;
+  final List<Node> branchHolders = const [],
 
   /// The `contains` and `maxContains` of its parts no Dart type says, but
   /// an `unevaluatedItems` around them can ([said]): the lowering warns of
   /// those left.
-  final List<Node> unsaid;
+  final List<Node> unsaid = const [],
 
   /// Of the schema whose [unevaluated] it has: the `contains` and
   /// `maxContains` of its parts that no array its Dart type admits and it
   /// rejects is owed to, by key (design.md: contains / maxContains
   /// は意味で帰属させる).
-  final Set<String> said;
+  final Set<String> said = const {},
 
   /// What the items past those an `unevaluatedItems` is left to match one
   /// of: a `contains` beside it, or it.
-  final List<ItemsAnyOf> anyOf;
+  final List<ItemsAnyOf> anyOf = const [],
 
+  /// `minItems`.
+  final int? minItems,
+
+  /// `maxItems`.
+  final int? maxItems,
+
+  /// The schemas of `contains` of which an item at least matches each, read
+  /// by the lowering: of a closed tuple, where one item is at one place
+  /// (kanagata's `matchedOne`).
+  final List<Node> contains = const [],
+
+  /// What `maxContains: 0` leaves of the items.
+  final List<ItemsWithin> within = const [],
+
+  /// Whether no array has as many items matching its `contains` as it asks
+  /// (`minContains` past `maxContains`).
+  final bool matchless = false,
+}) {
   /// Whether it evaluates every item, so that an `unevaluatedItems` met
   /// with it types none: `items` types those past [prefix], or there are
   /// none.
@@ -691,33 +662,6 @@ final class ArrayFacet {
     return added.isEmpty ? a : [...a, ...added];
   }
 
-  /// The schemas of `contains` of which an item at least matches each, read
-  /// by the lowering: of a closed tuple, where one item is at one place
-  /// (kanagata's `matchedOne`).
-  final List<Node> contains;
-
-  /// What `maxContains: 0` leaves of the items.
-  final List<ItemsWithin> within;
-
-  /// Whether no array has as many items matching its `contains` as it asks
-  /// (`minContains` past `maxContains`).
-  final bool matchless;
-
-  /// Schemas every item past [prefix] meets.
-  final List<Node> items;
-
-  /// Schemas of the first items, by position.
-  final List<List<Node>> prefix;
-
-  /// Whether no item past [prefix] is allowed (`items: false`).
-  final bool closed;
-
-  /// `minItems`.
-  final int? minItems;
-
-  /// `maxItems`.
-  final int? maxItems;
-
   /// Whether no array has a length it admits: `maxItems` below `minItems`,
   /// or `minItems` past the items a closed tuple has; or none matches its
   /// `contains` as it asks.
@@ -741,145 +685,92 @@ final class ArrayFacet {
 }
 
 /// `discriminator`: a hint for decoding a union.
-final class Discriminator {
-  /// Creates a discriminator.
-  const Discriminator(this.propertyName, this.mapping, this.at);
-
+final class const Discriminator(
   /// The property whose value names the member.
-  final String propertyName;
+  final String propertyName,
 
   /// Explicit `mapping` values and the nodes they name.
-  final Map<String, Node> mapping;
+  final Map<String, Node> mapping,
 
   /// Where it is written.
-  final String at;
-}
+  final String at,
+);
 
 /// A union of variants (`oneOf`, `anyOf`), each already met with the
 /// keywords beside it.
-final class UnionFacet {
-  /// Creates a union facet.
-  UnionFacet(
-    this.variants, {
-    required this.exactlyOne,
-    this.discriminator,
-    this.passes = false,
-    this.ofKinds = false,
-  });
-
+final class UnionFacet(
   /// The variants, in document order.
-  final List<Variant> variants;
+  final List<Variant> variants, {
 
   /// `oneOf` (exactly one member admits the value) rather than `anyOf`.
-  final bool exactlyOne;
+  required final bool exactlyOne,
 
   /// The discriminator, if any.
-  final Discriminator? discriminator;
+  final Discriminator? discriminator,
 
   /// Whether the values of the kinds no variant admits pass it: the
   /// keywords of its schema and members make them some kinds only, and none
   /// says its kinds (kanagata's `typelessKinds`). Where a schema met with
   /// it says other kinds, their values pass it (see `Analyzer.meet`).
-  final bool passes;
+  final bool passes = false,
 
   /// Whether keywords alone say its kinds, its schema's own among them: a
   /// union of kinds, one of them admitting a value, where its variants left
   /// are of kinds apart (see `Lowering`).
-  final bool ofKinds;
-}
+  final bool ofKinds = false,
+});
 
 /// One variant of a union: its schema read with the keywords beside the
 /// union.
-final class Variant {
-  /// Creates a variant.
-  Variant(this.member, this.info, {this.keys});
-
+final class Variant(
   /// The member as written.
-  final Node member;
+  final Node member,
 
   /// What the variant admits.
-  final Info info;
+  final Info info, {
 
   /// Of a `oneOf` member that asks nothing but some keys
   /// (`{required: [a]}`), or nothing but some keys of the values of a
   /// reference (`{$ref: Lookup, required: [id]}`): those keys. Other
   /// members of the `oneOf` that ask them of the same values lack them (see
   /// `Lowering`).
-  final MemberKeys? keys;
-}
+  final MemberKeys? keys,
+});
 
 /// The keys a `oneOf` member asks for, all it asks ([Variant.keys]).
-final class MemberKeys {
-  /// Creates the keys.
-  const MemberKeys(this.names, {this.beside});
-
+final class const MemberKeys(
   /// The keys.
-  final List<String> names;
+  final List<String> names, {
 
   /// Where the member asks them of the values of a `$ref` or `$dynamicRef`
   /// beside them and nothing else: the key of the schema it reaches. `null`
   /// where it asks them of every value.
-  final String? beside;
-}
+  final String? beside,
+});
 
 /// The normalized reading of a schema.
-final class Info {
-  /// Creates an info.
-  Info({
-    required this.node,
-    this.kinds = Kind.all,
-    this.said = false,
-    this.typed = Kind.all,
-    this.implied = 0,
-    this.keyed = 0,
-    this.literals,
-    this.object,
-    this.array,
-    this.doubleFormat = false,
-    this.binary = false,
-    this.union,
-    this.alias,
-    this.refs = const [],
-    this.doc = Doc.none,
-    this.readOnly = false,
-    this.writeOnly = false,
-    this.constraint = false,
-    this.meets,
-    this.admits,
-  });
-
+final class Info({
   /// The schema it reads (the first one, for a met schema).
-  final Node node;
-
-  /// Whether its keywords for values of one kind (bounds, lengths,
-  /// `pattern`, `multipleOf`), its own and those of the schemas met with it,
-  /// admit a value; `null` where it has none. A value of another kind
-  /// passes.
-  final bool Function(Object?)? admits;
-
-  /// What it meets, where it is the schemas of one property or item met
-  /// into one (`Analyzer.meetNodes`): a key the same for every meet of
-  /// them, by which the lowering knows one reached again inside itself.
-  final String? meets;
+  required final Node node,
 
   /// The kinds of value `type`, `const` or `enum` say it admits ([Kind]
   /// bits; 0 admits none); when none of them is there, those a schema met
   /// with it that says its kinds passes: every kind, but those a `not`
   /// leaves out.
-  final int kinds;
+  final int kinds = Kind.all,
 
   /// Whether `type`, `const` or `enum` (in it or a schema met with it) said
   /// [kinds].
-  final bool said;
+  final bool said = false,
 
   /// The kinds `type` says, in it and the schemas met with it (every kind
   /// where none says them): those before the values it lists narrow
   /// [kinds], which name a variant of it (`Lowering`).
-  final int typed;
+  final int typed = Kind.all,
 
   /// The kinds its object and array keywords make the value where nothing
   /// says its kinds: `{ required: [a] }` is an object.
-  final int implied;
+  final int implied = 0,
 
   /// The kinds of all its keywords for values of one kind, `contains`,
   /// `propertyNames`, `dependentRequired` and `dependentSchemas` among
@@ -887,8 +778,59 @@ final class Info {
   /// or arrays among them, and nothing says its kinds, the value is of
   /// those (kanagata's `keywordsOf`): `{ required: [a], maxLength: 0 }` is
   /// an object or a string.
-  final int keyed;
+  final int keyed = 0,
 
+  /// The values it admits, when it lists them (`enum`, `const`).
+  final List<Object?>? literals,
+
+  /// What it says of objects.
+  final ObjectFacet? object,
+
+  /// What it says of arrays.
+  final ArrayFacet? array,
+
+  /// `format: float` / `double`.
+  final bool doubleFormat = false,
+
+  /// `format: binary` (or binary `contentMediaType` without encoding).
+  final bool binary = false,
+
+  /// Its variants, when it is a union.
+  final UnionFacet? union,
+
+  /// The named schema it is only a reference to, if any.
+  final Node? alias,
+
+  /// The schemas it meets by reference (`$ref`, `$dynamicRef`) that the
+  /// others add something to (it is the one they add nothing to: [alias]),
+  /// in order: where that is nothing of its Dart type, it is the first of
+  /// them there (`Lowering`).
+  final List<Node> refs = const [],
+
+  /// Its annotations.
+  final Doc doc = Doc.none,
+
+  /// `readOnly: true` (on it or a schema it refers to).
+  final bool readOnly = false,
+
+  /// `writeOnly: true` (on it or a schema it refers to).
+  final bool writeOnly = false,
+
+  /// Whether it says anything beyond annotations (used to tell a bare
+  /// reference from one with keywords beside it).
+  final bool constraint = false,
+
+  /// What it meets, where it is the schemas of one property or item met
+  /// into one (`Analyzer.meetNodes`): a key the same for every meet of
+  /// them, by which the lowering knows one reached again inside itself.
+  final String? meets,
+
+  /// Whether its keywords for values of one kind (bounds, lengths,
+  /// `pattern`, `multipleOf`), its own and those of the schemas met with it,
+  /// admit a value; `null` where it has none. A value of another kind
+  /// passes.
+  final bool Function(Object?)? admits,
+}) {
   /// The kinds of value a schema admits that `type`, `const` and `enum` do
   /// not say the kinds of: those of its keywords ([keyed]) where they are
   /// several, else those its object and array keywords make it
@@ -924,36 +866,6 @@ final class Info {
     return array?.admitsNone ?? false ? k & ~Kind.array : k;
   }
 
-  /// The values it admits, when it lists them (`enum`, `const`).
-  final List<Object?>? literals;
-
-  /// What it says of objects.
-  final ObjectFacet? object;
-
-  /// What it says of arrays.
-  final ArrayFacet? array;
-
-  /// `format: float` / `double`.
-  final bool doubleFormat;
-
-  /// `format: binary` (or binary `contentMediaType` without encoding).
-  final bool binary;
-
-  /// Its variants, when it is a union.
-  final UnionFacet? union;
-
-  /// The named schema it is only a reference to, if any.
-  final Node? alias;
-
-  /// The schemas it meets by reference (`$ref`, `$dynamicRef`) that the
-  /// others add something to (it is the one they add nothing to: [alias]),
-  /// in order: where that is nothing of its Dart type, it is the first of
-  /// them there (`Lowering`).
-  final List<Node> refs;
-
-  /// Its annotations.
-  final Doc doc;
-
   /// Its annotations, with the constraints of the kinds of value it admits
   /// alone: none where it lists its values ([listsValues]), which meet them.
   Doc get noted {
@@ -975,16 +887,6 @@ final class Info {
             (v) => v.info.effectiveKinds & ~Kind.nul == 0 || v.info.listsValues,
           ) ??
           false);
-
-  /// `readOnly: true` (on it or a schema it refers to).
-  final bool readOnly;
-
-  /// `writeOnly: true` (on it or a schema it refers to).
-  final bool writeOnly;
-
-  /// Whether it says anything beyond annotations (used to tell a bare
-  /// reference from one with keywords beside it).
-  final bool constraint;
 
   /// Whether it admits no value.
   bool get isNever =>

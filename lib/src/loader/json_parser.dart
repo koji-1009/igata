@@ -1,19 +1,16 @@
 import 'exact_number.dart';
 
 /// A JSON syntax error at a line and column (both from 1).
-final class JsonSyntaxError implements Exception {
-  /// Creates the error.
-  const JsonSyntaxError(this.line, this.column, this.message);
-
+final class const JsonSyntaxError(
   /// The line, from 1.
-  final int line;
+  final int line,
 
   /// The column, from 1, counting characters (a surrogate pair is one).
-  final int column;
+  final int column,
 
   /// What is wrong.
-  final String message;
-}
+  final String message,
+) implements Exception;
 
 /// Parses a JSON document: objects as insertion-ordered maps, arrays as
 /// lists, numbers as `int` (an integer literal within 64 bits), `double`, or
@@ -31,10 +28,7 @@ Object? parseJson(String source) {
   return value;
 }
 
-final class _Parser {
-  _Parser(this.src);
-
-  final String src;
+final class _Parser(final String src) {
   int pos = 0;
 
   JsonSyntaxError err(String message, [int? at]) {

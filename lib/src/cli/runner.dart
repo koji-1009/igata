@@ -61,20 +61,11 @@ Future<int> runIgataCli(List<String> args, {CliIo? io}) async {
 }
 
 /// An error reported as `at: message` with an exit code.
-final class _Failure implements Exception {
-  _Failure(this.code, this.message, {this.at});
-
-  final int code;
-  final String message;
-  final String? at;
-}
+final class _Failure(final int code, final String message, {final String? at})
+    implements Exception;
 
 /// ANSI styling of stderr, or none.
-final class _Style {
-  const _Style(this.enabled);
-
-  final bool enabled;
-
+final class const _Style(final bool enabled) {
   String _wrap(String code, String text) =>
       enabled ? '\x1B[${code}m$text\x1B[0m' : text;
 
@@ -83,8 +74,8 @@ final class _Style {
   String info(String text) => _wrap('36', text);
 }
 
-final class _Runner extends CommandRunner<int> {
-  _Runner(this.io)
+final class _Runner(final CliIo io) extends CommandRunner<int> {
+  this
     : super(
         'igata',
         'Typed Dart API clients from OpenAPI 3.0 / 3.1 / 3.2 documents.',
@@ -111,7 +102,6 @@ final class _Runner extends CommandRunner<int> {
     addCommand(_InitCommand(this));
   }
 
-  final CliIo io;
   bool verbose = false;
 
   /// The JSON result being built, under `--json`.
@@ -160,8 +150,8 @@ final class _Runner extends CommandRunner<int> {
 }
 
 /// What `generate` and `check` share: their options and the generation.
-abstract base class _GenerateBase extends Command<int> {
-  _GenerateBase(this.app) {
+abstract base class _GenerateBase(final _Runner app) extends Command<int> {
+  this {
     argParser
       ..addOption(
         'output',
@@ -218,8 +208,6 @@ abstract base class _GenerateBase extends Command<int> {
         help: "Leave igata's version out of the first line of each file.",
       );
   }
-
-  final _Runner app;
 
   CliIo get io => app.io;
 
@@ -393,11 +381,7 @@ abstract base class _GenerateBase extends Command<int> {
 
 /// A referenced file that cannot be read; the message is reported after its
 /// name.
-final class _ReadError implements Exception {
-  const _ReadError(this.message);
-
-  final String message;
-
+final class const _ReadError(final String message) implements Exception {
   @override
   String toString() => message;
 }
@@ -411,9 +395,7 @@ String? _utf8(List<int> bytes) {
   }
 }
 
-final class _GenerateCommand extends _GenerateBase {
-  _GenerateCommand(super.app);
-
+final class _GenerateCommand(super.app) extends _GenerateBase {
   @override
   String get name => 'generate';
 
@@ -447,9 +429,7 @@ final class _GenerateCommand extends _GenerateBase {
   }
 }
 
-final class _CheckCommand extends _GenerateBase {
-  _CheckCommand(super.app);
-
+final class _CheckCommand(super.app) extends _GenerateBase {
   @override
   String get name => 'check';
 
@@ -485,8 +465,8 @@ final class _CheckCommand extends _GenerateBase {
   }
 }
 
-final class _InitCommand extends Command<int> {
-  _InitCommand(this.app) {
+final class _InitCommand(final _Runner app) extends Command<int> {
+  this {
     argParser
       ..addOption(
         'output',
@@ -508,8 +488,6 @@ final class _InitCommand extends Command<int> {
       )
       ..addFlag('force', abbr: 'f', negatable: false, help: 'Overwrite files.');
   }
-
-  final _Runner app;
 
   CliIo get io => app.io;
 

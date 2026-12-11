@@ -7,18 +7,15 @@ library;
 import 'semantics_ir.dart';
 
 /// Lengths of arrays: from [min] to [max] (no bound where `null`).
-final class Lengths {
-  /// Creates lengths.
-  const Lengths(this.min, this.max);
-
-  /// Every length.
-  static const all = Lengths(0, null);
-
+final class const Lengths(
   /// The fewest items.
-  final int min;
+  final int min,
 
   /// The most items, or `null`.
-  final int? max;
+  final int? max,
+) {
+  /// Every length.
+  static const all = Lengths(0, null);
 
   /// Whether every length is one of them.
   bool get isAll => min == 0 && max == null;
@@ -51,10 +48,16 @@ final class Lengths {
 
 /// Objects by keys: those with every key of [present] and none of [absent],
 /// and at each key of [values] they have, a value of its set.
-final class Keys {
-  /// Creates keys.
-  const Keys(this.present, this.absent, [this.values = const {}]);
+final class const Keys(
+  /// Keys every such object has.
+  final Set<String> present,
 
+  /// Keys no such object has.
+  final Set<String> absent, [
+
+  /// The values such an object has at these keys, where it has them.
+  final Map<String, ValueSet> values = const {},
+]) {
   /// Every object.
   static const all = Keys({}, {});
 
@@ -79,15 +82,6 @@ final class Keys {
     if (present.any(lacking.contains)) return null;
     return Keys(present, lacking, kept);
   }
-
-  /// Keys every such object has.
-  final Set<String> present;
-
-  /// Keys no such object has.
-  final Set<String> absent;
-
-  /// The values such an object has at these keys, where it has them.
-  final Map<String, ValueSet> values;
 
   /// Whether every object is one.
   bool get isAll => present.isEmpty && absent.isEmpty && values.isEmpty;
@@ -149,9 +143,20 @@ final class Keys {
 
 /// A set of JSON values: every value of [kinds], the values [values] lists,
 /// the arrays [arrays] says and the objects [objects] says.
-final class ValueSet {
-  const ValueSet._(this.kinds, this.values, this.arrays, this.objects);
+final class const ValueSet._(
+  /// The kinds whose every value is in the set.
+  final int kinds,
 
+  /// Values in the set of kinds not in [kinds], beyond those [arrays] and
+  /// [objects] say.
+  final List<Object?> values,
+
+  /// The arrays in it by length, where not every array is.
+  final Lengths? arrays,
+
+  /// The objects in it by keys, where not every object is.
+  final Keys? objects,
+) {
   /// The set of these values, in its plainest form: a kind whose every value
   /// is in it is in [kinds].
   factory ValueSet({
@@ -191,19 +196,6 @@ final class ValueSet {
 
   /// Every value.
   static const all = ValueSet._(Kind.all, [], null, null);
-
-  /// The kinds whose every value is in the set.
-  final int kinds;
-
-  /// Values in the set of kinds not in [kinds], beyond those [arrays] and
-  /// [objects] say.
-  final List<Object?> values;
-
-  /// The arrays in it by length, where not every array is.
-  final Lengths? arrays;
-
-  /// The objects in it by keys, where not every object is.
-  final Keys? objects;
 
   /// Whether it has no value.
   bool get isEmpty =>

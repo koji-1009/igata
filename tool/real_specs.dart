@@ -71,7 +71,7 @@ const _pubspec = '''
 name: real_specs
 publish_to: none
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ^3.13.0
 dev_dependencies:
   lints: any
 ''';

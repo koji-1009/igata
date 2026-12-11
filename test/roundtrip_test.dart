@@ -5,7 +5,7 @@
 // which `dart test` runs there: every test passes, and the package has no
 // diagnostics. The runtime is the package's lib/client.dart.
 //
-// plain: a package of language version 3.0 with the recommended lints and
+// plain: a package of language version 3.13 with the recommended lints and
 // strict analysis. freezed and dart_mappable: a copy of
 // test_fixtures/freezed_e2e and test_fixtures/mappable_e2e, where
 // build_runner builds the library's code before; test/spec/<name>/ is
@@ -35,7 +35,7 @@ const pubspec =
 name: $roundtripPackage
 publish_to: none
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ^3.13.0
 dev_dependencies:
   lints: any
   test: any

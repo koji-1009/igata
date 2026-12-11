@@ -8,16 +8,20 @@ import 'package:igata/igata.dart';
 
 /// A [CliIo] whose writes stay in memory and whose reads see them first,
 /// then the files under [root] on disk (when it has one).
-final class MemoryIo implements CliIo {
-  /// An I/O with only [files] (path relative to `/work` → text), [bytes]
-  /// (path relative to `/work` → bytes, which need not be UTF-8) and
-  /// [stdin].
-  MemoryIo({
-    Map<String, String> files = const {},
-    Map<String, List<int>> bytes = const {},
-    this.stdin = const [],
-    this.root,
-  }) : currentDirectory = root ?? '/work' {
+///
+/// It starts with only [files] (path relative to `/work` → text), [bytes]
+/// (path relative to `/work` → bytes, which need not be UTF-8) and [stdin].
+final class MemoryIo({
+  Map<String, String> files = const {},
+  Map<String, List<int>> bytes = const {},
+
+  /// What standard input holds.
+  final List<int> stdin = const [],
+
+  /// The directory read from disk, if any.
+  final String? root,
+}) implements CliIo {
+  this : currentDirectory = root ?? '/work' {
     for (final entry in files.entries) {
       written[p.join(currentDirectory, entry.key)] = entry.value;
     }
@@ -32,12 +36,6 @@ final class MemoryIo implements CliIo {
   /// An I/O that reads the files under [dir] and works there.
   factory MemoryIo.fromDirectory(String dir) =>
       MemoryIo(root: p.normalize(p.absolute(dir)));
-
-  /// The directory read from disk, if any.
-  final String? root;
-
-  /// What standard input holds.
-  final List<int> stdin;
 
   @override
   final String currentDirectory;
@@ -111,13 +109,10 @@ final class MemoryIo implements CliIo {
 }
 
 /// A [Stdin] that gives [chunks], to stand for stdin through [IOOverrides].
-final class GivenStdin extends Stream<List<int>> implements Stdin {
-  /// Creates the stream.
-  GivenStdin(this.chunks);
-
+final class GivenStdin(
   /// What it gives, in order.
-  final List<List<int>> chunks;
-
+  final List<List<int>> chunks,
+) extends Stream<List<int>> implements Stdin {
   @override
   StreamSubscription<List<int>> listen(
     void Function(List<int> event)? onData, {
@@ -138,16 +133,10 @@ final class GivenStdin extends Stream<List<int>> implements Stdin {
 /// A [Stdout] that keeps what is written to it, to stand for stdout or
 /// stderr through [IOOverrides]: a terminal where [hasTerminal], which
 /// supports ANSI escapes where [supportsAnsiEscapes].
-final class CapturedStdout implements Stdout {
-  /// Creates the stream.
-  CapturedStdout({this.hasTerminal = false, this.supportsAnsiEscapes = false});
-
-  @override
-  final bool hasTerminal;
-
-  @override
-  final bool supportsAnsiEscapes;
-
+final class CapturedStdout({
+  @override final bool hasTerminal = false,
+  @override final bool supportsAnsiEscapes = false,
+}) implements Stdout {
   final StringBuffer _text = StringBuffer();
 
   /// What was written.

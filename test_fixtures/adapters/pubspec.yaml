@@ -3,7 +3,7 @@ description: The adapters `igata init -a` writes, analyzed against their package
 publish_to: none
 
 environment:
-  sdk: ^3.0.0
+  sdk: ^3.13.0
 
 dependencies:
   dio: ^5.8.0

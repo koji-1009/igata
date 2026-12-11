@@ -43,9 +43,8 @@ void main() {
           reason: 'expected.warn',
         );
         expect(
-          [
-            for (final i in model.diagnostics.infos) '${i.at}: ${i.message}\n',
-          ].join(),
+          [for (final i in model.diagnostics.infos) '${i.at}: ${i.message}\n']
+              .join(),
           readOrEmpty(p.join(dir, 'expected.info')),
           reason: 'expected.info',
         );

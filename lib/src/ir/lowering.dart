@@ -23,31 +23,25 @@ enum View {
 
 /// A place for the declaration of a named schema (or a schema `$ref`s
 /// reach), filled while the schema is lowered.
-final class _Slot {
-  _Slot(
-    this._name, {
-    required this.named,
-    required this.nullable,
-    this.guard = false,
-  });
+final class _Slot(
+  final String Function() _name, {
+
+  /// Whether the schema is named (a component, or in another file): one
+  /// that is not a declaration is a typedef.
+  required final bool named,
+
+  /// Whether the schema admits `null`.
+  required final bool nullable,
 
   /// Whether it only guards an unnamed schema against itself: lowered again
   /// inside itself, the schema refers to the declaration made for it, and
   /// a union shared by its members' types stays shared.
-  final bool guard;
-
-  final String Function() _name;
+  final bool guard = false,
+}) {
   String? _allocated;
 
   /// The declaration's name.
   String get name => _allocated ??= _name();
-
-  /// Whether the schema is named (a component, or in another file): one
-  /// that is not a declaration is a typedef.
-  final bool named;
-
-  /// Whether the schema admits `null`.
-  final bool nullable;
 
   /// The declaration made for it, once there is one.
   Decl? decl;
@@ -966,10 +960,8 @@ final class Lowering {
   static DartType _unaliased(DartType type) {
     var t = type;
     while (true) {
-      if (t case RefType(
-        decl: final AliasDecl alias,
-        :final nullable,
-      ) when alias.settled) {
+      if (t case RefType(decl: final AliasDecl alias, :final nullable)
+          when alias.settled) {
         t = nullable ? alias.target.asNullable : alias.target.nonNull;
       } else {
         return t;
@@ -2182,9 +2174,8 @@ final class Lowering {
           )) {
         // An enum made for it alone, which nothing else holds, is not
         // declared and takes no name.
-        if (t case RefType(
-          decl: final EnumDecl made,
-        ) when !_slots.values.any((s) => identical(s.decl, made))) {
+        if (t case RefType(decl: final EnumDecl made)
+            when !_slots.values.any((s) => identical(s.decl, made))) {
           decls.remove(made);
           types.release(made.name);
         }

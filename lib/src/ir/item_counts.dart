@@ -7,85 +7,67 @@
 library;
 
 /// What a schema asks of arrays and what it evaluates of their items.
-final class ItemRule {
-  /// Creates a rule.
-  const ItemRule({
-    this.never = false,
-    this.prefix = const [],
-    this.items,
-    this.unevaluated,
-    this.holder,
-    this.minItems,
-    this.maxItems,
-    this.parts = const [],
-    this.groups = const [],
-    this.nots = const [],
-    this.conditional,
-  });
+final class const ItemRule({
+  /// Whether no array matches it.
+  final bool never = false,
 
+  /// Its `prefixItems`, a schema by position: each evaluates its item.
+  final List<int> prefix = const [],
+
+  /// Its `items`: every item past [prefix] matches it, and is evaluated.
+  final int? items,
+
+  /// Its own `unevaluatedItems`: the items nothing else in it evaluates
+  /// match it, and every item is evaluated.
+  final int? unevaluated,
+
+  /// Its `contains`.
+  final ItemHolder? holder,
+
+  /// `minItems`.
+  final int? minItems,
+
+  /// `maxItems`.
+  final int? maxItems,
+
+  /// The schemas that read the array with it: `allOf` members and what its
+  /// references reach.
+  final List<ItemRule> parts = const [],
+
+  /// Its `anyOf` and `oneOf`, each the rules of its members: one at least
+  /// matches, and those that match evaluate (a `oneOf`'s exclusion is no
+  /// count's).
+  final List<List<ItemRule>> groups = const [],
+
+  /// Its `not`: it does not match, and evaluates nothing.
+  final List<ItemRule> nots = const [],
+
+  /// Its `if`, `then` and `else`: `then` where `if` matches, which both
+  /// evaluate, and `else` where it does not.
+  final (ItemRule, ItemRule?, ItemRule?)? conditional,
+}) {
   /// The rule of a schema no array matches.
   static const none = ItemRule(never: true);
 
   /// The rule of a schema every array matches, evaluating no item.
   static const any = ItemRule();
-
-  /// Whether no array matches it.
-  final bool never;
-
-  /// Its `prefixItems`, a schema by position: each evaluates its item.
-  final List<int> prefix;
-
-  /// Its `items`: every item past [prefix] matches it, and is evaluated.
-  final int? items;
-
-  /// Its own `unevaluatedItems`: the items nothing else in it evaluates
-  /// match it, and every item is evaluated.
-  final int? unevaluated;
-
-  /// Its `contains`.
-  final ItemHolder? holder;
-
-  /// `minItems`.
-  final int? minItems;
-
-  /// `maxItems`.
-  final int? maxItems;
-
-  /// The schemas that read the array with it: `allOf` members and what its
-  /// references reach.
-  final List<ItemRule> parts;
-
-  /// Its `anyOf` and `oneOf`, each the rules of its members: one at least
-  /// matches, and those that match evaluate (a `oneOf`'s exclusion is no
-  /// count's).
-  final List<List<ItemRule>> groups;
-
-  /// Its `not`: it does not match, and evaluates nothing.
-  final List<ItemRule> nots;
-
-  /// Its `if`, `then` and `else`: `then` where `if` matches, which both
-  /// evaluate, and `else` where it does not.
-  final (ItemRule, ItemRule?, ItemRule?)? conditional;
 }
 
 /// A `contains`: the schema an item matches it by, and how many match, from
 /// [min] to [max]. It evaluates the items that match unless [max] is 0.
-final class ItemHolder {
-  /// Creates a holder.
-  const ItemHolder(this.key, this.schema, this.min, this.max);
-
+final class const ItemHolder(
   /// The key of the schema that has it.
-  final String key;
+  final String key,
 
   /// The id of its schema.
-  final int schema;
+  final int schema,
 
   /// `minContains`, 1 where it is not given.
-  final int min;
+  final int min,
 
   /// `maxContains`.
-  final int? max;
-}
+  final int? max,
+);
 
 /// The counts of the `contains` of [ItemCounts.top] its Dart type owes a
 /// warning: [contains] for its `minContains` (and where [max] is owed and
@@ -94,21 +76,20 @@ final class ItemHolder {
 typedef OwedCounts = ({bool contains, bool max});
 
 /// Reads the `contains` of a schema with an `unevaluatedItems`.
-final class ItemCounts {
-  /// Reads [top], whose `unevaluatedItems` is the schema [unevaluated], over
-  /// items of [classes]: for each, whether a value of it matches each item
-  /// schema, by id.
-  ItemCounts(this.top, this.unevaluated, this.classes);
-
+///
+/// It reads [top], whose `unevaluatedItems` is the schema [unevaluated], over
+/// items of [classes]: for each, whether a value of it matches each item
+/// schema, by id.
+final class ItemCounts(
   /// The rule of the schema.
-  final ItemRule top;
+  final ItemRule top,
 
   /// The id of its `unevaluatedItems`.
-  final int unevaluated;
+  final int unevaluated,
 
   /// The classes of items.
-  final List<List<bool>> classes;
-
+  final List<List<bool>> classes,
+) {
   /// The most arrays read; past them none is read.
   static const _most = 20000;
 
@@ -423,20 +404,10 @@ final class ItemCounts {
 /// An array read: the classes of its first items, as many as the longest
 /// `prefixItems` at most ([pre]), and how many items of each class follow
 /// them ([counts], by [ItemCounts._rest]).
-final class _Items {
-  _Items(this.pre, this.counts)
-    : length = pre.length + counts.fold(0, (a, b) => a + b);
-
-  final List<int> pre;
-  final List<int> counts;
-  final int length;
+final class _Items(final List<int> pre, final List<int> counts) {
+  final int length = pre.length + counts.fold(0, (a, b) => a + b);
 }
 
 /// The items a rule evaluates: of the first, by position ([pre]), and of
 /// those past them, by class ([rest]), as bits.
-final class _Evaluated {
-  const _Evaluated(this.pre, this.rest);
-
-  final int pre;
-  final int rest;
-}
+final class const _Evaluated(final int pre, final int rest);

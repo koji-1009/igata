@@ -51,8 +51,8 @@ igata generates code per operation, and keeps it to what Dart can check:
 
 ## Install
 
-- The CLI needs Dart 3.10 or later. Its dependencies are `args`, `io`, `path`, `stack_trace` and `yaml`, all by the Dart team; the generated code and the runtime import none of them.
-- The generated code and the runtime use the language features of Dart 3.0 only, so they compile in a package of any language version from 3.0. They import no package but `freezed_annotation` or `dart_mappable` for those serializers, and no `dart:` library but `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`: the HTTP library is the adapter's, so the same client runs on the VM, in Flutter and on the web (where an `enum` integer past 2^53 does not compile; see [doc/types.md](doc/types.md#numbers)).
+- The CLI needs Dart 3.13 or later. Its dependencies are `args`, `io`, `path`, `stack_trace` and `yaml`, all by the Dart team; the generated code and the runtime import none of them.
+- The generated code and the runtime need Dart 3.13 or later (the runtime's classes are declared with primary constructors), so the package they are in has language version 3.13 or later. They import no package but `freezed_annotation` or `dart_mappable` for those serializers, and no `dart:` library but `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`: the HTTP library is the adapter's, so the same client runs on the VM, in Flutter and on the web (where an `enum` integer past 2^53 does not compile; see [doc/types.md](doc/types.md#numbers)).
 - A dev dependency (`dart pub add dev:igata`, then `dart run igata`) pins the version in `pubspec.lock`. `dart install igata` installs the CLI as a native executable instead.
 
 ## CLI

@@ -91,9 +91,7 @@ List<String>? _texts(_Re re) {
 
 /// What no machine says, or more than one is built of: a reason to stop
 /// reading.
-final class _Unread implements Exception {
-  const _Unread();
-}
+final class const _Unread() implements Exception;
 
 /// Characters: code point ranges, from and to, in order and apart.
 typedef _Chars = List<(int, int)>;
@@ -172,33 +170,21 @@ _Chars? _classEscape(String c) => switch (c) {
 };
 
 /// A pattern read: characters, a sequence, alternatives, a repetition.
-sealed class _Re {
-  const _Re();
-}
+sealed class const _Re();
 
-final class _Letters extends _Re {
-  const _Letters(this.chars);
-  final _Chars chars;
-}
+final class const _Letters(final _Chars chars) extends _Re;
 
-final class _Seq extends _Re {
-  const _Seq(this.items);
-  final List<_Re> items;
-}
+final class const _Seq(final List<_Re> items) extends _Re;
 
-final class _Alt extends _Re {
-  const _Alt(this.alternatives);
-  final List<_Re> alternatives;
-}
+final class const _Alt(final List<_Re> alternatives) extends _Re;
 
-final class _Rep extends _Re {
-  const _Rep(this.item, this.min, this.max);
-  final _Re item;
-  final int min;
+final class const _Rep(
+  final _Re item,
+  final int min,
 
   /// `null` for no end.
-  final int? max;
-}
+  final int? max,
+) extends _Re;
 
 /// Any text: what is around a pattern where `^` / `$` do not anchor it.
 const _Re _anyText = _Rep(_Letters([(0, _last)]), 0, null);
@@ -269,9 +255,8 @@ final class _Parser {
         (min, max) = (0, null);
       case '{':
         // With the `u` flag a `{` here begins a quantifier.
-        final match = RegExp(
-          r'^\{(\d+)(,(\d*))?\}',
-        ).firstMatch(_cs.sublist(_i).join())!;
+        final match = RegExp(r'^\{(\d+)(,(\d*))?\}')
+            .firstMatch(_cs.sublist(_i).join())!;
         _i += match[0]!.length - 1;
         min = int.tryParse(match[1]!) ?? (throw const _Unread());
         max = match[2] == null

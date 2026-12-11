@@ -19,37 +19,32 @@ enum OasVersion {
 }
 
 /// Where a document is, and how to read the files its `$ref`s point to.
-final class DocumentSource {
-  /// Creates a source.
-  const DocumentSource({required this.url, this.read});
-
+final class const DocumentSource({
   /// The document's absolute URL (`file:///…/openapi.yaml`).
-  final Uri url;
+  required final Uri url,
 
   /// The text of another file, by absolute URL. Without it, `$ref`s to
   /// other files are errors. Throws to report that a file cannot be read.
-  final String Function(Uri url)? read;
-}
+  final String Function(Uri url)? read,
+});
 
 /// A file read for the document: the document itself, or one a `$ref`
 /// points to.
-final class SourceFile {
-  SourceFile._(this.url, this.root, this.label, this.id);
-
+final class SourceFile._(
   /// Its URL, without fragment.
-  final Uri url;
+  final Uri url,
 
   /// Its parsed value.
-  final Object? root;
+  final Object? root,
 
   /// How locations in it are written: `''` for the document, its path
   /// relative to the document for others (`schemas/User.yaml`).
-  final String label;
+  final String label,
 
   /// What tells its locations apart from other files' in [Node.key]: `''`
   /// for the document, a number for each other file read.
-  final String id;
-}
+  final String id,
+);
 
 /// A value of the document at a location.
 final class Node {
@@ -139,27 +134,32 @@ final class Node {
 
 /// What a reference reaches: the node, read where it is (its base URI, and
 /// the dynamic scope with the resource it is in), and its URI.
-final class Located {
-  /// Creates a located node.
-  const Located(this.node, this.resource, this.fragment);
-
+final class const Located(
   /// The node.
-  final Node node;
+  final Node node,
 
   /// The resource the reference names (an anchor's, for a plain name).
-  final Uri resource;
+  final Uri resource,
 
   /// The fragment the reference has: a JSON Pointer, a plain name, or `''`.
-  final String fragment;
-
+  final String fragment,
+) {
   /// Its absolute URI: `https://example.com/tree#node`.
   String get uri => '$resource#$fragment';
 }
 
 /// An OpenAPI document and the files it refers to.
-final class Document {
-  Document._(this.version, this.main, this._source, this.diagnostics);
+final class Document._(
+  /// The document's version.
+  final OasVersion version,
 
+  /// The document itself.
+  final SourceFile main,
+  final DocumentSource _source,
+
+  /// Warnings and notes.
+  final Diagnostics diagnostics,
+) {
   /// Parses [text] (JSON when it starts with `{` or is blank, else YAML)
   /// and checks its version. Throws [GenerateError].
   factory Document.parse(
@@ -193,17 +193,6 @@ final class Document {
     document._index(main, document._resources);
     return document;
   }
-
-  /// The document's version.
-  final OasVersion version;
-
-  /// The document itself.
-  final SourceFile main;
-
-  final DocumentSource _source;
-
-  /// Warnings and notes.
-  final Diagnostics diagnostics;
 
   final Map<Uri, SourceFile> _files = {};
 

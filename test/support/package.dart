@@ -46,9 +46,8 @@ Directory fixturePackage(String name) {
     'pubspec.lock',
     'analysis_options.yaml',
   ]) {
-    File(
-      p.join('test_fixtures', name, file),
-    ).copySync(p.join(package.path, file));
+    File(p.join('test_fixtures', name, file))
+        .copySync(p.join(package.path, file));
   }
   return package;
 }

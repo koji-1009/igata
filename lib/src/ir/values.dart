@@ -169,11 +169,7 @@ int? countOf(Object? n) {
   return null;
 }
 
-final class _Bound {
-  _Bound(this.at, this.open);
-  final _Decimal at;
-  final bool open;
-}
+final class _Bound(final _Decimal at, final bool open);
 
 _Bound? _bound(
   Map<String, Object?> s,
@@ -199,14 +195,11 @@ _Bound? _bound(
 }
 
 /// A number exactly as its shortest decimal text says: digits × 10^-scale.
-final class _Decimal {
-  _Decimal(this.digits, this.scale);
-
+final class _Decimal(final BigInt digits, final int scale) {
   factory _Decimal.of(num n) {
     final text = n is int ? '$n' : _plain(n as double);
-    final match = RegExp(
-      r'^(-?\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$',
-    ).firstMatch(text)!;
+    final match = RegExp(r'^(-?\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$')
+        .firstMatch(text)!;
     final whole = match.group(1)!;
     final frac = match.group(2) ?? '';
     final exp = int.parse(match.group(3) ?? '0');
@@ -218,9 +211,6 @@ final class _Decimal {
   }
 
   static String _plain(double d) => d.toString();
-
-  final BigInt digits;
-  final int scale;
 
   (BigInt, BigInt) _aligned(_Decimal other) {
     final s = scale > other.scale ? scale : other.scale;

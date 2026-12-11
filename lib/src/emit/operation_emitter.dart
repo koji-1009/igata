@@ -410,9 +410,9 @@ void _query(CodeWriter w, Codec codec, OperationIR op) {
         if (!p.explode) 'explode': 'false',
         if (p.allowReserved) 'allowReserved': 'true',
       };
-      final named = _named(
-        args,
-      ).replaceAll("'false'", 'false').replaceAll("'true'", 'true');
+      final named = _named(args)
+          .replaceAll("'false'", 'false')
+          .replaceAll("'true'", 'true');
       w.line(
         'igataQueryParameter(query, ${dartString(p.json)}, $value$named);',
       );

@@ -7,14 +7,11 @@ import 'code_writer.dart';
 
 /// Writes the expressions that decode JSON to a type and encode a value of
 /// it to JSON, in one library.
-final class Codec {
-  /// Creates a codec for the models library ([inModels]), whose private
-  /// decoders take a path, or another one, which calls `fromJson`.
-  Codec({required this.inModels});
-
-  /// Whether the expressions are in the models library.
-  final bool inModels;
-
+final class Codec({
+  /// Whether the expressions are in the models library, whose private
+  /// decoders take a path, rather than another one, which calls `fromJson`.
+  required final bool inModels,
+}) {
   final Set<String> _used = {};
   int _fresh = 0;
 

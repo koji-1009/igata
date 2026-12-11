@@ -1,7 +1,7 @@
 // Static typing: the generated code as a user's code sees it.
 //
 // test/typing/<name>/: input.json (and options.json) is generated into
-// lib/<name>/ of a package of language version 3.0 with the recommended
+// lib/<name>/ of a package of language version 3.13 with the recommended
 // lints and strict analysis, next to positive.dart, which has no diagnostics,
 // and negative.dart, which has exactly the diagnostics its lines name with
 // `// expect_error: <code>`. test/spec/<name>/ whose serializer is plain is
@@ -22,7 +22,7 @@ const pubspec = '''
 name: typing_check
 publish_to: none
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ^3.13.0
 dev_dependencies:
   lints: any
 ''';
@@ -124,9 +124,8 @@ void main() {
 
       test('negative.dart has the diagnostics its lines name', () {
         final expected = <String>[];
-        final lines = File(
-          p.join('test', 'typing', name, 'negative.dart'),
-        ).readAsLinesSync();
+        final lines = File(p.join('test', 'typing', name, 'negative.dart'))
+            .readAsLinesSync();
         for (var i = 0; i < lines.length; i++) {
           final match = RegExp(r'// expect_error: (\w+)$').firstMatch(lines[i]);
           if (match != null) expected.add('${i + 1}: ${match[1]}');

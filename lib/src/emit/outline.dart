@@ -276,41 +276,38 @@ void _hook(CodeWriter w, Codec codec, HookIR hook) {
     ..doc(hook.doc)
     ..deprecated(hook.doc)
     ..line('// ${hook.method} ${hook.target}');
-  w.block(
-    '$kind ${hook.member}: ${hook.className} -> ${hook.responseName} {',
-    () {
-      for (final p in hook.params) {
-        _param(w, codec, p);
+  w.block('$kind ${hook.member}: ${hook.className} -> ${hook.responseName} {', () {
+    for (final p in hook.params) {
+      _param(w, codec, p);
+    }
+    final body = hook.body;
+    if (body != null) {
+      w
+        ..doc(body.doc)
+        ..line(
+          '${body.required ? 'required ' : ''}'
+          '${codec.typeName(body.type)} body; // ${_media(body.media)}',
+        );
+    }
+    for (final r in hook.responses) {
+      final content = r.body;
+      final line =
+          '${r.status} ${r.variant}'
+          '${content == null ? '' : ': ${codec.typeName(content.type)} (${_media(content.media)})'}';
+      w.doc(r.doc);
+      final named = content != null && content.named;
+      if (r.headers.isEmpty && !named) {
+        w.line('$line;');
+        continue;
       }
-      final body = hook.body;
-      if (body != null) {
-        w
-          ..doc(body.doc)
-          ..line(
-            '${body.required ? 'required ' : ''}'
-            '${codec.typeName(body.type)} body; // ${_media(body.media)}',
-          );
-      }
-      for (final r in hook.responses) {
-        final content = r.body;
-        final line =
-            '${r.status} ${r.variant}'
-            '${content == null ? '' : ': ${codec.typeName(content.type)} (${_media(content.media)})'}';
-        w.doc(r.doc);
-        final named = content != null && content.named;
-        if (r.headers.isEmpty && !named) {
-          w.line('$line;');
-          continue;
+      w.block('$line {', () {
+        if (named) _contentType(w, content);
+        for (final h in r.headers) {
+          _header(w, codec, h);
         }
-        w.block('$line {', () {
-          if (named) _contentType(w, content);
-          for (final h in r.headers) {
-            _header(w, codec, h);
-          }
-        });
-      }
-    },
-  );
+      });
+    }
+  });
 }
 
 /// The line of the parameter [p].

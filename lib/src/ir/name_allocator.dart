@@ -151,16 +151,16 @@ const mappableTypes = {
 const mappableFields = {'call'};
 
 /// Hands out unique names in one namespace.
-final class NameAllocator {
-  /// Creates an allocator with [taken] names already used, where a name `N`
-  /// it hands out takes `N` with each of [suffixes] too.
-  NameAllocator([Iterable<String> taken = const [], this.suffixes = const []])
-    : _taken = {...taken};
-
-  final Set<String> _taken;
+///
+/// It starts with [taken] names already used; a name `N` it hands out takes
+/// `N` with each of [suffixes] too.
+final class NameAllocator([
+  Iterable<String> taken = const [],
 
   /// What a name it hands out takes with it, appended.
-  final List<String> suffixes;
+  final List<String> suffixes = const [],
+]) {
+  final Set<String> _taken = {...taken};
 
   /// Whether [name] and the names that go with it are free.
   bool _free(String name) =>

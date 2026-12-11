@@ -32,94 +32,68 @@ enum ParamIn {
 }
 
 /// A parameter of an operation.
-final class ParamIR {
-  /// Creates a parameter.
-  ParamIR({
-    required this.json,
-    required this.name,
-    required this.location,
-    required this.type,
-    required this.required,
-    required this.style,
-    required this.explode,
-    required this.allowReserved,
-    required this.doc,
-    this.form,
-  });
+final class ParamIR({
+  /// Its name in the request.
+  required final String json,
+
+  /// Its Dart name.
+  required final String name,
+
+  /// Where it is.
+  required final ParamIn location,
+
+  /// Its type (nullable when it is optional).
+  required final DartType type,
+
+  /// Whether the call must pass it.
+  required final bool required,
+
+  /// Its serialization style.
+  required final String style,
+
+  /// Whether arrays and objects explode.
+  required final bool explode,
+
+  /// Whether reserved characters are sent as they are (query).
+  required final bool allowReserved,
+
+  /// Its documentation.
+  required final Doc doc,
 
   /// Where its `content` is `application/x-www-form-urlencoded`: the style
   /// and explode of its properties that `encoding` names. The call passes
   /// the object, which is sent as that form: the query string itself (in
   /// `querystring`), or the value of the parameter.
-  final Map<String, (String, bool)>? form;
-
-  /// Its name in the request.
-  final String json;
-
-  /// Its Dart name.
-  final String name;
-
-  /// Where it is.
-  final ParamIn location;
-
-  /// Its type (nullable when it is optional).
-  final DartType type;
-
-  /// Whether the call must pass it.
-  final bool required;
-
-  /// Its serialization style.
-  final String style;
-
-  /// Whether arrays and objects explode.
-  final bool explode;
-
-  /// Whether reserved characters are sent as they are (query).
-  final bool allowReserved;
-
-  /// Its documentation.
-  final Doc doc;
-}
+  final Map<String, (String, bool)>? form,
+});
 
 /// A part of a path: text, or a parameter.
-final class PathPart {
-  /// Creates a part.
-  const PathPart(this.text, {this.param});
-
+final class const PathPart(
   /// The text, when it is text.
-  final String text;
+  final String text, {
 
   /// The parameter, when it is one.
-  final ParamIR? param;
-}
+  final ParamIR? param,
+});
 
 /// One media type of a body.
-final class MediaIR {
-  /// Creates a media type.
-  MediaIR(
-    this.mediaType,
-    this.kind,
-    this.type, {
-    this.encoding = const {},
-    this.partTypes = const {},
-  });
-
+final class MediaIR(
   /// The media type as documented.
-  final String mediaType;
+  final String mediaType,
 
   /// How it is read and written.
-  final MediaKind kind;
+  final MediaKind kind,
 
   /// The Dart type of its content.
-  final DartType type;
+  final DartType type, {
 
   /// For a form: the style and explode of each property.
-  final Map<String, (String, bool)> encoding;
+  final Map<String, (String, bool)> encoding = const {},
 
   /// For a multipart body: the media type of each property's parts, where
   /// its encoding names one.
-  final Map<String, String> partTypes;
-
+  final Map<String, String> partTypes = const {},
+}) {
   /// [encoding] and [partTypes] as one value, by property: media types of
   /// one kind and type that are encoded alike are one body.
   String get encodingKey => jsonEncode([
@@ -149,148 +123,112 @@ final class MediaIR {
 }
 
 /// A request body.
-final class BodyIR {
-  /// Creates a body.
-  BodyIR({
-    required this.required,
-    required this.media,
-    required this.groups,
-    required this.type,
-    required this.doc,
-    this.variants = const [],
-  });
-
+final class BodyIR({
   /// Whether the call must pass it.
-  final bool required;
+  required final bool required,
 
   /// Its media types, in document order.
-  final List<MediaIR> media;
+  required final List<MediaIR> media,
 
   /// Its media types by the body, or the variant, each is sent as: those
   /// of one kind and Dart type together, in document order.
-  final List<List<MediaIR>> groups;
+  required final List<List<MediaIR>> groups,
 
   /// The type of the operation's `body`.
-  final DartType type;
+  required final DartType type,
+
+  /// Its documentation.
+  required final Doc doc,
 
   /// When there are several [groups]: the sealed class's variant for each,
   /// by name.
-  final List<String> variants;
-
-  /// Its documentation.
-  final Doc doc;
-
+  final List<String> variants = const [],
+}) {
   /// Whether the call names the media type to send (`contentType`): the
   /// body, or a variant of it, can be sent as more than one.
   bool get named => groups.any((g) => g.length > 1 || g.first.isRange);
 }
 
 /// A header of a documented response.
-final class HeaderIR {
-  /// Creates a header.
-  HeaderIR({
-    required this.header,
-    required this.name,
-    required this.type,
-    required this.required,
-    required this.explode,
-    required this.asJson,
-    required this.doc,
-    this.media,
-  });
-
+final class HeaderIR({
   /// Its name, as the document writes it.
-  final String header;
+  required final String header,
 
   /// Its getter's name.
-  final String name;
+  required final String name,
 
   /// The type of its value.
-  final DartType type;
+  required final DartType type,
 
   /// Whether the response must have it.
-  final bool required;
+  required final bool required,
 
   /// Whether an object's text is `key=value` parts.
-  final bool explode;
+  required final bool explode,
 
   /// Whether its text is JSON: a JSON media type's content.
-  final bool asJson;
-
-  /// The media type of its `content`, where it is defined by one.
-  final String? media;
+  required final bool asJson,
 
   /// Its documentation.
-  final Doc doc;
-}
+  required final Doc doc,
+
+  /// The media type of its `content`, where it is defined by one.
+  final String? media,
+});
 
 /// A documented response.
-final class ResponseIR {
-  /// Creates a response.
-  ResponseIR({
-    required this.status,
-    required this.variant,
-    required this.media,
-    required this.dataType,
-    required this.doc,
-    this.headers = const [],
-  });
-
-  /// Its headers, in document order, but `Content-Type`.
-  final List<HeaderIR> headers;
-
+final class ResponseIR({
   /// `200`, `2XX` or `default`.
-  final String status;
+  required final String status,
 
   /// The result variant's class name.
-  final String variant;
+  required final String variant,
 
   /// Its media types.
-  final List<MediaIR> media;
+  required final List<MediaIR> media,
 
   /// The type of `data`, or `null` when it has no content.
-  final DartType? dataType;
+  required final DartType? dataType,
 
   /// Its description.
-  final Doc doc;
+  required final Doc doc,
 
+  /// Its headers, in document order, but `Content-Type`.
+  final List<HeaderIR> headers = const [],
+}) {
   /// Whether it is a documented success (a 2xx code or `2XX`).
   bool get isSuccess => status.startsWith('2');
 }
 
 /// An operation.
-final class OperationIR {
-  /// Creates an operation.
-  OperationIR({
-    required this.method,
-    required this.path,
-    required this.at,
-    required this.member,
-    required this.className,
-    required this.resultName,
-    required this.safe,
-    required this.doc,
-    this.serversName = '',
-  });
-
+final class OperationIR({
   /// The method, as sent (`GET`, `COPY`).
-  final String method;
+  required final String method,
 
   /// The path template.
-  final String path;
+  required final String path,
 
   /// Where it is.
-  final String at;
+  required final String at,
 
   /// The name of its method in the extension.
-  final String member;
+  required final String member,
 
   /// Its class.
-  final String className;
+  required final String className,
 
   /// Its result's sealed class.
-  final String resultName;
+  required final String resultName,
 
+  /// Whether the method is safe (a [QueryOperation]).
+  required final bool safe,
+
+  /// Its documentation.
+  required final Doc doc,
+
+  /// The class of its [servers]' functions; empty where it has none.
+  final String serversName = '',
+}) {
   /// The variant for undocumented statuses (without `default`), and for
   /// [unexpectedBodiless]; empty where there is none.
   String unexpectedName = '';
@@ -299,18 +237,9 @@ final class OperationIR {
   /// does not list, which a range or `default` with content would take.
   final List<int> unexpectedBodiless = [];
 
-  /// Whether the method is safe (a [QueryOperation]).
-  final bool safe;
-
-  /// The class of its [servers]' functions; empty where it has none.
-  final String serversName;
-
   /// The servers that serve it in place of the document's: its own, or
   /// else its path item's.
   final List<ServerIR> servers = [];
-
-  /// Its documentation.
-  final Doc doc;
 
   /// The path's parts, before any `?`.
   final List<PathPart> pathParts = [];
@@ -333,43 +262,33 @@ final class OperationIR {
 
 /// A webhook or a callback: an operation the API sends, which a receiver
 /// reads and answers.
-final class HookIR {
-  /// Creates a webhook ([callback] `null`) or a callback.
-  HookIR({
-    required this.method,
-    required this.target,
-    required this.at,
-    required this.member,
-    required this.className,
-    required this.responseName,
-    required this.doc,
-    this.callback,
-  });
-
+///
+/// A webhook has no [callback].
+final class HookIR({
   /// The method, as the API sends it (`POST`, `PURGE`).
-  final String method;
+  required final String method,
 
   /// The webhook's name, or the callback's expression.
-  final String target;
+  required final String target,
 
   /// Where it is.
-  final String at;
+  required final String at,
 
   /// Its name, which its classes are named after.
-  final String member;
+  required final String member,
 
   /// The class of its request.
-  final String className;
+  required final String className,
 
   /// The sealed class of its responses.
-  final String responseName;
+  required final String responseName,
 
   /// Its documentation.
-  final Doc doc;
+  required final Doc doc,
 
   /// A callback's: the callback's name and the operation it is of.
-  final (String, OperationIR)? callback;
-
+  final (String, OperationIR)? callback,
+}) {
   /// Its parameters, in the order the constructor takes them.
   final List<ParamIR> params = [];
 
@@ -381,74 +300,54 @@ final class HookIR {
 }
 
 /// The request body of a webhook or callback, as its receiver reads it.
-final class ReceivedBodyIR {
-  /// Creates a body.
-  ReceivedBodyIR({
-    required this.required,
-    required this.media,
-    required this.type,
-    required this.doc,
-  });
-
+final class ReceivedBodyIR({
   /// Whether the request must have it.
-  final bool required;
+  required final bool required,
 
   /// Its media types, in document order.
-  final List<MediaIR> media;
+  required final List<MediaIR> media,
 
   /// The type it is read as: its media types', or `Object?` where they
   /// differ.
-  final DartType type;
+  required final DartType type,
 
   /// Its documentation.
-  final Doc doc;
-}
+  required final Doc doc,
+});
 
 /// A documented response of a webhook or callback, which its receiver
 /// sends.
-final class HookResponseIR {
-  /// Creates a response.
-  HookResponseIR({
-    required this.status,
-    required this.variant,
-    required this.doc,
-    this.body,
-    this.headers = const [],
-  });
-
+final class HookResponseIR({
   /// `200`, `2XX` or `default`.
-  final String status;
+  required final String status,
 
   /// The variant's class name.
-  final String variant;
+  required final String variant,
+
+  /// Its description.
+  required final Doc doc,
 
   /// Its content, as a request body is sent; `null` where it has none.
-  final BodyIR? body;
+  final BodyIR? body,
 
   /// Its headers, in document order, but `Content-Type`.
-  final List<HeaderIR> headers;
-
-  /// Its description.
-  final Doc doc;
-}
+  final List<HeaderIR> headers = const [],
+});
 
 /// A server of the document.
-final class ServerIR {
-  /// Creates a server.
-  ServerIR(this.name, this.url, this.description, this.variables);
-
+final class ServerIR(
   /// Its member name.
-  final String name;
+  final String name,
 
   /// Its URL template.
-  final String url;
+  final String url,
 
   /// Its description.
-  final String? description;
+  final String? description,
 
   /// Its variables: name, Dart name, default, allowed values.
-  final List<(String, String, String, List<String>?)> variables;
-}
+  final List<(String, String, String, List<String>?)> variables,
+);
 
 const _methods = [
   'get',
@@ -485,7 +384,10 @@ final _segmentTemplate = RegExp(r'^\{([^}]*)\}$');
 final serverVariable = RegExp(r'\{([^{}]*)\}');
 
 /// A body: who sends it, and who reads it.
-enum _Side {
+enum const _Side(
+  /// The view its schemas are read in.
+  final View view,
+) {
   /// An operation's request, which the client sends.
   request(View.write),
 
@@ -496,31 +398,23 @@ enum _Side {
   hookRequest(View.read),
 
   /// A webhook's or callback's response, which the receiver sends.
-  hookResponse(View.write);
-
-  const _Side(this.view);
-
-  /// The view its schemas are read in.
-  final View view;
+  hookResponse(View.write),
 }
 
 /// Reads the document's operations.
-final class OperationReader {
-  /// Creates a reader.
-  OperationReader(this.analyzer, this.lowering, this.types, this.options);
-
+final class OperationReader(
   /// The analyzer.
-  final Analyzer analyzer;
+  final Analyzer analyzer,
 
   /// The lowering.
-  final Lowering lowering;
+  final Lowering lowering,
 
   /// Type names.
-  final NameAllocator types;
+  final NameAllocator types,
 
   /// The options.
-  final GenerateOptions options;
-
+  final GenerateOptions options,
+) {
   Document get _document => analyzer.document;
 
   Diagnostics get _diagnostics => _document.diagnostics;

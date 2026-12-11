@@ -4,9 +4,15 @@
 /// (`1.00000000000000000001`). It keeps the number's exact value, by which
 /// it is an integer or not and equal to another or not; no Dart number holds
 /// it (`jsonDecode` makes it another number).
-final class ExactNumber {
-  ExactNumber._(this.text, this._digits, this._exponent);
+final class ExactNumber._(
+  /// The number as the document writes it.
+  final String text,
 
+  /// The number is [_digits] × 10^[_exponent], [_digits] without trailing
+  /// zeros (0 for zero, whose [_exponent] is 0).
+  final BigInt _digits,
+  final int _exponent,
+) {
   /// The number [text] says, a decimal number in JSON or YAML notation;
   /// `null` for other text (YAML's `.inf` and `.nan`).
   static ExactNumber? parse(String text) {
@@ -41,14 +47,6 @@ final class ExactNumber {
   static final _decimal = RegExp(
     r'^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$',
   );
-
-  /// The number as the document writes it.
-  final String text;
-
-  /// The number is [_digits] × 10^[_exponent], [_digits] without trailing
-  /// zeros (0 for zero, whose [_exponent] is 0).
-  final BigInt _digits;
-  final int _exponent;
 
   /// Whether it is an integer.
   bool get isInteger => _exponent >= 0;

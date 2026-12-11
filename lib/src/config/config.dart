@@ -10,59 +10,43 @@ const configFile = 'igata.yaml';
 
 /// A config file that cannot be read: a syntax error, an unknown key or a
 /// value of the wrong kind.
-final class ConfigException implements Exception {
-  /// Creates the exception.
-  const ConfigException(this.at, this.message);
-
+final class const ConfigException(
   /// Where: `igata.yaml:3:1` or `igata.yaml`.
-  final String at;
+  final String at,
 
   /// What.
-  final String message;
-}
+  final String message,
+) implements Exception;
 
 /// The options a config file sets; `null` where it sets none.
-final class Config {
-  /// Creates a config.
-  const Config({
-    this.input,
-    this.output,
-    this.serializer,
-    this.naming,
-    this.name,
-    this.client,
-    this.looseNullable,
-    this.omittable,
-    this.omitVersion,
-  });
-
+final class const Config({
   /// The document, relative to the config file.
-  final String? input;
+  final String? input,
 
   /// The output directory, relative to the config file.
-  final String? output;
+  final String? output,
 
   /// `serializer`.
-  final Serializer? serializer;
+  final Serializer? serializer,
 
   /// `naming`.
-  final Naming? naming;
+  final Naming? naming,
 
   /// `name`.
-  final String? name;
+  final String? name,
 
   /// `client`.
-  final String? client;
+  final String? client,
 
   /// `loose_nullable`.
-  final bool? looseNullable;
+  final bool? looseNullable,
 
   /// `omittable`.
-  final bool? omittable;
+  final bool? omittable,
 
   /// `omit_version`.
-  final bool? omitVersion;
-
+  final bool? omitVersion,
+}) {
   /// The keys a config file may have.
   static const keys = [
     'input',

@@ -1,15 +1,12 @@
 /// A warning or note about the document, at a location.
-final class Diagnostic {
-  /// Creates a diagnostic.
-  const Diagnostic(this.at, this.message);
-
+final class const Diagnostic(
   /// Where: `#/components/schemas/User`, `schemas/User.yaml#/properties/id`
   /// or `3:5` (a file's line and column).
-  final String at;
+  final String at,
 
   /// What.
-  final String message;
-
+  final String message,
+) {
   @override
   String toString() => '$at: $message';
 
@@ -23,16 +20,13 @@ final class Diagnostic {
 
 /// A document igata cannot generate from: a syntax error, a missing or
 /// unresolvable reference, an unsupported version, a field OpenAPI requires.
-final class GenerateError implements Exception {
-  /// Creates the error.
-  const GenerateError(this.at, this.message);
-
+final class const GenerateError(
   /// Where, as in [Diagnostic.at].
-  final String at;
+  final String at,
 
   /// What.
-  final String message;
-
+  final String message,
+) implements Exception {
   @override
   String toString() => '$at: $message';
 }

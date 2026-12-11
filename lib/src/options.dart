@@ -1,5 +1,8 @@
 /// How models are written.
-enum Serializer {
+enum const Serializer(
+  /// The name used by the CLI and igata.yaml.
+  final String cliName,
+) {
   /// Plain Dart classes, no build step.
   plain('plain'),
 
@@ -12,11 +15,6 @@ enum Serializer {
   /// dart_mappable_builder).
   dartMappable('dart_mappable');
 
-  const Serializer(this.cliName);
-
-  /// The name used by the CLI and igata.yaml.
-  final String cliName;
-
   /// The serializer named [name], or `null`.
   static Serializer? parse(String name) {
     for (final s in values) {
@@ -27,17 +25,15 @@ enum Serializer {
 }
 
 /// How operations are named.
-enum Naming {
+enum const Naming(
+  /// The name used by the CLI and igata.yaml.
+  final String cliName,
+) {
   /// By `operationId`, or by method and path without one.
   operationId('operation-id'),
 
   /// Always by method and path.
   methodPath('method-path');
-
-  const Naming(this.cliName);
-
-  /// The name used by the CLI and igata.yaml.
-  final String cliName;
 
   /// The naming named [name], or `null`.
   static Naming? parse(String name) {
@@ -48,42 +44,30 @@ enum Naming {
   }
 }
 
-/// Options of [generate].
-final class GenerateOptions {
-  /// Creates options; every one has a default.
-  const GenerateOptions({
-    this.serializer = Serializer.plain,
-    this.naming = Naming.operationId,
-    this.name = 'Api',
-    this.client = 'client.dart',
-    this.looseNullable = false,
-    this.omittable = true,
-    this.version,
-    this.omitVersion = false,
-  });
-
+/// Options of [generate]; every one has a default.
+final class const GenerateOptions({
   /// How models are written.
-  final Serializer serializer;
+  final Serializer serializer = Serializer.plain,
 
   /// How operations are named.
-  final Naming naming;
+  final Naming naming = Naming.operationId,
 
   /// The prefix of the schema's own names (`ApiSchema`, `ApiServers`).
-  final String name;
+  final String name = 'Api',
 
   /// The import URI of client.dart from the output directory.
-  final String client;
+  final String client = 'client.dart',
 
   /// Read 3.0 `nullable: true` as "this schema or null".
-  final bool looseNullable;
+  final bool looseNullable = false,
 
   /// Type optional nullable properties as `Omittable<T?>` (else `T?`).
-  final bool omittable;
+  final bool omittable = true,
 
   /// The version named in the first line of each file (default: this
   /// package's).
-  final String? version;
+  final String? version,
 
   /// Leave the version out of the first line of each file.
-  final bool omitVersion;
-}
+  final bool omitVersion = false,
+});

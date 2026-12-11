@@ -33,21 +33,17 @@ abstract interface class CliIo {
 }
 
 /// An I/O failure; the message says what went wrong.
-class CliIoException implements Exception {
-  /// Creates the exception.
-  CliIoException(this.message);
-
+class CliIoException(
   /// What went wrong, without the file's path (`permission denied`).
-  final String message;
-
+  final String message,
+) implements Exception {
   @override
   String toString() => message;
 }
 
 /// A file that does not exist.
-class MissingFileException extends CliIoException {
-  /// Creates the exception.
-  MissingFileException() : super('no such file or directory');
+class MissingFileException() extends CliIoException {
+  this : super('no such file or directory');
 }
 
 /// Whether ANSI escapes may be written to [sink]: it is a terminal that
@@ -58,10 +54,7 @@ bool ansiAllowed(io.Stdout sink, Map<String, String> environment) =>
     !environment.containsKey('NO_COLOR');
 
 /// The real [CliIo] over `dart:io`.
-final class SystemIo implements CliIo {
-  /// Creates the real I/O.
-  SystemIo();
-
+final class SystemIo() implements CliIo {
   @override
   StringSink get out => io.stdout;
 

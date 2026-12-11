@@ -68,9 +68,10 @@ void main() {
   group('path parameters', () {
     test('a value is percent-encoded', () {
       expect(
-        const GetFileOperation(
-          name: 'a/b c?#%é',
-        ).toRawRequest(base).url.toString(),
+        const GetFileOperation(name: 'a/b c?#%é')
+            .toRawRequest(base)
+            .url
+            .toString(),
         'https://api.example.com/base/files/a%2Fb%20c%3F%23%25%C3%A9',
       );
     });
@@ -291,9 +292,9 @@ void main() {
         await client
             .withOrigin(Uri.parse('http://localhost:8080'))
             .search(q: 'x');
-        await ApiClient<ApiSchema>(
-          fetch: fetch,
-        ).withOrigin(Uri.parse('http://localhost:8080')).search(q: 'x');
+        await ApiClient<ApiSchema>(fetch: fetch)
+            .withOrigin(Uri.parse('http://localhost:8080'))
+            .search(q: 'x');
         expect(
           [for (final request in sent) request.url.toString()],
           [
@@ -526,9 +527,8 @@ void main() {
       expect(text(request), 'name=a%20b&tags=x&tags=y&ids=1,2');
       expect(
         text(
-          const PostFormOperation(
-            body: PostFormRequest(name: 'n'),
-          ).toRawRequest(null),
+          const PostFormOperation(body: PostFormRequest(name: 'n'))
+              .toRawRequest(null),
         ),
         'name=n',
       );
@@ -793,9 +793,8 @@ void main() {
       ).toRawRequest(null);
       expect(json.headers, {'content-type': 'application/json'});
       expect(jsonDecode(text(json)), {'x': 1, 'y': 2});
-      final plain = const PostNoteOperation(
-        body: PostNoteBodyText('hi'),
-      ).toRawRequest(null);
+      final plain = const PostNoteOperation(body: PostNoteBodyText('hi'))
+          .toRawRequest(null);
       expect(plain.headers, {'content-type': 'text/plain'});
       expect(text(plain), 'hi');
     });
@@ -841,9 +840,9 @@ void main() {
       expect(vendor.headers, {'content-type': 'application/vnd.point+json'});
       expect(jsonDecode(text(vendor)), {'x': 1, 'y': 2});
       expect(
-        const PostPartsOperation(
-          body: point,
-        ).toRawRequest(null).headers['content-type'],
+        const PostPartsOperation(body: point)
+            .toRawRequest(null)
+            .headers['content-type'],
         startsWith('multipart/form-data; boundary='),
       );
       expect(
@@ -857,9 +856,9 @@ void main() {
 
     test("is the variant's", () {
       expect(
-        const PostImageOperation(
-          body: PostImageBodyJson(Point(x: 1, y: 2)),
-        ).toRawRequest(null).headers,
+        const PostImageOperation(body: PostImageBodyJson(Point(x: 1, y: 2)))
+            .toRawRequest(null)
+            .headers,
         {'content-type': 'application/json'},
       );
       expect(
@@ -878,9 +877,9 @@ void main() {
             .having((e) => e.message, 'message', message),
       );
       expect(
-        () => PutImageOperation(
-          body: BinaryContent(Uint8List(0)),
-        ).toRawRequest(null),
+        () =>
+            PutImageOperation(body: BinaryContent(Uint8List(0)))
+                .toRawRequest(null),
         invalid('image/* names no media type to send'),
       );
       expect(

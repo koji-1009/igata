@@ -14,20 +14,17 @@ import 'options.dart';
 import 'version.dart';
 
 /// The generated files: path in the output directory → content.
-final class GenerateResult {
-  /// Creates a result.
-  const GenerateResult(this.files, this.warnings, this.infos);
-
+final class const GenerateResult(
   /// The files, by path in the output directory (`api.dart`,
   /// `models.igata.dart`, `operations.igata.dart`).
-  final Map<String, String> files;
+  final Map<String, String> files,
 
   /// Parts of the document whose meaning the output does not say.
-  final List<Diagnostic> warnings;
+  final List<Diagnostic> warnings,
 
   /// Parts typed wider than they say.
-  final List<Diagnostic> infos;
-}
+  final List<Diagnostic> infos,
+);
 
 /// The barrel's file name.
 const barrelFile = 'api.dart';
@@ -92,37 +89,27 @@ GenerateResult generate(
 
 /// What a document declares, as Dart: the models' declarations in the
 /// order they are written, the operations and the servers.
-final class ApiModel {
-  /// Creates a model.
-  const ApiModel(
-    this.decls,
-    this.operations,
-    this.servers,
-    this.diagnostics, {
-    this.hooks = const [],
-    this.nullable = const {},
-  });
-
+final class const ApiModel(
   /// The models' declarations.
-  final List<Decl> decls;
+  final List<Decl> decls,
+
+  /// The operations, in document order.
+  final List<OperationIR> operations,
+
+  /// The servers.
+  final List<ServerIR> servers,
+
+  /// Warnings and notes.
+  final Diagnostics diagnostics, {
 
   /// The callbacks, operation by operation, then the webhooks, in document
   /// order.
-  final List<HookIR> hooks;
+  final List<HookIR> hooks = const [],
 
   /// The declarations of named schemas that admit `null` too, which their
   /// uses say (`Pet?`): the declaration itself is of the other values.
-  final Set<Decl> nullable;
-
-  /// The operations, in document order.
-  final List<OperationIR> operations;
-
-  /// The servers.
-  final List<ServerIR> servers;
-
-  /// Warnings and notes.
-  final Diagnostics diagnostics;
-}
+  final Set<Decl> nullable = const {},
+});
 
 /// Reads the document [text] (see [generate]) into its Dart declarations.
 ApiModel buildModel(

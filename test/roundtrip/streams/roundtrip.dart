@@ -60,15 +60,12 @@ void main() {
       ]);
     });
 
-    test(
-      'drops one space after the colon, a leading byte order mark, comments and other fields',
-      () async {
-        expect(
-          await events('\u{FEFF}data:  two\n: a comment\nfoo: bar\ndata\n\n'),
-          [ServerSentEvent(' two\n')],
-        );
-      },
-    );
+    test('drops one space after the colon, a leading byte order mark, comments and other fields', () async {
+      expect(
+        await events('\u{FEFF}data:  two\n: a comment\nfoo: bar\ndata\n\n'),
+        [ServerSentEvent(' two\n')],
+      );
+    });
 
     test(
       'gives an event its type, the last event ID and its reconnection time',
@@ -318,29 +315,19 @@ void main() {
     );
     expect(
       await (tail.decodeResponse(
-                response(
-                  'application/jsonl',
-                  text: '{"id": 1}\n',
-                  statusCode: 201,
-                ),
-              )
-              as TailItemsResult2XX)
-          .data
-          .toList(),
+        response('application/jsonl', text: '{"id": 1}\n', statusCode: 201),
+      ) as TailItemsResult2XX).data.toList(),
       [Item(id: 1)],
     );
     expect(
       (tail.decodeResponse(
-                response('application/json', text: '{}', statusCode: 503),
-              )
-              as TailItemsResult5XX)
-          .data,
+        response('application/json', text: '{}', statusCode: 503),
+      ) as TailItemsResult5XX).data,
       Problem(),
     );
     expect(
-      AddItemsOperation(
-        body: const Stream.empty(),
-      ).readsStream(RawResponse(statusCode: 204)),
+      AddItemsOperation(body: const Stream.empty())
+          .readsStream(RawResponse(statusCode: 204)),
       isFalse,
     );
   });
@@ -353,9 +340,9 @@ void main() {
       expect(request.copyWith(streamResponse: false).streamResponse, isFalse);
       expect(const ChatOperation().toRawRequest(null).streamResponse, isTrue);
       expect(
-        AddItemsOperation(
-          body: const Stream.empty(),
-        ).toRawRequest(null).streamResponse,
+        AddItemsOperation(body: const Stream.empty())
+            .toRawRequest(null)
+            .streamResponse,
         isFalse,
       );
     });
@@ -476,9 +463,8 @@ void main() {
       ).toRawRequest(null);
       expect(lines.headers['content-type'], 'application/jsonl');
       expect(await sent(lines), '{"id":1}\n');
-      final json = AddBatchOperation(
-        body: AddBatchBodyJson([Item(id: 1)]),
-      ).toRawRequest(null);
+      final json = AddBatchOperation(body: AddBatchBodyJson([Item(id: 1)]))
+          .toRawRequest(null);
       expect(utf8.decode(json.body!), '[{"id":1}]');
       expect(json.bodyStream, isNull);
     });

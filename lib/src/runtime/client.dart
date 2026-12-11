@@ -26,39 +26,29 @@ const int igataRuntimeVersion1 = 1;
 typedef HttpFetch = Future<RawResponse> Function(RawRequest request);
 
 /// A request built by an operation.
-final class RawRequest {
-  /// Creates a request.
-  const RawRequest({
-    required this.method,
-    required this.url,
-    this.headers = const {},
-    this.body,
-    this.bodyStream,
-    this.streamResponse = false,
-  });
-
+final class const RawRequest({
   /// The method, as the document writes it (`GET`, `POST`, `COPY`).
-  final String method;
+  required final String method,
 
   /// The URL; relative (path and query only) when the client has no base URL.
-  final Uri url;
+  required final Uri url,
 
   /// Header names in lower case.
-  final Map<String, String> headers;
+  final Map<String, String> headers = const {},
 
   /// The encoded body; `null` sends none.
-  final Uint8List? body;
+  final Uint8List? body,
 
   /// The body as a stream, sent in place of [body]: the body of a
   /// [BinaryContent.stream], or a multipart body with a part of one, its
   /// length in `content-length` where it is known. It can be read once.
-  final Stream<List<int>>? bodyStream;
+  final Stream<List<int>>? bodyStream,
 
   /// Whether the response's body is to be returned as it arrives, as
   /// [RawResponse.bodyStream]: an operation that reads its response as a
   /// stream (`text/event-stream`, JSON Lines) asks for it.
-  final bool streamResponse;
-
+  final bool streamResponse = false,
+}) {
   /// A copy with other values.
   RawRequest copyWith({
     String? method,
@@ -80,22 +70,24 @@ final class RawRequest {
   String toString() => 'RawRequest($method $url)';
 }
 
-/// A response, as an HttpFetch returns it.
-final class RawResponse {
-  /// Creates a response. Header names are compared in lower case.
-  RawResponse({
-    required this.statusCode,
-    Map<String, List<String>> headers = const {},
-    Uint8List? body,
-    this.bodyStream,
-  }) : headers = {
-         for (final entry in headers.entries)
-           entry.key.toLowerCase(): entry.value,
-       },
-       body = body ?? Uint8List(0);
-
+/// A response, as an HttpFetch returns it. Header names are compared in
+/// lower case.
+final class RawResponse({
   /// The status code.
-  final int statusCode;
+  required final int statusCode,
+  Map<String, List<String>> headers = const {},
+  Uint8List? body,
+
+  /// The body as it arrives, in place of [body], where the request asked
+  /// for it ([RawRequest.streamResponse]). It can be read once.
+  final Stream<List<int>>? bodyStream,
+}) {
+  this
+    : headers = {
+        for (final entry in headers.entries)
+          entry.key.toLowerCase(): entry.value,
+      },
+      body = body ?? Uint8List(0);
 
   /// The headers, by lower-case name; a header sent several times has several values.
   final Map<String, List<String>> headers;
@@ -103,10 +95,6 @@ final class RawResponse {
   /// The body's bytes; empty when there is none, or when it is in
   /// [bodyStream].
   final Uint8List body;
-
-  /// The body as it arrives, in place of [body], where the request asked
-  /// for it ([RawRequest.streamResponse]). It can be read once.
-  final Stream<List<int>>? bodyStream;
 
   /// The values of a header joined with `, `, or `null` when it was not sent.
   String? header(String name) {
@@ -168,17 +156,14 @@ abstract interface class ApiDispatcher<TSchema> {
 }
 
 /// Sends operations of the schema [TSchema] through [fetch].
-final class ApiClient<TSchema> implements ApiDispatcher<TSchema> {
-  /// Creates a client.
-  const ApiClient({this.baseUrl, required this.fetch});
-
+final class const ApiClient<TSchema>({
   /// The URL the operations' paths are appended to (its path kept), or `null`
   /// to send relative URLs to [fetch] (a Dio with its own `baseUrl`).
-  final Uri? baseUrl;
+  final Uri? baseUrl,
 
   /// Sends the requests.
-  final HttpFetch fetch;
-
+  required final HttpFetch fetch,
+}) implements ApiDispatcher<TSchema> {
   @override
   Future<R> send<R>(ApiOperation<TSchema, R> operation) async {
     final response = await fetch(operation.toRawRequest(baseUrl));
@@ -212,13 +197,10 @@ final class ApiClient<TSchema> implements ApiDispatcher<TSchema> {
 /// [handler] receives the operation as the schema's sealed type, so a
 /// `switch` over it is checked for exhaustiveness. It returns the operation's
 /// result, or a [RawResponse] that the operation decodes.
-final class FakeApiClient<TSchema> implements ApiDispatcher<TSchema> {
-  /// Creates a fake client.
-  const FakeApiClient(this.handler);
-
+final class const FakeApiClient<TSchema>(
   /// Answers each operation (sync or async).
-  final FutureOr<Object?> Function(TSchema operation) handler;
-
+  final FutureOr<Object?> Function(TSchema operation) handler,
+) implements ApiDispatcher<TSchema> {
   @override
   Future<R> send<R>(ApiOperation<TSchema, R> operation) async {
     final answer = await handler(operation as TSchema);
@@ -252,16 +234,13 @@ Future<RawResponse> _readable(
 
 /// A result whose status [ApiStatusException.result] does not give the data
 /// asked for (`dataOrThrow`).
-final class ApiStatusException<R> implements Exception {
-  /// Creates the exception.
-  const ApiStatusException(this.result, this.response);
-
+final class const ApiStatusException<R>(
   /// The result, one of the operation's variants.
-  final R result;
+  final R result,
 
   /// The response.
-  final RawResponse response;
-
+  final RawResponse response,
+) implements Exception {
   /// The status code.
   int get statusCode => response.statusCode;
 
@@ -271,19 +250,16 @@ final class ApiStatusException<R> implements Exception {
 
 /// A response body that cannot be read as the document says: JSON that does
 /// not parse, or a value its type does not admit.
-final class ResponseBodyException implements Exception {
-  /// Creates the exception.
-  const ResponseBodyException(this.response, this.message, [this.cause]);
-
+final class const ResponseBodyException(
   /// The response.
-  final RawResponse response;
+  final RawResponse response,
 
   /// What went wrong.
-  final String message;
+  final String message, [
 
   /// The underlying error (a [FormatException]), if any.
-  final Object? cause;
-
+  final Object? cause,
+]) implements Exception {
   @override
   String toString() =>
       'ResponseBodyException (status ${response.statusCode}): $message';
@@ -292,27 +268,19 @@ final class ResponseBodyException implements Exception {
 /// A response header that cannot be read as the document says: one it
 /// requires that the response does not have, or a text its type does not
 /// admit.
-final class ResponseHeaderException implements Exception {
-  /// Creates the exception.
-  const ResponseHeaderException(
-    this.response,
-    this.header,
-    this.message, [
-    this.cause,
-  ]);
-
+final class const ResponseHeaderException(
   /// The response.
-  final RawResponse response;
+  final RawResponse response,
 
   /// The header's name, as the document writes it.
-  final String header;
+  final String header,
 
   /// What went wrong.
-  final String message;
+  final String message, [
 
   /// The underlying error (a [FormatException]), if any.
-  final Object? cause;
-
+  final Object? cause,
+]) implements Exception {
   @override
   String toString() =>
       'ResponseHeaderException (status ${response.statusCode}, $header): '
@@ -322,31 +290,22 @@ final class ResponseHeaderException implements Exception {
 /// A parameter of a webhook's or callback's request that cannot be read as
 /// the document says: one it requires that the request does not have, or a
 /// text its type does not admit.
-final class RequestParameterException implements Exception {
-  /// Creates the exception.
-  const RequestParameterException(
-    this.request,
-    this.location,
-    this.name,
-    this.message, [
-    this.cause,
-  ]);
-
+final class const RequestParameterException(
   /// The request.
-  final RawRequest request;
+  final RawRequest request,
 
   /// Where the parameter is: `query`, `querystring`, `header` or `cookie`.
-  final String location;
+  final String location,
 
   /// The parameter's name, as the document writes it.
-  final String name;
+  final String name,
 
   /// What went wrong.
-  final String message;
+  final String message, [
 
   /// The underlying error (a [FormatException]), if any.
-  final Object? cause;
-
+  final Object? cause,
+]) implements Exception {
   @override
   String toString() => 'RequestParameterException ($location $name): $message';
 }
@@ -354,19 +313,16 @@ final class RequestParameterException implements Exception {
 /// The body of a webhook's or callback's request that cannot be read as the
 /// document says: JSON that does not parse, a multipart body without its
 /// parts, or a value its type does not admit.
-final class RequestBodyException implements Exception {
-  /// Creates the exception.
-  const RequestBodyException(this.request, this.message, [this.cause]);
-
+final class const RequestBodyException(
   /// The request.
-  final RawRequest request;
+  final RawRequest request,
 
   /// What went wrong.
-  final String message;
+  final String message, [
 
   /// The underlying error (a [FormatException]), if any.
-  final Object? cause;
-
+  final Object? cause,
+]) implements Exception {
   @override
   String toString() =>
       'RequestBodyException (${request.method} ${request.url.path}): $message';
@@ -374,17 +330,17 @@ final class RequestBodyException implements Exception {
 
 /// A path parameter the URL cannot carry: `""`, `.` or `..`, which would
 /// reach another endpoint. Thrown before anything is sent.
-final class PathParameterError extends ArgumentError {
-  /// Creates the error.
-  PathParameterError(this.parameter, Object? value)
+final class PathParameterError(
+  /// The parameter's name in the path template.
+  final String parameter,
+  Object? value,
+) extends ArgumentError {
+  this
     : super.value(
         value,
         parameter,
         'path parameter $parameter would change the path',
       );
-
-  /// The parameter's name in the path template.
-  final String parameter;
 }
 
 // ---------------------------------------------------------------------------
@@ -1033,24 +989,21 @@ T igataDecodeBody<T>(RawResponse response, T Function() decode) {
 // ---------------------------------------------------------------------------
 
 /// An event of a `text/event-stream` body, as the HTML standard reads it.
-final class ServerSentEvent {
-  /// Creates an event.
-  const ServerSentEvent(this.data, {this.event, this.id, this.retry});
-
+final class const ServerSentEvent(
   /// The values of its `data` lines, joined with line feeds.
-  final String data;
+  final String data, {
 
   /// The value of its last `event` line, or `null` for none (the type
   /// `message`).
-  final String? event;
+  final String? event,
 
   /// The last event ID: the value of the last `id` line, of this event or
   /// one before it; `null` where there is none or it is empty.
-  final String? id;
+  final String? id,
 
   /// The reconnection time its last `retry` line gives, in milliseconds.
-  final int? retry;
-
+  final int? retry,
+}) {
   /// The event as OpenAPI models it: `data`, and `event`, `id` and `retry`
   /// where they are not `null`.
   Map<String, Object?> toJson() => {
