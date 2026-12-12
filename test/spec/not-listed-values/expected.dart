@@ -77,7 +77,7 @@ enum NotTyped {
   $1(1),
 }
 
-/// Where the other keywords do not say whether they admit a value, not is ignored, with a warning.
+/// not is decided on each listed value with all its keywords: a is shorter than 2, so not admits neither, and both stay.
 enum NotUndecided {
   a('a'),
   b('b'),
@@ -101,3 +101,13 @@ typedef NamesAndMore = Map<String, String>;
 
 /// One required admits no object.
 typedef RequiredLeftOut = Never;
+
+/// A not no Dart type says is decided on each listed value: dependentRequired admits the second and third, so the first is left.
+enum NotDependent {
+  value1(<String, Object?>{'a': 1}),
+}
+
+/// uniqueItems admits [1, 2]: [1, 1] is left.
+enum NotUnique {
+  value1(<Object?>[1, 1]),
+}

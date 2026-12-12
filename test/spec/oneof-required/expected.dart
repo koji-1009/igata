@@ -234,6 +234,12 @@ class FewerObject2A {
   closed;
 }
 
+/// A member that has all of another's keys admits nothing; the one left is the type, without null, which both admit.
+class Superset {
+  required String a;
+  absent 'b';
+}
+
 sealed class Either { // anyOf
   EitherObject1,
   EitherObject2,

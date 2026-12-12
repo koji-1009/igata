@@ -3,6 +3,7 @@
 /// Max properties: `1`
 class OnlyA {
   required String a;
+  absent 'b';
   closed;
 }
 

@@ -53,7 +53,7 @@ sealed class TaggedOrSmall { // oneOf
 sealed class KeyedOrEmpty { // oneOf
   KeyedOrEmptyObject1,
   KeyedOrEmptyString(String),
-  KeyedOrEmptyObject3,
+  KeyedOrEmptyObject2,
 }
 
 class KeyedOrEmptyObject1 implements KeyedOrEmpty {
@@ -61,7 +61,7 @@ class KeyedOrEmptyObject1 implements KeyedOrEmpty {
   absent 'b';
 }
 
-class KeyedOrEmptyObject3 implements KeyedOrEmpty {
+class KeyedOrEmptyObject2 implements KeyedOrEmpty {
   required Object? b;
   absent 'a';
 }
@@ -89,14 +89,14 @@ class NestedOrEmptyObject1 implements NestedOrEmpty {
 sealed class EitherOrEmpty { // anyOf
   EitherOrEmptyObject1,
   EitherOrEmptyString(String),
-  EitherOrEmptyObject3,
+  EitherOrEmptyObject2,
 }
 
 class EitherOrEmptyObject1 implements EitherOrEmpty {
   required Object? a;
 }
 
-class EitherOrEmptyObject3 implements EitherOrEmpty {
+class EitherOrEmptyObject2 implements EitherOrEmpty {
   required Object? b;
 }
 
@@ -104,7 +104,7 @@ class EitherOrEmptyObject3 implements EitherOrEmpty {
 sealed class OneOrEmpty { // oneOf
   OneOrEmptyObject1,
   OneOrEmptyString(String),
-  OneOrEmptyObject3,
+  OneOrEmptyObject2,
 }
 
 class OneOrEmptyObject1 implements OneOrEmpty {
@@ -112,7 +112,7 @@ class OneOrEmptyObject1 implements OneOrEmpty {
   absent 'b';
 }
 
-class OneOrEmptyObject3 implements OneOrEmpty {
+class OneOrEmptyObject2 implements OneOrEmpty {
   required Object? b;
   absent 'a';
 }

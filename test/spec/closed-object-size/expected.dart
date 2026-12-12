@@ -63,11 +63,13 @@ sealed class AtMostOne { // anyOf
 
 class AtMostOneObject1 implements AtMostOne {
   String? a;
+  absent 'b';
   closed;
 }
 
 class AtMostOneObject2 implements AtMostOne {
   String? b;
+  absent 'a';
   closed;
 }
 
@@ -82,11 +84,13 @@ sealed class Exactly { // anyOf
 
 class ExactlyObject1 implements Exactly {
   required String a;
+  absent 'b';
   closed;
 }
 
 class ExactlyObject2 implements Exactly {
   required String b;
+  absent 'a';
   closed;
 }
 

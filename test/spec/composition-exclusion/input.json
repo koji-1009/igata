@@ -11,7 +11,11 @@
       "Booleans": { "description": "Booleans and numbers two members list are in neither.", "oneOf": [{ "enum": [true, 1] }, { "enum": [true, 2] }] },
       "FalseTwice": { "description": "boolean is true or false, so it leaves out a false another member lists.", "oneOf": [{ "type": "boolean" }, { "const": false }] },
       "Integers": { "description": "An integer type admits the whole numbers by its kind, not 1.5.", "oneOf": [{ "type": "integer" }, { "enum": [1.5, 2, "x"] }, { "enum": [1.5, 2] }] },
-      "Anything": { "description": "A member that admits any value admits null by its kind.", "oneOf": [{}, { "type": ["string", "null"] }, { "type": ["integer", "null"] }] },
+      "Anything": { "description": "A member that admits any value is in two with each value of the others: strings, integers and null are in neither, and the values of the other kinds are left.", "oneOf": [{}, { "type": ["string", "null"] }, { "type": ["integer", "null"] }] },
+      "LongOrNull": {
+        "description": "Where no Dart type says the values the other member leaves, the member that admits any value keeps them, but null, which both admit, is in neither.",
+        "oneOf": [{}, { "type": ["null", "string"], "minLength": 2 }]
+      },
       "AnyOf": { "description": "anyOf admits a value several members admit.", "anyOf": [{ "type": ["string", "null"] }, { "type": ["integer", "null"] }] },
       "Fields": {
         "description": "A closed member whose every value another member admits is in neither: the third admits every object of the first two, which have no extra.",

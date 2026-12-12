@@ -4,10 +4,10 @@ sealed class Typeless { // anyOf, or null
   TypelessString(String),
   TypelessNum(num),
   TypelessBool(bool),
-  TypelessObject9,
+  TypelessObject2,
 }
 
-class TypelessObject9 implements Typeless {
+class TypelessObject2 implements Typeless {
   required Object? a;
   closed;
 }

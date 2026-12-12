@@ -34,7 +34,7 @@ class NoA {
 /// And with a member of contains alone, the arrays none of whose items it admits.
 typedef NoNumbers = List<String>;
 
-/// Where no Dart type says the arrays none of whose items contains admits, the oneOf is read as any other.
+/// true admits every array of the first member, which so are in neither; no Dart type says the arrays left, none of whose items contains admits.
 typedef NoShortItems = List<String>;
 
 /// Two members that admit every value admit none together.

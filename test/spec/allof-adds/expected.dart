@@ -24,6 +24,7 @@ class NoSecret {
 /// Max properties: `1`
 class Counted {
   required String name;
+  absent 'tag';
   closed;
 }
 

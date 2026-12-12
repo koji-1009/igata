@@ -83,6 +83,7 @@ class ClosedObject1 implements Closed {
 
 class ClosedObject2 implements Closed {
   String? b;
+  absent 'a';
   closed;
 }
 

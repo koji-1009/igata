@@ -14,36 +14,42 @@ sealed class Between { // anyOf
 class BetweenObject1 implements Between {
   required String a;
   String? b;
+  absent 'c';
   closed;
 }
 
 class BetweenObject2 implements Between {
   String? a;
   required String b;
+  absent 'c';
   closed;
 }
 
 class BetweenObject3 implements Between {
   required String a;
   String? c;
+  absent 'b';
   closed;
 }
 
 class BetweenObject4 implements Between {
   String? a;
   required String c;
+  absent 'b';
   closed;
 }
 
 class BetweenObject5 implements Between {
   required String b;
   String? c;
+  absent 'a';
   closed;
 }
 
 class BetweenObject6 implements Between {
   String? b;
   required String c;
+  absent 'a';
   closed;
 }
 
@@ -77,11 +83,13 @@ sealed class Listed { // anyOf
 
 class ListedObject1 implements Listed {
   String? a;
+  absent 'b';
   closed;
 }
 
 class ListedObject2 implements Listed {
   String? b;
+  absent 'a';
   closed;
 }
 

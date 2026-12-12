@@ -1633,14 +1633,13 @@ final class Lowering {
       // A closed object is not closed to the keys it lacks.
       allowed: object.closed ? allowed!.difference(lacking) : null,
       fixed: fixed,
-      // Its own keys first, in their order, then those others say.
-      forbidden: object.closed
-          ? const {}
-          : {
-              for (final k in object.properties.keys)
-                if (lacking.contains(k)) k,
-              ...lacking,
-            },
+      // Its own keys first, in their order, then those others say: a
+      // closed object rejects them as an open one does.
+      forbidden: {
+        for (final k in object.properties.keys)
+          if (lacking.contains(k)) k,
+        ...lacking,
+      },
     );
     final typed =
         <
@@ -2107,10 +2106,7 @@ final class Lowering {
     // One member left is the union: the schema is that member (with the
     // null it admits, where the union does).
     if (rest.length == 1) {
-      final v = rest.single;
-      final member = v.info.admitsNull && !nullable
-          ? _withoutNullInfo(v.info)
-          : v.info;
+      final member = rest.single.info;
       final vInfo = member.copyWith(doc: info.doc.orElse(member.doc));
       final type = lowerMember != null
           ? lowerMember(vInfo, view, hint)
@@ -2135,11 +2131,24 @@ final class Lowering {
     }
     final boundary = _Boundary();
     _classes.add(boundary);
+    // A variant of a oneOf or anyOf member is numbered by that member's
+    // position; one of several of a kind made of one schema (by counts, by
+    // the keys others depend on, a side of if) by its own.
+    String kindOf(Variant v) =>
+        '${v.member.key} ${v.info.effectiveKinds & ~Kind.nul}';
+    final ofKind = <String, int>{};
+    for (final v in rest) {
+      ofKind.update(kindOf(v), (n) => n + 1, ifAbsent: () => 1);
+    }
     try {
       for (var i = 0; i < rest.length; i++) {
         final v = rest[i];
         final vInfo = v.info.admitsNull ? _withoutNullInfo(v.info) : v.info;
-        final variantHint = '$hint${_variantHint(v, i)}';
+        final position = switch (_memberAt.firstMatch(v.member.key)) {
+          final match? when ofKind[kindOf(v)] == 1 => int.parse(match[1]!),
+          _ => i,
+        };
+        final variantHint = '$hint${_variantHint(v, position)}';
         final start = decls.length;
         final type = lowerMember != null
             ? lowerMember(vInfo, view, variantHint)
@@ -2650,6 +2659,9 @@ final class Lowering {
     return values.every((v) => v == null || _ofPrim(prim.prim, v));
   }
 
+  /// A `oneOf` or `anyOf` member's location, with its position.
+  static final _memberAt = RegExp(r'/(?:oneOf|anyOf)/([0-9]+)$');
+
   /// The word naming the variant of the member [v], the [index]th: its
   /// title, or the kinds it says, of which, where it lists values, those
   /// some value it lists is of (those oneOf leaves it): the kinds its
@@ -2784,7 +2796,8 @@ final class Lowering {
       // A closed object is not closed to the keys it lacks.
       allowed: object.closed ? object.allowed!.difference(lacking) : null,
       fixed: fixed,
-      forbidden: object.closed ? const {} : lacking,
+      // A closed object rejects them as an open one does.
+      forbidden: lacking,
     );
   }
 

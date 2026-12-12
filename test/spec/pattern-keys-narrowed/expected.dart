@@ -58,6 +58,7 @@ class NamedTwice {
 
 class NamedTwiceClosed {
   num? b;
+  absent 'a';
   closed;
 }
 

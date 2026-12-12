@@ -1,0 +1,44 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Never", "version": "1" },
+  "webhooks": {
+    "unmade": {
+      "post": {
+        "parameters": [{ "name": "q", "in": "query", "required": true, "schema": { "not": {} } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "not": {} } } } },
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  },
+  "paths": {
+    "/a": {
+      "post": {
+        "operationId": "optional",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "not": {} } },
+          { "name": "h", "in": "header", "schema": { "not": {} } },
+          { "name": "c", "in": "cookie", "schema": { "not": {} } }
+        ],
+        "requestBody": { "content": { "application/json": { "schema": { "not": {} } } } },
+        "responses": { "204": { "description": "ok" } }
+      },
+      "put": {
+        "operationId": "requiredBody",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "not": {} } } } },
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "/b/{p}": {
+      "get": {
+        "operationId": "requiredParameters",
+        "parameters": [
+          { "name": "p", "in": "path", "required": true, "schema": { "not": {} } },
+          { "name": "q", "in": "query", "required": true, "schema": { "not": {} } },
+          { "name": "h", "in": "header", "required": true, "schema": { "not": {} } },
+          { "name": "c", "in": "cookie", "required": true, "schema": { "not": {} } }
+        ],
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  }
+}

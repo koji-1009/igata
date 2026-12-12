@@ -4,7 +4,7 @@
   "components": {
     "schemas": {
       "Pet": {
-        "description": "A discriminator tells readers of a payload where to look; it does not change what the schema accepts, so the type is the oneOf as written. A member that fixes the property (Dog) has it as a constant.",
+        "description": "A discriminator tells readers of a payload where to look; it does not change what the schema accepts: Lizard admits every Cat and every Dog, which so match two members and are in neither, and the type is Lizard's.",
         "oneOf": [
           { "$ref": "#/components/schemas/Cat" },
           { "$ref": "#/components/schemas/Dog" },
@@ -32,9 +32,18 @@
         "discriminator": { "propertyName": "type" }
       },
       "Animal": {
+        "description": "The first member admits every Cat: the type is the first's.",
         "oneOf": [
           { "$ref": "#/components/schemas/Lizard", "required": ["petType"] },
           { "$ref": "#/components/schemas/Cat", "description": "A cat." }
+        ],
+        "discriminator": { "propertyName": "petType" }
+      },
+      "Fixed": {
+        "description": "Members that fix the property apart are each a variant; a $ref with keywords beside it is the target's name in the discriminator.",
+        "oneOf": [
+          { "$ref": "#/components/schemas/Lizard", "required": ["petType"], "properties": { "petType": { "const": "Lizard" } } },
+          { "$ref": "#/components/schemas/Cat", "properties": { "petType": { "const": "Cat" } } }
         ],
         "discriminator": { "propertyName": "petType" }
       }

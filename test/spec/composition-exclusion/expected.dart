@@ -47,8 +47,16 @@ enum IntegersString implements Integers {
   x('x'),
 }
 
-/// A member that admits any value admits null by its kind.
-typedef Anything = Object;
+/// A member that admits any value is in two with each value of the others: strings, integers and null are in neither, and the values of the other kinds are left.
+sealed class Anything { // oneOf
+  AnythingMap(Map<String, Object?>),
+  AnythingList(List<Object?>),
+  AnythingNum(num),
+  AnythingBool(bool),
+}
+
+/// Where no Dart type says the values the other member leaves, the member that admits any value keeps them, but null, which both admit, is in neither.
+typedef LongOrNull = Object;
 
 /// anyOf admits a value several members admit.
 sealed class AnyOf { // anyOf, or null

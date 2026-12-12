@@ -7,6 +7,7 @@ class NoExtras {
 
 class ClosedNoExtras {
   String? a;
+  absent 'gone';
   closed;
 }
 

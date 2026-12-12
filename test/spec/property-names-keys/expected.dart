@@ -15,6 +15,7 @@ class ListedOpen {
 /// A key it lists that a not rules out is absent.
 class ListedNot {
   Omittable<Object?> a;
+  absent 'b';
   closed;
 }
 
@@ -34,11 +35,13 @@ sealed class AtMostOne { // anyOf
 
 class AtMostOneObject1 implements AtMostOne {
   String? a;
+  absent 'b';
   closed;
 }
 
 class AtMostOneObject2 implements AtMostOne {
   String? b;
+  absent 'a';
   closed;
 }
 

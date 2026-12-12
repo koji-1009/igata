@@ -39,12 +39,14 @@ sealed class RequiredAtMost { // anyOf
 class RequiredAtMostObject1 implements RequiredAtMost {
   required String a;
   String? b;
+  absent 'c';
   closed;
 }
 
 class RequiredAtMostObject2 implements RequiredAtMost {
   required String a;
   String? c;
+  absent 'b';
   closed;
 }
 
@@ -60,12 +62,14 @@ sealed class RequiredBetween { // anyOf
 class RequiredBetweenObject1 implements RequiredBetween {
   required String a;
   String? b;
+  absent 'c';
   closed;
 }
 
 class RequiredBetweenObject2 implements RequiredBetween {
   required String a;
   String? c;
+  absent 'b';
   closed;
 }
 

@@ -1,22 +1,18 @@
-/// A discriminator tells readers of a payload where to look; it does not change what the schema accepts, so the type is the oneOf as written. A member that fixes the property (Dog) has it as a constant.
-sealed class Pet { // oneOf, discriminator 'petType'
-  Cat = 'cat', 'kitty',
-  Dog = 'dog',
-  Lizard = 'Lizard',
+class Lizard {
+  String? petType;
 }
 
-class Cat implements Pet, Content, Animal {
+/// A discriminator tells readers of a payload where to look; it does not change what the schema accepts: Lizard admits every Cat and every Dog, which so match two members and are in neither, and the type is Lizard's.
+typedef Pet = Lizard;
+
+class Cat implements Content {
   required String petType;
   bool? meow;
 }
 
-class Dog implements Pet {
+class Dog {
   String get petType => 'dog';
   bool? bark;
-}
-
-class Lizard implements Pet {
-  String? petType;
 }
 
 /// Members need not be objects (GitHub's content-directory is an array).
@@ -25,11 +21,22 @@ sealed class Content { // anyOf, discriminator 'type'
   ContentCatList(List<Cat>),
 }
 
-sealed class Animal { // oneOf, discriminator 'petType'
-  AnimalObject1 = 'Lizard',
-  Cat = 'Cat',
+/// The first member admits every Cat: the type is the first's.
+class Animal {
+  required String petType;
 }
 
-class AnimalObject1 implements Animal {
-  required String petType;
+/// Members that fix the property apart are each a variant; a $ref with keywords beside it is the target's name in the discriminator.
+sealed class Fixed { // oneOf, discriminator 'petType'
+  FixedObject1 = 'Lizard',
+  FixedObject2 = 'Cat',
+}
+
+class FixedObject1 implements Fixed {
+  String get petType => 'Lizard';
+}
+
+class FixedObject2 implements Fixed {
+  String get petType => 'Cat';
+  bool? meow;
 }

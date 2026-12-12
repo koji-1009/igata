@@ -247,14 +247,14 @@ typedef ClosedMemberOrString = String;
 sealed class AnyMember { // anyOf
   AnyMemberObject1,
   AnyMemberList(List<Object?>),
-  AnyMemberObject3,
+  AnyMemberObject2,
 }
 
 class AnyMemberObject1 implements AnyMember {
   required Object? a;
 }
 
-class AnyMemberObject3 implements AnyMember {
+class AnyMemberObject2 implements AnyMember {
   required Object? b;
 }
 

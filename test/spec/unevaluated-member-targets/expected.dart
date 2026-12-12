@@ -11,11 +11,13 @@ sealed class ByIdOrName { // oneOf
 
 class ByIdOrNameObject1 implements ByIdOrName {
   required String id;
+  absent 'name';
   closed;
 }
 
 class ByIdOrNameObject2 implements ByIdOrName {
   required String name;
+  absent 'id';
   closed;
 }
 
@@ -27,10 +29,12 @@ sealed class DynamicByIdOrName { // oneOf
 
 class DynamicByIdOrNameObject1 implements DynamicByIdOrName {
   required String id;
+  absent 'name';
   closed;
 }
 
 class DynamicByIdOrNameObject2 implements DynamicByIdOrName {
   required String name;
+  absent 'id';
   closed;
 }

@@ -58,7 +58,7 @@
         "not": { "enum": ["a", 1], "type": "string" }
       },
       "NotUndecided": {
-        "description": "Where the other keywords do not say whether they admit a value, not is ignored, with a warning.",
+        "description": "not is decided on each listed value with all its keywords: a is shorter than 2, so not admits neither, and both stay.",
         "type": "string",
         "enum": ["a", "b"],
         "not": { "enum": ["a"], "allOf": [{ "minLength": 2 }] }
@@ -86,6 +86,16 @@
         "type": "object",
         "required": ["id"],
         "propertyNames": { "not": { "const": "id" } }
+      },
+      "NotDependent": {
+        "description": "A not no Dart type says is decided on each listed value: dependentRequired admits the second and third, so the first is left.",
+        "enum": [{ "a": 1 }, { "a": 1, "c": 1 }, { "b": 1 }],
+        "not": { "dependentRequired": { "a": ["c"] } }
+      },
+      "NotUnique": {
+        "description": "uniqueItems admits [1, 2]: [1, 1] is left.",
+        "enum": [[1, 1], [1, 2]],
+        "not": { "uniqueItems": true }
       }
     }
   }

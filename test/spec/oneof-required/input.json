@@ -94,6 +94,12 @@
           { "required": ["b"] }
         ]
       },
+      "Superset": {
+        "description": "A member that has all of another's keys admits nothing; the one left is the type, without null, which both admit.",
+        "type": ["object", "null"],
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "oneOf": [{ "required": ["a"] }, { "required": ["a", "b"] }]
+      },
       "Either": {
         "anyOf": [{ "required": ["a"] }, { "required": ["b"] }]
       },

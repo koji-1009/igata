@@ -756,8 +756,28 @@ final class Analyzer(
       return staying.isEmpty ? left : null;
     }
     final left = refuter.refuted(c.child('not'), [c, node]);
-    if (left == null) return null;
+    if (left == null) return _notListed(result, c);
     return restrict(result, left)?.copyWith(constraint: true);
+  }
+
+  /// [result] without the values it lists that the `not` of the schema at
+  /// [c] rejects, where it decides each ([Refuter.acceptsAt]); `null` where
+  /// it lists none or one is not decided.
+  Info? _notListed(Info result, Node c) {
+    final listed = result.literals;
+    if (listed == null) return null;
+    final notNode = c.child('not');
+    final admits = [for (final v in listed) refuter.acceptsAt(notNode, v)];
+    if (admits.contains(null)) return null;
+    return restrict(
+      result,
+      ValueSet(
+        values: [
+          for (var i = 0; i < listed.length; i++)
+            if (admits[i] == false) listed[i],
+        ],
+      ),
+    );
   }
 
   /// [result], what the schema at [node] admits, with the nots of [nots]
@@ -766,7 +786,17 @@ final class Analyzer(
   /// where they are in it. Those left, and its own where it ignores it, are
   /// kept for a schema it is read with.
   Info _readIgnoredNots(Node node, Info result, List<Node> nots) {
-    final left = [if (_notIgnoredAt.contains(cacheKey(node))) node];
+    final left = <Node>[];
+    if (_notIgnoredAt.contains(cacheKey(node))) {
+      // Its own, decided on each value it lists.
+      final listed = _notListed(result, node);
+      if (listed == null) {
+        left.add(node);
+      } else {
+        result = listed;
+        _retractNot(node);
+      }
+    }
     for (final c in nots) {
       final applied = _applyNot(node, result, c);
       if (applied == null) {
@@ -2143,11 +2173,10 @@ final class Analyzer(
   }
 
   /// [info], what the schema at [node] admits, without the variants of its
-  /// `oneOf` that are objects closed to other keys than they declare
-  /// (closed by an `unevaluatedProperties` beside it too) whose every value
-  /// another member admits, where a Dart type says what that member does not
-  /// admit ([Refuter.refuted]) of what the variant does ([restrict]): such a
-  /// value matches two members.
+  /// `oneOf` whose every value another member admits, where a Dart type says
+  /// what that member does not admit ([Refuter.refuted]) of what the variant
+  /// does ([restrict]): such a value matches two members. The others are
+  /// left without those values, where a Dart type says them.
   Info _excluded(Node node, Info info) {
     final union = info.union;
     if (union == null ||
@@ -2157,11 +2186,30 @@ final class Analyzer(
         )) {
       return info;
     }
-    final kept = [
+    final dropped = [
       for (final v in union.variants)
-        if (!_inOthers(node, v, union.variants)) v,
+        if (_inOthers(node, v, union.variants)) v,
     ];
-    if (kept.length == union.variants.length) return info;
+    if (dropped.isEmpty) return info;
+    // A value of one left out is in another too: in neither, where a Dart
+    // type leaves it out of that other.
+    final kept = <Variant>[];
+    for (final v in union.variants) {
+      if (dropped.contains(v)) continue;
+      var left = v.info;
+      for (final d in dropped) {
+        final set = refuter.refuted(d.member, [node]);
+        final narrowed = set == null ? null : restrict(left, set);
+        if (narrowed != null) {
+          left = narrowed;
+        } else if (left.admitsNull &&
+            refuter.acceptsAt(d.member, null) == true) {
+          // Where no Dart type says the rest, null still is in two.
+          left = _withoutNull(left);
+        }
+      }
+      if (!left.isNever) kept.add(Variant(v.member, left, keys: v.keys));
+    }
     return _partsLeft(
       info.node,
       info,
@@ -2172,19 +2220,26 @@ final class Analyzer(
     );
   }
 
-  /// Whether [v] is an object closed to other keys than it declares, every
-  /// value of which another of [variants] admits too ([_excluded]).
+  /// Whether every value of [v] another of [variants] admits too, where a
+  /// Dart type says what those others do not admit ([_excluded]); not of one
+  /// that asks only keys ([Variant.keys]), some of them those another of
+  /// the same values asks, which the type of the union leaves out by them.
   bool _inOthers(Node node, Variant v, List<Variant> variants) {
-    var info = v.info;
-    final object = info.object;
-    if (info.union != null ||
-        info.literals != null ||
-        info.effectiveKinds & ~Kind.nul != Kind.object ||
-        object == null ||
-        !object.closed ||
-        object.patterns.isNotEmpty) {
+    // One that asks only keys, of which another of the same values asks
+    // some, is left out by them as the type of the union is made, which
+    // tells the others from it.
+    final keys = v.keys;
+    if (keys != null &&
+        variants.any(
+          (w) =>
+              w.member.key != v.member.key &&
+              w.keys != null &&
+              w.keys!.beside == keys.beside &&
+              w.keys!.names.every(keys.names.contains),
+        )) {
       return false;
     }
+    var info = v.info;
     for (final other in variants) {
       if (other.member.key == v.member.key) continue;
       final left = refuter.refuted(other.member, [node]);

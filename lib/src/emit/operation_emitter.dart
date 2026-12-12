@@ -87,6 +87,11 @@ String emitOperations({
   codec.writeHelpers(body);
   final out = CodeWriter();
   header.forEach(out.line);
+  // A required value that admits none makes an operation or hook no call
+  // can make: the code that reads it is never run.
+  if (_unmakeable(operations, hooks)) {
+    out.line('// ignore_for_file: dead_code, receiver_of_type_never');
+  }
   out.line();
   if (codec.usesBytes) out.line("import 'dart:typed_data';");
   if (codec.usesBytes) out.line();
@@ -938,6 +943,28 @@ String _headerJson(
   final type = codec.typeName(someEmpty ? first.asNullable : first);
   if (_aliased(first) is NeverType) return (type, null, false);
   return (type, codec.typeName(first.asNullable), false);
+}
+
+/// Whether a parameter or body of [operations] or [hooks] is required and
+/// admits no value (`Never`).
+bool _unmakeable(List<OperationIR> operations, List<HookIR> hooks) {
+  bool none(DartType type) {
+    final t = _aliased(type);
+    return t is NeverType && !t.nullable;
+  }
+
+  return [
+    for (final op in operations) ...[
+      for (final p in op.params)
+        if (p.required) p.type,
+      if (op.body case final body? when body.required) body.type,
+    ],
+    for (final hook in hooks) ...[
+      for (final p in hook.params)
+        if (p.required) p.type,
+      if (hook.body case final body? when body.required) body.type,
+    ],
+  ].any(none);
 }
 
 /// [type], or the type the typedefs it names stand for, nullable where one

@@ -49,7 +49,7 @@
         "oneOf": [{ "contains": { "type": "number" } }, true]
       },
       "NoShortItems": {
-        "description": "Where no Dart type says the arrays none of whose items contains admits, the oneOf is read as any other.",
+        "description": "true admits every array of the first member, which so are in neither; no Dart type says the arrays left, none of whose items contains admits.",
         "type": "array",
         "items": { "type": "string" },
         "oneOf": [{ "contains": { "minLength": 2 } }, true]
