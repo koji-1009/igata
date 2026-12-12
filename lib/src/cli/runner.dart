@@ -355,7 +355,9 @@ abstract base class _GenerateBase(final _Runner app) extends Command<int> {
     final client = options.client;
     if (!client.contains(':') && client.endsWith('.dart')) {
       final clientPath = p.normalize(p.join(outputDir, p.fromUri(client)));
-      if (!io.exists(clientPath)) files[clientPath] = clientTemplate;
+      if (!io.exists(clientPath)) {
+        files[clientPath] = _owned(clientTemplate, options.omitVersion);
+      }
     }
     return files;
   }
@@ -385,6 +387,14 @@ final class const _ReadError(final String message) implements Exception {
   @override
   String toString() => message;
 }
+
+/// [source], a file the project owns (the runtime, an adapter), with the
+/// line that says which igata wrote it first, its version left out where
+/// [omitVersion].
+String _owned(String source, bool omitVersion) =>
+    '// Written by igata${omitVersion ? '' : ' $packageVersion'}. '
+    'This file is yours to edit.\n'
+    '$source';
 
 /// [bytes] as UTF-8 text, or `null`.
 String? _utf8(List<int> bytes) {
@@ -486,6 +496,11 @@ final class _InitCommand(final _Runner app) extends Command<int> {
         negatable: false,
         help: 'Also write $configFile in the current directory.',
       )
+      ..addFlag(
+        'omit-version',
+        negatable: false,
+        help: "Leave igata's version out of the first line of each file.",
+      )
       ..addFlag('force', abbr: 'f', negatable: false, help: 'Overwrite files.');
   }
 
@@ -511,10 +526,13 @@ final class _InitCommand(final _Runner app) extends Command<int> {
     final cwd = io.currentDirectory;
     final output = results.option('output')!;
     final dir = p.normalize(p.join(cwd, output));
-    final files = <String, String>{p.join(dir, 'client.dart'): clientTemplate};
+    final omitVersion = results.flag('omit-version');
+    final files = <String, String>{
+      p.join(dir, 'client.dart'): _owned(clientTemplate, omitVersion),
+    };
     if (results.option('adapter') case final adapter?) {
       final (file, source) = adapterTemplates[adapter]!;
-      files[p.join(dir, file)] = source;
+      files[p.join(dir, file)] = _owned(source, omitVersion);
     }
     if (results.flag('config')) {
       files[p.join(cwd, configFile)] = configTemplate(

@@ -20,7 +20,9 @@ mutation renderMarkdown: RenderMarkdownOperation -> RenderMarkdownResult {
   /// html
   200 RenderMarkdownResult200: String (text/html);
   unexpected RenderMarkdownResultUnexpected;
+  other RenderMarkdownResultOther;
   dataOrThrow: String;
+  dataOrNull: String?;
 }
 
 // PUT /notes
@@ -30,6 +32,7 @@ mutation putNote: PutNoteOperation -> PutNoteResult {
   /// stored
   204 PutNoteResult204;
   unexpected PutNoteResultUnexpected;
+  other PutNoteResultOther;
   dataOrThrow: void;
 }
 
@@ -39,6 +42,7 @@ mutation postNote: PostNoteOperation -> PostNoteResult {
   /// posted
   204 PostNoteResult204;
   unexpected PostNoteResultUnexpected;
+  other PostNoteResultOther;
   dataOrThrow: void;
 }
 
@@ -49,6 +53,7 @@ mutation patchNote: PatchNoteOperation -> PatchNoteResult {
   /// patched
   204 PatchNoteResult204;
   unexpected PatchNoteResultUnexpected;
+  other PatchNoteResultOther;
   dataOrThrow: void;
 }
 
@@ -59,6 +64,7 @@ mutation putImage: PutImageOperation -> PutImageResult {
   /// stored
   204 PutImageResult204;
   unexpected PutImageResultUnexpected;
+  other PutImageResultOther;
   dataOrThrow: void;
 }
 
@@ -69,6 +75,7 @@ mutation postImage: PostImageOperation -> PostImageResult {
   /// stored
   204 PostImageResult204;
   unexpected PostImageResultUnexpected;
+  other PostImageResultOther;
   dataOrThrow: void;
 }
 
@@ -79,6 +86,7 @@ mutation putAny: PutAnyOperation -> PutAnyResult {
   /// stored
   204 PutAnyResult204;
   unexpected PutAnyResultUnexpected;
+  other PutAnyResultOther;
   dataOrThrow: void;
 }
 
@@ -89,6 +97,7 @@ mutation postAny: PostAnyOperation -> PostAnyResult {
   /// stored
   204 PostAnyResult204;
   unexpected PostAnyResultUnexpected;
+  other PostAnyResultOther;
   dataOrThrow: void;
 }
 
@@ -99,6 +108,7 @@ mutation postForm: PostFormOperation -> PostFormResult {
   /// stored
   204 PostFormResult204;
   unexpected PostFormResultUnexpected;
+  other PostFormResultOther;
   dataOrThrow: void;
 }
 
@@ -109,5 +119,6 @@ mutation putDraft: PutDraftOperation -> PutDraftResult {
   /// stored
   204 PutDraftResult204;
   unexpected PutDraftResultUnexpected;
+  other PutDraftResultOther;
   dataOrThrow: void;
 }

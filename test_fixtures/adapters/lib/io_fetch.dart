@@ -1,5 +1,4 @@
-// An HttpFetch over dart:io, written by `igata init -a dart_io`. The file is
-// yours: edit it as you like.
+// An HttpFetch over dart:io, written by `igata init -a dart_io`.
 
 import 'dart:io';
 import 'dart:typed_data';
@@ -8,7 +7,7 @@ import 'client.dart';
 
 /// An [HttpFetch] that sends requests with [client].
 ///
-/// The requests need absolute URLs: give the [ApiClient] a `baseUrl`.
+/// The requests need absolute URLs: give the client a `baseUrl`.
 HttpFetch ioFetch(HttpClient client) {
   return (request) async {
     final outgoing = await client.openUrl(request.method, request.url);

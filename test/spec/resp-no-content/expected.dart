@@ -7,5 +7,6 @@ query headThings: HeadThingsOperation -> HeadThingsResult {
   /// not modified
   304 HeadThingsResult304;
   unexpected HeadThingsResultUnexpected;
+  other HeadThingsResultOther;
   dataOrThrow: void;
 }

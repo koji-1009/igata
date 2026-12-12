@@ -9,5 +9,6 @@ mutation deleteThings: DeleteThingsOperation -> DeleteThingsResult {
   /// error
   default DeleteThingsResultDefault: DeleteThingsResponseDefault (application/json);
   unexpected DeleteThingsResultUnexpected; // 205, 304
+  other DeleteThingsResultOther;
   dataOrThrow: void;
 }

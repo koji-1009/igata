@@ -15,6 +15,7 @@ mutation postFiles: PostFilesOperation -> PostFilesResult {
   /// uploaded
   201 PostFilesResult201;
   unexpected PostFilesResultUnexpected;
+  other PostFilesResultOther;
   dataOrThrow: void;
 }
 
@@ -24,5 +25,6 @@ mutation postScans: PostScansOperation -> PostScansResult {
   /// A media type's type and subtype are compared in any case: its parts are bytes too.
   201 PostScansResult201;
   unexpected PostScansResultUnexpected;
+  other PostScansResultOther;
   dataOrThrow: void;
 }

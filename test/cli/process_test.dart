@@ -71,7 +71,11 @@ void main() {
       d.file('api.dart', isNotEmpty),
       d.file('models.igata.dart', isNotEmpty),
       d.file('operations.igata.dart', isNotEmpty),
-      d.file('client.dart', clientTemplate),
+      d.file(
+        'client.dart',
+        '// Written by igata $packageVersion. This file is yours to edit.\n'
+            '$clientTemplate',
+      ),
     ]).validate();
   });
 

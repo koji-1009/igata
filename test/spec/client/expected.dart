@@ -39,6 +39,7 @@ mutation replaceItem: ReplaceItemOperation -> ReplaceItemResult {
   /// replaced
   204 ReplaceItemResult204;
   unexpected ReplaceItemResultUnexpected;
+  other ReplaceItemResultOther;
   dataOrThrow: void;
 }
 
@@ -48,7 +49,9 @@ mutation createItem: CreateItemOperation -> CreateItemResult {
   /// created
   201 CreateItemResult201: Item (application/json);
   unexpected CreateItemResultUnexpected;
+  other CreateItemResultOther;
   dataOrThrow: Item;
+  dataOrNull: Item?;
 }
 
 // PUT /items/{id}/image
@@ -58,6 +61,7 @@ mutation uploadImage: UploadImageOperation -> UploadImageResult {
   /// uploaded
   204 UploadImageResult204;
   unexpected UploadImageResultUnexpected;
+  other UploadImageResultOther;
   dataOrThrow: void;
 }
 
@@ -72,7 +76,9 @@ query listOrgItems: ListOrgItemsOperation -> ListOrgItemsResult {
   /// ok
   200 ListOrgItemsResult200: List<Item> (application/json);
   unexpected ListOrgItemsResultUnexpected;
+  other ListOrgItemsResultOther;
   dataOrThrow: List<Item>;
+  dataOrNull: List<Item>?;
 }
 
 // POST /orgs/{org}/items
@@ -83,6 +89,7 @@ mutation importOrgItems: ImportOrgItemsOperation -> ImportOrgItemsResult {
   /// accepted
   202 ImportOrgItemsResult202;
   unexpected ImportOrgItemsResultUnexpected;
+  other ImportOrgItemsResultOther;
   dataOrThrow: void;
 }
 
@@ -92,6 +99,7 @@ mutation submitForm: SubmitFormOperation -> SubmitFormResult {
   /// submitted
   204 SubmitFormResult204;
   unexpected SubmitFormResultUnexpected;
+  other SubmitFormResultOther;
   dataOrThrow: void;
 }
 
@@ -101,7 +109,9 @@ query getFile: GetFileOperation -> GetFileResult {
   /// the file
   200 GetFileResult200: Uint8List (application/octet-stream);
   unexpected GetFileResultUnexpected;
+  other GetFileResultOther;
   dataOrThrow: Uint8List;
+  dataOrNull: Uint8List?;
 }
 
 // PUT /files/{name}
@@ -111,6 +121,7 @@ mutation putFile: PutFileOperation -> PutFileResult {
   /// stored
   204 PutFileResult204;
   unexpected PutFileResultUnexpected;
+  other PutFileResultOther;
   dataOrThrow: void;
 }
 
@@ -119,7 +130,9 @@ query streamEvents: StreamEventsOperation -> StreamEventsResult {
   /// events
   200 StreamEventsResult200: Stream<ServerSentEvent> (text/event-stream);
   unexpected StreamEventsResultUnexpected;
+  other StreamEventsResultOther;
   dataOrThrow: Stream<ServerSentEvent>;
+  dataOrNull: Stream<ServerSentEvent>?;
 }
 
 // GET /things/{id}
@@ -134,7 +147,9 @@ query getThing: GetThingOperation -> GetThingResult {
   /// client error
   4XX GetThingResult4XX: Problem (application/problem+json);
   unexpected GetThingResultUnexpected; // 204, 205
+  other GetThingResultOther;
   dataOrThrow: Object?;
+  dataOrNull: Object?;
 }
 
 // DELETE /things/{id}
@@ -145,6 +160,7 @@ mutation deleteThing: DeleteThingOperation -> DeleteThingResult {
   /// error
   default DeleteThingResultDefault: Problem (application/json);
   unexpected DeleteThingResultUnexpected; // 205, 304
+  other DeleteThingResultOther;
   dataOrThrow: void;
 }
 
@@ -154,5 +170,6 @@ query headThing: HeadThingOperation -> HeadThingResult {
   /// exists
   200 HeadThingResult200;
   unexpected HeadThingResultUnexpected;
+  other HeadThingResultOther;
   dataOrThrow: void;
 }

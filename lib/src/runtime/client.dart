@@ -3,9 +3,9 @@
 // Dart does (VM, AOT, web, Flutter).
 //
 // `igata init` (and `igata generate`, when the file is missing) writes a copy
-// of this file into your project. The copy is yours: edit it as you like. The
-// generated operations need the runtime version below; refresh the copy with
-// `igata init --force` after upgrading igata.
+// of this file into your project. The generated operations need the runtime
+// version below; refresh the copy with `igata init --force` after upgrading
+// igata.
 
 import 'dart:async';
 import 'dart:convert';
@@ -48,6 +48,11 @@ final class const RawRequest({
   /// [RawResponse.bodyStream]: an operation that reads its response as a
   /// stream (`text/event-stream`, JSON Lines) asks for it.
   final bool streamResponse = false,
+
+  /// What the client passes to its [HttpFetch] with the request
+  /// ([IgataClient.withContext]): a Dio `CancelToken`, a timeout, a trace ID.
+  /// The runtime does not read it.
+  final Object? context,
 }) {
   /// A copy with other values.
   RawRequest copyWith({
@@ -57,6 +62,7 @@ final class const RawRequest({
     Uint8List? body,
     Stream<List<int>>? bodyStream,
     bool? streamResponse,
+    Object? context,
   }) => RawRequest(
     method: method ?? this.method,
     url: url ?? this.url,
@@ -64,6 +70,7 @@ final class const RawRequest({
     body: body ?? this.body,
     bodyStream: bodyStream ?? this.bodyStream,
     streamResponse: streamResponse ?? this.streamResponse,
+    context: context ?? this.context,
   );
 
   @override
@@ -149,32 +156,121 @@ abstract interface class QueryOperation<TSchema, R>
 abstract interface class MutationOperation<TSchema, R>
     implements ApiOperation<TSchema, R> {}
 
-/// Something that sends the operations of one schema.
-abstract interface class ApiDispatcher<TSchema> {
+/// The send of a client, which [IgataClient.withSend] wraps: it sends one
+/// operation and returns its result.
+typedef IgataSend<TSchema> = Future<R> Function<R>(
+  ApiOperation<TSchema, R> operation,
+);
+
+/// Sends the operations of the schema [TSchema].
+///
+/// The generated operations name it for their schema as `<Name>Client`
+/// (`ApiClient` = `IgataClient<ApiSchema>`), whose extension has a method
+/// for each operation. Its `with` methods return a client that sends
+/// otherwise: each keeps what the others set.
+sealed class IgataClient<TSchema> {
+  const IgataClient._();
+
+  /// A client that sends the requests through [fetch], their URLs under
+  /// [baseUrl] (its path kept), or relative where it is `null` (a Dio with
+  /// its own `baseUrl`).
+  const factory IgataClient({Uri? baseUrl, required HttpFetch fetch}) =
+      _HttpClient<TSchema>;
+
+  /// A client that answers each operation with [handler], without HTTP.
+  ///
+  /// [handler] receives the operation as the schema's sealed type, so a
+  /// `switch` over it is checked for exhaustiveness. It returns the
+  /// operation's result, or a [RawResponse] that the operation decodes.
+  /// [withOrigin], [withBaseUrl], [withFetch], [withHeaders] and
+  /// [withContext] return it as it is; [withSend] wraps it.
+  const factory IgataClient.fake(
+    FutureOr<Object?> Function(TSchema operation) handler,
+  ) = _FakeClient<TSchema>;
+
+  /// The URL the operations' paths are appended to, or `null`: relative
+  /// URLs, or an [IgataClient.fake] client.
+  Uri? get baseUrl;
+
   /// Sends [operation] and returns its result.
   Future<R> send<R>(ApiOperation<TSchema, R> operation);
-}
-
-/// Sends operations of the schema [TSchema] through [fetch].
-final class const ApiClient<TSchema>({
-  /// The URL the operations' paths are appended to (its path kept), or `null`
-  /// to send relative URLs to [fetch] (a Dio with its own `baseUrl`).
-  final Uri? baseUrl,
-
-  /// Sends the requests.
-  required final HttpFetch fetch,
-}) implements ApiDispatcher<TSchema> {
-  @override
-  Future<R> send<R>(ApiOperation<TSchema, R> operation) async {
-    final response = await fetch(operation.toRawRequest(baseUrl));
-    return operation.decodeResponse(await _readable(operation, response));
-  }
 
   /// This client with the scheme, host and port of [origin] (none where it
   /// has none), keeping the base URL's path and query.
-  ApiClient<TSchema> withOrigin(Uri origin) {
+  IgataClient<TSchema> withOrigin(Uri origin);
+
+  /// This client with another base URL, or none.
+  IgataClient<TSchema> withBaseUrl(Uri? baseUrl);
+
+  /// This client sending through the [HttpFetch] [wrap] makes of its own:
+  /// to add authentication, retries or logging to some requests.
+  IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap);
+
+  /// This client sending [headers] (names in any case) with each request,
+  /// over the operation's own of the same name; headers of an earlier
+  /// [withHeaders] stay but where these name them.
+  IgataClient<TSchema> withHeaders(Map<String, String> headers);
+
+  /// This client passing [context] to its [HttpFetch] with each request,
+  /// as [RawRequest.context], in place of an earlier [withContext]'s;
+  /// `null` passes none.
+  IgataClient<TSchema> withContext(Object? context);
+
+  /// This client sending each operation through the send [wrap] makes of
+  /// its own: to retry the [QueryOperation]s, or to cache results by
+  /// [ApiOperation.canonicalKey]. The other `with` methods keep it.
+  IgataClient<TSchema> withSend(
+    IgataSend<TSchema> Function(IgataSend<TSchema> next) wrap,
+  ) => _WrappedClient(this, wrap);
+}
+
+/// A client that sends through an [HttpFetch].
+final class _HttpClient<TSchema> extends IgataClient<TSchema> {
+  const _HttpClient({Uri? baseUrl, required HttpFetch fetch})
+    : this._(baseUrl, fetch, const {}, null);
+
+  const _HttpClient._(this.baseUrl, this._fetch, this._headers, this._context)
+    : super._();
+
+  @override
+  final Uri? baseUrl;
+
+  final HttpFetch _fetch;
+
+  /// The headers of [withHeaders], by lower-case name.
+  final Map<String, String> _headers;
+
+  final Object? _context;
+
+  @override
+  Future<R> send<R>(ApiOperation<TSchema, R> operation) async {
+    var request = operation.toRawRequest(baseUrl);
+    if (_headers.isNotEmpty || _context != null) {
+      request = request.copyWith(
+        headers: {...request.headers, ..._headers},
+        context: _context,
+      );
+    }
+    final response = await _fetch(request);
+    return operation.decodeResponse(await _readable(operation, response));
+  }
+
+  _HttpClient<TSchema> _with({
+    required Uri? baseUrl,
+    HttpFetch? fetch,
+    Map<String, String>? headers,
+    Object? context = _keep,
+  }) => _HttpClient._(
+    baseUrl,
+    fetch ?? _fetch,
+    headers ?? _headers,
+    identical(context, _keep) ? _context : context,
+  );
+
+  @override
+  IgataClient<TSchema> withOrigin(Uri origin) {
     final base = baseUrl;
-    return ApiClient(
+    return _with(
       baseUrl: Uri(
         scheme: origin.scheme,
         userInfo: origin.userInfo,
@@ -183,36 +279,108 @@ final class const ApiClient<TSchema>({
         path: base?.path,
         query: base != null && base.hasQuery ? base.query : null,
       ),
-      fetch: fetch,
     );
   }
 
-  /// This client with another base URL, or none.
-  ApiClient<TSchema> withBaseUrl(Uri? baseUrl) =>
-      ApiClient(baseUrl: baseUrl, fetch: fetch);
+  @override
+  IgataClient<TSchema> withBaseUrl(Uri? baseUrl) => _with(baseUrl: baseUrl);
+
+  @override
+  IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap) =>
+      _with(baseUrl: baseUrl, fetch: wrap(_fetch));
+
+  @override
+  IgataClient<TSchema> withHeaders(Map<String, String> headers) => _with(
+    baseUrl: baseUrl,
+    headers: {
+      ..._headers,
+      for (final MapEntry(:key, :value) in headers.entries)
+        key.toLowerCase(): value,
+    },
+  );
+
+  @override
+  IgataClient<TSchema> withContext(Object? context) =>
+      _with(baseUrl: baseUrl, context: context);
 }
 
-/// Answers operations of [TSchema] with [handler], without HTTP.
-///
-/// [handler] receives the operation as the schema's sealed type, so a
-/// `switch` over it is checked for exhaustiveness. It returns the operation's
-/// result, or a [RawResponse] that the operation decodes.
-final class const FakeApiClient<TSchema>(
-  /// Answers each operation (sync or async).
-  final FutureOr<Object?> Function(TSchema operation) handler,
-) implements ApiDispatcher<TSchema> {
+/// The context [_HttpClient._with] keeps.
+const Object _keep = Object();
+
+/// A client that answers with a handler, without HTTP.
+final class _FakeClient<TSchema> extends IgataClient<TSchema> {
+  const _FakeClient(this._handler) : super._();
+
+  final FutureOr<Object?> Function(TSchema operation) _handler;
+
+  @override
+  Uri? get baseUrl => null;
+
   @override
   Future<R> send<R>(ApiOperation<TSchema, R> operation) async {
-    final answer = await handler(operation as TSchema);
+    final answer = await _handler(operation as TSchema);
     if (answer is R) return answer;
     if (answer is RawResponse) {
       return operation.decodeResponse(await _readable(operation, answer));
     }
     throw StateError(
-      'FakeApiClient: the handler answered ${operation.canonicalKey} with '
-      '${answer.runtimeType}, not its result or a RawResponse',
+      'IgataClient.fake: the handler answered ${operation.canonicalKey} '
+      'with ${answer.runtimeType}, not its result or a RawResponse',
     );
   }
+
+  @override
+  IgataClient<TSchema> withOrigin(Uri origin) => this;
+
+  @override
+  IgataClient<TSchema> withBaseUrl(Uri? baseUrl) => this;
+
+  @override
+  IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap) =>
+      this;
+
+  @override
+  IgataClient<TSchema> withHeaders(Map<String, String> headers) => this;
+
+  @override
+  IgataClient<TSchema> withContext(Object? context) => this;
+}
+
+/// A client whose send another wraps.
+final class _WrappedClient<TSchema> extends IgataClient<TSchema> {
+  _WrappedClient(this._inner, this._wrap) : super._();
+
+  final IgataClient<TSchema> _inner;
+
+  final IgataSend<TSchema> Function(IgataSend<TSchema> next) _wrap;
+
+  late final IgataSend<TSchema> _send = _wrap(_inner.send);
+
+  @override
+  Uri? get baseUrl => _inner.baseUrl;
+
+  @override
+  Future<R> send<R>(ApiOperation<TSchema, R> operation) => _send(operation);
+
+  @override
+  IgataClient<TSchema> withOrigin(Uri origin) =>
+      _WrappedClient(_inner.withOrigin(origin), _wrap);
+
+  @override
+  IgataClient<TSchema> withBaseUrl(Uri? baseUrl) =>
+      _WrappedClient(_inner.withBaseUrl(baseUrl), _wrap);
+
+  @override
+  IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap) =>
+      _WrappedClient(_inner.withFetch(wrap), _wrap);
+
+  @override
+  IgataClient<TSchema> withHeaders(Map<String, String> headers) =>
+      _WrappedClient(_inner.withHeaders(headers), _wrap);
+
+  @override
+  IgataClient<TSchema> withContext(Object? context) =>
+      _WrappedClient(_inner.withContext(context), _wrap);
 }
 
 /// [response], its body stream read whole where [operation] does not read
@@ -230,6 +398,42 @@ Future<RawResponse> _readable(
     headers: response.headers,
     body: bytes.takeBytes(),
   );
+}
+
+/// The result of an operation: each generated `<Op>Result` implements it,
+/// [T] the data of its documented 2xx responses.
+abstract interface class ApiResult<T> {
+  /// The response.
+  RawResponse get response;
+
+  /// The status code.
+  int get status;
+
+  /// Whether the status is 2xx.
+  bool get isOk;
+
+  /// The data of a documented 2xx response; throws [ApiStatusException]
+  /// for any other.
+  T get dataOrThrow;
+}
+
+/// The result of an operation whose documented 2xx responses have data:
+/// [T] is not `void`, `Never` or `Null`.
+abstract interface class ApiDataResult<T> implements ApiResult<T> {
+  /// The data of a documented 2xx response, or `null` for any other.
+  T? get dataOrNull;
+}
+
+/// [ApiResult.dataOrThrow] of a result to come.
+extension ApiResultFutureX<T> on Future<ApiResult<T>> {
+  /// The result's [ApiResult.dataOrThrow].
+  Future<T> get dataOrThrow async => (await this).dataOrThrow;
+}
+
+/// [ApiDataResult.dataOrNull] of a result to come.
+extension ApiDataResultFutureX<T> on Future<ApiDataResult<T>> {
+  /// The result's [ApiDataResult.dataOrNull].
+  Future<T?> get dataOrNull async => (await this).dataOrNull;
 }
 
 /// A result whose status [ApiStatusException.result] does not give the data

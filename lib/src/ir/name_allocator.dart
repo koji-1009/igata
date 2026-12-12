@@ -107,8 +107,8 @@ const reservedTypes = {
   'UnsupportedError', 'ArgumentError', 'Exception', 'StringBuffer', 'Type',
   'Stream',
   // The runtime's (client.dart).
-  'ApiClient', 'ApiOperation', 'QueryOperation', 'MutationOperation',
-  'ApiDispatcher', 'FakeApiClient', 'ApiStatusException',
+  'IgataClient', 'IgataSend', 'ApiOperation', 'QueryOperation',
+  'MutationOperation', 'ApiResult', 'ApiDataResult', 'ApiStatusException',
   'ResponseBodyException', 'ResponseHeaderException', 'PathParameterError',
   'RawRequest', 'RawResponse', 'HttpFetch', 'MultipartPart', 'BinaryContent',
   'ServerSentEvent', 'RequestParameterException', 'RequestBodyException',

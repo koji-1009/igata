@@ -19,5 +19,6 @@ query listItems: ListItemsOperation -> ListItemsResult {
   /// none
   204 ListItemsResult204;
   unexpected ListItemsResultUnexpected;
+  other ListItemsResultOther;
   dataOrThrow: void;
 }

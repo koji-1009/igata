@@ -15,6 +15,7 @@ query getZ: GetZOperation -> GetZResult {
   /// ok
   200 GetZResult200;
   unexpected GetZResultUnexpected;
+  other GetZResultOther;
   dataOrThrow: void;
 }
 
@@ -23,5 +24,6 @@ query getA: GetAOperation -> GetAResult {
   /// ok
   200 GetAResult200;
   unexpected GetAResultUnexpected;
+  other GetAResultOther;
   dataOrThrow: void;
 }

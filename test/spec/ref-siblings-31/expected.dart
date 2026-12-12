@@ -42,5 +42,6 @@ mutation postHolders: PostHoldersOperation -> PostHoldersResult {
   /// Holder is sent: its write view leaves out base.
   204 PostHoldersResult204;
   unexpected PostHoldersResultUnexpected;
+  other PostHoldersResultOther;
   dataOrThrow: void;
 }

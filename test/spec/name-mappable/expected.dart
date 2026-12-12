@@ -56,5 +56,7 @@ query listThings: ListThingsOperation -> ListThingsResult {
   /// ok
   200 ListThingsResult200: Thing (application/json);
   unexpected ListThingsResultUnexpected;
+  other ListThingsResultOther;
   dataOrThrow: Thing;
+  dataOrNull: Thing?;
 }

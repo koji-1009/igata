@@ -229,6 +229,10 @@ final class OperationIR({
   /// The class of its [servers]' functions; empty where it has none.
   final String serversName = '',
 }) {
+  /// The sealed class of every variant but the documented 2xx ones: those
+  /// `dataOrThrow` throws for.
+  String otherName = '';
+
   /// The variant for undocumented statuses (without `default`), and for
   /// [unexpectedBodiless]; empty where there is none.
   String unexpectedName = '';
@@ -362,11 +366,12 @@ const _methods = [
 
 const _safe = {'GET', 'HEAD', 'OPTIONS', 'TRACE', 'QUERY'};
 
-/// Names the extension's methods must not take: the clients' members, which
-/// would hide them, and the dispatcher's.
+/// Names the extension's methods must not take: the client's members, which
+/// would hide them.
 const _extensionMembers = {
-  'send', 'baseUrl', 'fetch', 'withBaseUrl', 'withOrigin', 'handler', //
-  'hashCode', 'runtimeType', 'toString', 'noSuchMethod',
+  'send', 'baseUrl', 'withBaseUrl', 'withOrigin', 'withFetch', //
+  'withHeaders', 'withContext', 'withSend', 'hashCode', 'runtimeType',
+  'toString', 'noSuchMethod',
 };
 
 /// Names an operation's members take, which its parameters must not.
@@ -790,6 +795,7 @@ final class OperationReader(
           }
         }
       }
+      ir.otherName = types.allocate('${ir.resultName}Other');
       if (!_statuses[ir]!.any((s) => s.$1 == 'default') ||
           ir.unexpectedBodiless.isNotEmpty) {
         ir.unexpectedName = types.allocate('${ir.resultName}Unexpected');
@@ -1457,7 +1463,7 @@ final class OperationReader(
   /// Names a response header's getter must not take: its variant's
   /// members.
   static const _variantMembers = {
-    'status', 'response', 'isOk', 'data', 'dataOrThrow', //
+    'status', 'response', 'isOk', 'data', 'dataOrThrow', 'dataOrNull', //
   };
 
   /// The headers of the response [r] (but `Content-Type`, which OpenAPI

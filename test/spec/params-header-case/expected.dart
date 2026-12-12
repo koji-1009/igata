@@ -5,6 +5,7 @@ query getA: GetAOperation -> GetAResult {
   /// ok
   200 GetAResult200;
   unexpected GetAResultUnexpected;
+  other GetAResultOther;
   dataOrThrow: void;
 }
 
@@ -17,5 +18,6 @@ query getB: GetBOperation -> GetBResult {
   /// ok
   200 GetBResult200;
   unexpected GetBResultUnexpected;
+  other GetBResultOther;
   dataOrThrow: void;
 }

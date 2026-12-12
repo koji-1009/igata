@@ -8,5 +8,6 @@ query getItems: GetItemsOperation -> GetItemsResult {
     int? xRate; // 'X-Rate'
   }
   unexpected GetItemsResultUnexpected;
+  other GetItemsResultOther;
   dataOrThrow: void;
 }

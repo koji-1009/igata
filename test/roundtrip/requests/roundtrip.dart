@@ -103,7 +103,7 @@ void main() {
     });
 
     test('one that would change the path is not sent', () async {
-      final client = ApiClient<ApiSchema>(
+      final client = ApiClient(
         baseUrl: base,
         fetch: (request) async => fail('sent $request'),
       );
@@ -245,7 +245,7 @@ void main() {
   group('the base URL', () {
     test('keeps its path and query', () async {
       final sent = <RawRequest>[];
-      final client = ApiClient<ApiSchema>(
+      final client = ApiClient(
         baseUrl: Uri.parse('https://api.example.com/base/?key=k'),
         fetch: (request) async {
           sent.add(request);
@@ -282,7 +282,7 @@ void main() {
           return RawResponse(statusCode: 204);
         }
 
-        final client = ApiClient<ApiSchema>(
+        final client = ApiClient(
           baseUrl: Uri.parse('https://api.example.com:8443/base?key=k'),
           fetch: fetch,
         );
@@ -292,7 +292,7 @@ void main() {
         await client
             .withOrigin(Uri.parse('http://localhost:8080'))
             .search(q: 'x');
-        await ApiClient<ApiSchema>(fetch: fetch)
+        await ApiClient(fetch: fetch)
             .withOrigin(Uri.parse('http://localhost:8080'))
             .search(q: 'x');
         expect(
@@ -308,7 +308,7 @@ void main() {
 
     test('withBaseUrl replaces it, or leaves it out', () async {
       final sent = <RawRequest>[];
-      final client = ApiClient<ApiSchema>(
+      final client = ApiClient(
         baseUrl: base,
         fetch: (request) async {
           sent.add(request);
@@ -329,7 +329,7 @@ void main() {
   group('an operation with servers of its own', () {
     test('is sent to its server, whatever the base URL', () async {
       final sent = <RawRequest>[];
-      final client = ApiClient<ApiSchema>(
+      final client = ApiClient(
         baseUrl: base,
         fetch: (request) async {
           sent.add(request);
@@ -401,7 +401,7 @@ void main() {
             headers: {...request.headers, 'authorization': 'Bearer t'},
           ),
         );
-    final client = ApiClient<ApiSchema>(
+    final client = ApiClient(
       baseUrl: base,
       fetch: withToken((request) async {
         sent.add(request);

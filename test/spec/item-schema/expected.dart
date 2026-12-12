@@ -22,7 +22,9 @@ query getEvents: GetEventsOperation -> GetEventsResult {
   /// A stream beside a whole array is Object?.
   206 GetEventsResult206: Object? (application/json-seq, application/json);
   unexpected GetEventsResultUnexpected;
+  other GetEventsResultOther;
   dataOrThrow: Object?;
+  dataOrNull: Object?;
 }
 
 // PUT /events
@@ -31,7 +33,9 @@ mutation putEvents: PutEventsOperation -> PutEventsResult {
   /// itemSchema types no other media type.
   200 PutEventsResult200: Object? (application/json);
   unexpected PutEventsResultUnexpected;
+  other PutEventsResultOther;
   dataOrThrow: Object?;
+  dataOrNull: Object?;
 }
 
 // POST /events
@@ -40,5 +44,6 @@ mutation postEvents: PostEventsOperation -> PostEventsResult {
   /// Items are written in the write view.
   204 PostEventsResult204;
   unexpected PostEventsResultUnexpected;
+  other PostEventsResultOther;
   dataOrThrow: void;
 }

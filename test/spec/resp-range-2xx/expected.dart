@@ -5,5 +5,7 @@ query getThings: GetThingsOperation -> GetThingsResult {
   /// client error
   4XX GetThingsResult4XX: Map<String, Object?> (application/problem+json);
   unexpected GetThingsResultUnexpected; // 204, 205
+  other GetThingsResultOther;
   dataOrThrow: String;
+  dataOrNull: String?;
 }

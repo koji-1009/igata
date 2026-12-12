@@ -7,6 +7,7 @@ query getItems: GetItemsOperation -> GetItemsResult {
   /// ok
   204 GetItemsResult204;
   unexpected GetItemsResultUnexpected;
+  other GetItemsResultOther;
   dataOrThrow: void;
 }
 
@@ -16,6 +17,7 @@ mutation postItems: PostItemsOperation -> PostItemsResult {
   /// ok
   204 PostItemsResult204;
   unexpected PostItemsResultUnexpected;
+  other PostItemsResultOther;
   dataOrThrow: void;
 }
 
@@ -25,6 +27,7 @@ mutation deleteItems: DeleteItemsOperation -> DeleteItemsResult {
   /// ok
   204 DeleteItemsResult204;
   unexpected DeleteItemsResultUnexpected;
+  other DeleteItemsResultOther;
   dataOrThrow: void;
 }
 
@@ -33,6 +36,7 @@ query headItems: HeadItemsOperation -> HeadItemsResult {
   /// ok
   204 HeadItemsResult204;
   unexpected HeadItemsResultUnexpected;
+  other HeadItemsResultOther;
   dataOrThrow: void;
 }
 
@@ -41,6 +45,7 @@ query getSearch: GetSearchOperation -> GetSearchResult {
   /// ok
   204 GetSearchResult204;
   unexpected GetSearchResultUnexpected;
+  other GetSearchResultOther;
   dataOrThrow: void;
 }
 

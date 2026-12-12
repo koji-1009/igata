@@ -30,6 +30,7 @@ mutation subscribe: SubscribeOperation -> SubscribeResult {
   /// ok
   201 SubscribeResult201;
   unexpected SubscribeResultUnexpected;
+  other SubscribeResultOther;
   dataOrThrow: void;
 }
 

@@ -117,6 +117,7 @@ mutation postHolders: PostHoldersOperation -> PostHoldersResult {
   /// Holder is sent: its write view leaves out stamp, not base or both.
   204 PostHoldersResult204;
   unexpected PostHoldersResultUnexpected;
+  other PostHoldersResultOther;
   dataOrThrow: void;
 }
 
@@ -127,5 +128,6 @@ mutation postFiles: PostFilesOperation -> PostFilesResult {
   /// Upload is no bytes: format next to its $ref is ignored.
   204 PostFilesResult204;
   unexpected PostFilesResultUnexpected;
+  other PostFilesResultOther;
   dataOrThrow: void;
 }

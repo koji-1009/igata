@@ -38,5 +38,6 @@ mutation putFiles: PutFilesOperation -> PutFilesResult {
   /// ok
   204 PutFilesResult204;
   unexpected PutFilesResultUnexpected;
+  other PutFilesResultOther;
   dataOrThrow: void;
 }

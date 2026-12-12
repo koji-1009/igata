@@ -49,6 +49,7 @@ mutation createInvite: CreateInviteOperation -> CreateInviteResult {
   /// created
   204 CreateInviteResult204;
   unexpected CreateInviteResultUnexpected;
+  other CreateInviteResultOther;
   dataOrThrow: void;
 }
 
@@ -58,6 +59,7 @@ mutation inviteUsers: InviteUsersOperation -> InviteUsersResult {
   /// created
   204 InviteUsersResult204;
   unexpected InviteUsersResultUnexpected;
+  other InviteUsersResultOther;
   dataOrThrow: void;
 }
 
@@ -67,6 +69,7 @@ mutation attach: AttachOperation -> AttachResult {
   /// attached
   204 AttachResult204;
   unexpected AttachResultUnexpected;
+  other AttachResultOther;
   dataOrThrow: void;
 }
 
@@ -76,5 +79,6 @@ mutation scan: ScanOperation -> ScanResult {
   /// scanned
   204 ScanResult204;
   unexpected ScanResultUnexpected;
+  other ScanResultOther;
   dataOrThrow: void;
 }

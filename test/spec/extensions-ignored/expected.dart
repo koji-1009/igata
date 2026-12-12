@@ -5,5 +5,6 @@ query getA: GetAOperation -> GetAResult {
   /// A status after an extension is read too.
   404 GetAResult404;
   unexpected GetAResultUnexpected;
+  other GetAResultOther;
   dataOrThrow: void;
 }

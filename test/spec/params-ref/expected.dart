@@ -8,5 +8,6 @@ query getItems: GetItemsOperation -> GetItemsResult {
   /// ok
   200 GetItemsResult200;
   unexpected GetItemsResultUnexpected;
+  other GetItemsResultOther;
   dataOrThrow: void;
 }

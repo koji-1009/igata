@@ -141,5 +141,7 @@ mutation createAccount: CreateAccountOperation -> CreateAccountResult {
   /// ok
   200 CreateAccountResult200: Account (application/json);
   unexpected CreateAccountResultUnexpected;
+  other CreateAccountResultOther;
   dataOrThrow: Account;
+  dataOrNull: Account?;
 }

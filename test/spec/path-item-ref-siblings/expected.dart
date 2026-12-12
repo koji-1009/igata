@@ -9,7 +9,9 @@ query listPets: ListPetsOperation -> ListPetsResult {
   /// The pets.
   200 ListPetsResult200: List<Pet> (application/json);
   unexpected ListPetsResultUnexpected;
+  other ListPetsResultOther;
   dataOrThrow: List<Pet>;
+  dataOrNull: List<Pet>?;
 }
 
 // POST /pets
@@ -20,6 +22,7 @@ mutation addPet: AddPetOperation -> AddPetResult {
   /// Created.
   201 AddPetResult201;
   unexpected AddPetResultUnexpected;
+  other AddPetResultOther;
   dataOrThrow: void;
 }
 
@@ -29,6 +32,7 @@ query getCats: GetCatsOperation -> GetCatsResult {
   /// The cats.
   200 GetCatsResult200;
   unexpected GetCatsResultUnexpected;
+  other GetCatsResultOther;
   dataOrThrow: void;
 }
 

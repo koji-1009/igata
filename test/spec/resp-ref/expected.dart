@@ -9,5 +9,6 @@ query getThings: GetThingsOperation -> GetThingsResult {
   /// missing
   410 GetThingsResult410: Problem (application/json);
   unexpected GetThingsResultUnexpected;
+  other GetThingsResultOther;
   dataOrThrow: Never;
 }

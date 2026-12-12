@@ -31,5 +31,7 @@ mutation createOrder: CreateOrderOperation -> CreateOrderResult {
   /// Created.
   201 CreateOrderResult201: Order (application/json);
   unexpected CreateOrderResultUnexpected;
+  other CreateOrderResultOther;
   dataOrThrow: Order;
+  dataOrNull: Order?;
 }

@@ -13,5 +13,6 @@ mutation postItems: PostItemsOperation -> PostItemsResult {
     int? xRate; // 'X-Rate'
   }
   unexpected PostItemsResultUnexpected;
+  other PostItemsResultOther;
   dataOrThrow: void;
 }

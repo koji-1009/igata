@@ -7,7 +7,9 @@ class Pet {
 query health: HealthOperation -> HealthResult {
   200 HealthResult200: String (text/plain);
   unexpected HealthResultUnexpected;
+  other HealthResultOther;
   dataOrThrow: String;
+  dataOrNull: String?;
 }
 
 /// Is it up
@@ -15,7 +17,9 @@ query health: HealthOperation -> HealthResult {
 query health2: Health2Operation -> Health2Result {
   200 Health2Result200: String (text/plain);
   unexpected Health2ResultUnexpected;
+  other Health2ResultOther;
   dataOrThrow: String;
+  dataOrNull: String?;
 }
 
 /// A path's and a webhook's: its schema has no readOnly or writeOnly property, so it is one type in either view.
@@ -25,6 +29,7 @@ mutation addPet: AddPetOperation -> AddPetResult {
   /// ok
   204 AddPetResult204;
   unexpected AddPetResultUnexpected;
+  other AddPetResultOther;
   dataOrThrow: void;
 }
 

@@ -5,6 +5,7 @@ class QueryRRequest {
 // GET /r
 query getR: GetROperation -> GetRResult {
   unexpected GetRResultUnexpected;
+  other GetRResultOther;
   dataOrThrow: Never;
 }
 
@@ -14,7 +15,9 @@ query queryR: QueryROperation -> QueryRResult {
   /// ok
   200 QueryRResult200: List<String> (application/json);
   unexpected QueryRResultUnexpected;
+  other QueryRResultOther;
   dataOrThrow: List<String>;
+  dataOrNull: List<String>?;
 }
 
 // COPY /r
@@ -22,6 +25,7 @@ mutation copyR: CopyROperation -> CopyRResult {
   /// copied
   204 CopyRResult204;
   unexpected CopyRResultUnexpected;
+  other CopyRResultOther;
   dataOrThrow: void;
 }
 
@@ -29,6 +33,7 @@ mutation copyR: CopyROperation -> CopyRResult {
 mutation linkR: LinkROperation -> LinkRResult {
   required String body; // text/plain
   unexpected LinkRResultUnexpected;
+  other LinkRResultOther;
   dataOrThrow: Never;
 }
 
@@ -36,6 +41,7 @@ mutation linkR: LinkROperation -> LinkRResult {
 // Patch /r
 mutation patchR: PatchROperation -> PatchRResult {
   unexpected PatchRResultUnexpected;
+  other PatchRResultOther;
   dataOrThrow: Never;
 }
 

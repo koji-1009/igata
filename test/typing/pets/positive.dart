@@ -7,6 +7,19 @@ String describe(GetPetResult result) => switch (result) {
       GetPetResultUnexpected(:final status) => 'status $status',
     };
 
+/// The documented 2xx, and every other variant as one.
+String describeOther(GetPetResult result) => switch (result) {
+      GetPetResult200(:final data) => data.name,
+      final GetPetResultOther other => 'status ${other.status}',
+    };
+
+/// A status by itself, and the rest of the others.
+String describeSome(GetPetResult result) => switch (result) {
+      GetPetResult200(:final data) => data.name,
+      GetPetResult404() => 'no such pet',
+      final GetPetResultOther other => 'status ${other.status}',
+    };
+
 /// Each variant of a oneOf, by the keys it has.
 String keyOf(Choice choice) => switch (choice) {
       ChoiceObject1(:final a) => a,
@@ -14,31 +27,78 @@ String keyOf(Choice choice) => switch (choice) {
     };
 
 /// A client of the API's schema sends its operations.
-Future<Pet> fetchPet(ApiClient<ApiSchema> client) async {
+Future<Pet> fetchPet(ApiClient client) async {
   final result = await client.getPet(id: 1, include: 'owner');
   return result.dataOrThrow;
 }
 
+/// The data of a result to come, or null.
+Future<Pet?> findPet(ApiClient client) => client.getPet(id: 1).dataOrNull;
+
+/// The data of a result to come, or the exception of the others, whose
+/// result a switch over the others alone reads.
+Future<String> petName(ApiClient client) async {
+  try {
+    final Pet pet = await client.getPet(id: 1).dataOrThrow;
+    return pet.name;
+  } on ApiStatusException<GetPetResultOther> catch (e) {
+    return switch (e.result) {
+      GetPetResult404() => 'no such pet',
+      GetPetResultUnexpected(:final status) => 'status $status',
+    };
+  }
+}
+
+/// Every result is an [ApiResult]; one with data an [ApiDataResult].
+ApiResult<void> stored(PutPetResult result) => result;
+ApiResult<Never> gone(GetGoneResult result) => result;
+ApiResult<Null> nothing(GetNullResult result) => result;
+ApiDataResult<Pet> found(GetPetResult result) => result;
+
 /// The write view has no readOnly id; an optional nullable property is
-/// left out, null, or a value.
-Future<void> store(ApiDispatcher<ApiSchema> api, Pet pet) async {
+/// left out, null, or a value. A void result to come throws or completes.
+Future<void> store(ApiClient api, Pet pet) async {
   await api.putPet(
     id: pet.id,
     body: PetInput(name: pet.name, tag: const Present(null)),
   );
   await api.send(PutPetOperation(id: pet.id, body: PetInput(name: pet.name)));
+  await api.putPet(id: pet.id, body: PetInput(name: pet.name)).dataOrThrow;
 }
 
 /// A fake answers each operation, by a switch Dart checks.
-final fake = FakeApiClient<ApiSchema>(
+final fake = ApiClient.fake(
   (operation) => switch (operation) {
     GetPetOperation(:final id) => RawResponse(statusCode: id == 1 ? 200 : 404),
     PutPetOperation() => RawResponse(statusCode: 204),
+    GetGoneOperation() => RawResponse(statusCode: 410),
+    GetNullOperation() => RawResponse(statusCode: 200),
   },
 );
 
 /// A server, with its variable.
-final client = ApiClient<ApiSchema>(
+final client = ApiClient(
   baseUrl: ApiServers.server1(region: 'us'),
   fetch: (request) async => RawResponse(statusCode: 204),
 );
+
+/// Headers, a context, a fetch and a send of the client's own, each kept by
+/// the others.
+final ApiClient configured = client
+    .withSend((next) {
+      Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
+        if (operation is! QueryOperation) return next(operation);
+        try {
+          return await next(operation);
+        } on ResponseBodyException {
+          return next(operation);
+        }
+      }
+
+      return send;
+    })
+    .withHeaders({'idempotency-key': 'k'})
+    .withContext(const Duration(seconds: 5))
+    .withFetch((next) => (request) => next(request))
+    .withOrigin(Uri.parse('http://localhost:8080'))
+    .withBaseUrl(null);

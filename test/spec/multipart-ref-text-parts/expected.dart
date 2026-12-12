@@ -12,6 +12,7 @@ mutation postProfile: PostProfileOperation -> PostProfileResult {
   /// ok
   204 PostProfileResult204;
   unexpected PostProfileResultUnexpected;
+  other PostProfileResultOther;
   dataOrThrow: void;
 }
 
@@ -21,5 +22,6 @@ mutation postFields: PostFieldsOperation -> PostFieldsResult {
   /// ok
   204 PostFieldsResult204;
   unexpected PostFieldsResultUnexpected;
+  other PostFieldsResultOther;
   dataOrThrow: void;
 }

@@ -24,12 +24,16 @@ mutation postItems: PostItemsOperation -> PostItemsResult {
     PostItemsResponse201XFilter? xFilter; // 'X-Filter' application/json
   }
   unexpected PostItemsResultUnexpected;
+  other PostItemsResultOther;
   dataOrThrow: Item;
+  dataOrNull: Item?;
 }
 
 // GET /events
 query getEvents: GetEventsOperation -> GetEventsResult {
   200 GetEventsResult200: Object? (text/event-stream, application/jsonl);
   unexpected GetEventsResultUnexpected;
+  other GetEventsResultOther;
   dataOrThrow: Object?;
+  dataOrNull: Object?;
 }

@@ -78,7 +78,9 @@ query listItems: ListItemsOperation -> ListItemsResult {
     int? xRateLimit; // 'X-Rate-Limit'
   }
   unexpected ListItemsResultUnexpected;
+  other ListItemsResultOther;
   dataOrThrow: List<String>?;
+  dataOrNull: List<String>?;
 }
 
 // HEAD /items
@@ -88,5 +90,6 @@ query headItems: HeadItemsOperation -> HeadItemsResult {
     int? xTotal; // 'X-Total'
   }
   unexpected HeadItemsResultUnexpected;
+  other HeadItemsResultOther;
   dataOrThrow: void;
 }

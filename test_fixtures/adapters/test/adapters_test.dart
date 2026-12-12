@@ -156,4 +156,40 @@ void main() {
       });
     });
   }
+
+  group('dio', () {
+    test('a CancelToken as the context cancels the request', () async {
+      final token = CancelToken();
+      final response = dioFetch(Dio())(
+        RawRequest(
+          method: 'GET',
+          url: Uri.parse('http://${server.address.host}:${server.port}/stream'),
+          context: token,
+        ),
+      );
+      token.cancel('no longer needed');
+      await expectLater(
+        response,
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.type,
+            'type',
+            DioExceptionType.cancel,
+          ),
+        ),
+      );
+    });
+
+    test('another context is none of its', () async {
+      final response = await dioFetch(Dio())(
+        RawRequest(
+          method: 'PUT',
+          url: Uri.parse('http://${server.address.host}:${server.port}/notes'),
+          body: Uint8List.fromList([1]),
+          context: const Duration(seconds: 1),
+        ),
+      );
+      expect(response.statusCode, 201);
+    });
+  });
 }

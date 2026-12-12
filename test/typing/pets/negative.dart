@@ -1,12 +1,33 @@
 import 'api.dart';
 
-void misuse(GetPetResult result) {
+void misuse(GetPetResult result, ApiClient client) {
   GetPetOperation(id: '1'); // expect_error: argument_type_not_assignable
   GetPetOperation(); // expect_error: missing_required_argument
   PetInput(id: 1, name: 'Rex'); // expect_error: undefined_named_parameter
   ChoiceObject1(a: 'x', b: 'y'); // expect_error: undefined_named_parameter
   switch (result) { // expect_error: non_exhaustive_switch_statement
     case GetPetResult200():
+      break;
+  }
+  client.putPet(id: 1, body: PetInput(name: 'Rex')).dataOrNull; // expect_error: undefined_getter
+  client.getGone().dataOrNull; // expect_error: undefined_getter
+  client.getNull().dataOrNull; // expect_error: undefined_getter
+  ApiDispatcher; // expect_error: undefined_identifier
+  FakeApiClient; // expect_error: undefined_identifier
+}
+
+void others(GetPetResult result) {
+  switch (result) { // expect_error: non_exhaustive_switch_statement
+    case GetPetResultOther():
+      break;
+  }
+}
+
+void sentOther(ApiStatusException<GetPetResultOther> e) {
+  switch (e.result) {
+    case GetPetResult200(): // expect_error: pattern_never_matches_value_type
+      break;
+    default:
       break;
   }
 }

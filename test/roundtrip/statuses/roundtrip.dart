@@ -198,6 +198,98 @@ void main() {
       final result = listThings.decodeResponse(response(200, '[]'));
       expect(() => result.dataOrThrow, throwsA(statusException(result, 200)));
     });
+
+    test('throws ApiStatusException of the others', () {
+      final error = getThing.decodeResponse(response(404, '{"title": "x"}'));
+      expect(
+        () => error.dataOrThrow,
+        throwsA(isA<ApiStatusException<GetThingResultOther>>()),
+      );
+      final undocumented = deleteThing.decodeResponse(response(200));
+      expect(
+        () => undocumented.dataOrThrow,
+        throwsA(isA<ApiStatusException<DeleteThingResultOther>>()),
+      );
+      final any = listThings.decodeResponse(response(200, '[]'));
+      expect(
+        () => any.dataOrThrow,
+        throwsA(isA<ApiStatusException<ListThingsResultOther>>()),
+      );
+    });
+  });
+
+  group('dataOrNull', () {
+    test('is the data of a documented 2xx status', () {
+      expect(
+        getThing.decodeResponse(response(200, '{"id": 1}')).dataOrNull,
+        const Thing(id: 1),
+      );
+      expect(
+        getThing.decodeResponse(response(250, '{"id": 2}')).dataOrNull,
+        const Thing(id: 2),
+      );
+      expect(
+        getReport.decodeResponse(response(200, 'id', 'text/csv')).dataOrNull,
+        'id',
+      );
+    });
+
+    test('is null for one without content, and for any other status', () {
+      expect(getThing.decodeResponse(response(204)).dataOrNull, isNull);
+      expect(
+        getThing.decodeResponse(response(404, '{"title": "x"}')).dataOrNull,
+        isNull,
+      );
+      expect(getThing.decodeResponse(response(304)).dataOrNull, isNull);
+      expect(getReport.decodeResponse(response(500)).dataOrNull, isNull);
+    });
+  });
+
+  group('the others: every variant but the documented 2xx ones', () {
+    test('are the non-2xx codes, ranges, default and Unexpected', () {
+      expect(
+        getThing.decodeResponse(response(404, '{"title": "x"}')),
+        isA<GetThingResultOther>(),
+      );
+      expect(
+        getThing.decodeResponse(response(400, 'bad', 'text/plain')),
+        isA<GetThingResultOther>(),
+      );
+      expect(
+        getThing.decodeResponse(response(500, '{"title": "x"}')),
+        isA<GetThingResultOther>(),
+      );
+      expect(
+        getThing.decodeResponse(response(304)),
+        isA<GetThingResultOther>(),
+      );
+      expect(
+        getThing.decodeResponse(response(200, '{"id": 1}')),
+        isNot(isA<GetThingResultOther>()),
+      );
+    });
+
+    test('include default and Unexpected of a 2xx status', () {
+      final any = listThings.decodeResponse(response(200, '[]'));
+      expect(any, isA<ListThingsResultOther>());
+      expect(any.isOk, isTrue);
+      final undocumented = deleteThing.decodeResponse(response(200));
+      expect(undocumented, isA<DeleteThingResultOther>());
+      expect(undocumented.isOk, isTrue);
+    });
+  });
+
+  group('every result is an ApiResult', () {
+    test('and one with data an ApiDataResult', () {
+      final ApiDataResult<Thing?> thing = getThing.decodeResponse(
+        response(200, '{"id": 1}'),
+      );
+      expect(thing.dataOrNull, const Thing(id: 1));
+      final ApiResult<void> deleted = deleteThing.decodeResponse(response(204));
+      expect(deleted.status, 204);
+      final ApiResult<Never> any = listThings.decodeResponse(response(500));
+      expect(any.isOk, isFalse);
+    });
   });
 
   group(
@@ -294,7 +386,7 @@ void main() {
       'sends the request the operation builds, and decodes its response',
       () async {
         final sent = <RawRequest>[];
-        final client = ApiClient<ApiSchema>(
+        final client = ApiClient(
           baseUrl: Uri.parse('https://example.com/v1/'),
           fetch: (request) async {
             sent.add(request);
@@ -312,12 +404,13 @@ void main() {
 
     test('sends relative URLs without a base URL', () async {
       final sent = <RawRequest>[];
-      final client = ApiClient<ApiSchema>(
+      final client = ApiClient(
         fetch: (request) async {
           sent.add(request);
           return response(204);
         },
       );
+      expect(client.baseUrl, isNull);
       expect(await client.deleteThing(id: 3), isA<DeleteThingResult204>());
       expect(sent.single.method, 'DELETE');
       expect(sent.single.url, Uri.parse('/things/3'));
@@ -330,7 +423,7 @@ void main() {
     });
 
     test('lets ResponseBodyException through', () async {
-      final client = ApiClient<ApiSchema>(
+      final client = ApiClient(
         fetch: (request) async => response(200, '{"id": "7"}'),
       );
       await expectLater(
@@ -343,6 +436,184 @@ void main() {
           ),
         ),
       );
+    });
+
+    test('a result to come has dataOrThrow and dataOrNull', () async {
+      var status = 200;
+      final client = ApiClient(
+        fetch: (request) async => switch (status) {
+          200 => response(200, '{"id": 7}', 'application/json'),
+          _ => response(status),
+        },
+      );
+      expect(await client.getThing(id: 7).dataOrThrow, const Thing(id: 7));
+      expect(await client.getThing(id: 7).dataOrNull, const Thing(id: 7));
+      status = 304;
+      expect(await client.getThing(id: 7).dataOrNull, isNull);
+      await expectLater(
+        client.getThing(id: 7).dataOrThrow,
+        throwsA(isA<ApiStatusException<GetThingResultOther>>()),
+      );
+      status = 204;
+      await expectLater(client.deleteThing(id: 7).dataOrThrow, completes);
+    });
+  });
+
+  group('withHeaders, withContext, withFetch, withOrigin, withBaseUrl', () {
+    final sent = <RawRequest>[];
+    final client = ApiClient(
+      baseUrl: Uri.parse('https://example.com/v1?key=k'),
+      fetch: (request) async {
+        sent.add(request);
+        return response(204);
+      },
+    );
+    setUp(sent.clear);
+
+    test('send nothing more where none is given', () async {
+      await client.deleteThing(id: 1);
+      expect(sent.single.headers, {'accept': 'application/json'});
+      expect(sent.single.context, isNull);
+    });
+
+    test(
+      'headers go over the operation\'s, the later over the earlier',
+      () async {
+        await client
+            .withHeaders({'X-Trace': '1', 'Accept': 'text/plain'})
+            .withHeaders({'x-trace': '2', 'x-other': 'o'})
+            .deleteThing(id: 1);
+        expect(sent.single.headers, {
+          'accept': 'text/plain',
+          'x-trace': '2',
+          'x-other': 'o',
+        });
+      },
+    );
+
+    test('a context goes to the fetch, the later in place of the earlier, '
+        'null none', () async {
+      final configured = client.withContext('first').withContext('second');
+      await configured.deleteThing(id: 1);
+      expect(sent.last.context, 'second');
+      await configured.withContext(null).deleteThing(id: 1);
+      expect(sent.last.context, isNull);
+      await configured.withHeaders({'x-a': 'a'}).deleteThing(id: 1);
+      expect(sent.last.context, 'second');
+      expect(sent.last.headers['x-a'], 'a');
+    });
+
+    test('a fetch wraps the one before it, which the others keep', () async {
+      final seen = <String?>[];
+      final wrapped = client
+          .withHeaders({'x-a': 'a'})
+          .withFetch(
+            (next) => (request) {
+              seen.add(request.headers['x-a']);
+              return next(
+                request.copyWith(
+                  headers: {
+                    'authorization': 'Bearer default',
+                    ...request.headers,
+                  },
+                ),
+              );
+            },
+          )
+          .withContext(1)
+          .withOrigin(Uri.parse('http://localhost:8080'));
+      await wrapped.deleteThing(id: 1);
+      expect(seen, ['a']);
+      expect(sent.single.headers['authorization'], 'Bearer default');
+      expect(sent.single.context, 1);
+      expect(
+        sent.single.url,
+        Uri.parse('http://localhost:8080/v1/things/1?key=k'),
+      );
+      await wrapped
+          .withHeaders({'authorization': 'Bearer mine'})
+          .deleteThing(id: 1);
+      expect(sent.last.headers['authorization'], 'Bearer mine');
+      await wrapped.withBaseUrl(null).deleteThing(id: 1);
+      expect(sent.last.url, Uri.parse('/things/1'));
+      expect(sent.last.headers['authorization'], 'Bearer default');
+    });
+
+    test('withOrigin keeps a base URL\'s path and query', () {
+      expect(
+        client.withOrigin(Uri.parse('http://localhost:1/x')).baseUrl,
+        Uri.parse('http://localhost:1/v1?key=k'),
+      );
+      expect(
+        ApiClient(fetch: (request) async => response(204))
+            .withOrigin(Uri.parse('http://h'))
+            .baseUrl,
+        Uri.parse('http://h'),
+      );
+    });
+  });
+
+  group('withSend', () {
+    test('wraps the send, and the other with methods keep it', () async {
+      final sent = <RawRequest>[];
+      final keys = <String>[];
+      var fail = true;
+      final client = ApiClient(
+        baseUrl: Uri.parse('https://example.com'),
+        fetch: (request) async {
+          sent.add(request);
+          if (fail) {
+            fail = false;
+            return response(200, '{');
+          }
+          return response(200, '{"id": 1}');
+        },
+      );
+      // Retries a query once where its body cannot be read.
+      ApiClient retrying = client.withSend((next) {
+        Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
+          keys.add(operation.canonicalKey);
+          if (operation is! QueryOperation) return next(operation);
+          try {
+            return await next(operation);
+          } on ResponseBodyException {
+            return next(operation);
+          }
+        }
+
+        return send;
+      });
+      retrying = retrying
+          .withHeaders({'x-a': 'a'})
+          .withContext('c')
+          .withFetch((next) => next)
+          .withOrigin(Uri.parse('http://localhost'))
+          .withBaseUrl(Uri.parse('http://localhost/v2'));
+      expect(retrying.baseUrl, Uri.parse('http://localhost/v2'));
+      expect(await retrying.getThing(id: 1).dataOrThrow, const Thing(id: 1));
+      expect(keys, ['GET /things/1']);
+      expect(sent, hasLength(2));
+      expect(sent.last.headers['x-a'], 'a');
+      expect(sent.last.context, 'c');
+      expect(sent.last.url, Uri.parse('http://localhost/v2/things/1'));
+    });
+
+    test('nests, the later outside the earlier', () async {
+      final order = <String>[];
+      IgataSend<ApiSchema> Function(IgataSend<ApiSchema>) named(String name) =>
+          (next) {
+            Future<R> send<R>(ApiOperation<ApiSchema, R> operation) {
+              order.add(name);
+              return next(operation);
+            }
+
+            return send;
+          };
+      final client = ApiClient(fetch: (request) async => response(204))
+          .withSend(named('inner'))
+          .withSend(named('outer'));
+      await client.deleteThing(id: 1);
+      expect(order, ['outer', 'inner']);
     });
   });
 
@@ -371,8 +642,8 @@ void main() {
     );
   });
 
-  group('FakeApiClient', () {
-    final fake = FakeApiClient<ApiSchema>(
+  group('ApiClient.fake', () {
+    final fake = ApiClient.fake(
       (operation) => switch (operation) {
         GetThingOperation(:final id) => GetThingResult200(
           response(200),
@@ -403,6 +674,32 @@ void main() {
 
     test('throws StateError for any other answer', () async {
       await expectLater(fake.listThings(), throwsStateError);
+    });
+
+    test('is itself with headers, a context, a fetch or a URL', () {
+      expect(fake.baseUrl, isNull);
+      expect(fake.withHeaders({'x-a': 'a'}), same(fake));
+      expect(fake.withContext(1), same(fake));
+      expect(fake.withFetch((next) => next), same(fake));
+      expect(fake.withOrigin(Uri.parse('http://h')), same(fake));
+      expect(fake.withBaseUrl(Uri.parse('http://h')), same(fake));
+    });
+
+    test('a send wraps it', () async {
+      final keys = <String>[];
+      final wrapped = fake.withSend((next) {
+        Future<R> send<R>(ApiOperation<ApiSchema, R> operation) {
+          keys.add(operation.canonicalKey);
+          return next(operation);
+        }
+
+        return send;
+      });
+      expect(
+        await wrapped.withContext(1).getThing(id: 2).dataOrThrow,
+        const Thing(id: 2),
+      );
+      expect(keys, ['GET /things/2']);
     });
   });
 }

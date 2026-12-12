@@ -41,7 +41,9 @@ mutation createUser: CreateUserOperation -> CreateUserResult {
   /// Requests use the write view of User, responses the read view.
   201 CreateUserResult201: User (application/json);
   unexpected CreateUserResultUnexpected;
+  other CreateUserResultOther;
   dataOrThrow: User;
+  dataOrNull: User?;
 }
 
 // PATCH /users/{id}
@@ -51,5 +53,7 @@ mutation patchUsersById: PatchUsersByIdOperation -> PatchUsersByIdResult {
   /// Inline schemas follow the same rule.
   200 PatchUsersByIdResult200: PatchUsersByIdResponse200 (application/json);
   unexpected PatchUsersByIdResultUnexpected;
+  other PatchUsersByIdResultOther;
   dataOrThrow: PatchUsersByIdResponse200;
+  dataOrNull: PatchUsersByIdResponse200?;
 }

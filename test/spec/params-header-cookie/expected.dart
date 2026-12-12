@@ -10,5 +10,6 @@ query getMe: GetMeOperation -> GetMeResult {
   /// ok
   200 GetMeResult200;
   unexpected GetMeResultUnexpected;
+  other GetMeResultOther;
   dataOrThrow: void;
 }

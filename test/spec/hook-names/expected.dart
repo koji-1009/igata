@@ -3,6 +3,7 @@ mutation watch: WatchOperation -> WatchResult {
   /// watching
   202 WatchResult202;
   unexpected WatchResultUnexpected;
+  other WatchResultOther;
   dataOrThrow: void;
 }
 

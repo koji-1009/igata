@@ -5,12 +5,12 @@ import 'api.dart';
 Future<RawResponse> fetch(RawRequest request) async =>
     RawResponse(statusCode: 204);
 
-final auth = ApiClient<AuthSchema>(
+final auth = AuthClient(
   baseUrl: Uri.parse('https://auth.example.com'),
   fetch: fetch,
 );
 
-final store = ApiClient<pets.ApiSchema>(
+final store = pets.ApiClient(
   baseUrl: pets.ApiServers.server1(),
   fetch: fetch,
 );

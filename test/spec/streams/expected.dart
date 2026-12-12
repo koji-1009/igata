@@ -18,7 +18,9 @@ mutation createChat: CreateChatOperation -> CreateChatResult {
   /// JSON, or events where stream is true.
   200 CreateChatResult200: Object? (application/json, text/event-stream);
   unexpected CreateChatResultUnexpected;
+  other CreateChatResultOther;
   dataOrThrow: Object?;
+  dataOrNull: Object?;
 }
 
 // GET /feed
@@ -28,7 +30,9 @@ query watchFeed: WatchFeedOperation -> WatchFeedResult {
   /// An error.
   default WatchFeedResultDefault: Chunk (application/json);
   unexpected WatchFeedResultUnexpected; // 204, 205, 304
+  other WatchFeedResultOther;
   dataOrThrow: Stream<ServerSentEvent>;
+  dataOrNull: Stream<ServerSentEvent>?;
 }
 
 // GET /lines
@@ -38,7 +42,9 @@ query readLines: ReadLinesOperation -> ReadLinesResult {
   /// NDJSON: the schema of the whole is not read.
   2XX ReadLinesResult2XX: Stream<Object?> (application/x-ndjson);
   unexpected ReadLinesResultUnexpected; // 204, 205
+  other ReadLinesResultOther;
   dataOrThrow: Stream<Object?>;
+  dataOrNull: Stream<Object?>?;
 }
 
 // POST /lines
@@ -48,6 +54,7 @@ mutation sendLines: SendLinesOperation -> SendLinesResult {
   /// sent
   204 SendLinesResult204;
   unexpected SendLinesResultUnexpected;
+  other SendLinesResultOther;
   dataOrThrow: void;
 }
 
@@ -57,6 +64,7 @@ mutation patchLines: PatchLinesOperation -> PatchLinesResult {
   /// patched
   204 PatchLinesResult204;
   unexpected PatchLinesResultUnexpected;
+  other PatchLinesResultOther;
   dataOrThrow: void;
 }
 
@@ -65,7 +73,9 @@ query listPlaces: ListPlacesOperation -> ListPlacesResult {
   /// A GeoJSON text sequence.
   200 ListPlacesResult200: Stream<Object?> (application/geo+json-seq);
   unexpected ListPlacesResultUnexpected;
+  other ListPlacesResultOther;
   dataOrThrow: Stream<Object?>;
+  dataOrNull: Stream<Object?>?;
 }
 
 // PUT /notes
@@ -74,5 +84,6 @@ mutation putNote: PutNoteOperation -> PutNoteResult {
   /// A request's event stream is text.
   204 PutNoteResult204;
   unexpected PutNoteResultUnexpected;
+  other PutNoteResultOther;
   dataOrThrow: void;
 }

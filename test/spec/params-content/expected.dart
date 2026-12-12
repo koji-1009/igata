@@ -20,5 +20,6 @@ query getSearch: GetSearchOperation -> GetSearchResult {
     String? xCount; // 'X-Count' text/plain
   }
   unexpected GetSearchResultUnexpected;
+  other GetSearchResultOther;
   dataOrThrow: void;
 }

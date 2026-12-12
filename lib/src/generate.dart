@@ -150,6 +150,7 @@ ApiModel buildModel(
     ...reservedTypes,
     ...serializerTypes,
     '${name}Schema',
+    '${name}Client',
     '${name}OperationBase',
     '${name}Servers',
     '${name}Operations',

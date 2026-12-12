@@ -26,6 +26,20 @@
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } },
         "responses": { "204": { "description": "Stored." } }
       }
+    },
+    "/gone": {
+      "get": {
+        "operationId": "getGone",
+        "responses": { "410": { "description": "Gone." } }
+      }
+    },
+    "/null": {
+      "get": {
+        "operationId": "getNull",
+        "responses": {
+          "200": { "description": "Null.", "content": { "application/json": { "schema": { "type": "null" } } } }
+        }
+      }
     }
   },
   "components": {

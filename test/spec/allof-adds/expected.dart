@@ -83,5 +83,6 @@ mutation upload: UploadOperation -> UploadResult {
   /// uploaded
   204 UploadResult204;
   unexpected UploadResultUnexpected;
+  other UploadResultOther;
   dataOrThrow: void;
 }

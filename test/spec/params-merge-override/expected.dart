@@ -7,6 +7,7 @@ query getItemsById: GetItemsByIdOperation -> GetItemsByIdResult {
   /// ok
   200 GetItemsByIdResult200;
   unexpected GetItemsByIdResultUnexpected;
+  other GetItemsByIdResultOther;
   dataOrThrow: void;
 }
 
@@ -18,5 +19,6 @@ mutation deleteItemsById: DeleteItemsByIdOperation -> DeleteItemsByIdResult {
   /// deleted
   204 DeleteItemsByIdResult204;
   unexpected DeleteItemsByIdResultUnexpected;
+  other DeleteItemsByIdResultOther;
   dataOrThrow: void;
 }

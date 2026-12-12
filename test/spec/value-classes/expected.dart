@@ -68,7 +68,9 @@ mutation putTree: PutTreeOperation -> PutTreeResult {
   /// the list
   200 PutTreeResult200: Maybe? (application/json);
   unexpected PutTreeResultUnexpected;
+  other PutTreeResultOther;
   dataOrThrow: Maybe?;
+  dataOrNull: Maybe?;
 }
 
 // POST treeAdded

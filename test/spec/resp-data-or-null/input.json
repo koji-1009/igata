@@ -1,0 +1,77 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/pet": {
+      "get": {
+        "operationId": "getPet",
+        "responses": {
+          "200": { "description": "pet", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } }
+        }
+      },
+      "put": {
+        "operationId": "putPet",
+        "responses": {
+          "200": { "description": "replaced", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } },
+          "204": { "description": "unchanged" }
+        }
+      },
+      "post": {
+        "operationId": "postPet",
+        "responses": {
+          "200": { "description": "existing", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } },
+          "201": { "description": "created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GetPetResultOther" } } } }
+        }
+      },
+      "delete": {
+        "operationId": "deletePet",
+        "responses": { "204": { "description": "deleted" } }
+      }
+    },
+    "/maybe": {
+      "get": {
+        "operationId": "getMaybe",
+        "responses": {
+          "200": { "description": "name", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MaybeName" } } } }
+        }
+      }
+    },
+    "/missing": {
+      "get": {
+        "operationId": "getMissing",
+        "responses": { "404": { "description": "not found" } }
+      }
+    },
+    "/null": {
+      "get": {
+        "operationId": "getNull",
+        "responses": {
+          "200": { "description": "null", "content": { "application/json": { "schema": { "type": "null" } } } }
+        }
+      }
+    },
+    "/nothing": {
+      "get": {
+        "operationId": "getNothing",
+        "responses": {
+          "200": { "description": "null", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Nothing" } } } }
+        }
+      }
+    },
+    "/never": {
+      "get": {
+        "operationId": "getNever",
+        "responses": {
+          "200": { "description": "no value", "content": { "application/json": { "schema": false } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Pet": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } },
+      "MaybeName": { "type": ["string", "null"] },
+      "Nothing": { "type": "null" },
+      "GetPetResultOther": { "type": "string" }
+    }
+  }
+}

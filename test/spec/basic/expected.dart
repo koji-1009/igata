@@ -20,7 +20,9 @@ query getUser: GetUserOperation -> GetUserResult {
   200 GetUserResult200: User (application/json);
   404 GetUserResult404: Error (application/json);
   unexpected GetUserResultUnexpected;
+  other GetUserResultOther;
   dataOrThrow: User;
+  dataOrNull: User?;
 }
 
 // DELETE /users/{id}
@@ -29,5 +31,6 @@ mutation deleteUsersById: DeleteUsersByIdOperation -> DeleteUsersByIdResult {
   /// deleted
   204 DeleteUsersByIdResult204;
   unexpected DeleteUsersByIdResultUnexpected;
+  other DeleteUsersByIdResultOther;
   dataOrThrow: void;
 }

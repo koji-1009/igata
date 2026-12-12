@@ -19,7 +19,7 @@ import 'package:http/http.dart' as http;
 import 'api/api.dart';
 import 'api/http_fetch.dart';
 
-final api = ApiClient<ApiSchema>(
+final api = ApiClient(
   baseUrl: Uri.parse('https://api.example.com'),
   fetch: httpFetch(http.Client()),
 );
@@ -31,9 +31,10 @@ Future<void> main() async {
       print(data.name); // data: User
     case GetUserResult404(:final data):
       print(data.message); // typed as the 404 body
-    case GetUserResultUnexpected(:final status):
-      print(status); // a status the document does not list (a gateway's 502)
+    case final GetUserResultOther other:
+      print(other.status); // any other: here a status the document does not list
   }
+  final user = await api.getUser(id: 1).dataOrThrow; // or dataOrNull
 }
 ```
 
@@ -44,8 +45,9 @@ Run `generate` again whenever the document changes, and `igata check` in CI to f
 igata generates code per operation, and keeps it to what Dart can check:
 
 - Each operation is a class (`GetUserOperation`) whose fields are its parameters and body, with the request it makes (`toRawRequest`) and the result it reads (`decodeResponse`). Calling it is a method of the extension `ApiOperations` (`api.getUser(id: 1)`), or `api.send(GetUserOperation(id: 1))`.
-- The result is a sealed class with one variant per documented status, so a `switch` over it is checked for exhaustiveness, and each variant's `data` is typed as that status's body. HTTP error statuses never throw; `dataOrThrow` does, for any status but a documented 2xx.
-- The operations of one document share a sealed base type, `ApiSchema`: an `ApiClient<ApiSchema>` sends them and no other document's, and `FakeApiClient<ApiSchema>` answers them in tests through a `switch` that stops compiling when the document gains an operation.
+- The result is a sealed class with one variant per documented status, so a `switch` over it is checked for exhaustiveness, and each variant's `data` is typed as that status's body. Every variant but the documented 2xx ones is also a `GetUserResultOther`, to handle as one. HTTP error statuses never throw; `dataOrThrow` does, for any status but a documented 2xx, and `dataOrNull` is `null` there (it does not compile where the data is `void`, `Never` or `Null`). Both work on the `Future` too: `await api.getUser(id: 1).dataOrThrow`.
+- The operations of one document share a sealed base type, `ApiSchema`, and a client, `ApiClient`: it sends them and no other document's, and `ApiClient.fake` answers them in tests through a `switch` that stops compiling when the document gains an operation.
+- `withHeaders`, `withContext` (a dio `CancelToken`, a timeout for your `HttpFetch`), `withFetch` and `withSend` (a retry of queries only, a cache) return a client that sends otherwise, for one request or for good.
 - Operations compare by value and name their request without the host (`canonicalKey`: `GET /users/1?include=profile`), for caches and request deduplication.
 - Everything goes through one function, `Future<RawResponse> Function(RawRequest)`: authentication, retries and logging are a wrapper around it, in any HTTP library.
 
@@ -75,21 +77,24 @@ Every option, `igata.yaml`, the exit codes and messages, `--json`, and `generate
 ## Client
 
 ```dart
-ApiClient<ApiSchema> client(String token) {
+ApiClient client(String token) {
   final send = httpFetch(http.Client());
-  return ApiClient<ApiSchema>(
+  return ApiClient(
     baseUrl: ApiServers.server1(region: 'eu'),
     fetch: (request) => send(
       request.copyWith(
-        headers: {...request.headers, 'authorization': 'Bearer $token'},
+        // The request's own authorization (withHeaders) wins.
+        headers: {'authorization': 'Bearer $token', ...request.headers},
       ),
     ),
   );
 }
 
-Future<void> rename(ApiClient<ApiSchema> api) async {
-  final pet = (await api.getPet(id: 1)).dataOrThrow; // throws ApiStatusException for a 404
-  await api.putPet(id: pet.id, body: PetInput(name: 'Tama', tag: const Present(null)));
+Future<void> rename(ApiClient api, String key) async {
+  final pet = await api.getPet(id: 1).dataOrThrow; // throws ApiStatusException for a 404
+  await api
+      .withHeaders({'idempotency-key': key})
+      .putPet(id: pet.id, body: PetInput(name: 'Tama', tag: const Present(null)));
 }
 ```
 
@@ -97,9 +102,9 @@ Future<void> rename(ApiClient<ApiSchema> api) async {
 - A response body the document's type does not admit throws `ResponseBodyException`, which says where: `$.items[1].id: expected an integer, got a string`.
 - A `text/event-stream`, JSON Lines or JSON text sequence response is a `Stream` of its items as they arrive: `ServerSentEvent`s, JSON values, or the type of its `itemSchema` (3.2).
 - A webhook or callback, which the API sends, is a class for your receiver: `PetAddedWebhook.fromRawRequest(request)` reads the API's request, and a variant of `PetAddedWebhookResponse` writes the answer (`toRawResponse()`).
-- `igata init` writes the runtime as source you own: edit it as you like, and refresh it with `igata init --force` after upgrading igata.
+- `igata init` writes the runtime as source you own, its first line naming the igata that wrote it: edit it as you like, and refresh it with `igata init --force` after upgrading igata.
 
-Requests (URLs, parameter styles, bodies), responses, results, servers, exceptions, adapters and testing: [doc/client.md](doc/client.md).
+Requests (URLs, parameter styles, bodies), responses, results, servers, exceptions, adapters and testing: [doc/client.md](doc/client.md). Authentication with a refresh, timeouts, cancellation, retries, logging and caching with `dart:io`, `package:http` and `package:dio`: [doc/recipes.md](doc/recipes.md).
 
 ## Generated types
 

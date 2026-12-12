@@ -3,6 +3,7 @@ mutation postSubs: PostSubsOperation -> PostSubsResult {
   /// ok
   201 PostSubsResult201;
   unexpected PostSubsResultUnexpected;
+  other PostSubsResultOther;
   dataOrThrow: void;
 }
 

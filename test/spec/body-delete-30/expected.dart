@@ -9,5 +9,6 @@ mutation deleteApplicationsByClientIdGrant: DeleteApplicationsByClientIdGrantOpe
   /// ok
   204 DeleteApplicationsByClientIdGrantResult204;
   unexpected DeleteApplicationsByClientIdGrantResultUnexpected;
+  other DeleteApplicationsByClientIdGrantResultOther;
   dataOrThrow: void;
 }

@@ -350,7 +350,7 @@ void main() {
     test('reads a stream when it is listened to', () async {
       final body = StreamController<List<int>>();
       final requests = <RawRequest>[];
-      final api = ApiClient<ApiSchema>(
+      final api = ApiClient(
         fetch: (request) async {
           requests.add(request);
           return RawResponse(
@@ -385,12 +385,12 @@ void main() {
             utf8.encode('"no"}'),
           ]),
         );
-        final api = ApiClient<ApiSchema>(fetch: (request) async => problem());
+        final api = ApiClient(fetch: (request) async => problem());
         final result = await api.chat();
         expect((result as ChatResult4XX).data, Problem(message: 'no'));
         expect(result.response.body, utf8.encode('{"message": "no"}'));
         expect(result.response.bodyStream, isNull);
-        final fake = FakeApiClient<ApiSchema>((operation) => problem());
+        final fake = ApiClient.fake((operation) => problem());
         expect(
           ((await fake.chat()) as ChatResult4XX).data,
           Problem(message: 'no'),
@@ -399,7 +399,7 @@ void main() {
     );
 
     test('reads a body that is not a stream as one', () async {
-      final api = ApiClient<ApiSchema>(
+      final api = ApiClient(
         fetch: (request) async =>
             response('text/event-stream', text: 'data: a\n\n'),
       );
@@ -407,7 +407,7 @@ void main() {
       expect(await (result as WatchEventsResult200).data.toList(), [
         ServerSentEvent('a'),
       ]);
-      final fake = FakeApiClient<ApiSchema>(
+      final fake = ApiClient.fake(
         (operation) =>
             response('text/event-stream', chunks: bytewise('data: b\n\n')),
       );

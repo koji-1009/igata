@@ -6,6 +6,7 @@ query getOrgsByOrgReposByRepo: GetOrgsByOrgReposByRepoOperation -> GetOrgsByOrgR
   /// ok
   200 GetOrgsByOrgReposByRepoResult200;
   unexpected GetOrgsByOrgReposByRepoResultUnexpected;
+  other GetOrgsByOrgReposByRepoResultOther;
   dataOrThrow: void;
 }
 
@@ -16,5 +17,6 @@ query getUsersById: GetUsersByIdOperation -> GetUsersByIdResult {
   /// ok
   200 GetUsersByIdResult200;
   unexpected GetUsersByIdResultUnexpected;
+  other GetUsersByIdResultOther;
   dataOrThrow: void;
 }

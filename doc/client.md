@@ -6,18 +6,15 @@ import 'package:http/http.dart' as http;
 import 'api/api.dart';
 import 'api/http_fetch.dart';
 
-final api = ApiClient<ApiSchema>(
+final api = ApiClient(
   baseUrl: ApiServers.server1(),
   fetch: httpFetch(http.Client()),
 );
 
-Future<Pet> fetchPet(int id) async {
-  final result = await api.getPet(id: id, include: 'owner');
-  return result.dataOrThrow;
-}
+Future<Pet> fetchPet(int id) => api.getPet(id: id, include: 'owner').dataOrThrow;
 ```
 
-The generated operations run on the runtime, `client.dart`: one file that imports only `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`. It declares what the operations are written against (`ApiOperation`, `HttpFetch`, `RawRequest`, `RawResponse`, `BinaryContent`, the bytes they send, and `ServerSentEvent`, an event they read), the clients that send them (`ApiClient`, `FakeApiClient`), the exceptions, and the functions the generated code calls to build requests and read responses (`joinApiUri` and those named `igata…`).
+The generated operations run on the runtime, `client.dart`: one file that imports only `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`. It declares what the operations are written against (`ApiOperation`, `HttpFetch`, `RawRequest`, `RawResponse`, `BinaryContent`, the bytes they send, and `ServerSentEvent`, an event they read), the client that sends them (`IgataClient`, which the generated code names `ApiClient` for its document), what every result is (`ApiResult`, `ApiDataResult`), the exceptions, and the functions the generated code calls to build requests and read responses (`joinApiUri` and those named `igata…`). [Recipes](recipes.md) shows authentication, timeouts, cancellation, retries and caching with each adapter.
 
 ## `HttpFetch`
 
@@ -27,7 +24,7 @@ typedef HttpFetch = Future<RawResponse> Function(RawRequest request);
 
 Every request goes through one function, which sends a `RawRequest` and returns the `RawResponse`; any HTTP library can provide it.
 
-- `RawRequest` has `method` (as the document writes it: `GET`, `COPY`), `url` (a `Uri`: absolute, or only the path and query when the client has no base URL), `headers` (lower-case names), `body` (`Uint8List`, or `null` for none) and `bodyStream` (a `Stream<List<int>>` sent in place of `body`: a body of a `BinaryContent.stream`, or a multipart body with a part of one, its length in `content-length` where it is known; see [Binary content](#binary-content)), `streamResponse` (`true` asks for the response's body as a stream, see [Streams](#streams)), and `copyWith`. It is a plain value, so a wrapper may change it or send it again, but one with a `bodyStream`, which can be read once. Its `toString` is `RawRequest(GET https://api.example.com/pets/1)`.
+- `RawRequest` has `method` (as the document writes it: `GET`, `COPY`), `url` (a `Uri`: absolute, or only the path and query when the client has no base URL), `headers` (lower-case names), `body` (`Uint8List`, or `null` for none) and `bodyStream` (a `Stream<List<int>>` sent in place of `body`: a body of a `BinaryContent.stream`, or a multipart body with a part of one, its length in `content-length` where it is known; see [Binary content](#binary-content)), `streamResponse` (`true` asks for the response's body as a stream, see [Streams](#streams)), `context` (any value the client passes to the `HttpFetch` with the request, see [`withContext`](#apiclient): a dio `CancelToken`, a timeout, a trace ID; the runtime does not read it), and `copyWith`. It is a plain value, so a wrapper may change it or send it again, but one with a `bodyStream`, which can be read once. Its `toString` is `RawRequest(GET https://api.example.com/pets/1)`.
 - `RawResponse` has `statusCode`, `headers` (by lower-case name, a list of values each, since a header may be sent several times), `body` (`Uint8List`, empty when there is none) and `bodyStream` (a `Stream<List<int>>` of the body as it arrives, in place of `body`, where the request asked for it with `streamResponse`; it can be read once). `header(name)` joins a header's values with `, `, and `contentType` is `header('content-type')`. Its `toString` is `RawResponse(200, 12 bytes)`, or `RawResponse(200, stream)`.
 
 Authentication, retries, logging and timeouts are a wrapper around it:
@@ -36,35 +33,70 @@ Authentication, retries, logging and timeouts are a wrapper around it:
 HttpFetch withToken(HttpFetch fetch, Future<String> Function() token) =>
     (request) async => fetch(
       request.copyWith(
-        headers: {...request.headers, 'authorization': 'Bearer ${await token()}'},
+        headers: {'authorization': 'Bearer ${await token()}', ...request.headers},
       ),
     );
 ```
 
+The wrapper puts its header before the request's, so that a request that already has one keeps it: the headers of [`withHeaders`](#apiclient) are in the request before the `HttpFetch` is called, and `api.withHeaders({'authorization': 'Bearer other'})` sends that one.
+
 ## Adapters
 
-`igata init -a <adapter>` writes an `HttpFetch` over an HTTP library next to the runtime. It is yours, as the runtime is.
+`igata init -a <adapter>` writes an `HttpFetch` over an HTTP library next to the runtime. It is yours, as the runtime is (see [Owning the runtime](#owning-the-runtime)).
 
 | Adapter | File | Function | Notes |
 | --- | --- | --- | --- |
 | `dart_io` | `io_fetch.dart` | `ioFetch(HttpClient client)` | needs an absolute URL: give the `ApiClient` a `baseUrl` |
 | `http` | `http_fetch.dart` | `httpFetch(http.Client client)` | needs `http`, and an absolute URL; `package:http` joins the values of a header sent several times into one |
-| `dio` | `dio_fetch.dart` | `dioFetch(Dio dio)` | needs `dio` 5.8 or later; an `ApiClient` without `baseUrl` sends relative URLs, which dio puts under its own `BaseOptions.baseUrl`; every status is returned as a response (`validateStatus: (_) => true`), and the body is read as bytes |
+| `dio` | `dio_fetch.dart` | `dioFetch(Dio dio)` | needs `dio` 5.8 or later; an `ApiClient` without `baseUrl` sends relative URLs, which dio puts under its own `BaseOptions.baseUrl`; every status is returned as a response (`validateStatus: (_) => true`), and the body is read as bytes; a `CancelToken` as the request's `context` (`api.withContext(token)`) is the request's `cancelToken`, and any other context is none |
 
 Each sends a `bodyStream` as it arrives (dart:io `addStream`, `http.StreamedRequest`, dio's `Stream` data), with the `content-length` the request has, or else chunked, and, where the request has `streamResponse`, returns the body as it arrives, as `bodyStream` (dart:io's `HttpClientResponse`, `http.StreamedResponse`'s `stream`, dio's `ResponseType.stream`). An adapter for another library is a function of that shape: send `request.method` to `request.url` with `request.headers` and `request.body` or `request.bodyStream`, and return the status, headers and body bytes, or the body as `bodyStream` where `request.streamResponse` is `true` (an adapter that returns the bytes there works too, but gives a stream only once the body has ended).
 
 ## `ApiClient`
 
 ```dart
-const ApiClient({Uri? baseUrl, required HttpFetch fetch});
+typedef ApiClient = IgataClient<ApiSchema>; // in operations.igata.dart
+
+const factory IgataClient({Uri? baseUrl, required HttpFetch fetch});
+const factory IgataClient.fake(FutureOr<Object?> Function(TSchema operation) handler);
 ```
 
-- `send(operation)` builds the operation's request with the base URL (`toRawRequest`), passes it to `fetch`, reads a `bodyStream` whole where the operation does not read the response as a stream (`readsStream`), and returns the result the operation reads from the response (`decodeResponse`).
-- `baseUrl` is where the operations' paths go (see [URL](#url)), but for an operation with servers of its own, which names its `server` (see [Servers](#servers)). `null` sends relative URLs, for an `HttpFetch` that resolves them (dio with its own base URL).
-- `withOrigin(origin)` is the client with the scheme, host and port of `origin` (none where `origin` has none, whatever the base URL's), keeping the base URL's path and query (a staging host for the same API); `withBaseUrl(baseUrl)` is the client with another base URL, or none.
-- `ApiClient<ApiSchema>` sends only the operations of its document: each document's operations extend one sealed class, `ApiOperationBase`, and `ApiSchema` is `ApiOperationBase<Object?>`, so another document's operation does not compile. `Api` is the `--name` option.
+`operations.igata.dart` names the runtime's `IgataClient` for its document: `ApiClient` (`<Name>Client`, `Api` being the `--name` option) is `IgataClient<ApiSchema>`, so `ApiClient(…)` and `ApiClient.fake(…)` make one, and a class that sends the API's operations takes an `ApiClient` whether it is real or fake. The operations are methods of it (see [Operations](#operations)).
 
-`ApiDispatcher<TSchema>` is what sends operations (`ApiClient` and `FakeApiClient` both are); take it as a parameter where a fake may stand in.
+- `ApiClient(baseUrl: …, fetch: …)` sends through `fetch`. `send(operation)` builds the operation's request with the base URL (`toRawRequest`), adds the client's headers and context (below), passes it to `fetch`, reads a `bodyStream` whole where the operation does not read the response as a stream (`readsStream`), and returns the result the operation reads from the response (`decodeResponse`).
+- `ApiClient.fake(handler)` answers without HTTP (see [Tests](#tests)).
+- `baseUrl` is where the operations' paths go (see [URL](#url)), but for an operation with servers of its own, which names its `server` (see [Servers](#servers)). `null` sends relative URLs, for an `HttpFetch` that resolves them (dio with its own base URL); a fake's is `null`.
+- `ApiClient` sends only the operations of its document: each document's operations extend one sealed class, `ApiOperationBase`, and `ApiSchema` is `ApiOperationBase<Object?>`, so another document's operation does not compile, nor does a client of another document (`AuthClient`, of `--name Auth`) stand in for it. Documents generated with a shared runtime (`--client`) share `IgataClient`.
+
+Each `with` method returns a client that sends otherwise; each keeps what the others set, so they chain in any order, for one request (`api.withHeaders({…}).getPet(id: 1)`) or for a client to keep:
+
+| Method | The client returned |
+| --- | --- |
+| `withOrigin(origin)` | has the scheme, host and port of `origin` (none where `origin` has none, whatever the base URL's), keeping the base URL's path and query (a staging host for the same API) |
+| `withBaseUrl(baseUrl)` | has another base URL, or none |
+| `withFetch((next) => …)` | sends through the `HttpFetch` the function makes of the client's own, `next` (authentication, logging, a retry of some requests) |
+| `withHeaders(headers)` | sends `headers` with each request (names in any case, sent in lower case), over the operation's own of the same name (`accept`); the headers of an earlier `withHeaders` stay, but where these name them |
+| `withContext(context)` | passes `context` to its `HttpFetch` as each request's `RawRequest.context`, in place of an earlier `withContext`'s; `withContext(null)` passes none |
+| `withSend((next) => …)` | sends each operation through the send the function makes of the client's own, `next`: an `IgataSend<ApiSchema>`, `Future<R> Function<R>(ApiOperation<ApiSchema, R> operation)` (a retry of the `QueryOperation`s only, a cache by `canonicalKey`); the other `with` methods keep it, and a later `withSend` wraps an earlier one |
+
+- The headers and context are added to the request once, as it is sent: `withHeaders({'x-trace': '1'}).withHeaders({'x-trace': '2'})` sends `2`. An `HttpFetch` of `withFetch` sees the request with them.
+- A fake's `withOrigin`, `withBaseUrl`, `withFetch`, `withHeaders` and `withContext` return the fake itself, so code that calls them runs against it unchanged; its `withSend` wraps it, as a real client's.
+- Dart has no generic function literal, so the function of `withSend` returns a local function:
+
+```dart
+final retrying = api.withSend((next) {
+  Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
+    if (operation is! QueryOperation) return next(operation);
+    try {
+      return await next(operation);
+    } on SocketException {
+      return next(operation);
+    }
+  }
+
+  return send;
+});
+```
 
 ## Operations
 
@@ -72,9 +104,9 @@ For each operation the document declares under `paths`, `operations.igata.dart` 
 
 - **A class**, `GetPetOperation`, named after the operation (see [types](types.md#names)), with a `const` constructor whose named arguments are, where the operation has servers of its own, `server` (see [Servers](#servers)), its parameters, its body (`body`) and, where the body can be sent as more than one media type, `contentType` (see [Headers and bodies](#headers-and-bodies)), the required ones `required`. It extends `ApiOperationBase<GetPetResult>` and implements `QueryOperation` for the safe methods (`GET`, `HEAD`, `OPTIONS`, `TRACE`, `QUERY`) or `MutationOperation` for the others, which a client wrapper can tell apart (to cache or retry only queries).
 - `method`, `pathSegments` (each percent-encoded), `queryParametersAll` (the query's names and decoded values, in the order they are sent), and `canonicalKey`: the method, path and query, without the host or the base URL's path (`GET /pets/1?include=owner`), equal for operations that send the same request.
-- `toRawRequest(baseUrl)`, `decodeResponse(response)` and `readsStream(response)` (whether `decodeResponse` reads the response's body as a stream, see [Streams](#streams)), which `ApiClient.send` calls. An operation with `server` sends to it, whatever `baseUrl` is.
+- `toRawRequest(baseUrl)`, `decodeResponse(response)` and `readsStream(response)` (whether `decodeResponse` reads the response's body as a stream, see [Streams](#streams)), which `send` calls. An operation with `server` sends to it, whatever `baseUrl` is.
 - `==` and `hashCode` by its fields (lists and maps by their content, `BinaryContent` as [Binary content](#binary-content) says, a `Stream` as the same object), and `toString` (`GetPetOperation(GET /pets/1?include=owner)`).
-- **A method of the extension `ApiOperations` on `ApiDispatcher<ApiSchema>`**, named after the operation in lowerCamelCase, with the same named arguments: `api.getPet(id: 1)` is `api.send(GetPetOperation(id: 1))`.
+- **A method of the extension `ApiOperations` on `ApiClient`**, named after the operation in lowerCamelCase, with the same named arguments: `api.getPet(id: 1)` is `api.send(GetPetOperation(id: 1))`.
 - **A sealed result**, `GetPetResult` (see [Results](#results)).
 - Where the operation has servers of its own, **their functions**, `UploadAssetServers` (see [Servers](#servers)).
 
@@ -144,9 +176,35 @@ BinaryContent.stream(file.openRead(), length: file.lengthSync(), filename: 'talk
 
 - A response's status picks the variant of its code, or else of its range, or else `default`, or else `Unexpected`.
 - HTTP sends a response to HEAD, and a 204, 205 or 304, without content (RFC 9110). So a HEAD operation's variants, and the variants of the codes 204, 205 and 304, have no `data`, whatever `content` the document gives them, which is not read. A 204, 205 or 304 the document does not list by its code, which a range or `default` with content would take, is `Unexpected`: it cannot carry that content.
+- The variants of a 2xx status the document lists by its code or as `2XX` extend the result; every other variant, those of the other codes and ranges, `default` and `Unexpected`, extends the sealed class `GetPetResultOther` (`<Result>Other`), which extends the result. There is always one, as there is always `default` or `Unexpected`. A `default` or `Unexpected` of a 2xx status is one of the others with `isOk` `true`: the others are the results `dataOrThrow` throws for, not the error statuses.
 - Every variant has `status`, `response` (the `RawResponse`, with its headers) and `isOk` (a 2xx status). A variant whose status has content has `data`, of the content's type, and one whose response lists headers a getter for each (see [Response headers](#response-headers)).
-- `dataOrThrow` returns the `data` of a 2xx status the document lists by its code or as `2XX`, and throws `ApiStatusException` for any other result, `default`'s and an undocumented 2xx too (`default` describes errors, mostly). Its type is the data's type where they agree; nullable where some of those statuses have no content; `void` where none has; `Object?` where they differ; `Never` where the document lists no 2xx status, since it always throws.
-- A `switch` over the result is checked for exhaustiveness; the variant's doc comment is the response's description.
+- `dataOrThrow` returns the `data` of a documented 2xx status (`null` for one without content), and throws `ApiStatusException<GetPetResultOther>` for any other result, `default`'s and an undocumented 2xx too (`default` describes errors, mostly). Its type is the data's type where they agree; nullable where some of those statuses have no content; `void` where none has; `Object?` where they differ; `Never` where the document lists no 2xx status, since it always throws.
+- `dataOrNull` returns the same `data`, and `null` for any other result. Where `dataOrThrow` is `void`, `Never` or `Null` (or a typedef of `Never` or `Null`), the result has no `dataOrNull`, which would say nothing: calling it does not compile. Where the data itself can be `null` (`Pet?`, a 2xx without content beside one with), a `null` does not tell a 2xx from the others: use `dataOrThrow` or a `switch` there.
+- Every result implements `ApiResult<T>` (`status`, `response`, `isOk`, `dataOrThrow`), `T` the type of `dataOrThrow`, and one with `dataOrNull` implements `ApiDataResult<T>`. On the `Future` of a result, `dataOrThrow` and `dataOrNull` are those of the result to come: `await api.getPet(id: 1).dataOrThrow`.
+- A `switch` over the result is checked for exhaustiveness; the variant's doc comment is the response's description. A case of the others ends it without naming each, and stops compiling when the document gains a 2xx status:
+
+```dart
+switch (await api.getPet(id: 1)) {
+  case GetPetResult200(:final data):
+    show(data);
+  case GetPetResult404():
+    showNotFound();
+  case final GetPetResultOther other:
+    showError(other.status);
+}
+
+try {
+  show(await api.getPet(id: 1).dataOrThrow);
+} on ApiStatusException<GetPetResultOther> catch (e) {
+  switch (e.result) {
+    case GetPetResult404():
+      showNotFound();
+    case GetPetResultUnexpected():
+      showError(e.statusCode);
+  }
+}
+```
+
 - HTTP error statuses do not throw: they are variants.
 
 ### Response bodies
@@ -178,7 +236,7 @@ if (result case WatchEventsResult200(:final data)) {
 - `ServerSentEvent(data, {event, id, retry})` has `data` (the values of its `data` lines joined with `\n`), `event` (the value of its last `event` line, `null` where it has none or that is empty: the type `message`), `id` (the last event ID: the value of the last `id` line, in this event or one before it, `null` where there is none or it is empty; a value with U+0000 is ignored) and `retry` (the value of its last `retry` line of digits only, as an `int`, the reconnection time in milliseconds; a value too large for an `int` is ignored). `toJson()` is `{"data": …}` with `event`, `id` and `retry` where they are not `null`; `==` compares the four, and `toString` is `ServerSentEvent({"data":"hi","event":"ping"})`.
 - The stream gives each item once its end has arrived, and ends with the body. A value its type does not admit (`$[2].id: expected a string, got a number`, the item counted from 0), a JSON sequence's item that is not JSON (`$[2]: not valid JSON`), or a JSON sequence that is not UTF-8 (`body is not UTF-8`) ends it with a `ResponseBodyException`, after the items before it. An error of the body itself (a lost connection) ends it as it is.
 - The body is read once, when the stream is listened to. A stream that is not listened to, or whose subscription is not cancelled, keeps the response open.
-- An operation with such a response sends its request with `streamResponse: true`, which asks the `HttpFetch` for the body as it arrives (`RawResponse.bodyStream`). `readsStream(response)` says whether `decodeResponse` reads a response as a stream, by its status and content-type, as `decodeResponse` picks the media type; where it does not (a JSON error), `ApiClient.send` and `FakeApiClient` read the `bodyStream` whole first. A response whose body is in `body` gives a stream of the items in it.
+- An operation with such a response sends its request with `streamResponse: true`, which asks the `HttpFetch` for the body as it arrives (`RawResponse.bodyStream`). `readsStream(response)` says whether `decodeResponse` reads a response as a stream, by its status and content-type, as `decodeResponse` picks the media type; where it does not (a JSON error), `send`, of a client or a fake, reads the `bodyStream` whole first. A response whose body is in `body` gives a stream of the items in it.
 
 ### Response headers
 
@@ -206,7 +264,7 @@ An operation whose `servers` are not empty, or else whose path item's are not, i
 
 | Thrown | When |
 | --- | --- |
-| `ApiStatusException<R>` | `dataOrThrow` on a result without the data asked for; has `result` (the variant), `response` and `statusCode`; its `toString` is `ApiStatusException: status 404` |
+| `ApiStatusException<R>` | `dataOrThrow` on a result without the data asked for, `R` the operation's others (`GetPetResultOther`); has `result` (the variant), `response` and `statusCode`; its `toString` is `ApiStatusException: status 404` |
 | `ResponseBodyException` | a body that is not UTF-8 (`body is not UTF-8`) or not JSON (`body is not valid JSON`) where JSON is documented, or a JSON value the type does not admit (`$.items[1].id: expected an integer, got a string`, see [types](types.md#decoding)); for a stream, the error that ends it (see [Streams](#streams)); has `response`, `message` and `cause`; its `toString` is `ResponseBodyException (status 200): body is not valid JSON` |
 | `ResponseHeaderException` | a header getter on a response without the header its document requires (`missing`), or whose text its type does not admit (`$: expected an integer, got a string`, `$: expected keys and values`, `$: expected key=value pairs`, `$: not JSON`, see [Response headers](#response-headers)); has `response`, `header`, `message` and `cause`; its `toString` is `ResponseHeaderException (status 200, X-Rate-Limit): $: expected an integer, got a string` |
 | `PathParameterError` | a path parameter that is empty, `.` or `..`; an `ArgumentError` with `parameter` (its name) and the value, thrown before `fetch` is called |
@@ -221,18 +279,18 @@ An exception the `HttpFetch` throws (a network failure, a timeout) reaches the c
 ```dart
 import 'dart:convert';
 
-final fake = FakeApiClient<ApiSchema>(
+final fake = ApiClient.fake(
   (operation) => switch (operation) {
     GetPetOperation(:final id) => RawResponse(
       statusCode: 200,
       body: utf8.encode('{"id": $id, "name": "Tama"}'),
     ),
-    PutPetOperation() => RawResponse(statusCode: 204),
+    PutPetOperation() => PutPetResult204(RawResponse(statusCode: 204)),
   },
 );
 ```
 
-- `FakeApiClient<ApiSchema>(handler)` answers operations without HTTP. The handler receives the operation as the document's sealed type, so its `switch` is checked for exhaustiveness and stops compiling when the document gains an operation. It returns (or completes with) a `RawResponse`, which the operation decodes as a real one, or the operation's result itself; anything else is a `StateError`. A stream's response may have its body in `body` (`utf8.encode('data: hi\n\n')`) or in `bodyStream`.
+- `ApiClient.fake(handler)` answers operations without HTTP, and is an `ApiClient`: pass it where the code under test takes one. Its `withHeaders`, `withContext`, `withFetch`, `withOrigin` and `withBaseUrl` return it as it is; its `withSend` wraps it, so a retry or cache of `withSend` is tested against it. The handler receives the operation as the document's sealed type, so its `switch` is checked for exhaustiveness and stops compiling when the document gains an operation. It returns (or completes with) a `RawResponse`, which the operation decodes as a real one, or the operation's result itself; anything else is a `StateError`. A stream's response may have its body in `body` (`utf8.encode('data: hi\n\n')`) or in `bodyStream`.
 - To check the requests themselves, give an `ApiClient` an `HttpFetch` that records them, or call `toRawRequest(baseUrl)`.
 
 ## Webhooks and callbacks
@@ -245,7 +303,7 @@ Future<RawResponse> receive(RawRequest request) async {
 }
 ```
 
-A webhook or callback is a request the API sends to a receiver you implement, and the response the receiver sends back (see [types](types.md#webhooks-and-callbacks)). So its classes go the other way round: the request is read from a `RawRequest`, and the response is written as a `RawResponse`, each as a igata client writes and reads them. Your HTTP server turns its request into a `RawRequest` (the method; the URL with its query as sent; the headers by lower-case name, those sent several times with their values joined by `, `; the body's bytes in `body`) and the `RawResponse` into its response; `ApiClient` takes no part. For each operation of `webhooks` and `callbacks`, `operations.igata.dart` has, a callback's after its operation's result (and servers), a webhook's after the extension:
+A webhook or callback is a request the API sends to a receiver you implement, and the response the receiver sends back (see [types](types.md#webhooks-and-callbacks)). So its classes go the other way round: the request is read from a `RawRequest`, and the response is written as a `RawResponse`, each as an igata client writes and reads them. Your HTTP server turns its request into a `RawRequest` (the method; the URL with its query as sent; the headers by lower-case name, those sent several times with their values joined by `, `; the body's bytes in `body`) and the `RawResponse` into its response; `ApiClient` takes no part. For each operation of `webhooks` and `callbacks`, `operations.igata.dart` has, a callback's after its operation's result (and servers), a webhook's after the extension:
 
 - **A class of the request**, `PetAddedWebhook` (a callback's `PostSubscribeEventCallback`), with a `const` constructor whose named arguments are its parameters and its body (`body`), the required ones `required`; `==` and `hashCode` by its fields, as an operation's, and `toString` (`PetAddedWebhook(POST pet-added)`).
 - `PetAddedWebhook.fromRawRequest(request)`, which reads the request as a client sends it (see [Requests](#requests)):
@@ -261,4 +319,4 @@ A webhook or callback is a request the API sends to a receiver you implement, an
 
 ## Owning the runtime
 
-`igata init` writes `client.dart` into your project, and `generate` writes it into the output directory where there is none; neither overwrites it but `init --force`. It is yours: edit it as you like. The generated operations refer to the constant `igataRuntimeVersion1`, so generated code and a runtime of incompatible versions do not compile together. After upgrading igata, run `igata init --force` (with the same `-o`) and reapply your edits.
+`igata init` writes `client.dart` into your project, and `generate` writes it into the output directory where there is none; neither overwrites it but `init --force`, and `check` does not compare it. It is yours: edit it as you like. Its first line, and an adapter's, names the igata that wrote it, `// Written by igata 0.1.0. This file is yours to edit.` (`// Written by igata. This file is yours to edit.` with `--omit-version`), as the generated files' first line is `// Generated by igata 0.1.0. Do not edit.`. The generated operations refer to the constant `igataRuntimeVersion1`, so generated code and a runtime of incompatible versions do not compile together. After upgrading igata, run `igata init --force` (with the same `-o`) and reapply your edits.

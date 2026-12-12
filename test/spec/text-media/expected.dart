@@ -4,5 +4,7 @@ mutation putCount: PutCountOperation -> PutCountResult {
   /// Text and XML bodies are read and sent as text, whatever the schema describes.
   200 PutCountResult200: Object? (application/xml, application/atom+xml, text/csv, */*);
   unexpected PutCountResultUnexpected;
+  other PutCountResultOther;
   dataOrThrow: Object?;
+  dataOrNull: Object?;
 }

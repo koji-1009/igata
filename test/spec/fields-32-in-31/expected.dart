@@ -6,5 +6,7 @@ query getR: GetROperation -> GetRResult {
   String? f; // query
   200 GetRResult200: Object? (application/json, text/event-stream);
   unexpected GetRResultUnexpected;
+  other GetRResultOther;
   dataOrThrow: Object?;
+  dataOrNull: Object?;
 }

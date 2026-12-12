@@ -11,6 +11,9 @@
     "/items": {
       "get": { "operationId": "fetch", "responses": { "200": { "description": "ok" } } },
       "put": { "operationId": "new", "responses": { "204": { "description": "replaced" } } }
+    },
+    "/headers": {
+      "get": { "operationId": "withHeaders", "responses": { "200": { "description": "ok" } } }
     }
   }
 }

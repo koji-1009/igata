@@ -111,7 +111,9 @@ mutation postUpload: PostUploadOperation -> PostUploadResult {
   /// ok
   200 PostUploadResult200: PostUploadResponse200 (application/json);
   unexpected PostUploadResultUnexpected;
+  other PostUploadResultOther;
   dataOrThrow: PostUploadResponse200;
+  dataOrNull: PostUploadResponse200?;
 }
 
 /// A JSON body of bytes is a string: only a wildcard's body is sent as it is.
@@ -121,6 +123,7 @@ mutation postDigest: PostDigestOperation -> PostDigestResult {
   /// ok
   204 PostDigestResult204;
   unexpected PostDigestResultUnexpected;
+  other PostDigestResultOther;
   dataOrThrow: void;
 }
 
@@ -131,5 +134,6 @@ mutation postForms: PostFormsOperation -> PostFormsResult {
   /// ok
   204 PostFormsResult204;
   unexpected PostFormsResultUnexpected;
+  other PostFormsResultOther;
   dataOrThrow: void;
 }

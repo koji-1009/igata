@@ -52,5 +52,7 @@ query getThing: GetThingOperation -> GetThingResult {
   /// ok
   200 GetThingResult200: Thing (application/json);
   unexpected GetThingResultUnexpected;
+  other GetThingResultOther;
   dataOrThrow: Thing;
+  dataOrNull: Thing?;
 }

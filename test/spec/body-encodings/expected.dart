@@ -18,5 +18,6 @@ mutation sendNote: SendNoteOperation -> SendNoteResult {
   /// sent
   204 SendNoteResult204;
   unexpected SendNoteResultUnexpected;
+  other SendNoteResultOther;
   dataOrThrow: void;
 }

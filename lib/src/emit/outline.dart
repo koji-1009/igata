@@ -47,7 +47,9 @@ import 'operation_emitter.dart';
 ///   }
 ///   2XX ListPets2XX: List<Pet> (application/json);
 ///   unexpected ListPetsUnexpected; // 204, 205: no content, which 2XX has
+///   other ListPetsResultOther; // the variants but the 2xx ones
 ///   dataOrThrow: List<Pet>;
+///   dataOrNull: List<Pet>?;  // none where dataOrThrow is void, Never or Null
 /// }
 ///
 /// // POST /notes
@@ -57,6 +59,7 @@ import 'operation_emitter.dart';
 ///   String? contentType;  // default: text/plain (defaults: one a variant)
 ///   201 PostNoteResult201;
 ///   unexpected PostNoteResultUnexpected;
+///   other PostNoteResultOther;
 ///   dataOrThrow: void;
 /// }
 ///
@@ -264,7 +267,11 @@ void _operation(CodeWriter w, Codec codec, OperationIR op) {
         '${bodiless.isEmpty ? '' : ' // ${bodiless.join(', ')}'}',
       );
     }
-    w.line('dataOrThrow: ${dataOrThrowType(codec, op).$1};');
+    final (dataType, orNull, _) = dataOrThrowType(codec, op);
+    w
+      ..line('other ${op.otherName};')
+      ..line('dataOrThrow: $dataType;');
+    if (orNull != null) w.line('dataOrNull: $orNull;');
   });
 }
 

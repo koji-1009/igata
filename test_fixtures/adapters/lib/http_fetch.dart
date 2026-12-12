@@ -1,5 +1,5 @@
-// An HttpFetch over package:http, written by `igata init -a http`. The file
-// is yours: edit it as you like. It needs `http` in your pubspec.
+// An HttpFetch over package:http, written by `igata init -a http`. It needs
+// `http` in your pubspec.
 
 import 'dart:async';
 
@@ -9,7 +9,7 @@ import 'client.dart';
 
 /// An [HttpFetch] that sends requests with [client].
 ///
-/// The requests need absolute URLs: give the [ApiClient] a `baseUrl`.
+/// The requests need absolute URLs: give the client a `baseUrl`.
 HttpFetch httpFetch(http.Client client) {
   return (request) async {
     final http.BaseRequest outgoing;
