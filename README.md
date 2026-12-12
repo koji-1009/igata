@@ -54,7 +54,7 @@ igata generates code per operation, and keeps it to what Dart can check:
 ## Install
 
 - The CLI needs Dart 3.13 or later. Its dependencies are `args`, `io`, `path`, `stack_trace` and `yaml`, all by the Dart team; the generated code and the runtime import none of them.
-- The generated code and the runtime need Dart 3.13 or later (the runtime's classes are declared with primary constructors), so the package they are in has language version 3.13 or later. They import no package but `freezed_annotation` under the freezed serializer, and no `dart:` library but `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`: the HTTP library is the adapter's, so the same client runs on the VM, in Flutter and on the web (where an `enum` integer past 2^53 does not compile; see [doc/types.md](doc/types.md#numbers)).
+- The generated code and the runtime need Dart 3.13 or later (the runtime's classes are declared with primary constructors), so the package they are in has language version 3.13 or later. They import no package but `freezed_annotation` under the freezed serializer and `equatable` under the equatable serializer, and no `dart:` library but `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`: the HTTP library is the adapter's, so the same client runs on the VM, in Flutter and on the web (where an `enum` integer past 2^53 does not compile; see [doc/types.md](doc/types.md#numbers)).
 - A dev dependency (`dart pub add dev:igata`, then `dart run igata`) pins the version in `pubspec.lock`. `dart install igata` installs the CLI as a native executable instead.
 
 ## CLI
@@ -115,7 +115,7 @@ Requests (URLs, parameter styles, bodies), responses, results, servers, exceptio
 - In 3.0, `nullable: true` adds `null` to the `type` next to it, as OpenAPI 3.0.3 says; `--loose-nullable` reads it as "this schema or null", as many documents mean.
 - `pattern`, lengths, ranges, `multipleOf`, `format` and `uniqueItems` are not checked, which would be validation: the doc comment notes them (but `format`); they leave out the `enum` / `const` values they reject, list the values where they fix them (`maxLength: 0`, a `pattern` of fixed text such as `^(asc|desc)$`, bounds of one number), and make `Never` of a schema they leave no value. Keywords that decide which values have a Dart type (`not`, `if` / `then` / `else`, `contains`, …) are read where a Dart type says what they mean, and otherwise ignored with a warning.
 
-Every rule, with names, unions and their decoding, `$ref` resolution and media types: [doc/types.md](doc/types.md). The models as `freezed` classes: [doc/serializers.md](doc/serializers.md).
+Every rule, with names, unions and their decoding, `$ref` resolution and media types: [doc/types.md](doc/types.md). The models as `freezed` or `equatable` classes: [doc/serializers.md](doc/serializers.md).
 
 ## Not supported
 

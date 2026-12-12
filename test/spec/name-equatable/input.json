@@ -1,0 +1,20 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Thing": {
+        "description": "Under equatable a field may not take the name of a member of Equatable.",
+        "type": "object",
+        "properties": {
+          "props": { "type": "string" },
+          "stringify": { "type": "boolean" },
+          "name": { "type": "string" }
+        }
+      },
+      "Equatable": { "type": "string" },
+      "EquatableConfig": { "type": "string" },
+      "Mode": { "enum": ["props", "stringify"] }
+    }
+  }
+}

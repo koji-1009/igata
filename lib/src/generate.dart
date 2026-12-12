@@ -140,6 +140,7 @@ ApiModel buildModel(
   ) = switch (options.serializer) {
     Serializer.plain => (const <String>[], const <String>{}, const <String>{}),
     Serializer.freezed => (freezedSuffixes, freezedTypes, freezedFields),
+    Serializer.equatable => (const <String>[], equatableTypes, equatableFields),
   };
   final types = NameAllocator({
     ...reservedTypes,

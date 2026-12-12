@@ -134,6 +134,14 @@ const freezedTypes = {
 /// copy class `NCopyWith` beside the getters it names after fields.
 const freezedFields = {'freezed', 'pragma', 'call', 'useResult'};
 
+/// The type names equatable 3.0.0's library exports, which the equatable
+/// models import.
+const equatableTypes = {'Equatable', 'EquatableConfig'};
+
+/// The members `Equatable` gives a class beside `Object`'s, which no field
+/// may take.
+const equatableFields = {'props', 'stringify'};
+
 /// Hands out unique names in one namespace.
 ///
 /// It starts with `taken` names already used; a name `N` it hands out takes

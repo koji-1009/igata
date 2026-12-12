@@ -7,9 +7,10 @@
 //
 // plain: a package of language version 3.13 with the recommended lints and
 // strict analysis. freezed: a copy of test_fixtures/freezed_e2e, where
-// build_runner builds the library's code before; test/spec/<name>/ is
-// generated there too, with that serializer and its other options, into
-// lib/spec/<name>/ without the line that ignores the lints.
+// build_runner builds the library's code before. equatable: a copy of
+// test_fixtures/equatable_e2e. In both, test/spec/<name>/ is generated too,
+// with that serializer and its other options, into lib/spec/<name>/ without
+// the line that ignores the lints.
 //
 // Where the environment variable IGATA_RUNTIME_COVERAGE names a file, the
 // plain package's tests write the coverage of its lib/ there, as LCOV: the
@@ -47,6 +48,7 @@ const roundtripPackage = 'roundtrip_check';
 String packageName(Serializer serializer) => switch (serializer) {
   Serializer.plain => roundtripPackage,
   Serializer.freezed => 'igata_freezed_e2e',
+  Serializer.equatable => 'igata_equatable_e2e',
 };
 
 /// A test `dart test` ran: its name, and the errors it reported.
@@ -68,6 +70,7 @@ void main() {
         package = switch (serializer) {
           Serializer.plain => tempPackage('igata_roundtrip_', pubspec),
           Serializer.freezed => fixturePackage('freezed_e2e'),
+          Serializer.equatable => fixturePackage('equatable_e2e'),
         };
         write(package, 'lib/client.dart', clientTemplate);
         for (final name in cases) {
@@ -117,7 +120,7 @@ void main() {
           }
         }
         run(['pub', 'get', '--offline'], package.path);
-        if (serializer != Serializer.plain) {
+        if (serializer == Serializer.freezed) {
           run(['run', 'build_runner', 'build'], package.path);
         }
         ran = runTests(

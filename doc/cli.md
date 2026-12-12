@@ -19,7 +19,7 @@ igata init -o lib/api -a http --config               # client.dart, http_fetch.d
 | `[input]` | `input` | the OpenAPI document, JSON or YAML; `-` reads it from stdin |
 | `-o`, `--output <dir>` | `output` | the output directory |
 | `-c`, `--config <file>` | | the config file (default: `igata.yaml` in the working directory, when there is one) |
-| `-s`, `--serializer` | `serializer` | how models are written: `plain` (default) or `freezed`; see [serializers](serializers.md) |
+| `-s`, `--serializer` | `serializer` | how models are written: `plain` (default), `freezed` or `equatable`; see [serializers](serializers.md) |
 | `--naming` | `naming` | how operations are named: `operation-id` (default) by `operationId`, or by method and path where there is none; `method-path` always by method and path; see [types](types.md#names) |
 | `--name <Name>` | `name` | the prefix of the names the API itself gets: `<Name>Schema`, `<Name>Client`, `<Name>OperationBase`, `<Name>Operations`, `<Name>Servers` (default `Api`); a Dart type name in PascalCase (`[A-Z][A-Za-z0-9]*`) |
 | `--client <uri>` | `client` | the runtime's import URI from the output directory (default `client.dart`); see below |
@@ -61,7 +61,7 @@ A command line without a command is a usage error (`Missing command.`).
 ```yaml
 input: openapi.yaml
 output: lib/api
-serializer: freezed          # plain | freezed
+serializer: freezed          # plain | freezed | equatable
 naming: operation-id         # operation-id | method-path
 name: Api                    # ApiSchema, ApiClient, ApiServers, ApiOperations
 client: client.dart          # the runtime's import URI from the output directory
@@ -72,14 +72,14 @@ omit_version: false          # leave the version out of each file's first line
 
 - `generate` and `check` read `igata.yaml` from the working directory when there is one, or the file `--config` names. `init --config` writes this file with the other options commented out.
 - `input` and `output` are relative to the config file. Every key is optional; the command line wins over the file, and the file over the defaults.
-- A key not listed here, a value of the wrong kind (a string for `loose_nullable`), an empty string, or a name not among the choices is an error at its line: `igata.yaml:3:13: serializer must be one of plain, freezed, not json`.
+- A key not listed here, a value of the wrong kind (a string for `loose_nullable`), an empty string, or a name not among the choices is an error at its line: `igata.yaml:3:13: serializer must be one of plain, freezed, equatable, not json`.
 
 ## Output files
 
 | File | Content |
 | --- | --- |
 | `api.dart` | exports the runtime (`--client`), `models.igata.dart` and `operations.igata.dart` |
-| `models.igata.dart` | the schemas' declarations and their JSON codec; imports nothing but the runtime's `BinaryContent` (`show BinaryContent`), where a type is one (and `freezed_annotation` under freezed) |
+| `models.igata.dart` | the schemas' declarations and their JSON codec; imports nothing but the runtime's `BinaryContent` (`show BinaryContent`), where a type is one (and `freezed_annotation` under freezed, `equatable` under equatable) |
 | `operations.igata.dart` | the operations, their results, the client's name (`typedef ApiClient = IgataClient<ApiSchema>;`, written for a document without operations too), the extension of methods and the servers; imports the runtime and the models |
 | `client.dart` | the runtime, where `generate` writes it (above); yours from then on |
 
@@ -160,5 +160,5 @@ void main() {
 
 - `generate(text, url:, read:, options:)` returns a `GenerateResult`: `files` (`api.dart`, `models.igata.dart` and `operations.igata.dart` by name, `barrelFile`, `modelsFile` and `operationsFile`), `warnings` and `infos` (`Diagnostic`s with `at` and `message`, as the CLI prints them). It throws `GenerateError` (`at`, `message`) for a document it cannot generate from. Both print as `<at>: <message>`. It does not write the runtime: the CLI does, or `init`.
 - `url` is where the document was read, against which `$ref`s to other files resolve; `read(url)` returns the text of such a file, which is always a `file:` URL; what it throws is reported as text (`cannot read common.json: Exception: gone`). Without `read`, a `$ref` to another file is an error (`cannot read common.json: no read function was given`).
-- `GenerateOptions` has the CLI's options as fields: `serializer` (`Serializer.plain`, `.freezed`), `naming` (`Naming.operationId`, `.methodPath`), `name`, `client`, `looseNullable`, `omittable`, `version`, the version the first line of each file names (default: this package's, `packageVersion`), and `omitVersion`, which leaves it out.
+- `GenerateOptions` has the CLI's options as fields: `serializer` (`Serializer.plain`, `.freezed`, `.equatable`), `naming` (`Naming.operationId`, `.methodPath`), `name`, `client`, `looseNullable`, `omittable`, `version`, the version the first line of each file names (default: this package's, `packageVersion`), and `omitVersion`, which leaves it out.
 - `runIgataCli(args, io:)` runs the CLI and returns its exit code; `io` is a `CliIo` (stdout, stderr, stdin, the working directory, and reading and writing files), the real system by default. igata's own tests run the CLI in memory through it.

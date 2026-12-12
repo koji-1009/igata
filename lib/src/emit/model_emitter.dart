@@ -1,7 +1,8 @@
 /// The models as Dart: classes, enums, sealed unions and typedefs, with
 /// their own JSON codec. Under freezed the classes are freezed's, which
-/// gives them `==`, `hashCode`, `copyWith` and `toString`; the rest is the
-/// same.
+/// gives them `==`, `hashCode`, `copyWith` and `toString`; under equatable
+/// they mix in `Equatable`, which gives `==`, `hashCode` and `toString` by
+/// their `props`; the rest is the same.
 library;
 
 import '../ir/nominal_ir.dart';
@@ -46,13 +47,8 @@ String emitModels(
   codec.writeHelpers(body);
   final out = CodeWriter();
   header.forEach(out.line);
-  if (codec.usesBinaryContent) {
-    out
-      ..line()
-      ..line('import ${dartString(clientImport)} show BinaryContent;');
-  }
   final stem = fileName.substring(0, fileName.length - '.dart'.length);
-  // freezed writes code for the classes it is given only, or none.
+  // The serializer's code is for the classes only: none without one.
   final classes = decls.any(
     (d) => switch (d) {
       ClassDecl() || HolderDecl() || TupleDecl() => true,
@@ -60,6 +56,22 @@ String emitModels(
       _ => false,
     },
   );
+  // Each import by its URI, `package:` ones before relative ones.
+  final imports = [
+    if (serializer == Serializer.equatable && classes)
+      ('package:equatable/equatable.dart', ''),
+    if (codec.usesBinaryContent) (clientImport, ' show BinaryContent'),
+  ];
+  int rank(String uri) => uri.startsWith('package:') ? 0 : 1;
+  imports.sort(
+    (a, b) => rank(a.$1) != rank(b.$1)
+        ? rank(a.$1) - rank(b.$1)
+        : a.$1.compareTo(b.$1),
+  );
+  if (imports.isNotEmpty) out.line();
+  for (final (uri, show) in imports) {
+    out.line('import ${dartString(uri)}$show;');
+  }
   if (serializer == Serializer.freezed && classes) {
     out
       ..line()
@@ -154,6 +166,24 @@ String fieldType(Codec codec, Field f) => switch (f.presence) {
   Presence.omittable => 'Omittable<${codec.typeName(f.type.asNullable)}>',
 };
 
+/// ` with Equatable` under equatable, else nothing.
+String _with(Serializer serializer) =>
+    serializer == Serializer.equatable ? ' with Equatable' : '';
+
+/// Writes `Equatable`'s `props`, the values [names] (expressions) of a
+/// class, by which it compares and hashes them, lists and maps by content,
+/// and writes them.
+void _props(CodeWriter w, List<String> names) {
+  w
+    ..line()
+    ..line('@override')
+    ..line(
+      names.isEmpty
+          ? 'List<Object?> get props => const [];'
+          : 'List<Object?> get props => [${names.join(', ')}];',
+    );
+}
+
 /// ` implements A, B` for the [unions] a declaration is a variant of.
 String _implements(List<UnionDecl> unions) =>
     unions.isEmpty ? '' : ' implements ${unions.map((u) => u.name).join(', ')}';
@@ -173,14 +203,18 @@ void _class(CodeWriter w, Codec codec, ClassDecl c, Serializer serializer) {
       .where((f) => _isNever(f.type) && f.presence == Presence.required)
       .firstOrNull;
   switch (serializer) {
-    case Serializer.plain:
-      w.block('final class ${c.name}$implements {', () {
+    case Serializer.plain || Serializer.equatable:
+      w.block('final class ${c.name}${_with(serializer)}$implements {', () {
         _constructor(w, c, params);
         _fromJson(w, codec, c, params, never);
         _fields(w, codec, c);
         _toJson(w, codec, c, never);
         _copyWith(w, codec, c, params, never);
-        _equality(w, codec, c, params);
+        if (serializer == Serializer.equatable) {
+          _props(w, [for (final (name, _) in _compared(c, params)) name]);
+        } else {
+          _equality(w, codec, c, params);
+        }
       });
     case Serializer.freezed:
       w
@@ -498,16 +532,19 @@ void _copyWith(
   });
 }
 
+/// The fields of [c] its values are compared by, with the types they are
+/// compared as: those of [params] a value can have, and the other keys'.
+List<(String, DartType)> _compared(ClassDecl c, List<Field> params) => [
+  for (final f in params)
+    if (!_isNever(f.type))
+      (f.name, f.presence == Presence.omittable ? const AnyType() : f.type),
+  if (c.additional case final extra?) ('additionalProperties', MapType(extra)),
+];
+
 /// Writes [c]'s `==`, `hashCode` and `toString`, of the fields of [params]
 /// a value can have.
 void _equality(CodeWriter w, Codec codec, ClassDecl c, List<Field> params) {
-  final compared = [
-    for (final f in params)
-      if (!_isNever(f.type))
-        (f.name, f.presence == Presence.omittable ? const AnyType() : f.type),
-    if (c.additional case final extra?)
-      ('additionalProperties', MapType(extra)),
-  ];
+  final compared = _compared(c, params);
   w
     ..line()
     ..line('@override');
@@ -647,8 +684,9 @@ void _wrapper(
 
   w.line('/// A [${u.name}] that is a `$type`.');
   switch (serializer) {
-    case Serializer.plain:
-      w.block('final class ${v.name} implements ${u.name} {', () {
+    case Serializer.plain || Serializer.equatable:
+      final mixin = _with(serializer);
+      w.block('final class ${v.name}$mixin implements ${u.name} {', () {
         w
           ..line('/// The variant of [value].')
           ..line('const ${v.name}(this.value);')
@@ -656,6 +694,10 @@ void _wrapper(
           ..line('/// The value.')
           ..line('final $type value;');
         toJson();
+        if (serializer == Serializer.equatable) {
+          _props(w, ['value']);
+          return;
+        }
         w
           ..line()
           ..line('@override')
@@ -738,12 +780,16 @@ void _holder(CodeWriter w, Codec codec, HolderDecl h, Serializer serializer) {
     ..doc(h.doc)
     ..deprecated(h.doc);
   switch (serializer) {
-    case Serializer.plain:
-      w.block('final class ${h.name} {', () {
+    case Serializer.plain || Serializer.equatable:
+      w.block('final class ${h.name}${_with(serializer)} {', () {
         constructor();
         fromJson();
         field();
         toJson();
+        if (serializer == Serializer.equatable) {
+          _props(w, ['value']);
+          return;
+        }
         w
           ..line()
           ..line('@override')
@@ -820,8 +866,8 @@ void _tuple(CodeWriter w, Codec codec, TupleDecl t, Serializer serializer) {
     ..doc(t.doc)
     ..deprecated(t.doc);
   switch (serializer) {
-    case Serializer.plain:
-      w.block('final class ${t.name}$implements {', () {
+    case Serializer.plain || Serializer.equatable:
+      w.block('final class ${t.name}${_with(serializer)}$implements {', () {
         w
           ..line('/// Creates a [${t.name}] of its items.')
           ..line(
@@ -835,6 +881,10 @@ void _tuple(CodeWriter w, Codec codec, TupleDecl t, Serializer serializer) {
             ..line('final ${codec.typeName(t.items[i])} ${names[i]};');
         }
         toJson();
+        if (serializer == Serializer.equatable) {
+          _props(w, names);
+          return;
+        }
         final equal = [
           for (var i = 0; i < count; i++)
             codec.equals(t.items[i], names[i], 'other.${names[i]}'),

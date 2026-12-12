@@ -549,7 +549,7 @@ void main() {
     test(
       'of a union of objects is each key as the members that declare it',
       () {
-        for (final invite in const [
+        for (final invite in const <Invite>[
           GroupInvite(group: 'g', to: 'a b'),
           GuildInvite(guild: 1, notify: true, to: ['a', 'b']),
         ]) {
@@ -741,7 +741,7 @@ void main() {
     test(
       'of a union of objects is each field as the members that declare it',
       () {
-        for (final invite in const [
+        for (final invite in const <Invite>[
           GroupInvite(group: 'g', to: 'a b'),
           GuildInvite(guild: 1, notify: true, to: ['a', 'b']),
         ]) {

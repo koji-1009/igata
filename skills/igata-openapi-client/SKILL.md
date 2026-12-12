@@ -4,7 +4,7 @@ description: >-
   Use when a Dart or Flutter project calls an HTTP API through a client that
   igata generates from an OpenAPI 3.0 / 3.1 / 3.2 document, or sets one up:
   running igata generate, check or init and editing igata.yaml; choosing the
-  plain or freezed serializer; building an ApiClient over an
+  plain, freezed or equatable serializer; building an ApiClient over an
   HttpFetch (the dart:io, http or dio adapter); calling operations and
   switching over their sealed results; sending optional and nullable
   properties with Omittable; handling ApiStatusException, ResponseBodyException,
@@ -39,11 +39,12 @@ dart run igata generate openapi.yaml -o lib/api   # or named on the command line
 dart run igata check                              # CI: exit code 1 when generate would change a file
 ```
 
-- `igata.yaml` keys: `input`, `output` (both relative to the file), `serializer` (`plain`, `freezed`), `naming` (`operation-id`, `method-path`), `name`, `client`, `loose_nullable`, `omittable`, `omit_version` (leave the version out of each file's first line). Command-line options win.
+- `igata.yaml` keys: `input`, `output` (both relative to the file), `serializer` (`plain`, `freezed`, `equatable`), `naming` (`operation-id`, `method-path`), `name`, `client`, `loose_nullable`, `omittable`, `omit_version` (leave the version out of each file's first line). Command-line options win.
 - After the document changes, run `generate` again; never edit the generated files.
 - After upgrading igata, run `generate`, and refresh the runtime with `igata init --force` (same `-o`), then reapply local edits to it. A compile error that names an `igataRuntimeVersion` constant means `client.dart` and the generated files come from different versions.
 - Warnings on stderr (`location: warning: message`) name the parts of the document a Dart type cannot say; generation still succeeds. Exit code 65 is an error in the document, at the location printed.
 - `freezed` needs `freezed_annotation` in `dependencies` and `freezed` (4.x) and `build_runner` in `dev_dependencies`. Run `dart run build_runner build` after `generate`. The JSON codec is igata's in every serializer; freezed adds `==`, `hashCode`, `copyWith` and `toString`.
+- `equatable` needs `equatable` (3.x) in `dependencies`, and no build step. The classes are plain's with `with Equatable` and `props` in place of their own `==`, `hashCode` and `toString`. A list or conditional of two members of one union infers `Object` (both have the union and `Equatable` as supertypes): write the type, `<Pet>[cat, dog]`.
 
 ## Sending operations
 

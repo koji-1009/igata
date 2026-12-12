@@ -11,7 +11,12 @@ enum Serializer(
 
   /// freezed classes, which give `==`, `hashCode`, `copyWith` and
   /// `toString`, over the same JSON codec (needs build_runner and freezed).
-  freezed('freezed');
+  freezed('freezed'),
+
+  /// Plain Dart classes that mix in equatable's `Equatable`, which gives
+  /// `==`, `hashCode` and `toString` by their `props` (needs equatable, no
+  /// build step).
+  equatable('equatable');
 
   /// The serializer named [name], or `null`.
   static Serializer? parse(String name) {
