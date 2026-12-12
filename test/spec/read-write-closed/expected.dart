@@ -1,5 +1,5 @@
 class Advisory {
-  required String id;
+  String? id;
   required String summary;
   closed;
 }

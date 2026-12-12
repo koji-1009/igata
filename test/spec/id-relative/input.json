@@ -20,6 +20,7 @@
       "Sibling": { "$id": "https://example.com/sibling", "type": "string" },
       "Other": {
         "$id": "https://example.com/other",
+        "type": "object",
         "properties": { "tag": { "$ref": "#tag" } },
         "$defs": { "t": { "$anchor": "tag", "type": "number" } }
       },

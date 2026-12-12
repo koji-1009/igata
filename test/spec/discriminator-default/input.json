@@ -1,0 +1,40 @@
+{
+  "openapi": "3.2.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Pet": {
+        "description": "defaultMapping names the member a value without the property, or with a value nothing maps, is tried as first.",
+        "oneOf": [
+          { "$ref": "#/components/schemas/Cat" },
+          { "$ref": "#/components/schemas/Dog" },
+          { "$ref": "#/components/schemas/Other" }
+        ],
+        "discriminator": { "propertyName": "petType", "mapping": { "cat": "Cat", "dog": "Dog" }, "defaultMapping": "Other" }
+      },
+      "Cat": {
+        "type": "object",
+        "required": ["petType", "meow"],
+        "properties": { "petType": { "type": "string" }, "meow": { "type": "boolean" } }
+      },
+      "Dog": {
+        "type": "object",
+        "required": ["petType", "bark"],
+        "properties": { "petType": { "type": "string" }, "bark": { "type": "boolean" } }
+      },
+      "Other": {
+        "type": "object",
+        "required": ["name"],
+        "properties": { "petType": { "type": "string" }, "name": { "type": "string" } }
+      },
+      "Inline": {
+        "description": "A URI reaches an inline member.",
+        "anyOf": [
+          { "$ref": "#/components/schemas/Cat" },
+          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }
+        ],
+        "discriminator": { "propertyName": "petType", "defaultMapping": "#/components/schemas/Inline/anyOf/1" }
+      }
+    }
+  }
+}

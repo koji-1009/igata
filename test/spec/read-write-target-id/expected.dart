@@ -1,6 +1,6 @@
 /// id is readOnly through a $ref that resolves against its target's own $id: it is not sent.
 class Holder {
-  required IdHolder id;
+  IdHolder? id;
   MemberRequired? member;
   Thing? thing;
 }
@@ -9,14 +9,14 @@ typedef IdInner = String;
 
 typedef IdHolder = IdInner;
 
-/// required next to allOf does not bring back what the member's target leaves out through its own $ref.
+/// In 3.1, required next to allOf keeps what the member's target marks readOnly through its own $ref: it is sent.
 class MemberRequired {
   required String id;
   required String name;
 }
 
 class BaseInner {
-  required String id;
+  String? id;
   required String name;
 }
 
@@ -27,13 +27,8 @@ typedef Thing = BaseHolder;
 
 /// id is readOnly through a $ref that resolves against its target's own $id: it is not sent.
 class HolderInput {
-  MemberRequiredInput? member;
+  MemberRequired? member;
   ThingInput? thing;
-}
-
-/// required next to allOf does not bring back what the member's target leaves out through its own $ref.
-class MemberRequiredInput {
-  required String name;
 }
 
 /// A property another member leaves out is out of what the member's target reaches through its own $ref, which is then written out.

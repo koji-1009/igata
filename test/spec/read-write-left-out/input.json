@@ -26,18 +26,18 @@
       },
       "Base": { "type": "object", "required": ["id", "name"], "properties": { "id": { "type": "string" }, "name": { "type": "string" } } },
       "Thing": {
-        "description": "A property another member leaves out is out of a referenced member too, which is then written out.",
+        "description": "In 3.1 readOnly is an annotation: a property the object requires is sent too, so the views do not differ.",
         "allOf": [{ "$ref": "#/components/schemas/Base" }, { "properties": { "id": { "readOnly": true } } }]
       },
       "User": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" } } },
       "ViaRefSibling": {
-        "description": "required next to $ref does not bring back what the target leaves out.",
+        "description": "So is one required next to $ref.",
         "$ref": "#/components/schemas/User",
         "required": ["id", "name"]
       },
       "Named": { "type": "object", "properties": { "name": { "type": "string" } } },
       "MemberSiblings": {
-        "description": "Nor what a member leaves out next to its $ref.",
+        "description": "And one a member has next to its $ref, required next to allOf.",
         "allOf": [{ "$ref": "#/components/schemas/Named", "properties": { "id": { "type": "string", "readOnly": true } } }],
         "required": ["id", "name"]
       },
@@ -46,13 +46,13 @@
         "allOf": [{ "$ref": "#/components/schemas/Named" }, { "properties": { "id": { "type": "string", "readOnly": true } } }]
       },
       "AnyOfRequired": {
-        "description": "Nor an anyOf member's required.",
+        "description": "An anyOf member that requires it sends it; the other leaves it out.",
         "type": "object",
         "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" } },
         "anyOf": [{ "required": ["id"] }, { "required": ["name"] }]
       },
       "OneOfRequired": {
-        "description": "Nor a oneOf member's: what is sent, the member that requires id requires nothing, so it admits every object, and one with name matches both.",
+        "description": "So does a oneOf member; the other leaves it out, so there is a declaration for each view, here alike, as the oneOf keeps id out of the other member's objects.",
         "type": "object",
         "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" } },
         "oneOf": [{ "required": ["id"] }, { "required": ["name"] }]

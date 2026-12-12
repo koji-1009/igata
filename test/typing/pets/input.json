@@ -46,7 +46,7 @@
     "schemas": {
       "Pet": {
         "type": "object",
-        "required": ["id", "name"],
+        "required": ["name"],
         "properties": {
           "id": { "type": "integer", "readOnly": true },
           "name": { "type": "string" },

@@ -45,6 +45,25 @@ void main() {
     expect(items({}).xDone, isTrue);
   });
 
+  test('in 3.1, each part is percent-decoded, as RFC 6570 encodes it', () {
+    final result = items({
+      'X-Request-Id': ['a%20b%2Cc+d'],
+      'X-Ids': ['1,%32'],
+      'X-Color-Exploded': ['R=1%30%30, %47=200, B=150'],
+      'X-Tagged': ['id,1,tags,%5B%22a%22%2C%22b%2Cc%22%5D'],
+    });
+    expect(result.xRequestId, 'a b,c+d');
+    expect(result.xIds, [1, 2]);
+    expect(result.xColorExploded, const Color(r: 100, g: 200, b: 150));
+    expect(result.xTagged!.tags, ['a', 'b,c']);
+    expect(
+      () => items({
+        'X-Request-Id': ['a%zz'],
+      }).xRequestId,
+      headerException('X-Request-Id', r'$: not percent-encoded'),
+    );
+  });
+
   test('a header not sent is null, or throws where it is required', () {
     final result = items({});
     expect(result.xRateLimit, isNull);

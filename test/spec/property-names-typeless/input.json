@@ -4,11 +4,11 @@
   "components": {
     "schemas": {
       "Listed": {
-        "description": "Without type, propertyNames asks what it lists of objects, and says the value is one.",
+        "description": "Without type, propertyNames asks only of objects: an object of the keys it lists, or a value of another kind.",
         "propertyNames": { "enum": ["a", "b"] }
       },
       "Prefixed": {
-        "description": "So does a pattern, which is ignored, with a warning.",
+        "description": "A pattern, by which no Dart map is keyed, leaves a value of any kind.",
         "propertyNames": { "pattern": "^x-" }
       },
       "Member": {

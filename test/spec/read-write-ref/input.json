@@ -7,7 +7,7 @@
       "Tag": { "$anchor": "tagdef", "type": "string", "readOnly": true },
       "Secret": { "type": "string", "writeOnly": true },
       "U": {
-        "description": "readOnly / writeOnly on the referenced schema apply to the property.",
+        "description": "readOnly / writeOnly on the referenced schema apply to the property; in 3.1 not where the object requires it (id).",
         "type": "object",
         "required": ["id"],
         "properties": {

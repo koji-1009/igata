@@ -25,7 +25,7 @@
         "anyOf": [{ "$ref": "#/components/schemas/Anything" }, { "type": "array" }]
       },
       "ItemsOfSomeTyped": {
-        "description": "A member without type says nothing, so neither does its group: the keywords say the kind.",
+        "description": "A member without type admits every value of the kinds its keywords do not ask of: arrays of one to three items, or a value of another kind.",
         "minItems": 1,
         "anyOf": [{ "type": "object" }, { "maxItems": 3 }]
       },
@@ -61,12 +61,12 @@
         "allOf": [{ "type": ["object", "array"], "required": ["x"], "minItems": 1 }]
       },
       "RequiredOrAnyItems": {
-        "description": "anyOf members without type count with the schema's own kinds: objects pass them.",
+        "description": "Without type, required asks only of objects and the anyOf members only of arrays: objects with x, or a value of another kind.",
         "required": ["x"],
         "anyOf": [{ "minItems": 1 }, { "maxItems": 0 }]
       },
       "RequiredOrMemberEmpty": {
-        "description": "String keywords in an allOf member count beside the object keywords, as in the schema itself.",
+        "description": "String keywords in an allOf member ask only of strings: objects with a, the empty string, or a value of another kind.",
         "required": ["a"],
         "allOf": [{ "maxLength": 0 }]
       },
@@ -114,11 +114,11 @@
         "allOf": [{ "required": ["a"], "if": { "type": "object" }, "then": { "required": ["b"] } }]
       },
       "Sized": {
-        "description": "Keywords alone say the kind: an array.",
+        "description": "Keywords alone say no kind: minItems asks only of arrays, and any value is left.",
         "minItems": 1
       },
       "RefTargetKeywords": {
-        "description": "Next to a type, the kind a $ref target's keywords make it is not all it passes: the objects are a class, the arrays the target.",
+        "description": "Next to a type, a $ref target without one leaves the kinds the type says: the objects are a class, the arrays a list.",
         "type": ["array", "object"],
         "properties": { "flag": { "type": "boolean" } },
         "$ref": "#/components/schemas/Sized"
@@ -127,7 +127,7 @@
         "properties": { "flag": { "type": "boolean" } }
       },
       "RefTargetStrings": {
-        "description": "So do the strings beside a target its properties make an object.",
+        "description": "So with the strings beside a target whose properties ask only of objects.",
         "type": ["string", "object"],
         "$ref": "#/components/schemas/Flagged"
       },

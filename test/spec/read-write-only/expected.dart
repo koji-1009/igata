@@ -1,7 +1,8 @@
-/// A user.
+/// A user, whose readOnly id and writeOnly password it requires, so 3.1 has them both ways.
 class User {
   required int id;
   required String name;
+  required String password;
   Team? team;
 }
 
@@ -10,8 +11,9 @@ class Team {
   List<User>? members;
 }
 
-/// A user.
+/// A user, whose readOnly id and writeOnly password it requires, so 3.1 has them both ways.
 class UserInput2 {
+  required int id;
   required String name;
   required String password;
   TeamInput? team;

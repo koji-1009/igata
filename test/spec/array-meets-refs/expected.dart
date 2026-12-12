@@ -1,10 +1,16 @@
-/// Array keywords without type: an array.
-typedef Items = List<String>;
+/// Array keywords without type ask only of arrays: the other kinds pass them.
+sealed class Items { // oneOf, or null
+  ItemsMap(Map<String, Object?>),
+  ItemsStringList(List<String>),
+  ItemsString(String),
+  ItemsNum(num),
+  ItemsBool(bool),
+}
 
-/// A reference to an array without type stays, and the items it reads are its own.
+/// A reference to such a schema stays, and the items it reads are its own.
 ///
 /// Max items: `1`
-typedef Short = Items;
+typedef Short = Items?;
 
 typedef Tags = List<String>;
 

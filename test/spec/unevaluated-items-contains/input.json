@@ -47,6 +47,7 @@
       },
       "Everything": {
         "description": "contains: {} evaluates every item.",
+        "type": "array",
         "prefixItems": [{ "type": "string" }],
         "contains": {},
         "unevaluatedItems": false

@@ -152,6 +152,7 @@
       },
       "ThenWithoutIf": {
         "description": "Nor does then without if, which is not read.",
+        "type": "object",
         "then": { "properties": { "b": { "type": "number" } } },
         "unevaluatedProperties": { "type": "string" }
       },

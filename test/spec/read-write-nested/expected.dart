@@ -1,4 +1,4 @@
-/// No readOnly/writeOnly of its own, but Item has one, so Page has a write view too.
+/// No readOnly/writeOnly of its own, but Item's Part has one, so Page has a write view too (Item's readOnly id it requires, which 3.1 sends).
 class Page {
   List<Item>? items;
 }
@@ -12,12 +12,13 @@ class Part {
   String? name;
 }
 
-/// No readOnly/writeOnly of its own, but Item has one, so Page has a write view too.
+/// No readOnly/writeOnly of its own, but Item's Part has one, so Page has a write view too (Item's readOnly id it requires, which 3.1 sends).
 class PageInput {
   List<ItemInput>? items;
 }
 
 class ItemInput implements EitherInput {
+  required String id;
   PartInput? part;
 }
 
@@ -78,6 +79,7 @@ class Both {
 }
 
 class BothInput {
+  required String id;
   PartInput? part;
   String? note;
 }

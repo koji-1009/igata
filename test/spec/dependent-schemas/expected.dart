@@ -56,7 +56,7 @@ class LocatedObject2 implements Located {
   String? b;
 }
 
-/// Both ask id and created where number is there; a key a view leaves out is not asked for in it: id is not sent, created is not returned.
+/// Both ask id and created where number is there, which 3.1 then has both ways; without number, a view leaves them out: id is not sent, created is not returned.
 sealed class Card { // anyOf
   CardObject1,
   CardObject2,
@@ -70,9 +70,10 @@ class CardObject1 implements Card {
 class CardObject2 implements Card {
   String? number;
   required String id;
+  required String created;
 }
 
-/// Both ask id and created where number is there; a key a view leaves out is not asked for in it: id is not sent, created is not returned.
+/// Both ask id and created where number is there, which 3.1 then has both ways; without number, a view leaves them out: id is not sent, created is not returned.
 sealed class CardInput { // anyOf
   CardInputObject1,
   CardInputObject2,
@@ -85,6 +86,7 @@ class CardInputObject1 implements CardInput {
 
 class CardInputObject2 implements CardInput {
   String? number;
+  required String id;
   required String created;
 }
 

@@ -9,6 +9,14 @@
         "enum": ["a", "b"],
         "oneOf": [{ "maxLength": 1 }, { "pattern": "^a" }]
       },
+      "ByKind": {
+        "description": "One a member lists among values of several kinds and another admits by its keywords: a is in neither.",
+        "oneOf": [{ "type": "string", "maxLength": 1 }, { "enum": ["a", "bb", 1] }]
+      },
+      "ByType": {
+        "description": "And 1, which integer admits: a is left.",
+        "oneOf": [{ "type": "integer" }, { "enum": ["a", 1] }]
+      },
       "ByItems": {
         "description": "One both list, where minItems lets it pass the second.",
         "oneOf": [{ "enum": [[1], "x"] }, { "enum": [[1], "y"], "minItems": 1 }]

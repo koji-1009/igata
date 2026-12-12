@@ -5,6 +5,7 @@
     "schemas": {
       "Entry": {
         "description": "Where a position holds any value, the list is `List<Object?>`, without a note.",
+        "type": "array",
         "prefixItems": [{}, {}, {}, {}, { "type": "string" }]
       }
     }

@@ -5,7 +5,7 @@
     "schemas": {
       "Tags": { "type": "array", "items": { "type": "string" } },
       "Matrix": { "type": "array", "items": { "type": "array", "items": { "type": "number" } } },
-      "Untyped": { "items": { "type": "boolean" } },
+      "Untyped": { "description": "items without type asks only of arrays: the other kinds pass it.", "items": { "type": "boolean" } },
       "Anything": {},
       "Bag": {
         "type": "object",

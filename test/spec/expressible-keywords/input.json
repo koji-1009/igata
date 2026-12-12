@@ -6,7 +6,7 @@
       "Unevaluated": { "description": "Without applicators, unevaluatedProperties is additionalProperties.", "type": "object", "properties": { "a": { "type": "string" } }, "unevaluatedProperties": false, "required": ["b"] },
       "UnevaluatedEmpty": { "description": "So it closes an object.", "type": "object", "unevaluatedProperties": false },
       "UnevaluatedSchema": { "description": "And types the other keys.", "type": "object", "unevaluatedProperties": { "type": "string" } },
-      "UnevaluatedItems": { "description": "unevaluatedItems is items.", "prefixItems": [{ "type": "string" }], "unevaluatedItems": false },
+      "UnevaluatedItems": { "description": "unevaluatedItems is items.", "type": "array", "prefixItems": [{ "type": "string" }], "unevaluatedItems": false },
       "NotAnything": { "description": "not of a schema that admits everything admits nothing.", "not": {} },
       "NotNothing": { "description": "not false admits everything.", "type": "string", "not": false },
       "NotTrue": { "description": "not true admits nothing.", "type": "string", "not": true },

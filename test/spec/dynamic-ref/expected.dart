@@ -18,5 +18,16 @@ class Labeled {
   List<Labeled>? children;
 }
 
+/// A $dynamicRef whose first target is a plain $anchor is a $ref.
+class PlainTree {
+  List<PlainTree>? children;
+}
+
+/// So through a resource with a node $dynamicAnchor too, its nodes are plain trees.
+class Overlay {
+  String? tag;
+  List<PlainTree>? children;
+}
+
 /// Trees reached from the document have trees for nodes.
 typedef Forest = List<Tree>;

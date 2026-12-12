@@ -74,6 +74,25 @@ class EmptyOrUser {
   String? login;
 }
 
+/// Also where the other says the values of several properties: every object of the first has an integer a and no b.
+class Wider {
+  num? a;
+  String? b;
+}
+
+class Only {
+  String? a;
+  closed;
+}
+
+class Both {
+  String? a;
+  int? b;
+}
+
+/// And where they are references.
+typedef OnlyOrBoth = Both;
+
 /// Nor does a closed object without properties.
 typedef EmptyOver = Map<String, Never>;
 

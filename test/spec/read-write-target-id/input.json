@@ -20,8 +20,7 @@
           "id": { "$ref": "#/components/schemas/IdHolder" },
           "member": { "$ref": "#/components/schemas/MemberRequired" },
           "thing": { "$ref": "#/components/schemas/Thing" }
-        },
-        "required": ["id"]
+        }
       },
       "IdInner": { "$id": "https://example.com/id-inner", "type": "string", "readOnly": true },
       "IdHolder": { "$id": "https://example.com/id-holder", "$ref": "id-inner" },
@@ -32,14 +31,14 @@
       },
       "UserHolder": { "$id": "https://example.com/user-holder", "$ref": "user-inner" },
       "MemberRequired": {
-        "description": "required next to allOf does not bring back what the member's target leaves out through its own $ref.",
+        "description": "In 3.1, required next to allOf keeps what the member's target marks readOnly through its own $ref: it is sent.",
         "allOf": [{ "$ref": "#/components/schemas/UserHolder" }],
         "required": ["id", "name"]
       },
       "BaseInner": {
         "$id": "https://example.com/base-inner",
         "type": "object",
-        "required": ["id", "name"],
+        "required": ["name"],
         "properties": { "id": { "type": "string" }, "name": { "type": "string" } }
       },
       "BaseHolder": { "$id": "https://example.com/base-holder", "$ref": "base-inner" },

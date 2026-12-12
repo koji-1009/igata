@@ -8,6 +8,7 @@ components:
         A schema in another file that no component names is named after its file or the
         last token of the pointer into it; a taken name gets a number. The same file is
         one type however often it is used.
+      type: object
       properties:
         a: { $ref: defs/Order.yaml }
         b: { $ref: defs/Order.yaml }

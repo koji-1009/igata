@@ -19,8 +19,9 @@ String emitModels(
   required String fileName,
   required String clientImport,
   Serializer serializer = Serializer.plain,
+  bool integerByNotation = false,
 }) {
-  final codec = Codec(inModels: true)
+  final codec = Codec(inModels: true, integerByNotation: integerByNotation)
     ..use('_deepEquals')
     ..use('_deepHash');
   final body = CodeWriter();
@@ -970,15 +971,27 @@ void _decodeUnion(CodeWriter w, Codec codec, UnionDecl u) {
             for (final v in candidates)
               if (v.discriminatorValues.isNotEmpty) v,
           ];
-          if (named.isNotEmpty) {
+          final fallback = candidates
+              .where((v) => v.discriminatorDefault)
+              .firstOrNull;
+          if (named.isNotEmpty || fallback != null) {
+            // The member the value names first, or the one defaultMapping
+            // names where no member is named by it; where it does not
+            // decode the value, the others, as the discriminator does not
+            // change what the schema accepts.
             w.block('switch (json[${dartString(discriminator)}]) {', () {
-              for (final v in named) {
-                final values = v.discriminatorValues
-                    .map(dartString)
-                    .join(' || ');
-                w.line('case $values:');
-                w.line('  return ${_wrap(codec, v)};');
+              void attempt(String pattern, VariantDecl v) {
+                w.line('case $pattern:');
+                w.line(
+                  '  try { return ${_wrap(codec, v)}; } '
+                  'on FormatException catch (_) {}',
+                );
               }
+
+              for (final v in named) {
+                attempt(v.discriminatorValues.map(dartString).join(' || '), v);
+              }
+              if (fallback != null) attempt('_', fallback);
             });
           }
         }

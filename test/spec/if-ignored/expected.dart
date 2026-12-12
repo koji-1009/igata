@@ -7,14 +7,23 @@ class NotKindTyped {
 
 typedef BoundsBoth = List<Object?>;
 
-class IfNotProps {
-  IfNotPropsKind? kind;
+sealed class IfNotProps { // oneOf
+  IfNotPropsObject1,
+  IfNotPropsObject2,
+}
+
+class IfNotPropsObject1 implements IfNotProps {
+  String get kind => 'b';
+  required String v;
+}
+
+class IfNotPropsObject2 implements IfNotProps {
+  IfNotPropsObject2Kind? kind;
   String? v;
 }
 
-enum IfNotPropsKind {
+enum IfNotPropsObject2Kind {
   a('a'),
-  b('b'),
 }
 
 sealed class IfOneOfKinds { // oneOf

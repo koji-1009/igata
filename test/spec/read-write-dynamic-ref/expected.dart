@@ -1,20 +1,20 @@
 /// id is readOnly through $dynamicRef: it is not sent.
 class Holder {
-  required Id id;
+  Id? id;
   MemberRequired? member;
   Thing? thing;
 }
 
 typedef Id = String;
 
-/// required next to allOf does not bring back what a member's $dynamicRef target leaves out.
+/// In 3.1, required next to allOf keeps what a member's $dynamicRef target marks readOnly: it is sent.
 class MemberRequired {
   required String id;
   required String name;
 }
 
 class Base {
-  required String id;
+  String? id;
   required String name;
 }
 
@@ -23,13 +23,8 @@ typedef Thing = Base;
 
 /// id is readOnly through $dynamicRef: it is not sent.
 class HolderInput {
-  MemberRequiredInput? member;
+  MemberRequired? member;
   ThingInput? thing;
-}
-
-/// required next to allOf does not bring back what a member's $dynamicRef target leaves out.
-class MemberRequiredInput {
-  required String name;
 }
 
 /// A property another member leaves out is out of a member's $dynamicRef target too, which is then written out.

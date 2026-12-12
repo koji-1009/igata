@@ -79,7 +79,7 @@
         "type": "object",
         "properties": { "next": { "$ref": "#/components/schemas/Linked" }, "v": { "type": "string" } }
       },
-      "Shaped": { "properties": { "next": { "$ref": "#/components/schemas/Shaped" } } },
+      "Shaped": { "type": "object", "properties": { "next": { "$ref": "#/components/schemas/Shaped" } } },
       "Joined": { "allOf": [{ "$ref": "#/components/schemas/Linked" }, { "$ref": "#/components/schemas/Shaped" }] }
     }
   }

@@ -11,5 +11,4 @@ class NullableInput {
   required String name;
 }
 
-/// So are properties beside it: a readOnly there leaves nothing out.
 typedef Labeled = Item;

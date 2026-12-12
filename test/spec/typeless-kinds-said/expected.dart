@@ -20,11 +20,16 @@ sealed class ItemsOfAnyOfRefs { // anyOf
   ItemsOfAnyOfRefsList(List<Object?>),
 }
 
-/// A member without type says nothing, so neither does its group: the keywords say the kind.
+/// A member without type admits every value of the kinds its keywords do not ask of: arrays of one to three items, or a value of another kind.
 ///
 /// Min items: `1`
-/// Max items: `3`
-typedef ItemsOfSomeTyped = List<Object?>;
+sealed class ItemsOfSomeTyped { // anyOf, or null
+  ItemsOfSomeTypedMap(Map<String, Object?>),
+  ItemsOfSomeTypedList(List<Object?>),
+  ItemsOfSomeTypedString(String),
+  ItemsOfSomeTypedNum(num),
+  ItemsOfSomeTypedBool(bool),
+}
 
 /// const and enum say the kinds of the values they list, as type does: minItems constrains the arrays, and the string passes it.
 enum ItemsOfEnum {
@@ -78,22 +83,28 @@ class ItemsOfObjectOrNullObject2 implements ItemsOfObjectOrNull {
 /// Min items: `1`
 typedef ClosedTypedMember = List<Object?>;
 
-/// anyOf members without type count with the schema's own kinds: objects pass them.
-sealed class RequiredOrAnyItems { // oneOf
+/// Without type, required asks only of objects and the anyOf members only of arrays: objects with x, or a value of another kind.
+sealed class RequiredOrAnyItems { // anyOf, or null
   RequiredOrAnyItemsObject1,
   RequiredOrAnyItemsList(List<Object?>),
+  RequiredOrAnyItemsString(String),
+  RequiredOrAnyItemsNum(num),
+  RequiredOrAnyItemsBool(bool),
 }
 
 class RequiredOrAnyItemsObject1 implements RequiredOrAnyItems {
   required Object? x;
 }
 
-/// String keywords in an allOf member count beside the object keywords, as in the schema itself.
+/// String keywords in an allOf member ask only of strings: objects with a, the empty string, or a value of another kind.
 ///
 /// Max length: `0`
-sealed class RequiredOrMemberEmpty { // oneOf
+sealed class RequiredOrMemberEmpty { // oneOf, or null
   RequiredOrMemberEmptyObject1,
+  RequiredOrMemberEmptyList(List<Object?>),
   RequiredOrMemberEmptyString(String),
+  RequiredOrMemberEmptyNum(num),
+  RequiredOrMemberEmptyBool(bool),
 }
 
 class RequiredOrMemberEmptyObject1 implements RequiredOrMemberEmpty {
@@ -207,33 +218,49 @@ class TypedIfObject1 implements TypedIf {
   required Object? b;
 }
 
-/// Keywords alone say the kind: an array.
+/// Keywords alone say no kind: minItems asks only of arrays, and any value is left.
 ///
 /// Min items: `1`
-typedef Sized = List<Object?>;
+typedef Sized = Object?;
 
-/// Next to a type, the kind a $ref target's keywords make it is not all it passes: the objects are a class, the arrays the target.
+/// Next to a type, a $ref target without one leaves the kinds the type says: the objects are a class, the arrays a list.
 sealed class RefTargetKeywords { // oneOf
   RefTargetKeywordsObject1,
-  RefTargetKeywordsSized(Sized),
+  RefTargetKeywordsList(List<Object?>),
 }
 
 class RefTargetKeywordsObject1 implements RefTargetKeywords {
   bool? flag;
 }
 
-class Flagged implements RefTargetStrings, MemberTargetKeywords {
+sealed class Flagged { // oneOf, or null
+  FlaggedObject1,
+  FlaggedList(List<Object?>),
+  FlaggedString(String),
+  FlaggedNum(num),
+  FlaggedBool(bool),
+}
+
+class FlaggedObject1 implements Flagged {
   bool? flag;
 }
 
-/// So do the strings beside a target its properties make an object.
+/// So with the strings beside a target whose properties ask only of objects.
 sealed class RefTargetStrings { // oneOf
-  Flagged,
+  RefTargetStringsObject1,
   RefTargetStringsString(String),
+}
+
+class RefTargetStringsObject1 implements RefTargetStrings {
+  bool? flag;
 }
 
 /// And the arrays beside an allOf member's target.
 sealed class MemberTargetKeywords { // oneOf, or null
-  Flagged,
+  MemberTargetKeywordsObject1,
   MemberTargetKeywordsList(List<Object?>),
+}
+
+class MemberTargetKeywordsObject1 implements MemberTargetKeywords {
+  bool? flag;
 }

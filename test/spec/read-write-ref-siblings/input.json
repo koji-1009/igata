@@ -3,7 +3,7 @@
   "paths": {},
   "components": {
     "schemas": {
-      "Item": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "name": { "type": "string" } } },
+      "Item": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" } } },
       "Member": {
         "description": "A readOnly key the group names stays out when sending, though the member has keywords beside its $ref.",
         "properties": { "id": { "readOnly": true } },

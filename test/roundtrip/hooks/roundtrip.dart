@@ -421,6 +421,13 @@ void main() {
     test('a cookie is read from the cookie header, + a plus sign', () {
       final hook = params(cookie: 'prefs=a+b,c%20d');
       expect(hook.prefs, ['a+b', 'c d']);
+      // The form style's exploded pairs are joined by &, as RFC 6570 does.
+      expect(params(cookie: 'R=1&G=2').theme, const Color(r: 1, g: 2));
+      // The cookie style is read as sent, not percent-decoded.
+      final cookies = params(cookie: 'crumbs=a b; crumbs=%7E; flavor=R,1,G,2');
+      expect(cookies.crumbs, ['a b', '%7E']);
+      expect(cookies.flavor, const Color(r: 1, g: 2));
+      expect(params(cookie: 'crumbs').crumbs, ['']);
       expect(
         SendParamsWebhook.fromRawRequest(
           request(
@@ -848,6 +855,28 @@ void main() {
         );
       },
     );
+
+    test('a union is the member the discriminator names, else its default', () {
+      Animal read(String body) => SendAnimalWebhook.fromRawRequest(
+        request(headers: {'content-type': 'application/json'}, body: body),
+      ).body;
+      expect(
+        read('{"kind": "cat", "name": "Tama"}'),
+        const Cat(kind: 'cat', name: 'Tama'),
+      );
+      // A value no mapping names, and none, are defaultMapping's: Cat
+      // admits the first too, and is tried first otherwise.
+      expect(
+        read('{"kind": "dog", "name": "Pochi"}'),
+        const Stray(kind: 'dog', name: 'Pochi'),
+      );
+      expect(read('{"name": "Mike"}'), const Stray(name: 'Mike'));
+      // Where the default does not decode it, the others do.
+      expect(
+        read('{"kind": "dog", "name": "Pochi", "seen": "x"}'),
+        const Cat(kind: 'dog', name: 'Pochi'),
+      );
+    });
 
     test('JSON that does not parse, or is not of its type, throws', () {
       SendPetWebhook read(Object body) => SendPetWebhook.fromRawRequest(

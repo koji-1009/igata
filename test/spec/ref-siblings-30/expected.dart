@@ -2,14 +2,12 @@ class Base implements Either {
   String? id;
 }
 
-/// In 3.0, keywords next to $ref are ignored.
 typedef Ext = Base;
 
 /// readOnly next to $ref is ignored too: base is sent and returned.
 class Holder {
   Base? base;
   Base? both;
-  /// description next to $ref is read; deprecated is not.
   Base? old;
   String? stamp;
 }
@@ -18,7 +16,6 @@ class Holder {
 class HolderInput {
   Base? base;
   Base? both;
-  /// description next to $ref is read; deprecated is not.
   Base? old;
 }
 
@@ -57,11 +54,27 @@ sealed class EitherByName { // oneOf
 
 typedef Anything = Object?;
 
-class NeedsA {
+sealed class NeedsA { // oneOf, or null
+  NeedsAObject1,
+  NeedsAList(List<Object?>),
+  NeedsAString(String),
+  NeedsANum(num),
+  NeedsABool(bool),
+}
+
+class NeedsAObject1 implements NeedsA {
   required Object? a;
 }
 
-class NeedsB {
+sealed class NeedsB { // oneOf, or null
+  NeedsBObject1,
+  NeedsBList(List<Object?>),
+  NeedsBString(String),
+  NeedsBNum(num),
+  NeedsBBool(bool),
+}
+
+class NeedsBObject1 implements NeedsB {
   required Anything b;
 }
 
@@ -81,12 +94,22 @@ class OneKeyObject2 implements OneKey {
   absent 'a';
 }
 
-class Keyed {
+sealed class Keyed { // oneOf, or null
+  KeyedObject1,
+  KeyedList(List<Object?>),
+  KeyedString(String),
+  KeyedNum(num),
+  KeyedBool(bool),
+}
+
+class KeyedObject1 implements Keyed {
   required Object? id;
 }
 
 /// null passes a member that is a $ref to a schema without type, whatever type is next to it.
-typedef MaybeKeyed = Keyed?;
+class MaybeKeyed { // or null
+  required Object? id;
+}
 
 /// Nor does type next to it keep the arrays of a member that requires a key the closed object forbids.
 typedef ClosedKeyed = Null;

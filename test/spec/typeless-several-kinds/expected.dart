@@ -1,9 +1,12 @@
-/// Object keywords constrain only the objects and array keywords only the arrays.
+/// Object keywords constrain only the objects and array keywords only the arrays; the values of other kinds pass both.
 ///
 /// Min items: `1`
-sealed class RequiredOrItems { // oneOf
+sealed class RequiredOrItems { // oneOf, or null
   RequiredOrItemsObject1,
   RequiredOrItemsList(List<Object?>),
+  RequiredOrItemsString(String),
+  RequiredOrItemsNum(num),
+  RequiredOrItemsBool(bool),
 }
 
 class RequiredOrItemsObject1 implements RequiredOrItems {
@@ -13,9 +16,12 @@ class RequiredOrItemsObject1 implements RequiredOrItems {
 /// So do dependentRequired and minItems.
 ///
 /// Min items: `1`
-sealed class DependentOrItems { // oneOf
+sealed class DependentOrItems { // oneOf, or null
   DependentOrItemsObject1,
   DependentOrItemsList(List<Object?>),
+  DependentOrItemsString(String),
+  DependentOrItemsNum(num),
+  DependentOrItemsBool(bool),
 }
 
 sealed class DependentOrItemsObject1 implements DependentOrItems { // anyOf
@@ -33,9 +39,12 @@ class DependentOrItemsObject1Object2 implements DependentOrItemsObject1 {
 }
 
 /// So do propertyNames and contains.
-sealed class KeysOrContains { // oneOf
+sealed class KeysOrContains { // oneOf, or null
   KeysOrContainsObject1,
   KeysOrContainsList(List<Object?>),
+  KeysOrContainsString(String),
+  KeysOrContainsNum(num),
+  KeysOrContainsBool(bool),
 }
 
 class KeysOrContainsObject1 implements KeysOrContains {
@@ -44,9 +53,12 @@ class KeysOrContainsObject1 implements KeysOrContains {
 }
 
 /// So do dependentSchemas and items.
-sealed class SchemasOrItems { // oneOf
+sealed class SchemasOrItems { // oneOf, or null
   SchemasOrItemsObject1,
   SchemasOrItemsStringList(List<String>),
+  SchemasOrItemsString(String),
+  SchemasOrItemsNum(num),
+  SchemasOrItemsBool(bool),
 }
 
 sealed class SchemasOrItemsObject1 implements SchemasOrItems { // anyOf
@@ -64,9 +76,12 @@ class SchemasOrItemsObject1Object2 implements SchemasOrItemsObject1 {
 }
 
 /// So do items and required.
-sealed class ItemsOrRequired { // oneOf
+sealed class ItemsOrRequired { // oneOf, or null
   ItemsOrRequiredObject1,
   ItemsOrRequiredStringList(List<String>),
+  ItemsOrRequiredString(String),
+  ItemsOrRequiredNum(num),
+  ItemsOrRequiredBool(bool),
 }
 
 class ItemsOrRequiredObject1 implements ItemsOrRequired {
@@ -74,9 +89,12 @@ class ItemsOrRequiredObject1 implements ItemsOrRequired {
 }
 
 /// So do contains and dependentRequired.
-sealed class ContainsOrDependent { // oneOf
+sealed class ContainsOrDependent { // oneOf, or null
   ContainsOrDependentObject1,
   ContainsOrDependentList(List<Object?>),
+  ContainsOrDependentString(String),
+  ContainsOrDependentNum(num),
+  ContainsOrDependentBool(bool),
 }
 
 sealed class ContainsOrDependentObject1 implements ContainsOrDependent { // anyOf
@@ -94,47 +112,50 @@ class ContainsOrDependentObject1Object2 implements ContainsOrDependentObject1 {
 }
 
 /// So do contains and unevaluatedProperties, which contains does not evaluate for.
-sealed class ContainsOrClosed { // oneOf
+sealed class ContainsOrClosed { // oneOf, or null
   ContainsOrClosedVariant1(Map<String, Never>),
   ContainsOrClosedList(List<Object?>),
+  ContainsOrClosedString(String),
+  ContainsOrClosedNum(num),
+  ContainsOrClosedBool(bool),
 }
 
-/// String keywords beside them constrain the strings, a kind the value can be, which they leave String.
+/// String keywords beside them constrain only the strings: no Dart type says more than any value.
 ///
 /// Pattern: `^a`
-sealed class ContainsOrPrefixed { // oneOf
-  ContainsOrPrefixedList(List<Object?>),
-  ContainsOrPrefixedString(String),
-}
+typedef ContainsOrPrefixed = Object?;
 
 /// So do string lengths beside object keywords.
 ///
 /// Max length: `0`
-sealed class RequiredOrEmpty { // oneOf
+sealed class RequiredOrEmpty { // oneOf, or null
   RequiredOrEmptyObject1,
+  RequiredOrEmptyList(List<Object?>),
   RequiredOrEmptyString(String),
+  RequiredOrEmptyNum(num),
+  RequiredOrEmptyBool(bool),
 }
 
 class RequiredOrEmptyObject1 implements RequiredOrEmpty {
   required Object? a;
 }
 
-/// Bounds constrain the numbers, which they leave num.
+/// So do bounds, which constrain only the numbers.
 ///
 /// Minimum: `1`
 /// Maximum: `2`
 /// Min items: `1`
-sealed class ItemsOrNumber { // oneOf
-  ItemsOrNumberList(List<Object?>),
-  ItemsOrNumberNum(num),
-}
+typedef ItemsOrNumber = Object?;
 
 /// allOf members without type ask the same value, so their keywords count with the schema's own.
 ///
 /// Min items: `1`
-sealed class RequiredOrMemberItems { // oneOf
+sealed class RequiredOrMemberItems { // oneOf, or null
   RequiredOrMemberItemsObject1,
   RequiredOrMemberItemsList(List<Object?>),
+  RequiredOrMemberItemsString(String),
+  RequiredOrMemberItemsNum(num),
+  RequiredOrMemberItemsBool(bool),
 }
 
 class RequiredOrMemberItemsObject1 implements RequiredOrMemberItems {
@@ -144,9 +165,12 @@ class RequiredOrMemberItemsObject1 implements RequiredOrMemberItems {
 /// So do those of members of members.
 ///
 /// Min items: `1`
-sealed class ItemsOrMemberDependent { // oneOf
+sealed class ItemsOrMemberDependent { // oneOf, or null
   ItemsOrMemberDependentObject1,
   ItemsOrMemberDependentList(List<Object?>),
+  ItemsOrMemberDependentString(String),
+  ItemsOrMemberDependentNum(num),
+  ItemsOrMemberDependentBool(bool),
 }
 
 sealed class ItemsOrMemberDependentObject1 implements ItemsOrMemberDependent { // anyOf
@@ -164,8 +188,11 @@ class ItemsOrMemberDependentObject1Object2 implements ItemsOrMemberDependentObje
 }
 
 /// So do anyOf members: each constrains its own kind, and the schema's other kinds pass it.
-sealed class AnyOfKind { // anyOf
+sealed class AnyOfKind { // anyOf, or null
   AnyOfKindList(List<Object?>),
+  AnyOfKindString(String),
+  AnyOfKindNum(num),
+  AnyOfKindBool(bool),
   AnyOfKindMap(Map<String, Object?>),
 }
 
@@ -225,13 +252,10 @@ sealed class EitherMemberOrNull { // anyOf, or null
   EitherMemberOrNullMap(Map<String, Object?>),
 }
 
-/// Without type in the parent, the member is the kinds its keywords say.
+/// Without type in the parent too, the member's keywords constrain only their kinds: any value.
 ///
 /// Pattern: `^a`
-sealed class MemberOfAnyType { // oneOf
-  MemberOfAnyTypeList(List<Object?>),
-  MemberOfAnyTypeString(String),
-}
+typedef MemberOfAnyType = Object?;
 
 /// A closed object admits no object that requires a key it forbids; the member's arrays stay.
 ///
@@ -280,14 +304,31 @@ class ThenSeveralKindsObject1Object2 implements ThenSeveralKindsObject1 {
 }
 
 /// Min length: `1`
-typedef NoObjectsString = String;
-
-typedef NoObjectsOnly = Never;
-
-/// Min length: `1`
-sealed class NoObjectsOrItems { // oneOf
-  NoObjectsOrItemsStringList(List<String>),
-  NoObjectsOrItemsString(String),
+sealed class NoObjectsString { // oneOf, or null
+  NoObjectsStringList(List<Object?>),
+  NoObjectsStringString(String),
+  NoObjectsStringNum(num),
+  NoObjectsStringBool(bool),
 }
 
-typedef ItemsNoObjects = List<String>;
+sealed class NoObjectsOnly { // oneOf, or null
+  NoObjectsOnlyList(List<Object?>),
+  NoObjectsOnlyString(String),
+  NoObjectsOnlyNum(num),
+  NoObjectsOnlyBool(bool),
+}
+
+/// Min length: `1`
+sealed class NoObjectsOrItems { // oneOf, or null
+  NoObjectsOrItemsStringList(List<String>),
+  NoObjectsOrItemsString(String),
+  NoObjectsOrItemsNum(num),
+  NoObjectsOrItemsBool(bool),
+}
+
+sealed class ItemsNoObjects { // oneOf, or null
+  ItemsNoObjectsStringList(List<String>),
+  ItemsNoObjectsString(String),
+  ItemsNoObjectsNum(num),
+  ItemsNoObjectsBool(bool),
+}

@@ -3,6 +3,27 @@ enum ByLength {
   b('b'),
 }
 
+/// One a member lists among values of several kinds and another admits by its keywords: a is in neither.
+sealed class ByKind { // oneOf
+  ByKindString(String),
+  ByKindVariant2,
+}
+
+enum ByKindVariant2 implements ByKind {
+  bb('bb'),
+  $1(1),
+}
+
+/// And 1, which integer admits: a is left.
+sealed class ByType { // oneOf
+  ByTypeInt(int),
+  ByTypeString,
+}
+
+enum ByTypeString implements ByType {
+  a('a'),
+}
+
 /// One both list, where minItems lets it pass the second.
 enum ByItems {
   x('x'),

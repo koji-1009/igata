@@ -3,7 +3,7 @@
   "paths": {},
   "components": {
     "schemas": {
-      "Pair": { "prefixItems": [true, { "type": "integer" }] },
+      "Pair": { "type": "array", "prefixItems": [true, { "type": "integer" }] },
       "ItemsBranchRef": {
         "type": "array",
         "prefixItems": [{ "type": "string" }],
@@ -46,7 +46,7 @@
         ],
         "unevaluatedItems": false
       },
-      "Tuple": { "prefixItems": [{ "type": "string" }] },
+      "Tuple": { "type": "array", "prefixItems": [{ "type": "string" }] },
       "ItemsDiamond": {
         "type": "array",
         "anyOf": [

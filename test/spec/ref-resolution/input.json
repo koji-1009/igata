@@ -10,7 +10,7 @@
         "properties": { "p": { "$ref": "#/$defs/s" } }
       },
       "PathRef": { "description": "A pointer into a schema with $id resolves the $refs there against it.", "$ref": "#/components/schemas/IdRes/properties/p" },
-      "IdList": { "$id": "https://example.com/idlist", "allOf": [{ "$defs": { "n": { "type": "number" } }, "properties": { "q": { "$ref": "#/allOf/0/$defs/n" } } }] },
+      "IdList": { "$id": "https://example.com/idlist", "type": "object", "allOf": [{ "$defs": { "n": { "type": "number" } }, "properties": { "q": { "$ref": "#/allOf/0/$defs/n" } } }] },
       "ItemRef": { "description": "Through arrays too.", "$ref": "#/components/schemas/IdList/allOf/0/properties/q" },
       "Plain": { "$anchor": "plain", "type": "boolean" },
       "ToPlain": { "description": "A $dynamicRef to a plain $anchor is a $ref.", "$dynamicRef": "#plain" },

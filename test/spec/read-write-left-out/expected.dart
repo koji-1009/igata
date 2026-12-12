@@ -12,22 +12,22 @@ class Base {
   required String name;
 }
 
-/// A property another member leaves out is out of a referenced member too, which is then written out.
+/// In 3.1 readOnly is an annotation: a property the object requires is sent too, so the views do not differ.
 typedef Thing = Base;
 
-/// required next to $ref does not bring back what the target leaves out.
+/// So is one required next to $ref.
 class ViaRefSibling {
   required String id;
   required String name;
 }
 
-/// Nor what a member leaves out next to its $ref.
+/// And one a member has next to its $ref, required next to allOf.
 class MemberSiblings {
   required String id;
   required String name;
 }
 
-/// Nor an anyOf member's required.
+/// An anyOf member that requires it sends it; the other leaves it out.
 sealed class AnyOfRequired { // anyOf
   AnyOfRequiredObject1,
   AnyOfRequiredObject2,
@@ -49,7 +49,7 @@ class Other {
   String? id;
 }
 
-/// Nor a oneOf member's: what is sent, the member that requires id requires nothing, so it admits every object, and one with name matches both.
+/// So does a oneOf member; the other leaves it out, so there is a declaration for each view, here alike, as the oneOf keeps id out of the other member's objects.
 sealed class OneOfRequired { // oneOf
   OneOfRequiredObject1,
   OneOfRequiredObject2,
@@ -66,32 +66,27 @@ class OneOfRequiredObject2 implements OneOfRequired {
 }
 
 class HolderInput {
-  ThingInput? thing;
-  ViaRefSiblingInput? sibling;
-  MemberSiblingsInput? member;
+  Thing? thing;
+  ViaRefSibling? sibling;
+  MemberSiblings? member;
   AnyOfRequiredInput? either;
   OtherInput? other;
   OneOfRequiredInput? one;
 }
 
-/// A property another member leaves out is out of a referenced member too, which is then written out.
-class ThingInput {
-  required String name;
+/// An anyOf member that requires it sends it; the other leaves it out.
+sealed class AnyOfRequiredInput { // anyOf
+  AnyOfRequiredInputObject1,
+  AnyOfRequiredInputObject2,
 }
 
-/// required next to $ref does not bring back what the target leaves out.
-class ViaRefSiblingInput {
-  required String name;
-}
-
-/// Nor what a member leaves out next to its $ref.
-class MemberSiblingsInput {
-  required String name;
-}
-
-/// Nor an anyOf member's required.
-class AnyOfRequiredInput {
+class AnyOfRequiredInputObject1 implements AnyOfRequiredInput {
+  required String id;
   String? name;
+}
+
+class AnyOfRequiredInputObject2 implements AnyOfRequiredInput {
+  required String name;
 }
 
 class Named {
@@ -101,10 +96,20 @@ class Named {
 /// A referenced member without the key stays a reference.
 typedef OtherInput = Named;
 
-/// Nor a oneOf member's: what is sent, the member that requires id requires nothing, so it admits every object, and one with name matches both.
-class OneOfRequiredInput {
-  Map<String, Object?> additionalProperties;
+/// So does a oneOf member; the other leaves it out, so there is a declaration for each view, here alike, as the oneOf keeps id out of the other member's objects.
+sealed class OneOfRequiredInput { // oneOf
+  OneOfRequiredInputObject1,
+  OneOfRequiredInputObject2,
+}
+
+class OneOfRequiredInputObject1 implements OneOfRequiredInput {
+  required String id;
   absent 'name';
+}
+
+class OneOfRequiredInputObject2 implements OneOfRequiredInput {
+  required String name;
+  absent 'id';
 }
 
 class User {

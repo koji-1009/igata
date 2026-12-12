@@ -4,7 +4,7 @@
   "components": {
     "schemas": {
       "Page": {
-        "description": "No readOnly/writeOnly of its own, but Item has one, so Page has a write view too.",
+        "description": "No readOnly/writeOnly of its own, but Item's Part has one, so Page has a write view too (Item's readOnly id it requires, which 3.1 sends).",
         "type": "object",
         "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } } }
       },

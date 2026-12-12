@@ -17,7 +17,7 @@
         "contains": { "const": "a" },
         "$ref": "#/components/schemas/One"
       },
-      "One": { "maxItems": 1 }
+      "One": { "type": "array", "maxItems": 1 }
     }
   }
 }

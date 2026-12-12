@@ -15,7 +15,7 @@
         "additionalProperties": false,
         "oneOf": [{ "required": ["code"] }, { "required": ["secret"] }]
       },
-      "Secret": { "required": ["secret"] },
+      "Secret": { "type": "object", "required": ["secret"] },
       "ThroughRef": {
         "type": "object",
         "properties": { "a": { "type": "string" } },

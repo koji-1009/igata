@@ -6,7 +6,7 @@
       "Anything": true,
       "ByC": { "required": ["c"] },
       "Forms": {
-        "description": "Each member asks only for keys, through $dynamicRef too: each lacks the others'.",
+        "description": "Each member asks only for keys, through $dynamicRef too: each lacks the others', and the values of other kinds, which all three admit, are left out.",
         "oneOf": [
           { "required": ["a"] },
           { "$dynamicRef": "#/components/schemas/ByC", "description": "by c" },

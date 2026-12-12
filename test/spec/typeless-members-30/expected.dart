@@ -14,21 +14,30 @@ class PagesObject2 implements Pages {
   String? source;
 }
 
-class Keyed {
+sealed class Keyed { // oneOf, or null
+  KeyedObject1,
+  KeyedList(List<Object?>),
+  KeyedString(String),
+  KeyedNum(num),
+  KeyedBool(bool),
+}
+
+class KeyedObject1 implements Keyed {
   required Object? a;
 }
 
 /// null passes a $ref to such a member; the keywords next to it are ignored.
-typedef RefMember = Keyed?;
+class RefMember { // or null
+  required Object? a;
+}
 
 /// Min items: `1`
-typedef Sized = List<Object?>;
+typedef Sized = Object?;
 
 /// Without nullable, no null passes.
 typedef NotNullable = String;
 
-/// The strings pass a $ref to an array member; the keywords next to it, object ones among them, are ignored.
+/// The strings pass a $ref to a member that asks only of arrays; the keywords next to it, object ones among them, are ignored.
 typedef SizedMember = String;
 
-/// type next to a $ref is ignored too.
 typedef SizedBeside = Sized;

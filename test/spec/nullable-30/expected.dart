@@ -22,8 +22,16 @@ enum Untyped {
   a('a'),
 }
 
-/// Nor beside object keywords.
-class UntypedObject {
+/// Nor beside object keywords, which ask only of objects: without type, null is a value anyway, as any other.
+sealed class UntypedObject { // oneOf, or null
+  UntypedObjectObject1,
+  UntypedObjectList(List<Object?>),
+  UntypedObjectString(String),
+  UntypedObjectNum(num),
+  UntypedObjectBool(bool),
+}
+
+class UntypedObjectObject1 implements UntypedObject {
   String? a;
 }
 
@@ -32,7 +40,6 @@ typedef Fixed = String?;
 
 typedef NotNull = String;
 
-/// 3.0 ignores the keywords next to $ref, nullable among them.
 typedef MaybeNotNull = NotNull;
 
 /// null must also pass allOf.

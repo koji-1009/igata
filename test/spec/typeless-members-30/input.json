@@ -24,7 +24,7 @@
         "allOf": [{ "minItems": 1 }]
       },
       "SizedMember": {
-        "description": "The strings pass a $ref to an array member; the keywords next to it, object ones among them, are ignored.",
+        "description": "The strings pass a $ref to a member that asks only of arrays; the keywords next to it, object ones among them, are ignored.",
         "type": "string",
         "allOf": [{ "$ref": "#/components/schemas/Sized", "required": ["a"] }]
       },

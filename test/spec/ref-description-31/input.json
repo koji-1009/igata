@@ -14,7 +14,18 @@
             "headers": {
               "X-Rate": { "$ref": "#/components/headers/Rate", "description": "It replaces a header's too." }
             }
-          }
+          },
+          "201": { "$ref": "#/components/responses/Created", "description": "It replaces a response's too." },
+          "202": { "$ref": "#/components/responses/Created" }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "itemAdded": {
+      "post": {
+        "responses": {
+          "200": { "$ref": "#/components/responses/Created", "description": "And a webhook response's." }
         }
       }
     }
@@ -26,6 +37,9 @@
     },
     "requestBodies": {
       "Item": { "description": "Replaced.", "content": { "text/plain": { "schema": { "type": "string" } } } }
+    },
+    "responses": {
+      "Created": { "description": "Without a description next to $ref, the response's own." }
     },
     "headers": {
       "Rate": { "description": "Replaced.", "deprecated": true, "schema": { "type": "integer" } }

@@ -12,7 +12,17 @@ mutation postItems: PostItemsOperation -> PostItemsResult {
     @Deprecated('deprecated by the API description')
     int? xRate; // 'X-Rate'
   }
+  /// It replaces a response's too.
+  201 PostItemsResult201;
+  /// Without a description next to $ref, the response's own.
+  202 PostItemsResult202;
   unexpected PostItemsResultUnexpected;
   other PostItemsResultOther;
   dataOrThrow: void;
+}
+
+// POST itemAdded
+webhook postItemAdded: PostItemAddedWebhook -> PostItemAddedWebhookResponse {
+  /// And a webhook response's.
+  200 PostItemAddedWebhookResponse200;
 }

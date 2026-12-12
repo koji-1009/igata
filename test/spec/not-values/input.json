@@ -12,6 +12,8 @@
       "RefListed": { "$ref": "#/components/schemas/NotA", "type": "string", "enum": ["a", "b"] },
       "DynamicListed": { "$dynamicRef": "#/components/schemas/NotA", "type": "string", "enum": ["a", "b"] },
       "RefString": { "$ref": "#/components/schemas/NotA", "type": "string" },
+      "OnlyFalse": { "description": "Of the booleans, not true leaves false.", "type": "boolean", "not": { "const": true } },
+      "FalseOrNull": { "description": "And null beside it.", "type": ["boolean", "null"], "not": { "const": true } },
       "NotTrue": { "not": { "const": true }, "required": ["x"] },
       "RefBoolean": { "$ref": "#/components/schemas/NotTrue", "type": "boolean" },
       "MemberBooleanOrNull": { "allOf": [{ "$ref": "#/components/schemas/NotTrue" }], "type": ["boolean", "null"] }

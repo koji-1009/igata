@@ -48,7 +48,7 @@
   "components": {
     "schemas": {
       "User": {
-        "description": "A user.",
+        "description": "A user, whose readOnly id and writeOnly password it requires, so 3.1 has them both ways.",
         "type": "object",
         "required": ["id", "name", "password"],
         "properties": {

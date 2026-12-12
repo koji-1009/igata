@@ -136,7 +136,12 @@ String outline(ApiModel model) {
     gap();
     _hook(w, codec, hook);
   }
-  if (model.servers.isNotEmpty) {
+  // The default server (`/`, without a description) is left out.
+  final byDefault = switch (model.servers) {
+    [ServerIR(url: '/', description: null)] => true,
+    _ => false,
+  };
+  if (!byDefault) {
     gap();
     _servers(w, 'servers {', model.servers);
   }
@@ -172,9 +177,11 @@ void _union(CodeWriter w, Codec codec, UnionDecl decl, {required bool orNull}) {
   ].join(', ');
   w.block('sealed class ${decl.name}${_implements(decl.unions)} { // $how', () {
     for (final v in decl.variants) {
-      final values = v.discriminatorValues.isEmpty
-          ? ''
-          : ' = ${v.discriminatorValues.map(dartString).join(', ')}';
+      final named = [
+        ...v.discriminatorValues.map(dartString),
+        if (v.discriminatorDefault) 'default',
+      ];
+      final values = named.isEmpty ? '' : ' = ${named.join(', ')}';
       w.line(
         v.direct
             ? '${v.name}$values,'

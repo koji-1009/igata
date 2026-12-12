@@ -20,8 +20,9 @@ String emitOperations({
   required String clientImport,
   required String modelsImport,
   required List<String> header,
+  bool integerByNotation = false,
 }) {
-  final codec = Codec(inModels: false);
+  final codec = Codec(inModels: false, integerByNotation: integerByNotation);
   final body = CodeWriter();
   final schema = '${name}Schema';
   final base = '${name}OperationBase';
@@ -358,12 +359,20 @@ void _pathSegments(CodeWriter w, Codec codec, OperationIR op) {
         '${codec.encode(param.type, param.name)}$named)}',
       );
     }
-    if (segment.length == 1 && segment.single.param != null) {
-      final text = parts.single;
-      exprs.add(text.substring(2, text.length - 1));
-    } else {
+    // A segment with a parameter is checked whole: `""`, `.` and `..` would
+    // reach another path. The first parameter in it names it.
+    final first = [for (final p in segment) ?p.param].firstOrNull;
+    if (first == null) {
       exprs.add("'${parts.join()}'");
+      continue;
     }
+    final text = segment.length == 1
+        ? parts.single.substring(2, parts.single.length - 1)
+        : "'${parts.join()}'";
+    exprs.add(
+      'igataPathSegment(${dartString(first.json)}, $text, '
+      '${codec.encode(first.type, first.name)})',
+    );
   }
   w
     ..line('@override')
@@ -488,9 +497,12 @@ void _toRawRequest(CodeWriter w, Codec codec, OperationIR op) {
           _formValue(w, value, form, (text) => w.line('$header = $text;'));
           continue;
         }
-        final explode = p.explode ? ', explode: true' : '';
+        final how = [
+          if (p.explode) ', explode: true',
+          if (p.percentEncoded) ', encode: true',
+        ].join();
         w.line(
-          'if (igataHeaderParameter($value$explode) case final value?) '
+          'if (igataHeaderParameter($value$how) case final value?) '
           '$header = value;',
         );
       }
@@ -506,9 +518,12 @@ void _toRawRequest(CodeWriter w, Codec codec, OperationIR op) {
             });
             continue;
           }
-          final explode = p.explode ? '' : ', explode: false';
+          final how = [
+            if (p.style == 'cookie') ", style: 'cookie'",
+            if (!p.explode) ', explode: false',
+          ].join();
           w.line(
-            'igataCookieParameter(cookies, ${dartString(p.json)}, $value$explode);',
+            'igataCookieParameter(cookies, ${dartString(p.json)}, $value$how);',
           );
         }
         w.line(
@@ -856,7 +871,12 @@ void _decodeResponse(CodeWriter w, Codec codec, OperationIR op) {
 String _readHeader(Codec codec, HeaderIR h) {
   final json = h.asJson
       ? "igataHeaderScalar(text, 'json')"
-      : _headerJson(h.type, 'text', explode: h.explode);
+      : _headerJson(
+          h.type,
+          'text',
+          explode: h.explode,
+          decode: h.percentEncoded,
+        );
   if (json == 'text' && h.type.nonNull == const PrimType(Prim.string)) {
     return 'text';
   }
@@ -874,16 +894,22 @@ String _headerJson(
   String text, {
   bool explode = false,
   bool part = false,
+  bool decode = false,
 }) {
   final t = _resolved(type);
-  String scalar(String kind) => "igataHeaderScalar($text, '$kind')";
-  final fields = "igataHeaderFields($text${explode ? ', explode: true' : ''})";
+  // Where the text is percent-encoded (3.0, 3.1), each part is decoded once
+  // it is split, and a whole text that is not split is decoded.
+  final whole = decode ? 'igataHeaderDecode($text)' : text;
+  final decoded = decode ? ', decode: true' : '';
+  String scalar(String kind) => "igataHeaderScalar($whole, '$kind')";
+  final fields =
+      "igataHeaderFields($text${explode ? ', explode: true' : ''}$decoded)";
   switch (t) {
     case ListType() || MapType() || RefType(decl: TupleDecl() || ClassDecl())
         when part:
       return scalar('json');
     case PrimType(prim: Prim.string):
-      return text;
+      return whole;
     case PrimType(prim: Prim.boolean):
       return scalar('boolean');
     case PrimType():
@@ -892,10 +918,10 @@ String _headerJson(
       return switch (valueType) {
         'int' || 'num' => scalar('number'),
         'bool' => scalar('boolean'),
-        _ => text,
+        _ => whole,
       };
     case ListType(:final item):
-      return '[for (final p in igataHeaderParts($text)) '
+      return '[for (final p in igataHeaderParts($text$decoded)) '
           '${_headerJson(item, 'p', part: true)}]';
     case RefType(decl: TupleDecl(:final items)):
       final arms = [
@@ -903,7 +929,7 @@ String _headerJson(
           '$i => ${_headerJson(item, 'p', part: true)}',
         '_ => p',
       ];
-      return '[for (final (i, p) in igataHeaderParts($text).indexed) '
+      return '[for (final (i, p) in igataHeaderParts($text$decoded).indexed) '
           'switch (i) { ${arms.join(', ')} }]';
     case MapType(:final value):
       return '{for (final MapEntry(key: k, value: v) in $fields.entries) '
@@ -917,7 +943,7 @@ String _headerJson(
       return '{for (final MapEntry(key: k, value: v) in $fields.entries) '
           'k: switch (k) { ${arms.join(', ')} }}';
     default:
-      return text;
+      return whole;
   }
 }
 
@@ -1324,8 +1350,11 @@ void _fromRawRequest(CodeWriter w, Codec codec, HookIR hook) {
     )) {
       w.line('final query = igataFormPairs(request.url.query);');
     }
-    if (params.any((p) => p.location == ParamIn.cookie)) {
+    if (params.any((p) => p.location == ParamIn.cookie && !_rawCookie(p))) {
       w.line('final cookies = igataCookiePairs(request);');
+    }
+    if (params.any(_rawCookie)) {
+      w.line('final rawCookies = igataCookiePairs(request, raw: true);');
     }
     w.block('return $c(', () {
       for (final a in args) {
@@ -1334,6 +1363,11 @@ void _fromRawRequest(CodeWriter w, Codec codec, HookIR hook) {
     }, ');');
   });
 }
+
+/// Whether [p] is a cookie of the `cookie` style, read as it is sent, with
+/// no percent-decoding.
+bool _rawCookie(ParamIR p) =>
+    p.location == ParamIn.cookie && p.style == 'cookie';
 
 /// An expression for the body of `request`, [body]: as each of its media
 /// types reads it, where they read it alike, or else by `_readBody`.
@@ -1400,7 +1434,12 @@ String _readParam(Codec codec, ParamIR p, List<ParamIR> params) {
               _formObject(type, 'igataFormPairs(value)', form),
               form,
             )
-          : _headerJson(type, 'value', explode: p.explode),
+          : _headerJson(
+              type,
+              'value',
+              explode: p.explode,
+              decode: p.percentEncoded,
+            ),
     ),
     ParamIn.querystring when form != null => (
       'query.isEmpty ? null : ${_formObject(type, 'query', form)}',
@@ -1425,7 +1464,11 @@ String _readParam(Codec codec, ParamIR p, List<ParamIR> params) {
 /// [type] (one of [params]), from its pairs, and one for its JSON value
 /// from that, `value`.
 (String, String) _readPair(ParamIR p, DartType type, List<ParamIR> params) {
-  final pairs = p.location == ParamIn.query ? 'query' : 'cookies';
+  final pairs = p.location == ParamIn.query
+      ? 'query'
+      : _rawCookie(p)
+      ? 'rawCookies'
+      : 'cookies';
   final name = dartString(p.json);
   if (p.form case final form?) {
     return (
@@ -1872,10 +1915,13 @@ void _toRawResponse(CodeWriter w, Codec codec, HookResponseIR r) {
         final value = qualified(h.name, locals);
         final header = 'headers[${dartString(h.header.toLowerCase())}]';
         if (h.media == null) {
-          final explode = h.explode ? ', explode: true' : '';
+          final how = [
+            if (h.explode) ', explode: true',
+            if (h.percentEncoded) ', encode: true',
+          ].join();
           final type = h.required ? h.type : h.type.asNullable;
           w.line(
-            'if (igataHeaderParameter(${codec.encode(type, value)}$explode) '
+            'if (igataHeaderParameter(${codec.encode(type, value)}$how) '
             'case final value?) $header = value;',
           );
         } else {

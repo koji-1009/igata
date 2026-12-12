@@ -33,6 +33,14 @@ Matcher statusException<R>(R result, int status) => isA<ApiStatusException<R>>()
     .having((e) => e.statusCode, 'statusCode', status);
 
 void main() {
+  test('a document without servers is served at /', () {
+    expect(ApiServers.server1(), Uri.parse('/'));
+    expect(
+      const GetThingOperation(id: 1).toRawRequest(ApiServers.server1()).url,
+      Uri.parse('/things/1'),
+    );
+  });
+
   const getThing = GetThingOperation(id: 1);
   const deleteThing = DeleteThingOperation(id: 1);
   const listThings = ListThingsOperation();

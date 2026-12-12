@@ -16,6 +16,7 @@
         ]
       },
       "PatternsAndRest": {
+        "type": "object",
         "allOf": [
           { "patternProperties": { "^x-": { "type": "string" } } },
           { "additionalProperties": { "maxLength": 10 } }
@@ -32,6 +33,7 @@
         "allOf": [{ "minItems": 1, "maxItems": 3 }, { "minItems": 2, "maxItems": 2 }]
       },
       "ShortTuple": {
+        "type": "array",
         "allOf": [
           { "prefixItems": [{ "type": "string" }], "items": false },
           { "prefixItems": [{ "type": "string" }, { "type": "integer" }] }

@@ -10,6 +10,9 @@ final auth = AuthClient(
   fetch: fetch,
 );
 
+/// A document without servers is served at `/`, as OpenAPI says.
+final local = AuthClient(baseUrl: AuthServers.server1(), fetch: fetch);
+
 final store = pets.ApiClient(
   baseUrl: pets.ApiServers.server1(),
   fetch: fetch,

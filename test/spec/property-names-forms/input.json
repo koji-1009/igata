@@ -61,11 +61,11 @@
         "propertyNames": { "type": "number" }
       },
       "NoKeysAlone": {
-        "description": "Without type, false says the value is an object without keys.",
+        "description": "Without type, false asks only of objects: an object without keys, or a value of another kind.",
         "propertyNames": false
       },
       "NotStringsAlone": {
-        "description": "Without type, it says the value is an object without keys.",
+        "description": "So does a type that does not name string.",
         "propertyNames": { "type": ["integer", "null"] }
       },
       "PatternShort": {

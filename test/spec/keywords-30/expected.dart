@@ -7,7 +7,6 @@ class Holder {
   String? kind;
 }
 
-/// A $ref into it reaches the schema in it as 3.0 reads it.
 typedef Kind = String;
 
 /// Nor in members.
@@ -35,10 +34,8 @@ class Ided {
   Code? code;
 }
 
-/// Nor for a $ref a pointer into it reaches.
 typedef IdedCode = Code;
 
-/// Nor in another file.
 class Thing {
   String? id;
   Code? code;

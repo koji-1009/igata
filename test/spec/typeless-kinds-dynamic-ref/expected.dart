@@ -1,9 +1,19 @@
-class Keyed {
+sealed class Keyed { // oneOf, or null
+  KeyedObject1,
+  KeyedList(List<Object?>),
+  KeyedString(String),
+  KeyedNum(num),
+  KeyedBool(bool),
+}
+
+class KeyedObject1 implements Keyed {
   required Object? a;
 }
 
 /// The member asks a key of objects only, through $dynamicRef: null passes it.
-typedef Passed = Keyed?;
+class Passed { // or null
+  required Object? a;
+}
 
 typedef Obj = Map<String, Object?>;
 

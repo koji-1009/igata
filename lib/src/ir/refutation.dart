@@ -73,33 +73,107 @@ final class Refuter(
     List<Node> parents, [
     Set<String> seen = const {},
   ]) {
+    final terms = refutedTerms(node, parents, seen);
+    return terms == null ? null : _unionOf(terms);
+  }
+
+  /// What [refuted] says, as sets whose union it is, which say it where no
+  /// one set does: a set for each property of `properties` and each key of
+  /// `required`, so `{ properties: { a: { type: string }, b: { type:
+  /// integer } } }` leaves the objects whose `a` is no string and those
+  /// whose `b` is no integer. `null` where a keyword's are not said.
+  List<ValueSet>? refutedTerms(
+    Node node,
+    List<Node> parents, [
+    Set<String> seen = const {},
+  ]) {
     final value = node.value;
-    if (value == false) return ValueSet.all;
+    if (value == false) return [ValueSet.all];
     final m = node.map;
     // true, and anything else read as a schema that admits every value.
-    if (m == null) return ValueSet.none;
+    if (m == null) return const [];
     final here = document.enter(node);
     final terms = <ValueSet>[];
     for (final target in targets(here)) {
       // One reached again on the way to it is not said.
       if (seen.contains(target.uri)) return null;
-      final t = refuted(target.node, parents, {...seen, target.uri});
+      final t = refutedTerms(target.node, parents, {...seen, target.uri});
       if (t == null) return null;
-      terms.add(t);
+      terms.addAll(t);
     }
     if (_readsSiblings(m)) {
       for (final MapEntry(key: k, value: x) in m.entries) {
         if (!saysIn(m, k) || k == r'$ref' || k == r'$dynamicRef') continue;
-        final t = _leaves(here, k, x, parents, seen);
-        if (t == null) return null;
-        terms.add(t);
+        switch (k) {
+          case 'properties' when x is Map<String, Object?>:
+            for (final p in x.keys) {
+              final t = _leaves(here, k, {p: x[p]}, parents, seen);
+              if (t == null) return null;
+              terms.add(t);
+            }
+          case 'required' when x is List<Object?>:
+            for (final key in x.whereType<String>()) {
+              terms.add(ValueSet(objects: Keys(const {}, {key})));
+            }
+          default:
+            final t = _leaves(here, k, x, parents, seen);
+            if (t == null) return null;
+            terms.add(t);
+        }
       }
     }
-    return _unionOf(terms);
+    return terms;
   }
 
   /// Whether the schema at [node] admits every value, as [refuted] says.
   bool admitsEvery(Node node) => refuted(node, const [])?.isEmpty ?? false;
+
+  /// Whether the schema at [node] admits every value of [kind] (a kind but
+  /// `null`): where none of its keywords asks anything of that kind
+  /// (`required` of strings), but a `type` that names it, an `allOf` whose
+  /// members admit every one, an `anyOf` one of whose members does, and so
+  /// the schemas its references reach. `false` where one may ask something
+  /// ([seen], the references followed on the way, are not read again).
+  bool admitsEveryOf(Node node, int kind, [Set<String> seen = const {}]) {
+    // `true` (a member reaching `false` admits nothing: it is no variant).
+    final m = node.map ?? const <String, Object?>{};
+    final here = document.enter(node);
+    for (final target in targets(here)) {
+      if (seen.contains(target.uri) ||
+          !admitsEveryOf(target.node, kind, {...seen, target.uri})) {
+        return false;
+      }
+    }
+    if (!_readsSiblings(m)) return true;
+    bool member(Object? x, int i, String k) =>
+        admitsEveryOf(here.child(k).child('$i'), kind, seen);
+    for (final MapEntry(key: k, value: x) in m.entries) {
+      if (!saysIn(m, k) || k == r'$ref' || k == r'$dynamicRef') continue;
+      // Keywords of other kinds, and 3.0's nullable, ask nothing of it.
+      if (k == 'nullable' ||
+          (objectKeywords.contains(k) && kind != Kind.object) ||
+          (arrayKeywords.contains(k) && kind != Kind.array) ||
+          (_stringKeywords.contains(k) && kind != Kind.string) ||
+          (_numberKeywords.contains(k) && kind != Kind.number)) {
+        continue;
+      }
+      final bool whole;
+      switch (k) {
+        case 'type':
+          whole = _otherKinds(x).within(kind).isEmpty;
+        case 'allOf' when x is List<Object?>:
+          whole = [for (var i = 0; i < x.length; i++) i]
+              .every((i) => member(x[i], i, k));
+        case 'anyOf' when x is List<Object?>:
+          whole = [for (var i = 0; i < x.length; i++) i]
+              .any((i) => member(x[i], i, k));
+        default:
+          whole = false;
+      }
+      if (!whole) return false;
+    }
+    return true;
+  }
 
   /// What one keyword of a schema leaves (see [refuted]).
   ValueSet? _leaves(
@@ -112,8 +186,6 @@ final class Refuter(
     switch (k) {
       case 'type':
         return _otherKinds(x);
-      case 'required' when x is List<Object?>:
-        return _lacking(x);
       case 'minItems' || 'maxItems':
         // The arrays shorter or longer than it; a count that is none asks
         // nothing.
@@ -683,13 +755,6 @@ final class Refuter(
     return ValueSet(kinds: Kind.all & ~kinds);
   }
 
-  /// The objects without one of these keys: without the one key, where
-  /// they name one.
-  static ValueSet? _lacking(List<Object?> names) => _unionOf([
-    for (final key in names.whereType<String>())
-      ValueSet(objects: Keys(const {}, {key})),
-  ]);
-
   /// The values a list of them leaves, where they are `null` and booleans:
   /// those of the other kinds, and of these the ones not listed. `null`
   /// where a value is of another kind, which no set leaves out of its kind.
@@ -779,6 +844,18 @@ const _valueKeywords = {
   'pattern',
   'minLength',
   'maxLength',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+};
+
+/// The keywords on strings only.
+const _stringKeywords = {'pattern', 'minLength', 'maxLength'};
+
+/// The keywords on numbers only.
+const _numberKeywords = {
   'minimum',
   'maximum',
   'exclusiveMinimum',

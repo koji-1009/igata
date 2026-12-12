@@ -18,7 +18,13 @@ sealed class Conditions { // oneOf
 /// Max properties: `1`
 typedef OneKey = Map<String, Object?>;
 
-/// Without type, maxProperties 0 is an object keyword like the others: the empty object.
+/// Without type, maxProperties 0 asks only of objects, as the other object keywords do: the empty object, or a value of another kind.
 ///
 /// Max properties: `0`
-typedef Untyped = Map<String, Never>;
+sealed class Untyped { // oneOf, or null
+  UntypedVariant1(Map<String, Never>),
+  UntypedList(List<Object?>),
+  UntypedString(String),
+  UntypedNum(num),
+  UntypedBool(bool),
+}

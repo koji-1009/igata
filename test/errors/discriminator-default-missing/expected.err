@@ -1,0 +1,1 @@
+#/components/schemas/Pet/discriminator/defaultMapping: $ref target not found: #/components/schemas/Doggo

@@ -123,13 +123,60 @@ void main() {
         const GetFileOperation(name: '...').toRawRequest(null).url.toString(),
         '/files/...',
       );
+      // The segment is checked whole, not each value in it; an array or
+      // object with no item or field is undefined, which expands to nothing.
+      for (final (id, format, tags, filter, parameter) in [
+        ('', '', ['a'], const Filter(name: 'n'), 'id'),
+        ('a', 'b', <String>[], const Filter(name: 'n'), 'my tag'),
+        ('a', 'b', ['a'], const Filter(), 'filter'),
+      ]) {
+        expect(
+          () => GetReportOperation(
+            filter: filter,
+            id: id,
+            format: format,
+            myTag: tags,
+          ).toRawRequest(null),
+          throwsA(
+            isA<PathParameterError>().having(
+              (e) => e.parameter,
+              'parameter',
+              parameter,
+            ),
+          ),
+        );
+      }
+    });
+
+    test('null and empty values are sent as RFC 6570 expands them', () {
+      // null is undefined: nothing, as an empty value is in this style; a
+      // matrix name is percent-encoded, and an empty value has no `=`.
+      expect(
+        const GetReportOperation(
+          filter: Filter(name: 'n'),
+          id: null,
+          format: 'json',
+          myTag: ['a', ''],
+        ).toRawRequest(null).url.toString(),
+        '/reports/.json/;my%20tag=a;my%20tag/name,n',
+      );
+      expect(
+        const GetReportOperation(
+          filter: Filter(name: 'n'),
+          id: '7',
+          format: '',
+          myTag: ['b'],
+        ).toRawRequest(null).url.toString(),
+        '/reports/7./;my%20tag=b/name,n',
+      );
     });
   });
 
   group('query parameters', () {
     test('each style, in order', () {
       const search = SearchOperation(
-        q: 'a b&c',
+        // RFC 6570 encodes every character but the unreserved ones.
+        q: "a b&c(!*')~",
         tags: ['x', 'y'],
         ids: [1, 2, 3],
         spaced: ['a', 'b'],
@@ -137,20 +184,21 @@ void main() {
         color: color,
         point: Point(x: 1, y: 2),
         flat: Point(x: 3, y: 4),
-        path: '/a/b?c+d',
+        // A percent-encoded triple passes as it is; a lone % is encoded.
+        path: '/a/b?c+d%2F%zz',
         exact: true,
       );
       const query =
-          'q=a%20b%26c&tags=x&tags=y&ids=1,2,3&spaced=a%20b&piped=a%7Cb'
+          'q=a%20b%26c%28%21%2A%27%29~&tags=x&tags=y&ids=1,2,3&spaced=a%20b&piped=a%7Cb'
           '&color%5BR%5D=100&color%5BG%5D=200&color%5BB%5D=150&x=1&y=2'
-          '&flat=x,3,y,4&path=/a/b?c%2Bd&exact=true';
+          '&flat=x,3,y,4&path=/a/b?c%2Bd%2F%25zz&exact=true';
       expect(
         search.toRawRequest(base).url.toString(),
         'https://api.example.com/base/search?$query',
       );
       expect(search.canonicalKey, 'GET /search?$query');
       expect(search.queryParametersAll, {
-        'q': ['a b&c'],
+        'q': ["a b&c(!*')~"],
         'tags': ['x', 'y'],
         'ids': ['1,2,3'],
         'spaced': ['a b'],
@@ -161,7 +209,7 @@ void main() {
         'x': ['1'],
         'y': ['2'],
         'flat': ['x,3,y,4'],
-        'path': ['/a/b?c+d'],
+        'path': ['/a/b?c+d/%zz'],
         'exact': ['true'],
       });
     });
@@ -433,8 +481,9 @@ void main() {
   test('header and cookie parameters', () {
     expect(
       const SendHeadersOperation(
-        xRequestId: 'abc',
-        xTags: ['a', 'b'],
+        // In 3.1, a header's simple style is RFC 6570's: percent-encoded.
+        xRequestId: 'a b"',
+        xTags: ['a', 'b,c'],
         xColor: color,
         xColorExploded: color,
         xPoint: Point(x: 1, y: 2),
@@ -445,19 +494,27 @@ void main() {
         xFilter: Filter(name: 'n'),
         color: color,
         tint: color,
+        crumbs: ['a b', '%7E'],
+        flavor: color,
+        picks: Filter(name: 'n'),
       ).toRawRequest(null).headers,
       {
-        'x-request-id': 'abc',
-        'x-tags': 'a,b',
+        'x-request-id': 'a%20b%22',
+        'x-tags': 'a,b%2Cc',
         'x-color': 'R,100,G,200,B,150',
         'x-color-exploded': 'R=100,G=200,B=150',
         'x-point': 'x=1&y=2',
         'x-filter': 'name,n',
+        // The form style is RFC 6570's, exploded with `&`, percent-encoded;
+        // the cookie style is RFC 6265's, with `; `, as given.
         'cookie':
-            'session=s%201; trail=x; trail=y; prefs=p,q; window=x%3D3%26y%3D4; '
-            'R=100; G=200; B=150; tint=R,100,G,200,B,150',
+            'session=s%201; trail=x&trail=y; prefs=p,q; '
+            'window=x%3D3%26y%3D4; R=100&G=200&B=150; '
+            'tint=R,100,G,200,B,150; crumbs=a b; crumbs=%7E; '
+            'flavor=R,100,G,200,B,150; picks=name,n',
       },
     );
+    // An empty array or object is undefined: no header, no cookie.
     expect(
       const SendHeadersOperation(
         xRequestId: 'abc',
@@ -465,6 +522,7 @@ void main() {
         session: 's',
         trail: [],
         xFilter: Filter(),
+        picks: Filter(),
       ).toRawRequest(null).headers,
       {'x-request-id': 'abc', 'cookie': 'session=s'},
     );

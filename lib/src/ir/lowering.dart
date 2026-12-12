@@ -9,6 +9,7 @@ import 'name_allocator.dart';
 import 'nominal_ir.dart';
 import 'patterns.dart';
 import 'semantics_ir.dart';
+import 'value_sets.dart';
 
 /// Which way a value goes: what the API sends (`read`) or what is sent to
 /// it (`write`, which leaves out `readOnly` properties and keeps
@@ -302,9 +303,13 @@ final class Lowering {
       }
       final object = info.object;
       if (object != null) {
-        for (final property in object.properties.values) {
+        for (final MapEntry(:key, value: property)
+            in object.properties.entries) {
           final p = analyzer.propertyInfo(property);
-          if (p.readOnly || p.writeOnly) direct = true;
+          if (_omits(object, key, p, View.read) ||
+              _omits(object, key, p, View.write)) {
+            direct = true;
+          }
           scan(p);
         }
         if (_othersTyped(object)) {
@@ -820,7 +825,7 @@ final class Lowering {
         type = _object(info, view, hint, slot);
       default:
         if (kinds == Kind.all & ~Kind.nul &&
-            !_saysOfObjects(info) &&
+            !_saysOfObjects(info, view) &&
             !_saysOfArrays(info, view)) {
           type = const AnyType(nullable: false);
         } else {
@@ -832,15 +837,28 @@ final class Lowering {
 
   /// Whether [info] says of its objects what a map of any values does not:
   /// keys they have, lack or are closed to, or values at them (as what a
-  /// `not` leaves does).
-  static bool _saysOfObjects(Info info) {
+  /// `not` leaves does), or else where their type in [view], lowered apart
+  /// ([Lowering._apart]), is not `Map<String, Object?>` (the keys
+  /// `propertyNames` lists, the values `additionalProperties` gives).
+  bool _saysOfObjects(Info info, View view) {
     final object = info.object;
-    return object != null &&
-        (object.properties.isNotEmpty ||
-            object.required.isNotEmpty ||
-            object.forbidden.isNotEmpty ||
-            object.closed ||
-            object.closedBeyondPatterns);
+    if (object == null) return false;
+    if (object.properties.isNotEmpty ||
+        object.required.isNotEmpty ||
+        object.forbidden.isNotEmpty ||
+        object.closed ||
+        object.closedBeyondPatterns) {
+      return true;
+    }
+    return analyzer.speculate(() {
+      final objects = info.copyWith(
+        kinds: Kind.object,
+        said: true,
+        doc: Doc.none,
+      );
+      final type = Lowering._apart(this)._object(objects, view, 'Own', null);
+      return !_sameType(type, const MapType(AnyType()), {});
+    });
   }
 
   /// Whether [info] says of its arrays what a list of any items does not:
@@ -853,7 +871,6 @@ final class Lowering {
       final arrays = info.copyWith(
         kinds: Kind.array,
         said: true,
-        implied: 0,
         doc: Doc.none,
       );
       final type = Lowering._apart(this)._array(arrays, view, 'Own', null);
@@ -1016,6 +1033,7 @@ final class Lowering {
           if (v.direct != w.direct ||
               !_sameShape(v.shape, w.shape) ||
               !jsonEquals(v.discriminatorValues, w.discriminatorValues) ||
+              v.discriminatorDefault != w.discriminatorDefault ||
               !_sameType(v.type, w.type, assumed)) {
             return false;
           }
@@ -1562,8 +1580,7 @@ final class Lowering {
     for (final entry in object.properties.entries) {
       if (forbidden.contains(entry.key)) continue;
       final p = analyzer.propertyInfo(entry.value);
-      if (view == View.write && p.readOnly) continue;
-      if (view == View.read && p.writeOnly) continue;
+      if (_omits(object, entry.key, p, view)) continue;
       keys.add(entry.key);
     }
     for (final key in object.required) {
@@ -1920,7 +1937,7 @@ final class Lowering {
       if (part == 0) continue;
       // The union says what the schema says of itself.
       variants.add((
-        info.copyWith(kinds: part, said: true, implied: 0, doc: Doc.none),
+        info.copyWith(kinds: part, said: true, doc: Doc.none),
         info.node,
       ));
     }
@@ -1971,9 +1988,47 @@ final class Lowering {
             : t.literals != null && jsonEquals(s.literals, t.literals));
   }
 
+  /// [variants] of a `oneOf`, without the values of a kind two of its
+  /// members admit every value of: oneOf admits a value only one member
+  /// admits, so each is in neither (of
+  /// `oneOf: [{required: [a]}, {required: [b]}]`, no string). A member
+  /// admits every value of a kind where none of its keywords asks anything
+  /// of it (`Refuter.admitsEveryOf`).
+  List<Variant> _wholeKindsOut(List<Variant> variants) {
+    var out = 0;
+    for (final kind in const [
+      Kind.object,
+      Kind.array,
+      Kind.string,
+      Kind.number,
+      Kind.boolean,
+    ]) {
+      final whole = <String>{
+        for (final v in variants)
+          if (analyzer.refuter.admitsEveryOf(v.member, kind)) v.member.key,
+      };
+      if (whole.length > 1) out |= kind;
+    }
+    if (out == 0) return variants;
+    return [
+      for (final v in variants)
+        if (v.info.effectiveKinds & ~out != 0)
+          if (v.info.effectiveKinds & out == 0)
+            v
+          // A member not split by kind (a reference, a union) loses them:
+          // whole kinds, which a Dart type says.
+          else
+            Variant(
+              v.member,
+              analyzer.restrict(v.info, ValueSet(kinds: Kind.all & ~out))!,
+              keys: v.keys,
+            ),
+    ];
+  }
+
   /// [v], a member of a union, as a member of each kind it admits where it
   /// admits several and is no union nor named schema: a value is of one
-  /// kind, so they admit none in common. `null` goes with the first.
+  /// kind, so they admit none in common. `null` is a member of its own.
   static List<Variant> _ofEachKind(Variant v) {
     final info = v.info;
     if (info.union != null || info.alias != null || info.literals != null) {
@@ -1998,17 +2053,15 @@ final class Lowering {
       ])
         if (kinds & k != 0) kinds & k,
     ];
+    // null is a part of its own, which a oneOf keeps where it leaves out the
+    // others.
+    if (effective & Kind.nul != 0) parts.add(Kind.nul);
     if (parts.length < 2) return [v];
     return [
       for (var i = 0; i < parts.length; i++)
         Variant(
           v.member,
-          info.copyWith(
-            kinds: parts[i] | (i == 0 ? effective & Kind.nul : 0),
-            said: true,
-            implied: 0,
-            keyed: 0,
-          ),
+          info.copyWith(kinds: parts[i], said: true),
           keys: parts[i] == Kind.object ? v.keys : null,
         ),
     ];
@@ -2055,7 +2108,7 @@ final class Lowering {
       return type;
     }
 
-    if (exactlyOne) variants = _exclusive(variants, view);
+    if (exactlyOne) variants = _exclusive(_wholeKindsOut(variants), view);
     final admittingNull = variants.where((v) => v.info.admitsNull).toList();
     // oneOf rejects a null two members admit, where their keywords decide
     // they do (an ignored `if` may reject it).
@@ -2287,11 +2340,6 @@ final class Lowering {
       return oneType(nullable ? type.asNullable : type);
     }
     final shapes = [for (final (v, _) in kept) _shape(v.info, view)];
-    // A union of kinds keywords say: of kinds apart, one of them admits a
-    // value.
-    if (!exactlyOne && (info.union?.ofKinds ?? false) && _apartByKind(shapes)) {
-      exactlyOne = true;
-    }
     final names = [for (final (_, t) in kept) _typeWord(t)];
     // Written out with bytes, a union is not that of its members elsewhere.
     final structural =
@@ -2394,6 +2442,7 @@ final class Lowering {
           at: v.member.at,
           direct: direct,
           discriminatorValues: _discriminatorValues(discriminator, v),
+          discriminatorDefault: _namesMember(discriminator?.defaultMapping, v),
         ),
       );
     }
@@ -2619,11 +2668,19 @@ final class Lowering {
 
   /// Whether [view] leaves out property [key] of [info]'s objects.
   bool _leftOut(Info info, String key, View view) {
-    final property = info.object?.properties[key];
+    final object = info.object;
+    final property = object?.properties[key];
     if (property == null) return false;
-    final p = analyzer.propertyInfo(property);
-    return view == View.write ? p.readOnly : p.writeOnly;
+    return _omits(object!, key, analyzer.propertyInfo(property), view);
   }
+
+  /// Whether [view] leaves out the property [key] of [object], whose schema
+  /// is [p]: a `readOnly` one what is sent, a `writeOnly` one what is
+  /// received. In 3.1 and 3.2, where they are annotations, not one [object]
+  /// requires, which every object has, whichever way it goes.
+  bool _omits(ObjectFacet object, String key, Info p, View view) =>
+      (view == View.write ? p.readOnly : p.writeOnly) &&
+      !(_document.version.isJsonSchema && object.required.contains(key));
 
   /// Keys no object of [info], which has an object facet, has: those
   /// [ObjectFacet.forbidden] names, and the properties it does not require
@@ -2801,26 +2858,41 @@ final class Lowering {
     );
   }
 
+  /// The values of the property [d] names that select [v]: the keys of its
+  /// `mapping` that name the member (an inline one by its URI) or the schema
+  /// it refers to; and that schema's name under `components/schemas`, which
+  /// 3.1 and 3.2 read unless `mapping` has that value, 3.0 where no key of
+  /// `mapping` names it.
   List<String> _discriminatorValues(Discriminator? d, Variant v) {
     if (d == null) return const [];
     final target = v.info.alias ?? _aliasOf(v.member);
-    if (target == null) return const [];
     final values = [
       for (final entry in d.mapping.entries)
-        if (entry.value.key == target.key) entry.key,
+        if (_namesMember(entry.value, v)) entry.key,
     ];
-    if (values.isEmpty) {
-      // `#/components/schemas/Cat` in the document is `Cat`.
-      final tokens = target.pointer.split('/');
-      if (target.file == _document.main &&
-          tokens.length == 4 &&
-          tokens[1] == 'components' &&
-          tokens[2] == 'schemas') {
-        values.add(unescapeToken(tokens[3]));
+    if (target == null) return values;
+    // `#/components/schemas/Cat` in the document is `Cat`.
+    final tokens = target.pointer.split('/');
+    if (target.file == _document.main &&
+        tokens.length == 4 &&
+        tokens[1] == 'components' &&
+        tokens[2] == 'schemas') {
+      final name = unescapeToken(tokens[3]);
+      if (_document.version.isJsonSchema
+          ? !d.mapping.containsKey(name)
+          : values.isEmpty) {
+        values.add(name);
       }
     }
     return values;
   }
+
+  /// Whether [schema], which a discriminator names, is the member of [v] or
+  /// the schema it refers to.
+  bool _namesMember(Node? schema, Variant v) =>
+      schema != null &&
+      (schema.key == v.member.key ||
+          schema.key == (v.info.alias ?? _aliasOf(v.member))?.key);
 
   /// The schema [member] refers to, where it is a `$ref` with keywords
   /// beside it (no alias then).
@@ -2828,16 +2900,6 @@ final class Lowering {
     final ref = member.map?[r'$ref'];
     if (ref is! String) return null;
     return _document.resolve(member, ref);
-  }
-
-  /// Whether [shapes] are each of other kinds than the rest.
-  static bool _apartByKind(List<DecodeShape> shapes) {
-    var seen = 0;
-    for (final s in shapes) {
-      if (s.kinds == 0 || seen & s.kinds != 0) return false;
-      seen |= s.kinds;
-    }
-    return true;
   }
 
   /// [variants] with each before those it is within, else in document
@@ -2867,10 +2929,11 @@ final class Lowering {
       for (var j = 0; j < i; j++) {
         final a = variants[j];
         final b = variants[i];
-        if (a.discriminatorValues.isNotEmpty &&
-            b.discriminatorValues.isNotEmpty) {
-          continue;
-        }
+        // The discriminator tells them apart: each has values of it, or
+        // one has and the other takes the values it does not list.
+        bool named(VariantDecl v) =>
+            v.discriminatorValues.isNotEmpty || v.discriminatorDefault;
+        if (named(a) && named(b)) continue;
         if (a.shape.within(b.shape) &&
             b.shape.within(a.shape) &&
             a.shape.kinds & Kind.object != 0 &&

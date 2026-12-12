@@ -1,5 +1,5 @@
 class User {
-  required int id;
+  int? id;
   required String name;
   Address? address;
   List<User>? friends;

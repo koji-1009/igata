@@ -20,17 +20,16 @@
           "id": { "$dynamicRef": "#/components/schemas/Id" },
           "member": { "$ref": "#/components/schemas/MemberRequired" },
           "thing": { "$ref": "#/components/schemas/Thing" }
-        },
-        "required": ["id"]
+        }
       },
       "Id": { "type": "string", "readOnly": true },
       "User": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" } } },
       "MemberRequired": {
-        "description": "required next to allOf does not bring back what a member's $dynamicRef target leaves out.",
+        "description": "In 3.1, required next to allOf keeps what a member's $dynamicRef target marks readOnly: it is sent.",
         "allOf": [{ "$dynamicRef": "#/components/schemas/User" }],
         "required": ["id", "name"]
       },
-      "Base": { "type": "object", "required": ["id", "name"], "properties": { "id": { "type": "string" }, "name": { "type": "string" } } },
+      "Base": { "type": "object", "required": ["name"], "properties": { "id": { "type": "string" }, "name": { "type": "string" } } },
       "Thing": {
         "description": "A property another member leaves out is out of a member's $dynamicRef target too, which is then written out.",
         "allOf": [{ "$dynamicRef": "#/components/schemas/Base" }, { "properties": { "id": { "readOnly": true } } }]

@@ -40,7 +40,7 @@
         "dependentSchemas": { "a": { "properties": { "b": { "type": "string", "not": { "const": "" } } } } }
       },
       "Card": {
-        "description": "Both ask id and created where number is there; a key a view leaves out is not asked for in it: id is not sent, created is not returned.",
+        "description": "Both ask id and created where number is there, which 3.1 then has both ways; without number, a view leaves them out: id is not sent, created is not returned.",
         "type": "object",
         "properties": {
           "number": { "type": "string" },

@@ -62,6 +62,18 @@
         "responses": { "204": { "description": "Done." } }
       }
     },
+    "/reports/{id}.{format}/{my tag}/{filter}": {
+      "get": {
+        "operationId": "getReport",
+        "parameters": [
+          { "name": "filter", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Filter" } },
+          { "name": "id", "in": "path", "required": true, "schema": { "type": ["string", "null"] } },
+          { "name": "format", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "my tag", "in": "path", "required": true, "style": "matrix", "explode": true, "schema": { "type": "array", "items": { "type": "string" } } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
     "/search": {
       "get": {
         "operationId": "search",
@@ -100,7 +112,10 @@
           { "name": "window", "in": "cookie", "content": { "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/Point" } } } },
           { "name": "X-Filter", "in": "header", "schema": { "$ref": "#/components/schemas/Filter" } },
           { "name": "color", "in": "cookie", "schema": { "$ref": "#/components/schemas/Color" } },
-          { "name": "tint", "in": "cookie", "explode": false, "schema": { "$ref": "#/components/schemas/Color" } }
+          { "name": "tint", "in": "cookie", "explode": false, "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "crumbs", "in": "cookie", "style": "cookie", "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "flavor", "in": "cookie", "style": "cookie", "explode": false, "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "picks", "in": "cookie", "explode": false, "schema": { "$ref": "#/components/schemas/Filter" } }
         ],
         "responses": { "204": { "description": "Done." } }
       }

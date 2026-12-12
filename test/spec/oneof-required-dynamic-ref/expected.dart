@@ -1,10 +1,18 @@
 typedef Anything = Object?;
 
-class ByC {
+sealed class ByC { // oneOf, or null
+  ByCObject1,
+  ByCList(List<Object?>),
+  ByCString(String),
+  ByCNum(num),
+  ByCBool(bool),
+}
+
+class ByCObject1 implements ByC {
   required Object? c;
 }
 
-/// Each member asks only for keys, through $dynamicRef too: each lacks the others'.
+/// Each member asks only for keys, through $dynamicRef too: each lacks the others', and the values of other kinds, which all three admit, are left out.
 sealed class Forms { // oneOf
   FormsObject1,
   FormsObject2,

@@ -1,11 +1,11 @@
 class Item {
-  required String id;
+  String? id;
   String? name;
 }
 
 /// A readOnly key the group names stays out when sending, though the member has keywords beside its $ref.
 class Member {
-  required String id;
+  String? id;
   required String name;
 }
 

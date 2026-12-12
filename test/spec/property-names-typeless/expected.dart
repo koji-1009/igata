@@ -1,12 +1,20 @@
-/// Without type, propertyNames asks what it lists of objects, and says the value is one.
-class Listed {
+/// Without type, propertyNames asks only of objects: an object of the keys it lists, or a value of another kind.
+sealed class Listed { // oneOf, or null
+  ListedObject1,
+  ListedList(List<Object?>),
+  ListedString(String),
+  ListedNum(num),
+  ListedBool(bool),
+}
+
+class ListedObject1 implements Listed {
   Omittable<Object?> a;
   Omittable<Object?> b;
   closed;
 }
 
-/// So does a pattern, which is ignored, with a warning.
-typedef Prefixed = Map<String, Object?>;
+/// A pattern, by which no Dart map is keyed, leaves a value of any kind.
+typedef Prefixed = Object?;
 
 /// A member's propertyNames leaves out a key the object around it names but it does not list.
 class Member {
@@ -30,13 +38,29 @@ class DeclaredOutside {
 typedef RequiredOutside = Never;
 
 /// A member's propertyNames leaves out a key another member names too.
-class Sibling {
+sealed class Sibling { // oneOf, or null
+  SiblingObject1,
+  SiblingList(List<Object?>),
+  SiblingString(String),
+  SiblingNum(num),
+  SiblingBool(bool),
+}
+
+class SiblingObject1 implements Sibling {
   Omittable<Object?> a;
   closed;
 }
 
 /// And a key an anyOf member of the object names.
-class BesideUnion {
+sealed class BesideUnion { // anyOf, or null
+  BesideUnionObject1,
+  BesideUnionList(List<Object?>),
+  BesideUnionString(String),
+  BesideUnionNum(num),
+  BesideUnionBool(bool),
+}
+
+class BesideUnionObject1 implements BesideUnion {
   Omittable<Object?> a;
   closed;
 }
@@ -85,10 +109,18 @@ class OfTarget {
 /// A property's schema is another value: the keys around it are not its own.
 class OwnProperty {
   String? b;
-  OwnPropertyX? x;
+  Omittable<OwnPropertyX?> x;
 }
 
-class OwnPropertyX {
+sealed class OwnPropertyX { // oneOf
+  OwnPropertyXObject1,
+  OwnPropertyXList(List<Object?>),
+  OwnPropertyXString(String),
+  OwnPropertyXNum(num),
+  OwnPropertyXBool(bool),
+}
+
+class OwnPropertyXObject1 implements OwnPropertyX {
   Omittable<Object?> a;
   closed;
 }

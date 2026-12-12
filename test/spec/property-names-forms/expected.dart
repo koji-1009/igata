@@ -37,11 +37,23 @@ class Prefixed {
 /// A type that does not name string admits no key: every key is a string.
 typedef NotStrings = Map<String, Never>;
 
-/// Without type, false says the value is an object without keys.
-typedef NoKeysAlone = Map<String, Never>;
+/// Without type, false asks only of objects: an object without keys, or a value of another kind.
+sealed class NoKeysAlone { // oneOf, or null
+  NoKeysAloneVariant1(Map<String, Never>),
+  NoKeysAloneList(List<Object?>),
+  NoKeysAloneString(String),
+  NoKeysAloneNum(num),
+  NoKeysAloneBool(bool),
+}
 
-/// Without type, it says the value is an object without keys.
-typedef NotStringsAlone = Map<String, Never>;
+/// So does a type that does not name string.
+sealed class NotStringsAlone { // oneOf, or null
+  NotStringsAloneVariant1(Map<String, Never>),
+  NotStringsAloneList(List<Object?>),
+  NotStringsAloneString(String),
+  NotStringsAloneNum(num),
+  NotStringsAloneBool(bool),
+}
 
 /// A pattern next to lengths is ignored, with a warning: the map is keyed by any string.
 typedef PatternShort = Map<String, String>;

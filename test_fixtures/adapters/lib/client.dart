@@ -572,22 +572,36 @@ Uri joinApiUri(Uri? baseUri, List<String> pathSegments, [String query = '']) {
   return Uri.parse(text);
 }
 
-/// Percent-encodes a value for a URL as `encodeURIComponent` does; with
-/// [allowReserved], RFC 3986 reserved characters are kept, but `+`, which a
-/// query reads as a space (OpenAPI 3.2, 4.12.4).
+/// Percent-encodes a value for a URL as RFC 6570 does: every character but
+/// the unreserved ones (`-._~`, letters and digits); with [allowReserved],
+/// RFC 3986 reserved characters are kept, but `+`, which a query reads as a
+/// space (OpenAPI 3.2, 4.12.4), and so are percent-encoded triples (`%2F`),
+/// as RFC 6570's reserved expansion keeps them.
 String igataEncode(String text, {bool allowReserved = false}) {
-  if (!allowReserved) return Uri.encodeComponent(text);
-  final out = StringBuffer();
-  for (final rune in text.runes) {
-    final char = String.fromCharCode(rune);
-    if (_reserved.contains(char)) {
-      out.write(char);
-    } else {
-      out.write(Uri.encodeComponent(char));
-    }
+  if (!allowReserved) {
+    // encodeURIComponent keeps `!*'()` too, which RFC 6570 encodes.
+    return Uri.encodeComponent(text).replaceAllMapped(
+      _subDelims,
+      (m) => '%${m[0]!.codeUnitAt(0).toRadixString(16).toUpperCase()}',
+    );
   }
-  return out.toString();
+  return text.splitMapJoin(
+    _triple,
+    onMatch: (m) => m[0]!,
+    onNonMatch: (part) => [
+      for (final rune in part.runes)
+        if (String.fromCharCode(rune) case final char
+            when _reserved.contains(char))
+          char
+        else
+          Uri.encodeComponent(String.fromCharCode(rune)),
+    ].join(),
+  );
 }
+
+final RegExp _triple = RegExp('%[0-9A-Fa-f]{2}');
+
+final RegExp _subDelims = RegExp("[!*'()]");
 
 const _reserved = {
   ':', '/', '?', '#', '[', ']', '@', //
@@ -611,7 +625,10 @@ String igataScalar(Object? value) => switch (value) {
   _ => jsonEncode(value),
 };
 
-/// Serializes a path parameter in `style` (`simple`, `label`, `matrix`).
+/// Serializes a path parameter in `style` (`simple`, `label`, `matrix`), as
+/// RFC 6570 expands it: `null`, and an array or object with no item or
+/// field that is not `null`, are undefined, which expands to nothing. The
+/// segment it is in is checked whole ([igataPathSegment]).
 String igataPathParameter(
   String name,
   Object? value, {
@@ -619,11 +636,13 @@ String igataPathParameter(
   bool explode = false,
 }) {
   String enc(Object? v) => igataEncode(igataScalar(v));
-  final text = switch (value) {
+  final key = igataEncode(name);
+  return switch (value) {
+    null => '',
     List<Object?>() => _join(
       value.where((item) => item != null).toList(),
       enc,
-      name,
+      key,
       style,
       explode,
     ),
@@ -633,18 +652,22 @@ String igataPathParameter(
           if (entry.value != null) entry.key: entry.value,
       },
       enc,
-      name,
+      key,
       style,
       explode,
     ),
     _ => switch (style) {
       'label' => '.${enc(value)}',
-      'matrix' => ';$name=${enc(value)}',
+      'matrix' => _matrix(key, enc(value)),
       _ => enc(value),
     },
   };
-  return igataPathSegment(name, text, value);
 }
+
+/// A matrix pair, `;name=value`, or `;name` where the value is empty, as
+/// RFC 6570 writes it.
+String _matrix(String name, String value) =>
+    value.isEmpty ? ';$name' : ';$name=$value';
 
 String _join(
   List<Object?> items,
@@ -653,13 +676,14 @@ String _join(
   String style,
   bool explode,
 ) {
+  if (items.isEmpty) return '';
   final parts = [for (final item in items) enc(item)];
   return switch (style) {
     'label' => explode ? '.${parts.join('.')}' : '.${parts.join(',')}',
     'matrix' =>
       explode
-          ? [for (final p in parts) ';$name=$p'].join()
-          : ';$name=${parts.join(',')}',
+          ? [for (final p in parts) _matrix(name, p)].join()
+          : _matrix(name, parts.join(',')),
     _ => parts.join(','),
   };
 }
@@ -671,6 +695,7 @@ String _joinObject(
   String style,
   bool explode,
 ) {
+  if (fields.isEmpty) return '';
   final pairs = [
     for (final entry in fields.entries)
       (igataEncode(entry.key), enc(entry.value)),
@@ -681,8 +706,8 @@ String _joinObject(
     'label' => explode ? '.${exploded.join('.')}' : '.${flat.join(',')}',
     'matrix' =>
       explode
-          ? [for (final p in exploded) ';$p'].join()
-          : ';$name=${flat.join(',')}',
+          ? [for (final (k, v) in pairs) _matrix(k, v)].join()
+          : _matrix(name, flat.join(',')),
     _ => explode ? exploded.join(',') : flat.join(','),
   };
 }
@@ -792,7 +817,17 @@ Map<String, List<String>> igataQueryParametersAll(
 
 /// A header parameter's text in the simple style; `null` sends none, and so
 /// does an array or object without an item or field that is not `null`.
-String? igataHeaderParameter(Object? value, {bool explode = false}) {
+/// Where [encode] (OpenAPI 3.0 and 3.1, whose `simple` style is RFC 6570's),
+/// each value and key is percent-encoded; else each is sent as it is, as
+/// OpenAPI 3.2 says.
+String? igataHeaderParameter(
+  Object? value, {
+  bool explode = false,
+  bool encode = false,
+}) {
+  String text(Object? v) =>
+      encode ? igataEncode(igataScalar(v)) : igataScalar(v);
+  String key(String k) => encode ? igataEncode(k) : k;
   final List<String> parts;
   switch (value) {
     case null:
@@ -800,31 +835,45 @@ String? igataHeaderParameter(Object? value, {bool explode = false}) {
     case List<Object?>():
       parts = [
         for (final item in value)
-          if (item != null) igataScalar(item),
+          if (item != null) text(item),
       ];
     case Map<String, Object?>():
       parts = [
         for (final entry in value.entries)
           if (entry.value != null)
             explode
-                ? '${entry.key}=${igataScalar(entry.value)}'
-                : '${entry.key},${igataScalar(entry.value)}',
+                ? '${key(entry.key)}=${text(entry.value)}'
+                : '${key(entry.key)},${text(entry.value)}',
       ];
     default:
-      return igataScalar(value);
+      return text(value);
   }
   return parts.isEmpty ? null : parts.join(',');
 }
 
-/// Adds a cookie parameter in the form style to [cookies] (`name=value`).
+/// Adds a cookie parameter to [cookies], which the `cookie` header joins
+/// with `; `: in the `form` style as RFC 6570 serializes it (percent-encoded,
+/// an exploded array's or object's pairs joined with `&`), in the `cookie`
+/// style as RFC 6265 does (as given, each pair a cookie of its own).
 void igataCookieParameter(
   List<String> cookies,
   String name,
   Object? value, {
+  String style = 'form',
   bool explode = true,
 }) {
   if (value == null) return;
-  String enc(Object? v) => igataEncode(igataScalar(v));
+  final form = style == 'form';
+  String enc(Object? v) => form ? igataEncode(igataScalar(v)) : igataScalar(v);
+  String key(String k) => form ? igataEncode(k) : k;
+  void add(List<String> pairs) {
+    if (form) {
+      cookies.add(pairs.join('&'));
+    } else {
+      cookies.addAll(pairs);
+    }
+  }
+
   switch (value) {
     case List<Object?>():
       final items = [
@@ -832,29 +881,26 @@ void igataCookieParameter(
           if (item != null) enc(item),
       ];
       if (items.isEmpty) return;
-      if (explode) {
-        for (final item in items) {
-          cookies.add('$name=$item');
-        }
-      } else {
-        cookies.add('$name=${items.join(',')}');
-      }
+      add(
+        explode
+            ? [for (final item in items) '${key(name)}=$item']
+            : ['${key(name)}=${items.join(',')}'],
+      );
     case Map<String, Object?>():
       final fields = [
         for (final entry in value.entries)
-          if (entry.value != null) (entry.key, enc(entry.value)),
+          if (entry.value != null) (key(entry.key), enc(entry.value)),
       ];
-      if (explode) {
-        for (final (k, v) in fields) {
-          cookies.add('$k=$v');
-        }
-      } else if (fields.isNotEmpty) {
-        cookies.add(
-          '$name=${[for (final (k, v) in fields) '$k,$v'].join(',')}',
-        );
-      }
+      if (fields.isEmpty) return;
+      add(
+        explode
+            ? [for (final (k, v) in fields) '$k=$v']
+            : [
+                '${key(name)}=${[for (final (k, v) in fields) '$k,$v'].join(',')}',
+              ],
+      );
     default:
-      cookies.add('$name=${enc(value)}');
+      cookies.add('${key(name)}=${enc(value)}');
   }
 }
 
@@ -1451,7 +1497,11 @@ T _readHeader<T>(
 /// The parts of a header's text between commas, each trimmed: `1, 2` is
 /// `1` and `2`. A comma inside the JSON text of an array or object does not
 /// split it (`["a","b,c"],[]` is two parts), and an empty text has none.
-List<String> igataHeaderParts(String text) {
+/// Where [decode] (OpenAPI 3.0 and 3.1), each part is percent-decoded.
+List<String> igataHeaderParts(String text, {bool decode = false}) {
+  if (decode) {
+    return [for (final part in igataHeaderParts(text)) igataHeaderDecode(part)];
+  }
   if (text.trim().isEmpty) return [];
   final parts = <String>[];
   var depth = 0;
@@ -1482,15 +1532,23 @@ List<String> igataHeaderParts(String text) {
 
 /// The keys and values of a header's text: its parts in pairs
 /// (`R,100,G,200`), or, where [explode], its `key=value` parts
-/// (`R=100,G=200`).
-Map<String, String> igataHeaderFields(String text, {bool explode = false}) {
+/// (`R=100,G=200`); each key and value percent-decoded where [decode]
+/// (OpenAPI 3.0 and 3.1, whose `simple` style is RFC 6570's).
+Map<String, String> igataHeaderFields(
+  String text, {
+  bool explode = false,
+  bool decode = false,
+}) {
+  String dec(String s) => decode ? igataHeaderDecode(s) : s;
   final parts = igataHeaderParts(text);
   final fields = <String, String>{};
   if (explode) {
     for (final part in parts) {
       final i = part.indexOf('=');
       if (i < 0) throw const FormatException(r'$: expected key=value pairs');
-      fields[part.substring(0, i).trim()] = part.substring(i + 1).trim();
+      fields[dec(part.substring(0, i).trim())] = dec(
+        part.substring(i + 1).trim(),
+      );
     }
     return fields;
   }
@@ -1498,10 +1556,16 @@ Map<String, String> igataHeaderFields(String text, {bool explode = false}) {
     throw const FormatException(r'$: expected keys and values');
   }
   for (var i = 0; i < parts.length; i += 2) {
-    fields[parts[i]] = parts[i + 1];
+    fields[dec(parts[i])] = dec(parts[i + 1]);
   }
   return fields;
 }
+
+/// A header's text, or a part of it, percent-decoded, as OpenAPI 3.0 and
+/// 3.1 send it (`+` is a plus sign); throws [FormatException] where it is
+/// not percent-encoded.
+String igataHeaderDecode(String text) =>
+    igataFormDecode(text.replaceAll('+', '%2B'));
 
 /// The JSON value of a header's text, or of a part of it, for a [kind] of
 /// value: for `number` and `boolean`, the value it writes in JSON, or else
@@ -1582,13 +1646,45 @@ List<(String, String)> igataFormPairs(String text) => [
 ];
 
 /// The `name=value` pairs of [request]'s `cookie` header, as
-/// [igataFormPairs] gives a query's; a `+` in a cookie is a plus sign, not
-/// a space.
-List<(String, String)> igataCookiePairs(RawRequest request) => [
-  for (final cookie in (request.headers['cookie'] ?? '').split(';'))
-    if (cookie.trim().isNotEmpty)
-      _formPair(cookie.trim().replaceAll('+', '%2B')),
-];
+/// [igataFormPairs] gives a query's: its cookies, and in each the pairs the
+/// `form` style joins with `&`; a `+` in a cookie is a plus sign, not a
+/// space. Where [raw] (the `cookie` style), each cookie is one pair, read as
+/// it is sent, with no percent-decoding.
+List<(String, String)> igataCookiePairs(
+  RawRequest request, {
+  bool raw = false,
+}) {
+  final pairs = <(String, String)>[];
+  for (final cookie in (request.headers['cookie'] ?? '').split(';')) {
+    final text = cookie.trim();
+    if (text.isEmpty) continue;
+    if (raw) {
+      pairs.add(_rawPair(text));
+      continue;
+    }
+    for (final pair in text.split('&')) {
+      pairs.add(_formPair(pair.replaceAll('+', '%2B')));
+    }
+  }
+  return pairs;
+}
+
+/// The pair of a cookie of the `cookie` style, its value encoded so that
+/// decoding gives it back as it is.
+(String, String) _rawPair(String cookie) {
+  final i = cookie.indexOf('=');
+  final name = i < 0 ? cookie : cookie.substring(0, i);
+  final value = i < 0 ? '' : cookie.substring(i + 1);
+  return (name, value.replaceAllMapped(_unsafe, (m) => _percent(m[0]!)));
+}
+
+/// What decoding would change: `%`, `+` and characters that are not ASCII.
+final RegExp _unsafe = RegExp('[%+]|[^\\x00-\\x7F]');
+
+String _percent(String char) => [
+  for (final byte in utf8.encode(char))
+    '%${byte.toRadixString(16).toUpperCase().padLeft(2, '0')}',
+].join();
 
 (String, String) _formPair(String pair) {
   final i = pair.indexOf('=');

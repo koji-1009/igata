@@ -4,11 +4,10 @@ components:
     A:
       description: A property whose $ref reaches readOnly through a $ref inside another file, resolved against that file, is left out of what is sent.
       type: object
-      required: [id, name]
+      required: [name]
       properties:
         id: { $ref: "defs/b.yaml#/X" }
         name: { type: string }
     B:
-      description: So is one of a member there, whatever requires it.
+      description: So is one of a member there.
       allOf: [{ $ref: "defs/b.yaml#/Base" }]
-      required: [stamp]

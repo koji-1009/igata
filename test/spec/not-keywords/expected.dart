@@ -66,7 +66,15 @@ class NoneOrBoth {
 /// Where what a member admits is not said exactly, not oneOf is ignored, with a warning.
 typedef OneOfUnsaid = List<Object?>;
 
-class HasA {
+sealed class HasA { // oneOf, or null
+  HasAObject1,
+  HasAList(List<Object?>),
+  HasAString(String),
+  HasANum(num),
+  HasABool(bool),
+}
+
+class HasAObject1 implements HasA {
   required Object? a;
 }
 

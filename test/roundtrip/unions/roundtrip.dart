@@ -60,6 +60,18 @@ void main() {
       );
     });
 
+    test('by the others where the member the value names fails', () {
+      // The discriminator does not change what the schema accepts.
+      expect(
+        decode('{"shape": {"kind": "circle", "side": 2}}').shape,
+        const Square(kind: 'circle', side: 2),
+      );
+      expect(
+        decode('{"shape": {"kind": "square", "radius": 1}}').shape,
+        const Circle(kind: 'square', radius: 1),
+      );
+    });
+
     test('by the keys each member requires', () {
       expect(
         decode('{"choice": {"a": "x"}}').choice,
@@ -167,8 +179,8 @@ void main() {
       ('{"scalar": null}', r'$.scalar'),
       ('{"scalar": []}', r'$.scalar'),
       ('{"words": ["a", 1]}', r'$.words[1]'),
-      ('{"shape": {"kind": "square", "radius": 1}}', r'$.shape'),
-      ('{"shape": {"kind": "circle", "radius": "1"}}', r'$.shape.radius'),
+      // Neither member decodes it: the last one tried says where.
+      ('{"shape": {"kind": "circle", "radius": "1"}}', r'$.shape'),
       ('{"shape": {"kind": "triangle"}}', r'$.shape'),
       ('{"choice": {"a": "x", "b": "y"}}', r'$.choice'),
       ('{"choice": {}}', r'$.choice'),

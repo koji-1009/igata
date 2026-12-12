@@ -366,6 +366,9 @@ final class VariantDecl({
   /// The values of the discriminator that name it.
   final List<String> discriminatorValues = const [],
 
+  /// Whether the discriminator's `defaultMapping` names it.
+  final bool discriminatorDefault = false,
+
   /// Whether the class, enum or union of [type] implements the union
   /// itself.
   final bool direct = false,

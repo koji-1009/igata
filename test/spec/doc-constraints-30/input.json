@@ -12,7 +12,7 @@
         "properties": {
           "positive": {
             "$ref": "#/components/schemas/Positive",
-            "description": "Only the description next to $ref is read in 3.0.",
+            "description": "In 3.0 the description next to $ref is ignored too: neither it nor the target's constraints document the field.",
             "maximum": 5
           }
         }

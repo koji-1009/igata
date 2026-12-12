@@ -52,5 +52,5 @@ class ClosedIntersectionObject1 implements ClosedIntersection {
 
 class ClosedIntersectionObject2 implements ClosedIntersection {
   String? a;
-  String? b;
+  required String b;
 }

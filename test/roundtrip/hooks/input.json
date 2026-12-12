@@ -36,7 +36,9 @@
           { "name": "X-Form", "in": "header", "content": { "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/Color" } } } },
           { "name": "session", "in": "cookie", "required": true, "schema": { "type": "string" } },
           { "name": "prefs", "in": "cookie", "explode": false, "schema": { "type": "array", "items": { "type": "string" } } },
-          { "name": "theme", "in": "cookie", "schema": { "$ref": "#/components/schemas/Color" } }
+          { "name": "theme", "in": "cookie", "schema": { "$ref": "#/components/schemas/Color" } },
+          { "name": "crumbs", "in": "cookie", "style": "cookie", "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "flavor", "in": "cookie", "style": "cookie", "explode": false, "schema": { "$ref": "#/components/schemas/Color" } }
         ],
         "responses": {
           "200": {
@@ -163,6 +165,13 @@
         "responses": { "204": { "description": "Received." } }
       }
     },
+    "/animal": {
+      "post": {
+        "operationId": "sendAnimal",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Animal" } } } },
+        "responses": { "204": { "description": "Received." } }
+      }
+    },
     "/json": {
       "post": {
         "operationId": "sendJson",
@@ -256,6 +265,7 @@
     "upload-any": { "$ref": "#/paths/~1upload-any" },
     "body": { "$ref": "#/paths/~1body" },
     "pet": { "$ref": "#/paths/~1pet" },
+    "animal": { "$ref": "#/paths/~1animal" },
     "json": { "$ref": "#/paths/~1json" },
     "bytes": { "$ref": "#/paths/~1bytes" },
     "lines": { "$ref": "#/paths/~1lines" },
@@ -274,6 +284,20 @@
         "type": "object",
         "required": ["id"],
         "properties": { "id": { "type": "integer" }, "name": { "type": "string" } }
+      },
+      "Animal": {
+        "anyOf": [{ "$ref": "#/components/schemas/Cat" }, { "$ref": "#/components/schemas/Stray" }],
+        "discriminator": { "propertyName": "kind", "mapping": { "cat": "Cat" }, "defaultMapping": "Stray" }
+      },
+      "Cat": {
+        "type": "object",
+        "required": ["kind", "name"],
+        "properties": { "kind": { "type": "string" }, "name": { "type": "string" } }
+      },
+      "Stray": {
+        "type": "object",
+        "required": ["name"],
+        "properties": { "kind": { "type": "string" }, "name": { "type": "string" }, "seen": { "type": "integer" } }
       },
       "Mode": { "enum": ["fast", "slow"] },
       "Level": { "enum": [1, 2] },

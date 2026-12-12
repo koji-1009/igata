@@ -52,7 +52,15 @@ class FormsObject3 implements Forms {
   absent 'b';
 }
 
-class ByC {
+sealed class ByC { // oneOf, or null
+  ByCObject1,
+  ByCList(List<Object?>),
+  ByCString(String),
+  ByCNum(num),
+  ByCBool(bool),
+}
+
+class ByCObject1 implements ByC {
   required Object? c;
 }
 
@@ -71,7 +79,7 @@ class PairObject2 implements Pair {
   required Object? c;
 }
 
-sealed class Mixed { // oneOf, or null
+sealed class Mixed { // oneOf
   MixedObject1,
   MixedObject2,
   MixedObject3,
@@ -154,7 +162,15 @@ class Annotated {
 }
 
 /// type: object requires no key either: an object with a matches both.
-class AnyObject {
+sealed class AnyObject { // oneOf, or null
+  AnyObjectObject1,
+  AnyObjectList(List<Object?>),
+  AnyObjectString(String),
+  AnyObjectNum(num),
+  AnyObjectBool(bool),
+}
+
+class AnyObjectObject1 implements AnyObject {
   Map<String, Object?> additionalProperties;
   absent 'a';
 }
@@ -240,8 +256,12 @@ class Superset {
   absent 'b';
 }
 
-sealed class Either { // anyOf
+sealed class Either { // anyOf, or null
   EitherObject1,
+  EitherList(List<Object?>),
+  EitherString(String),
+  EitherNum(num),
+  EitherBool(bool),
   EitherObject2,
 }
 
@@ -268,8 +288,12 @@ class RunObject2 implements Run {
   String? conclusion;
 }
 
-sealed class PatternUpdate { // anyOf
+sealed class PatternUpdate { // anyOf, or null
   PatternUpdateObject1,
+  PatternUpdateList(List<Object?>),
+  PatternUpdateString(String),
+  PatternUpdateNum(num),
+  PatternUpdateBool(bool),
   PatternUpdateObject2,
 }
 

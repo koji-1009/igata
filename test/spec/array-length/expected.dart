@@ -121,15 +121,15 @@ typedef ClosedShorter = List<String>;
 /// minItems past prefixItems with items false admits nothing.
 typedef Unreachable = Never;
 
-/// minItems without type is an array.
+/// minItems without type asks only of arrays, as JSON Schema says: the value is any.
 ///
 /// Min items: `2`
-typedef AtLeastTwo = List<Object?>;
+typedef AtLeastTwo = Object?;
 
-/// So is maxItems.
+/// So does maxItems.
 ///
 /// Max items: `1`
-typedef AtMostOne = List<Object?>;
+typedef AtMostOne = Object?;
 
 /// allOf members meet item by item: minItems in another member is not typed.
 ///

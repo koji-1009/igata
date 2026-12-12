@@ -11,6 +11,12 @@ final class Codec({
   /// Whether the expressions are in the models library, whose private
   /// decoders take a path, rather than another one, which calls `fromJson`.
   required final bool inModels,
+
+  /// Whether an integer is a JSON number written without a fraction or an
+  /// exponent (OpenAPI 3.0), which `jsonDecode` gives as an `int`, rather
+  /// than any number whose value is one (`1.0`, which it gives as a
+  /// `double`).
+  final bool integerByNotation = false,
 }) {
   final Set<String> _used = {};
   int _fresh = 0;
@@ -245,13 +251,27 @@ final class Codec({
         ..add('_deepHash')
         ..add('_deepEquals');
     }
+    final helpers = integerByNotation
+        ? _notationHelpers
+        : const <String, List<String>>{};
     for (final (name, lines) in _helpers) {
       if (!used.contains(name)) continue;
       w.line();
-      lines.forEach(w.line);
+      (helpers[name] ?? lines).forEach(w.line);
     }
   }
 }
+
+/// The helpers that differ where an integer is a number written without a
+/// fraction or an exponent: on the VM, the `int` `jsonDecode` gives (it
+/// gives `1.0`, `1E2` and an integer past 64 bits as a `double`).
+const _notationHelpers = <String, List<String>>{
+  '_int': [
+    'int _int(Object? json, String path) =>',
+    "    json is int ? json : throw _fail(json, path, 'an integer');",
+  ],
+  '_isInt': ['bool _isInt(Object? json) => json is int;'],
+};
 
 const _helpers = <(String, List<String>)>[
   (

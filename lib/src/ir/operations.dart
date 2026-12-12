@@ -60,6 +60,11 @@ final class ParamIR({
   /// Its documentation.
   required final Doc doc,
 
+  /// Whether its text is percent-encoded: a header of OpenAPI 3.0 or 3.1
+  /// defined by `schema`, whose `simple` style is RFC 6570's (3.2 sends
+  /// headers as they are).
+  final bool percentEncoded = false,
+
   /// Where its `content` is `application/x-www-form-urlencoded`: the style
   /// and explode of its properties that `encoding` names. The call passes
   /// the object, which is sent as that form: the query string itself (in
@@ -171,6 +176,10 @@ final class HeaderIR({
 
   /// Its documentation.
   required final Doc doc,
+
+  /// Whether its text is percent-encoded: one of OpenAPI 3.0 or 3.1 defined
+  /// by `schema`, whose `simple` style is RFC 6570's.
+  final bool percentEncoded = false,
 
   /// The media type of its `content`, where it is defined by one.
   final String? media,
@@ -704,9 +713,11 @@ final class OperationReader(
         hook.className,
       ),
     );
-    // The API sends a body on any method: GET and HEAD keep it.
+    // The API sends a body on any method: GET and HEAD keep it, but in 3.0
+    // (whose hooks are callbacks), which has consumers ignore it there.
     final raw = op.member('requestBody');
-    if (raw != null) {
+    if (raw != null &&
+        (_document.version.isJsonSchema || !_getOrHead(hook.method))) {
       final body = _deref(raw, 'a request body');
       final content = _bodyContent(body);
       final required = _boolean(body, 'required');
@@ -734,7 +745,8 @@ final class OperationReader(
       final content = hook.method == 'HEAD' || _bodiless.contains(status)
           ? null
           : r.member('content');
-      final description = r.map!['description'];
+      final description =
+          _refDescription(rs.child(status)) ?? r.map!['description'];
       hook.responses.add(
         HookResponseIR(
           status: status,
@@ -1099,7 +1111,7 @@ final class OperationReader(
             };
       final explode = m['explode'] is bool
           ? m['explode'] as bool
-          : style == 'form';
+          : style == 'form' || style == 'cookie';
       final description = _refDescription(written) ?? m['description'];
       // Its schema's default and constraints are noted too.
       final schema = p.member('schema');
@@ -1113,6 +1125,8 @@ final class OperationReader(
         style: style,
         explode: explode,
         allowReserved: m['allowReserved'] == true,
+        percentEncoded:
+            location == ParamIn.header && !_v32 && p.member('schema') != null,
         doc: Doc(
           description: description is String ? description : null,
           deprecated: m['deprecated'] == true,
@@ -1158,7 +1172,7 @@ final class OperationReader(
     final raw = op.member('requestBody');
     if (raw == null) return;
     final body = _deref(raw, 'a request body');
-    if (ir.method == 'GET' || ir.method == 'HEAD') {
+    if (_getOrHead(ir.method)) {
       if (body.map!['required'] == true) {
         _diagnostics.warn(
           raw.at,
@@ -1180,6 +1194,13 @@ final class OperationReader(
       at: body.at,
     );
   }
+
+  /// Whether [method] is GET or HEAD, on which a browser cannot send a
+  /// request body and OpenAPI 3.0 has consumers ignore one. A body on the
+  /// other methods is kept, DELETE's in 3.0 too, although 3.0 has consumers
+  /// ignore it where HTTP/1.1 leaves its meaning open: clients send it, and
+  /// APIs require it (GitHub's, in its 3.0 description as in its 3.1 one).
+  static bool _getOrHead(String method) => method == 'GET' || method == 'HEAD';
 
   /// The `content` of the Request Body Object [body], which it must have.
   Node _bodyContent(Node body) {
@@ -1441,7 +1462,8 @@ final class OperationReader(
               _Side.response,
               '${pascalCase(ir.member)}Response$word',
             );
-      final description = r.map!['description'];
+      final description =
+          _refDescription(rs.child(status)) ?? r.map!['description'];
       ir.responses.add(
         ResponseIR(
           status: status,
@@ -1518,6 +1540,7 @@ final class OperationReader(
           required: _boolean(h, 'required'),
           explode: hm['explode'] == true,
           asJson: asJson,
+          percentEncoded: content == null && !_v32,
           media: media,
           doc: Doc(
             description: description is String ? description : null,
@@ -1557,11 +1580,12 @@ final class OperationReader(
     );
   }
 
-  /// The document's `servers`.
+  /// The document's `servers`: without them, or with none, one whose URL is
+  /// `/`, as OpenAPI says.
   List<ServerIR> servers() {
     final s = _document.root.member('servers');
-    if (s == null) return const [];
-    return _serverList(s);
+    final list = s == null ? const <ServerIR>[] : _serverList(s);
+    return list.isEmpty ? [ServerIR('server1', '/', null, const [])] : list;
   }
 
   /// The servers of the `servers` array [s].

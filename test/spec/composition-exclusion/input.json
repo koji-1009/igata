@@ -32,6 +32,19 @@
           { "type": "object", "properties": { "login": { "type": "string" } } }
         ]
       },
+      "Wider": {
+        "description": "Also where the other says the values of several properties: every object of the first has an integer a and no b.",
+        "oneOf": [
+          { "type": "object", "additionalProperties": false, "properties": { "a": { "type": "integer" } } },
+          { "type": "object", "properties": { "a": { "type": "number" }, "b": { "type": "string" } } }
+        ]
+      },
+      "Only": { "type": "object", "additionalProperties": false, "properties": { "a": { "type": "string" } } },
+      "Both": { "type": "object", "properties": { "a": { "type": "string" }, "b": { "type": "integer" } } },
+      "OnlyOrBoth": {
+        "description": "And where they are references.",
+        "oneOf": [{ "$ref": "#/components/schemas/Only" }, { "$ref": "#/components/schemas/Both" }]
+      },
       "EmptyOver": { "description": "Nor does a closed object without properties.", "type": "object", "additionalProperties": false, "allOf": [{ "properties": { "x": { "type": "string" } } }] },
       "ClosedAnyOf": {
         "description": "In anyOf too.",

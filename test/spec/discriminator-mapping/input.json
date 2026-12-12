@@ -1,0 +1,30 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Shape": {
+        "description": "A component's name is its value unless mapping has that value: Circle is round, Square and Circle; Square, which mapping gives Circle, has none; a URI reaches an inline member.",
+        "oneOf": [
+          { "$ref": "#/components/schemas/Circle" },
+          { "$ref": "#/components/schemas/Square" },
+          { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "tri" }, "sides": { "type": "integer" } } }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": { "round": "Circle", "Square": "#/components/schemas/Circle", "tri": "#/components/schemas/Shape/oneOf/2" }
+        }
+      },
+      "Circle": {
+        "type": "object",
+        "required": ["kind", "radius"],
+        "properties": { "kind": { "type": "string" }, "radius": { "type": "number" } }
+      },
+      "Square": {
+        "type": "object",
+        "required": ["kind", "side"],
+        "properties": { "kind": { "type": "string" }, "side": { "type": "number" } }
+      }
+    }
+  }
+}

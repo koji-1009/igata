@@ -11,6 +11,5 @@ typedef Lone = int;
 typedef Constant = String;
 
 class Owner {
-  /// Only the description next to $ref is read in 3.0.
   Positive? positive;
 }

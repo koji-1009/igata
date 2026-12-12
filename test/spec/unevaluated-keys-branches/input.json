@@ -16,6 +16,7 @@
         "unevaluatedProperties": false
       },
       "OwnUnevaluated": {
+        "type": "object",
         "allOf": [{ "properties": { "a": { "type": "string" } } }],
         "properties": { "b": { "type": "string" } },
         "unevaluatedProperties": false

@@ -21,7 +21,7 @@
     "schemas": {
       "Advisory": {
         "type": "object",
-        "required": ["id", "summary"],
+        "required": ["summary"],
         "properties": {
           "id": { "type": "string", "readOnly": true },
           "summary": { "type": "string" }

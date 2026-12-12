@@ -61,8 +61,10 @@ GenerateResult generate(
     fileName: modelsFile,
     clientImport: options.client,
     serializer: options.serializer,
+    integerByNotation: model.integerByNotation,
   );
   final ops = emitOperations(
+    integerByNotation: model.integerByNotation,
     operations: model.operations,
     hooks: model.hooks,
     servers: model.servers,
@@ -109,6 +111,11 @@ final class const ApiModel(
   /// The declarations of named schemas that admit `null` too, which their
   /// uses say (`Pet?`): the declaration itself is of the other values.
   final Set<Decl> nullable = const {},
+
+  /// Whether an integer is a JSON number written without a fraction or an
+  /// exponent, as OpenAPI 3.0 defines it, rather than one whose value is
+  /// an integer (`1.0`), as JSON Schema 2020-12 does.
+  final bool integerByNotation = false,
 });
 
 /// Reads the document [text] (see [generate]) into its Dart declarations.
@@ -278,6 +285,7 @@ ApiModel buildModel(
     diagnostics,
     hooks: [for (final (ir, _, _) in hooks) ir],
     nullable: lowering.nullableNamed,
+    integerByNotation: !document.version.isJsonSchema,
   );
 }
 

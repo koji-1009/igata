@@ -4,7 +4,7 @@
   "components": {
     "schemas": {
       "RequiredOrItems": {
-        "description": "Object keywords constrain only the objects and array keywords only the arrays.",
+        "description": "Object keywords constrain only the objects and array keywords only the arrays; the values of other kinds pass both.",
         "required": ["a"],
         "minItems": 1
       },
@@ -39,7 +39,7 @@
         "unevaluatedProperties": false
       },
       "ContainsOrPrefixed": {
-        "description": "String keywords beside them constrain the strings, a kind the value can be, which they leave String.",
+        "description": "String keywords beside them constrain only the strings: no Dart type says more than any value.",
         "contains": {},
         "pattern": "^a"
       },
@@ -49,7 +49,7 @@
         "maxLength": 0
       },
       "ItemsOrNumber": {
-        "description": "Bounds constrain the numbers, which they leave num.",
+        "description": "So do bounds, which constrain only the numbers.",
         "minItems": 1,
         "minimum": 1,
         "maximum": 2
@@ -94,7 +94,7 @@
         "allOf": [{ "anyOf": [{ "required": ["a"] }, { "minItems": 1 }] }]
       },
       "MemberOfAnyType": {
-        "description": "Without type in the parent, the member is the kinds its keywords say.",
+        "description": "Without type in the parent too, the member's keywords constrain only their kinds: any value.",
         "allOf": [{ "contains": {}, "pattern": "^a" }]
       },
       "ClosedMember": {

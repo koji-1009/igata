@@ -1,13 +1,15 @@
-openapi: 3.1.0
+openapi: 3.0.3
 paths: {}
 components:
   schemas:
     Aliased:
       description: A YAML alias is one schema in two allOf groups; the inner group does not end what the outer one leaves out of the view.
+      type: object
       allOf:
         - properties:
             id: { type: string, readOnly: true }
             inner:
+              type: object
               allOf:
                 - &requiresId
                   required: [id]
@@ -15,10 +17,12 @@ components:
         - *requiresId
     SpelledOut:
       description: The same schema without the alias.
+      type: object
       allOf:
         - properties:
             id: { type: string, readOnly: true }
             inner:
+              type: object
               allOf:
                 - required: [id]
                 - {}

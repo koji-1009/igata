@@ -1,0 +1,28 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Integers", "version": "1" },
+  "paths": {
+    "/holder": {
+      "get": {
+        "operationId": "getHolder",
+        "responses": {
+          "200": { "description": "ok", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Holder" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Holder": {
+        "type": "object",
+        "properties": {
+          "n": { "type": "integer" },
+          "x": { "type": "number" },
+          "level": { "type": "integer", "enum": [1, 2] },
+          "scalar": { "$ref": "#/components/schemas/Scalar" }
+        }
+      },
+      "Scalar": { "oneOf": [{ "type": "string" }, { "type": "integer" }] }
+    }
+  }
+}

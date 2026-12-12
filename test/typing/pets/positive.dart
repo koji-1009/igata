@@ -55,15 +55,17 @@ ApiResult<Never> gone(GetGoneResult result) => result;
 ApiResult<Null> nothing(GetNullResult result) => result;
 ApiDataResult<Pet> found(GetPetResult result) => result;
 
-/// The write view has no readOnly id; an optional nullable property is
-/// left out, null, or a value. A void result to come throws or completes.
-Future<void> store(ApiClient api, Pet pet) async {
+/// The write view has no readOnly id, which is not required; an optional
+/// nullable property is left out, null, or a value. A void result to come
+/// throws or completes.
+Future<void> store(ApiClient api, int id, Pet pet) async {
+  final int? read = pet.id;
   await api.putPet(
-    id: pet.id,
+    id: read ?? id,
     body: PetInput(name: pet.name, tag: const Present(null)),
   );
-  await api.send(PutPetOperation(id: pet.id, body: PetInput(name: pet.name)));
-  await api.putPet(id: pet.id, body: PetInput(name: pet.name)).dataOrThrow;
+  await api.send(PutPetOperation(id: id, body: PetInput(name: pet.name)));
+  await api.putPet(id: id, body: PetInput(name: pet.name)).dataOrThrow;
 }
 
 /// A fake answers each operation, by a switch Dart checks.

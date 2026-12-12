@@ -29,7 +29,6 @@ sealed class Either { // oneOf, or null
   EitherString(String),
 }
 
-/// nullable next to $ref adds null, though 3.0 ignores the keywords there.
 typedef Owner = User?;
 
 typedef TypedOwner = User?;

@@ -9,7 +9,7 @@
         "allOf": [{ "$ref": "#/components/schemas/Item", "nullable": true }, { "properties": { "id": { "readOnly": true } } }]
       },
       "Labeled": {
-        "description": "So are properties beside it: a readOnly there leaves nothing out.",
+        "description": "So are properties beside it, a readOnly there leaving nothing out, and this description.",
         "$ref": "#/components/schemas/Item",
         "properties": { "id": { "readOnly": true } }
       }

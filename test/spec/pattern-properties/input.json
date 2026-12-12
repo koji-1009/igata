@@ -4,7 +4,7 @@
   "components": {
     "schemas": {
       "Q": { "type": "object", "patternProperties": { "^n": { "type": "integer" } }, "additionalProperties": false },
-      "R": { "patternProperties": { "^s": { "type": "string" } } },
+      "R": { "type": "object", "patternProperties": { "^s": { "type": "string" } } },
       "Escaped": {
         "type": "object",
         "properties": { "name": { "type": "string" } },

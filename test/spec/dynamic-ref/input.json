@@ -25,6 +25,20 @@
         "properties": { "label": { "type": "string" } },
         "required": ["label"]
       },
+      "PlainTree": {
+        "description": "A $dynamicRef whose first target is a plain $anchor is a $ref.",
+        "$id": "https://example.com/plain-tree",
+        "$anchor": "node",
+        "type": "object",
+        "properties": { "children": { "type": "array", "items": { "$dynamicRef": "#node" } } }
+      },
+      "Overlay": {
+        "description": "So through a resource with a node $dynamicAnchor too, its nodes are plain trees.",
+        "$id": "https://example.com/overlay",
+        "$dynamicAnchor": "node",
+        "$ref": "plain-tree",
+        "properties": { "tag": { "type": "string" } }
+      },
       "Forest": {
         "description": "Trees reached from the document have trees for nodes.",
         "type": "array",

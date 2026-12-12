@@ -188,7 +188,15 @@ class UnsaidElseInMemberObject1 implements UnsaidElseInMember {
 /// Min properties: `1`
 typedef Keys = Object?;
 
-class Keyed implements KeyedOrPrefixed, KeyedOrSized {
+sealed class Keyed { // oneOf, or null
+  KeyedObject1,
+  KeyedList(List<Object?>),
+  KeyedString(String),
+  KeyedNum(num),
+  KeyedBool(bool),
+}
+
+class KeyedObject1 implements Keyed {
   required Object? a;
 }
 
@@ -198,10 +206,14 @@ class RefInMember { // or null
 }
 
 /// So is a $ref member.
-typedef RefMember = Keyed?;
+class RefMember { // or null
+  required Object? a;
+}
 
 /// And a $ref next to type, whose target applies as a member does.
-typedef RefBeside = Keyed?;
+class RefBeside { // or null
+  required Object? a;
+}
 
 class Cat {
   String? kind;
@@ -267,19 +279,13 @@ class NotXObject1 implements NotX {
 /// Pattern: `^a`
 typedef Prefixed = Object?;
 
-/// Without type, the keywords of the schemas its members reach say what the value is.
-sealed class KeyedOrPrefixed { // oneOf
-  Keyed,
-  KeyedOrPrefixedString(String),
-}
+/// Without type, the keywords of the schemas its members reach ask only of their kinds: what Keyed admits, of strings by a pattern no Dart type says.
+typedef KeyedOrPrefixed = Keyed?;
 
-/// The keywords next to a $ref say what the value is with its target's.
+/// So do the keywords next to a $ref: what Keyed admits, of arrays by a length no Dart type says.
 ///
 /// Min items: `1`
-sealed class KeyedOrSized { // oneOf
-  Keyed,
-  KeyedOrSizedList(List<Object?>),
-}
+typedef KeyedOrSized = Keyed?;
 
 /// The kinds are those every member's type names.
 ///

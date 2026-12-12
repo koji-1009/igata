@@ -2,7 +2,14 @@ typedef Tags = List<String>;
 
 typedef Matrix = List<List<num>>;
 
-typedef Untyped = List<bool>;
+/// items without type asks only of arrays: the other kinds pass it.
+sealed class Untyped { // oneOf, or null
+  UntypedMap(Map<String, Object?>),
+  UntypedBoolList(List<bool>),
+  UntypedString(String),
+  UntypedNum(num),
+  UntypedBool(bool),
+}
 
 typedef Anything = Object?;
 

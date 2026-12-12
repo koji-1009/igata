@@ -691,8 +691,12 @@ final class const Discriminator(
   final Map<String, Node> mapping,
 
   /// Where it is written.
-  final String at,
-);
+  final String at, [
+
+  /// The schema its `defaultMapping` names (OpenAPI 3.2): the member a
+  /// value without the property, or with a value no mapping names, is.
+  final Node? defaultMapping,
+]);
 
 /// A union of variants (`oneOf`, `anyOf`), each already met with the
 /// keywords beside it.
@@ -711,11 +715,6 @@ final class UnionFacet(
   /// says its kinds (kanagata's `typelessKinds`). Where a schema met with
   /// it says other kinds, their values pass it (see `Analyzer.meet`).
   final bool passes = false,
-
-  /// Whether keywords alone say its kinds, its schema's own among them: a
-  /// union of kinds, one of them admitting a value, where its variants left
-  /// are of kinds apart (see `Lowering`).
-  final bool ofKinds = false,
 });
 
 /// One variant of a union: its schema read with the keywords beside the
@@ -765,18 +764,6 @@ final class Info({
   /// where none says them): those before the values it lists narrow
   /// [kinds], which name a variant of it (`Lowering`).
   final int typed = Kind.all,
-
-  /// The kinds its object and array keywords make the value where nothing
-  /// says its kinds: `{ required: [a] }` is an object.
-  final int implied = 0,
-
-  /// The kinds of all its keywords for values of one kind, `contains`,
-  /// `propertyNames`, `dependentRequired` and `dependentSchemas` among
-  /// them, and string and number keywords: where they are several, objects
-  /// or arrays among them, and nothing says its kinds, the value is of
-  /// those (kanagata's `keywordsOf`): `{ required: [a], maxLength: 0 }` is
-  /// an object or a string.
-  final int keyed = 0,
 
   /// The values it admits, when it lists them (`enum`, `const`).
   final List<Object?>? literals,
@@ -829,40 +816,11 @@ final class Info({
   /// passes.
   final bool Function(Object?)? admits,
 }) {
-  /// The kinds of value a schema admits that `type`, `const` and `enum` do
-  /// not say the kinds of: those of its keywords ([keyed]) where they are
-  /// several, else those its object and array keywords make it
-  /// ([implied]), else every kind; of [kinds], those a schema met with it
-  /// that says others passes (all but those a `not` leaves out).
-  static int unsaid(int kinds, int implied, int keyed) {
-    if (several(keyed)) return keyed & kinds;
-    return implied == 0 ? kinds : implied & kinds;
-  }
-
-  /// Whether [keyed] names several kinds, objects or arrays among them: the
-  /// numbers count as one.
-  static bool several(int keyed) {
-    if (keyed & (Kind.object | Kind.array) == 0) return false;
-    var count = 0;
-    for (final k in const [
-      Kind.object,
-      Kind.array,
-      Kind.string,
-      Kind.number,
-      Kind.boolean,
-      Kind.nul,
-    ]) {
-      if (keyed & k != 0) count++;
-    }
-    return count > 1;
-  }
-
   /// The kinds of value it admits: no arrays where none has a length it
-  /// admits.
-  int get effectiveKinds {
-    final k = said ? kinds : unsaid(kinds, implied, keyed);
-    return array?.admitsNone ?? false ? k & ~Kind.array : k;
-  }
+  /// admits. Keywords for values of one kind say no kind: a value of
+  /// another passes them (`{ required: [a] }` admits every string).
+  int get effectiveKinds =>
+      array?.admitsNone ?? false ? kinds & ~Kind.array : kinds;
 
   /// Its annotations, with the constraints of the kinds of value it admits
   /// alone: none where it lists its values ([listsValues]), which meet them.
@@ -901,8 +859,6 @@ final class Info({
     int? kinds,
     bool? said,
     int? typed,
-    int? implied,
-    int? keyed,
     List<Object?>? literals,
     bool clearLiterals = false,
     ObjectFacet? object,
@@ -927,8 +883,6 @@ final class Info({
     kinds: kinds ?? this.kinds,
     said: said ?? this.said,
     typed: typed ?? this.typed,
-    implied: implied ?? this.implied,
-    keyed: keyed ?? this.keyed,
     literals: clearLiterals ? null : (literals ?? this.literals),
     object: clearObject ? null : (object ?? this.object),
     array: clearArray ? null : (array ?? this.array),
@@ -947,8 +901,6 @@ final class Info({
         meets ??
         (kinds == null &&
                 said == null &&
-                implied == null &&
-                keyed == null &&
                 literals == null &&
                 !clearLiterals &&
                 object == null &&
