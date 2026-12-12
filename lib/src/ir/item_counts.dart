@@ -70,8 +70,8 @@ final class const ItemHolder(
 );
 
 /// The counts of the `contains` of [ItemCounts.top] its Dart type owes a
-/// warning: [contains] for its `minContains` (and where [max] is owed and
-/// which items match it the item schemas do not decide), [max] for its
+/// warning: `contains` for its `minContains` (and where `max` is owed and
+/// which items match it the item schemas do not decide), `max` for its
 /// `maxContains`.
 typedef OwedCounts = ({bool contains, bool max});
 

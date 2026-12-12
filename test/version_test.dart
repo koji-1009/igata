@@ -1,8 +1,8 @@
 import 'dart:io';
 
+import 'package:igata/igata.dart';
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
-import 'package:igata/igata.dart';
 
 void main() {
   test('packageVersion is the version in pubspec.yaml', () {

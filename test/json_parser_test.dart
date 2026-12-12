@@ -1,6 +1,6 @@
-import 'package:test/test.dart';
 import 'package:igata/src/loader/exact_number.dart';
 import 'package:igata/src/loader/json_parser.dart';
+import 'package:test/test.dart';
 
 void main() {
   String error(String source) {

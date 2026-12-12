@@ -1,5 +1,5 @@
-import 'package:test/test.dart';
 import 'package:igata/src/ir/patterns.dart';
+import 'package:test/test.dart';
 
 void main() {
   group('matchesEveryString', () {

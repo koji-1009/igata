@@ -220,7 +220,7 @@ final class OperationIR({
   /// Its result's sealed class.
   required final String resultName,
 
-  /// Whether the method is safe (a [QueryOperation]).
+  /// Whether the method is safe (a `QueryOperation`).
   required final bool safe,
 
   /// Its documentation.
@@ -389,7 +389,7 @@ final _segmentTemplate = RegExp(r'^\{([^}]*)\}$');
 final serverVariable = RegExp(r'\{([^{}]*)\}');
 
 /// A body: who sends it, and who reads it.
-enum const _Side(
+enum _Side(
   /// The view its schemas are read in.
   final View view,
 ) {

@@ -47,22 +47,9 @@ final class const Config({
   /// `omit_version`.
   final bool? omitVersion,
 }) {
-  /// The keys a config file may have.
-  static const keys = [
-    'input',
-    'output',
-    'serializer',
-    'naming',
-    'name',
-    'client',
-    'loose_nullable',
-    'omittable',
-    'omit_version',
-  ];
-
   /// Reads the config file [label] (its name as reported) from [text].
   /// Throws [ConfigException].
-  factory Config.parse(String text, String label) {
+  factory parse(String text, String label) {
     final Object? root;
     try {
       root = loadYaml(text, sourceUrl: Uri.file(label));
@@ -141,6 +128,19 @@ final class const Config({
       omitVersion: boolean('omit_version'),
     );
   }
+
+  /// The keys a config file may have.
+  static const keys = [
+    'input',
+    'output',
+    'serializer',
+    'naming',
+    'name',
+    'client',
+    'loose_nullable',
+    'omittable',
+    'omit_version',
+  ];
 }
 
 /// The text `igata init --config` writes.

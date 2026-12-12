@@ -2,8 +2,8 @@
 library;
 
 import 'diagnostics.dart';
-import 'emit/operation_emitter.dart';
 import 'emit/model_emitter.dart';
+import 'emit/operation_emitter.dart';
 import 'ir/analyzer.dart';
 import 'ir/lowering.dart';
 import 'ir/name_allocator.dart';

@@ -22,10 +22,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cli_util/cli_util.dart';
+import 'package:igata/igata.dart';
+import 'package:igata/src/templates/templates.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
-import 'package:igata/src/templates/templates.dart';
-import 'package:igata/igata.dart';
 
 import 'support/cases.dart' as spec;
 import 'support/package.dart';

@@ -139,7 +139,7 @@ final class _Runner(final CliIo io) extends CommandRunner<int> {
         topLevelResults.rest.isEmpty) {
       throw UsageException('Missing command.', usage);
     }
-    return super.runCommand(topLevelResults);
+    return await super.runCommand(topLevelResults);
   }
 
   /// Prints a warning or note to stderr, unless `--json` collects it.

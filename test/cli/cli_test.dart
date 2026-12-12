@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:test/test.dart';
+import 'package:igata/igata.dart';
 import 'package:igata/src/config/config.dart';
 import 'package:igata/src/templates/templates.dart';
-import 'package:igata/igata.dart';
+import 'package:test/test.dart';
 
 import '../support/memory_io.dart';
 
@@ -124,6 +124,8 @@ void main() {
     );
 
     test('runs on the process streams without an io', () async {
+      // A buffer in memory: nothing to close.
+      // ignore: close_sinks
       final out = CapturedStdout();
       final code = await IOOverrides.runZoned(
         () => runIgataCli(['--version']),

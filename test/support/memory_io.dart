@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path/path.dart' as p;
 import 'package:igata/igata.dart';
+import 'package:path/path.dart' as p;
 
 /// A [CliIo] whose writes stay in memory and whose reads see them first,
 /// then the files under [root] on disk (when it has one).
 ///
-/// It starts with only [files] (path relative to `/work` → text), [bytes]
+/// It starts with only `files` (path relative to `/work` → text), `bytes`
 /// (path relative to `/work` → bytes, which need not be UTF-8) and [stdin].
 final class MemoryIo({
   Map<String, String> files = const {},
@@ -21,7 +21,7 @@ final class MemoryIo({
   /// The directory read from disk, if any.
   final String? root,
 }) implements CliIo {
-  this : currentDirectory = root ?? '/work' {
+  this {
     for (final entry in files.entries) {
       written[p.join(currentDirectory, entry.key)] = entry.value;
     }
@@ -34,11 +34,11 @@ final class MemoryIo({
   }
 
   /// An I/O that reads the files under [dir] and works there.
-  factory MemoryIo.fromDirectory(String dir) =>
+  factory fromDirectory(String dir) =>
       MemoryIo(root: p.normalize(p.absolute(dir)));
 
   @override
-  final String currentDirectory;
+  final String currentDirectory = root ?? '/work';
 
   /// The files written (absolute path → text), the given ones first.
   final Map<String, String> written = {};

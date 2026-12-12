@@ -196,7 +196,7 @@ _Bound? _bound(
 
 /// A number exactly as its shortest decimal text says: digits × 10^-scale.
 final class _Decimal(final BigInt digits, final int scale) {
-  factory _Decimal.of(num n) {
+  factory of(num n) {
     final text = n is int ? '$n' : _plain(n as double);
     final match = RegExp(r'^(-?\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$')
         .firstMatch(text)!;

@@ -2,9 +2,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:igata/src/cli/io.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
-import 'package:igata/src/cli/io.dart';
 
 import '../support/memory_io.dart';
 
@@ -66,7 +66,11 @@ void main() {
   });
 
   test('stdout and stderr are the process streams', () {
+    // A buffer in memory: nothing to close.
+    // ignore: close_sinks
     final out = CapturedStdout();
+    // A buffer in memory: nothing to close.
+    // ignore: close_sinks
     final err = CapturedStdout();
     IOOverrides.runZoned(
       () {

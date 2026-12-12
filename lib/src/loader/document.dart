@@ -49,18 +49,13 @@ final class SourceFile._(
 /// A value of the document at a location.
 final class Node {
   /// Creates a node.
-  Node(
-    this.file,
-    String pointer,
-    this.value,
-    this.base, [
-    this.scope = const [],
-  ]) : _pointer = pointer,
-       _parent = null,
-       _token = '';
+  new(this.file, String pointer, this.value, this.base, [this.scope = const []])
+    : _pointer = pointer,
+      _parent = null,
+      _token = '';
 
   /// The member [_token] of [_parent].
-  Node._member(Node parent, this._token, this.value)
+  new _member(Node parent, this._token, this.value)
     : file = parent.file,
       base = parent.base,
       scope = parent.scope,
@@ -162,11 +157,7 @@ final class Document._(
 ) {
   /// Parses [text] (JSON when it starts with `{` or is blank, else YAML)
   /// and checks its version. Throws [GenerateError].
-  factory Document.parse(
-    String text,
-    DocumentSource source,
-    Diagnostics diagnostics,
-  ) {
+  factory parse(String text, DocumentSource source, Diagnostics diagnostics) {
     final url = source.url.removeFragment();
     final root = _parse(text, '', diagnostics);
     final main = SourceFile._(url, root, '', '');
@@ -239,7 +230,7 @@ final class Document._(
     final files = _files.values.toList();
     final f = files.indexWhere((file) => file.label == label);
     final place = [f];
-    Object? current = files[f].root;
+    var current = files[f].root;
     for (final raw in at.substring(hash + 1).split('/').skip(1)) {
       final token = unescapeToken(raw);
       if (current is List<Object?>) {
@@ -273,7 +264,7 @@ final class Document._(
     return _reached(from, node, base, resource, fragment);
   }
 
-  /// What [ref] reaches against each base URI ([_target]).
+  /// What each `ref` reaches against each base URI ([_target]).
   final Map<Uri, Map<String, (Node, Uri, Uri, String)>> _targets = {};
 
   /// What [ref] (at [at]) reaches against the base URI [from]: the node, its

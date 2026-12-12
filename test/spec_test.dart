@@ -12,10 +12,10 @@
 // Expectations are written by hand and never rewritten by the runner.
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
-import 'package:test/test.dart';
 import 'package:igata/src/emit/outline.dart';
 import 'package:igata/src/generate.dart';
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
 
 import 'support/cases.dart';
 import 'support/memory_io.dart';

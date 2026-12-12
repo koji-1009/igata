@@ -48,7 +48,7 @@ final class const NeverType({super.nullable = false}) extends DartType {
 }
 
 /// The primitive Dart types JSON values decode to.
-enum const Prim(
+enum Prim(
   /// The Dart type name.
   final String dart,
 ) {

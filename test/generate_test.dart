@@ -1,5 +1,5 @@
-import 'package:test/test.dart';
 import 'package:igata/igata.dart';
+import 'package:test/test.dart';
 
 void main() {
   final url = Uri.parse('file:///api/openapi.json');

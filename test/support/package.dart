@@ -116,8 +116,10 @@ List<Reported> reportedIn(List<Reported> reported, String path) => [
 
 /// [reported], one per line as `path:line: code: message`, the path
 /// relative to [package].
-String shown(Directory package, Iterable<Reported> reported) => [
-  for (final r in reported)
-    '${p.relative(r.file, from: package.path)}:${r.line}: ${r.code}: '
-        '${r.text.split('|').skip(7).join('|')}\n',
-].join();
+String shown(Directory package, Iterable<Reported> reported) => reported
+    .map(
+      (r) =>
+          '${p.relative(r.file, from: package.path)}:${r.line}: ${r.code}: '
+          '${r.text.split('|').skip(7).join('|')}\n',
+    )
+    .join();

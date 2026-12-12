@@ -1,5 +1,8 @@
+/// @docImport 'generate.dart';
+library;
+
 /// How models are written.
-enum const Serializer(
+enum Serializer(
   /// The name used by the CLI and igata.yaml.
   final String cliName,
 ) {
@@ -25,7 +28,7 @@ enum const Serializer(
 }
 
 /// How operations are named.
-enum const Naming(
+enum Naming(
   /// The name used by the CLI and igata.yaml.
   final String cliName,
 ) {

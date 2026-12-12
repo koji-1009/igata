@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
 import 'package:igata/src/options.dart';
+import 'package:path/path.dart' as p;
 
 /// The case directories of test/[kind], sorted.
 List<String> cases(String kind) {

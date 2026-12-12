@@ -1,12 +1,12 @@
 // The CLI as a process: the exit code bin/igata.dart sets, the streams and
 // the files on disk.
 import 'package:cli_util/cli_util.dart';
+import 'package:igata/igata.dart';
+import 'package:igata/src/templates/templates.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:test_descriptor/test_descriptor.dart' as d;
 import 'package:test_process/test_process.dart';
-import 'package:igata/src/templates/templates.dart';
-import 'package:igata/igata.dart';
 
 const document = r'''
 {

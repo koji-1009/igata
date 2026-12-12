@@ -277,9 +277,11 @@ String _contentTypeDoc(BodyIR body) {
     return 'The media type to send [body] as, one of its media types or one '
         'a range of them covers: ${choices(body.groups.single)}';
   }
+  const intro =
+      "The media type to send [body] as, one of its variant's media types or "
+      'one a range of them covers:';
   return [
-    "The media type to send [body] as, one of its variant's media types or "
-        'one a range of them covers:',
+    intro,
     for (var i = 0; i < body.variants.length; i++)
       '- [${body.variants[i]}]: ${choices(body.groups[i])}',
   ].join('\n');
@@ -1334,7 +1336,7 @@ String _readRequestMedia(Codec codec, MediaIR media) {
     case MediaKind.binary:
       return 'igataRequestBytes(request)';
     case MediaKind.form:
-      final pairs = 'igataFormPairs(igataRequestText(request))';
+      const pairs = 'igataFormPairs(igataRequestText(request))';
       return decode(
         _formJson(
           type,
@@ -1587,12 +1589,14 @@ String _formObject(
     (_, type) => _shape(type),
     '',
   );
+  String property(String key, String shape, String style, bool explode) =>
+      '${dartString(key)}: '
+      '(${dartString(shape)}, ${dartString(style)}, $explode)';
   final properties = [
     for (final (key, shape) in shapes)
       if (shape.isNotEmpty)
         if (encoding[key] ?? ('form', true) case (final style, final explode))
-          '${dartString(key)}: '
-              '(${dartString(shape)}, ${dartString(style)}, $explode)',
+          property(key, shape, style, explode),
   ];
   return 'igataFormObject($pairs, '
       'const <String, (String, String, bool)>{${properties.join(', ')}})';
@@ -1662,7 +1666,7 @@ String _partJson(DartType type, String x) {
 
 /// An expression for the JSON value of a multipart part [p] (an expression)
 /// for [type]: binary content is the part; a union's or `Object?`'s value
-/// as [igataPartValue] reads it; any other value read from its text as a
+/// as `igataPartValue` reads it; any other value read from its text as a
 /// part of a parameter is ([_textJson]).
 String _partItem(DartType type, String p) => switch (_resolved(type)) {
   BytesType() => p,

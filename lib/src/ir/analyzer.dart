@@ -3580,7 +3580,7 @@ final class Analyzer(
       maxItems = atMost(maxItems, max);
     } else if (max == 0 && _notContained(node, m, own, within)) {
       // None matches: the items are those contains does not admit.
-    } else if ((max == 0 ? _closedPrefixMarks(node, own, containsNode) : null)
+    } else if (max == 0 ? _closedPrefixMarks(node, own, containsNode) : null
         case final closedMarks?) {
       // The array ends before the first prefix item that matches it.
       final (lo, hi) = _containsCount(closedMarks, min, max);
@@ -4851,11 +4851,12 @@ final class Analyzer(
     var doubleFormat = false;
     var binary = false;
     final checks = [for (final p in parts) ?p.admits];
+    bool all(Object? v) => checks.every((check) => check(v));
     final admits = checks.isEmpty
         ? null
         : checks.length == 1
         ? checks.single
-        : (Object? v) => checks.every((check) => check(v));
+        : all;
     for (final p in parts) {
       // One that does not say its kinds passes those its `not` leaves.
       kinds &= p.kinds;

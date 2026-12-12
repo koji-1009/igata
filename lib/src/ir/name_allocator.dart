@@ -152,7 +152,7 @@ const mappableFields = {'call'};
 
 /// Hands out unique names in one namespace.
 ///
-/// It starts with [taken] names already used; a name `N` it hands out takes
+/// It starts with `taken` names already used; a name `N` it hands out takes
 /// `N` with each of [suffixes] too.
 final class NameAllocator([
   Iterable<String> taken = const [],

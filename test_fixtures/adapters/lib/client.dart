@@ -89,19 +89,14 @@ final class RawResponse({
   /// for it ([RawRequest.streamResponse]). It can be read once.
   final Stream<List<int>>? bodyStream,
 }) {
-  this
-    : headers = {
-        for (final entry in headers.entries)
-          entry.key.toLowerCase(): entry.value,
-      },
-      body = body ?? Uint8List(0);
-
   /// The headers, by lower-case name; a header sent several times has several values.
-  final Map<String, List<String>> headers;
+  final Map<String, List<String>> headers = {
+    for (final entry in headers.entries) entry.key.toLowerCase(): entry.value,
+  };
 
   /// The body's bytes; empty when there is none, or when it is in
   /// [bodyStream].
-  final Uint8List body;
+  final Uint8List body = body ?? Uint8List(0);
 
   /// The values of a header joined with `, `, or `null` when it was not sent.
   String? header(String name) {
@@ -150,11 +145,11 @@ abstract interface class ApiOperation<TSchema, R> {
 
 /// An operation of a safe method (GET, HEAD, OPTIONS, TRACE, QUERY).
 abstract interface class QueryOperation<TSchema, R>
-    implements ApiOperation<TSchema, R> {}
+    implements ApiOperation<TSchema, R>;
 
 /// An operation of any other method.
 abstract interface class MutationOperation<TSchema, R>
-    implements ApiOperation<TSchema, R> {}
+    implements ApiOperation<TSchema, R>;
 
 /// The send of a client, which [IgataClient.withSend] wraps: it sends one
 /// operation and returns its result.
@@ -169,12 +164,12 @@ typedef IgataSend<TSchema> = Future<R> Function<R>(
 /// for each operation. Its `with` methods return a client that sends
 /// otherwise: each keeps what the others set.
 sealed class IgataClient<TSchema> {
-  const IgataClient._();
+  const new _();
 
   /// A client that sends the requests through [fetch], their URLs under
   /// [baseUrl] (its path kept), or relative where it is `null` (a Dio with
   /// its own `baseUrl`).
-  const factory IgataClient({Uri? baseUrl, required HttpFetch fetch}) =
+  const factory({Uri? baseUrl, required HttpFetch fetch}) =
       _HttpClient<TSchema>;
 
   /// A client that answers each operation with [handler], without HTTP.
@@ -184,9 +179,8 @@ sealed class IgataClient<TSchema> {
   /// operation's result, or a [RawResponse] that the operation decodes.
   /// [withOrigin], [withBaseUrl], [withFetch], [withHeaders] and
   /// [withContext] return it as it is; [withSend] wraps it.
-  const factory IgataClient.fake(
-    FutureOr<Object?> Function(TSchema operation) handler,
-  ) = _FakeClient<TSchema>;
+  const factory fake(FutureOr<Object?> Function(TSchema operation) handler) =
+      _FakeClient<TSchema>;
 
   /// The URL the operations' paths are appended to, or `null`: relative
   /// URLs, or an [IgataClient.fake] client.
@@ -226,10 +220,10 @@ sealed class IgataClient<TSchema> {
 
 /// A client that sends through an [HttpFetch].
 final class _HttpClient<TSchema> extends IgataClient<TSchema> {
-  const _HttpClient({Uri? baseUrl, required HttpFetch fetch})
+  const new({Uri? baseUrl, required HttpFetch fetch})
     : this._(baseUrl, fetch, const {}, null);
 
-  const _HttpClient._(this.baseUrl, this._fetch, this._headers, this._context)
+  const new _(this.baseUrl, this._fetch, this._headers, this._context)
     : super._();
 
   @override
@@ -309,7 +303,7 @@ const Object _keep = Object();
 
 /// A client that answers with a handler, without HTTP.
 final class _FakeClient<TSchema> extends IgataClient<TSchema> {
-  const _FakeClient(this._handler) : super._();
+  const new(this._handler) : super._();
 
   final FutureOr<Object?> Function(TSchema operation) _handler;
 
@@ -348,7 +342,7 @@ final class _FakeClient<TSchema> extends IgataClient<TSchema> {
 
 /// A client whose send another wraps.
 final class _WrappedClient<TSchema> extends IgataClient<TSchema> {
-  _WrappedClient(this._inner, this._wrap) : super._();
+  new(this._inner, this._wrap) : super._();
 
   final IgataClient<TSchema> _inner;
 
@@ -932,13 +926,13 @@ Uint8List igataFormBody(List<(String, String)> pairs) =>
 final class BinaryContent {
   /// Content of [bytes]; [filename] and [contentType] are a multipart
   /// part's.
-  BinaryContent(Uint8List this.bytes, {this.filename, this.contentType})
+  new(Uint8List this.bytes, {this.filename, this.contentType})
     : stream = null,
       length = bytes.length;
 
   /// Content [stream] gives, [length] bytes where it is known; [filename]
   /// and [contentType] are a multipart part's. The stream is read once.
-  const BinaryContent.stream(
+  const new stream(
     Stream<List<int>> this.stream, {
     this.length,
     this.filename,
@@ -1009,20 +1003,17 @@ final class BinaryContent {
 /// A part of a multipart body.
 final class MultipartPart {
   /// A text part.
-  const MultipartPart.text(this.name, String this.text, {this.contentType})
+  const new text(this.name, String this.text, {this.contentType})
     : content = null,
       filename = null;
 
   /// A file part of [content]: its file name, or `blob`, and its media
   /// type, or else [contentType], or else `application/octet-stream`.
-  MultipartPart.file(
-    this.name,
-    BinaryContent this.content, {
-    String? contentType,
-  }) : text = null,
-       filename = content.filename ?? 'blob',
-       contentType =
-           content.contentType ?? contentType ?? 'application/octet-stream';
+  new file(this.name, BinaryContent this.content, {String? contentType})
+    : text = null,
+      filename = content.filename ?? 'blob',
+      contentType =
+          content.contentType ?? contentType ?? 'application/octet-stream';
 
   /// The field name.
   final String name;

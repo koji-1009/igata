@@ -159,7 +159,7 @@ final class const ValueSet._(
 ) {
   /// The set of these values, in its plainest form: a kind whose every value
   /// is in it is in [kinds].
-  factory ValueSet({
+  factory({
     int kinds = 0,
     List<Object?> values = const [],
     Lengths? arrays,

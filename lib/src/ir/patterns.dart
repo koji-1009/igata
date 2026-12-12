@@ -194,7 +194,7 @@ const _Re _anyText = _Rep(_Letters([(0, _last)]), 0, null);
 /// boundaries, back references and property escapes, which no machine here
 /// says, throw [_Unread].
 final class _Parser {
-  _Parser(String pattern)
+  new(String pattern)
     : _cs = [for (final r in pattern.runes) String.fromCharCode(r)];
 
   final List<String> _cs;
@@ -401,8 +401,7 @@ final class _Parser {
 /// The most states a machine has before the reading stops.
 const _maxStates = 5000;
 
-/// The most sets of states [_Machine.acceptsEveryString] visits before it
-/// stops.
+/// The most sets of states [_Machine.matchSets] visits before it stops.
 const _maxSets = 10000;
 
 /// A nondeterministic machine over characters: each state's moves, and its

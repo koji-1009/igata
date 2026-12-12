@@ -215,8 +215,8 @@ final class ObjectFacet({
   /// While the parts of the schema that says it are met: the schemas of
   /// its `unevaluatedProperties`, which the values of the keys none of its
   /// parts evaluates meet (none where it admits every value). Then they are
-  /// [additional] ([evaluated]): to the schemas it is met with, it evaluates
-  /// every key.
+  /// [additional] (`Analyzer._evaluated`): to the schemas it is met with,
+  /// it evaluates every key.
   final List<Node>? unevaluated,
 
   /// Whether keys other than [allowed] are forbidden.
@@ -256,13 +256,11 @@ final class ObjectFacet({
   /// lowering, which keys the object by the strings they admit.
   final List<Node> names = const [],
 }) {
-  this : properties = properties ?? {}, required = required ?? <String>{};
-
   /// Declared properties, in document order.
-  final Map<String, PropertyFacet> properties;
+  final Map<String, PropertyFacet> properties = properties ?? {};
 
   /// Required keys.
-  final Set<String> required;
+  final Set<String> required = required ?? <String>{};
 
   /// This facet, with the [keys] no object has.
   ObjectFacet forbidding(Set<String> keys) => keyed(forbidden: keys);

@@ -75,7 +75,7 @@ final class _Boundary {
 /// typedefs.
 final class Lowering {
   /// Creates a lowering, whose fields take no name of [reservedFields].
-  Lowering(
+  new(
     this.analyzer,
     this.types, {
     required this.omittable,
@@ -85,7 +85,7 @@ final class Lowering {
 
   /// A lowering of [real]'s schemas apart from it, for [_isTargetType]:
   /// with its names, and none of its declarations.
-  Lowering._apart(Lowering real)
+  new _apart(Lowering real)
     : analyzer = real.analyzer,
       types = NameAllocator(),
       omittable = real.omittable,
@@ -1304,7 +1304,7 @@ final class Lowering {
   }
 
   /// [object] with what its `propertyNames` says of keys: closed to the
-  /// keys they list ([listed], those without a property among them), and
+  /// keys they list (`listed`, those without a property among them), and
   /// without those they leave out of any string; `null` where no object
   /// meets it (a key it requires is none of those).
   ({ObjectFacet object, List<String> listed})? _named(ObjectFacet object) {
