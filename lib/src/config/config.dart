@@ -150,7 +150,7 @@ String configTemplate({required String output}) =>
 # one --config names). Paths are relative to it; command-line options win.
 input: openapi.yaml
 output: $output
-# serializer: plain          # plain | freezed | dart_mappable
+# serializer: plain          # plain | freezed
 # naming: operation-id       # operation-id | method-path
 # name: Api                  # ApiSchema, ApiServers, ApiOperations
 # client: client.dart        # the runtime's import URI from the output directory

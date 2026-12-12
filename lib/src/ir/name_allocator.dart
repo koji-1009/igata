@@ -134,22 +134,6 @@ const freezedTypes = {
 /// copy class `NCopyWith` beside the getters it names after fields.
 const freezedFields = {'freezed', 'pragma', 'call', 'useResult'};
 
-/// The names dart_mappable's code declares beside a type `N`.
-const mappableSuffixes = ['Mapper', 'Mappable', 'CopyWith', 'ValueCopy'];
-
-/// The type names dart_mappable's code and the dart_mappable models read
-/// from their imports.
-const mappableTypes = {
-  'MappableClass', 'GenerateMethods', 'ClassMapperBase', 'MapperContainer', //
-  'Field', 'MappableFields', 'DecodingData', 'ObjectCopyWith',
-  'ClassCopyWith', 'ClassCopyWithBase', 'ListCopyWith', 'MapCopyWith',
-  'CopyWithData', 'FieldCopyWithData', 'Then',
-};
-
-/// The names of the members dart_mappable's copy class `NCopyWith` has
-/// beside the getters it names after fields.
-const mappableFields = {'call'};
-
 /// Hands out unique names in one namespace.
 ///
 /// It starts with `taken` names already used; a name `N` it hands out takes

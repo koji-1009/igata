@@ -1,7 +1,7 @@
 /// The models as Dart: classes, enums, sealed unions and typedefs, with
-/// their own JSON codec. Under freezed and dart_mappable the classes are
-/// that library's, which gives them `==`, `hashCode`, `copyWith` and
-/// `toString`; the rest is the same.
+/// their own JSON codec. Under freezed the classes are freezed's, which
+/// gives them `==`, `hashCode`, `copyWith` and `toString`; the rest is the
+/// same.
 library;
 
 import '../ir/nominal_ir.dart';
@@ -50,95 +50,23 @@ String emitModels(
       ..line('import ${dartString(clientImport)} show BinaryContent;');
   }
   final stem = fileName.substring(0, fileName.length - '.dart'.length);
-  // The library writes code for the classes it is given only, or none.
-  final written = {
-    for (final d in decls)
-      ...switch (d) {
-        ClassDecl() => [_writtenAs(serializer, _classTypes(d))],
-        UnionDecl() => [
-          for (final v in d.variants)
-            if (!v.direct) _writtenAs(serializer, _variantTypes(v)),
-        ],
-        HolderDecl() => [_writtenAs(serializer, _heldTypes(d))],
-        _ => const <Serializer>[],
-      },
-  };
-  switch (written.contains(serializer) ? serializer : Serializer.plain) {
-    case Serializer.plain:
-      break;
-    case Serializer.freezed:
-      out
-        ..line()
-        ..line("import 'package:freezed_annotation/freezed_annotation.dart';")
-        ..line()
-        ..line("part '$stem.freezed.dart';");
-    case Serializer.dartMappable:
-      out
-        ..line()
-        ..line("import 'package:dart_mappable/dart_mappable.dart';")
-        ..line()
-        ..line("part '$stem.mapper.dart';");
+  // freezed writes code for the classes it is given only, or none.
+  final classes = decls.any(
+    (d) => switch (d) {
+      ClassDecl() || HolderDecl() => true,
+      UnionDecl(:final variants) => variants.any((v) => !v.direct),
+      _ => false,
+    },
+  );
+  if (serializer == Serializer.freezed && classes) {
+    out
+      ..line()
+      ..line("import 'package:freezed_annotation/freezed_annotation.dart';")
+      ..line()
+      ..line("part '$stem.freezed.dart';");
   }
   return (out..append(body)).toString();
 }
-
-/// The types of [c]'s fields, as declared, but those of the values it
-/// always has, and of the map of its other keys; for an `Omittable<T?>`
-/// field, `T?`, with `omittable` true.
-List<(DartType, {bool omittable})> _classTypes(ClassDecl c) => [
-  for (final f in c.fields)
-    if (!f.hasConstant)
-      switch (f.presence) {
-        Presence.required ||
-        Presence.requiredNullable => (f.type, omittable: false),
-        Presence.optional => (f.type.asNullable, omittable: false),
-        Presence.omittable => (f.type.asNullable, omittable: true),
-      },
-  if (c.additional case final extra?) (MapType(extra), omittable: false),
-];
-
-/// The type of [v]'s value, as [_classTypes] gives a class's.
-List<(DartType, {bool omittable})> _variantTypes(VariantDecl v) => [
-  (v.type, omittable: false),
-];
-
-/// The type of the value [h] holds, as [_classTypes] gives a class's.
-List<(DartType, {bool omittable})> _heldTypes(HolderDecl h) => [
-  (h.value, omittable: false),
-];
-
-/// How a class or wrapper variant whose fields or value are of [types] is
-/// written under [serializer]: as in plain where dart_mappable's code for
-/// it does not compile, or warns, which is where one not in an `Omittable`
-/// is `Never` (no value is of the class) or `Null`, or a list or map of
-/// either, and where one has a record in it.
-Serializer _writtenAs(
-  Serializer serializer,
-  List<(DartType, {bool omittable})> types,
-) =>
-    serializer == Serializer.dartMappable &&
-        types.any(
-          (t) => _recordIn(t.$1) || (!t.omittable && _neverOrNullIn(t.$1)),
-        )
-    ? Serializer.plain
-    : serializer;
-
-/// Whether [type] is `Never` or `Null`, or a list or map of either.
-bool _neverOrNullIn(DartType type) => switch (_named(type)) {
-  NeverType() => true,
-  ListType(item: final item) ||
-  MapType(value: final item) => _named(item) is NeverType,
-  _ => false,
-};
-
-/// Whether [type] has a record in it: itself, its items or values, or the
-/// type a typedef names, but not in a class or union it names.
-bool _recordIn(DartType type) => switch (_named(type)) {
-  RecordType() => true,
-  ListType(:final item) => _recordIn(item),
-  MapType(:final value) => _recordIn(value),
-  _ => false,
-};
 
 /// Whether [type] is `Never`, as written or through a typedef.
 bool _isNever(DartType type) => switch (_named(type)) {
@@ -170,11 +98,6 @@ const _freezedImported = {
   'optionalTypeArgs', 'protected', 'redeclare', 'reopen', 'required', 'sealed',
   'virtual', 'visibleForOverriding', 'visibleForTesting',
 };
-
-/// The annotation of a dart_mappable class: dart_mappable writes no JSON.
-const _mappable =
-    '@MappableClass(generateMethods: GenerateMethods.copy | '
-    'GenerateMethods.equals | GenerateMethods.stringify)';
 
 void _omittable(CodeWriter w) {
   w
@@ -247,7 +170,7 @@ void _class(CodeWriter w, Codec codec, ClassDecl c, Serializer serializer) {
   final never = params
       .where((f) => _isNever(f.type) && f.presence == Presence.required)
       .firstOrNull;
-  switch (_writtenAs(serializer, _classTypes(c))) {
+  switch (serializer) {
     case Serializer.plain:
       w.block('final class ${c.name}$implements {', () {
         _constructor(w, c, params);
@@ -271,18 +194,6 @@ void _class(CodeWriter w, Codec codec, ClassDecl c, Serializer serializer) {
           }
           _toJson(w, codec, c, never, _freezedImported);
         });
-    case Serializer.dartMappable:
-      w
-        ..line(_mappable)
-        ..block(
-          'final class ${c.name} with ${c.name}Mappable$implements {',
-          () {
-            _constructor(w, c, params);
-            _fromJson(w, codec, c, params, never);
-            _fields(w, codec, c);
-            _toJson(w, codec, c, never);
-          },
-        );
   }
 }
 
@@ -733,7 +644,7 @@ void _wrapper(
   }
 
   w.line('/// A [${u.name}] that is a `$type`.');
-  switch (_writtenAs(serializer, _variantTypes(v))) {
+  switch (serializer) {
     case Serializer.plain:
       w.block('final class ${v.name} implements ${u.name} {', () {
         w
@@ -773,21 +684,6 @@ void _wrapper(
               }, ') = _${v.name};')
               ..line()
               ..line('const ${v.name}._();');
-            toJson();
-          },
-        );
-    case Serializer.dartMappable:
-      w
-        ..line(_mappable)
-        ..block(
-          'final class ${v.name} with ${v.name}Mappable implements ${u.name} {',
-          () {
-            w
-              ..line('/// The variant of [value].')
-              ..line('const ${v.name}(this.value);')
-              ..line()
-              ..line('/// The value.')
-              ..line('final $type value;');
             toJson();
           },
         );
@@ -839,7 +735,7 @@ void _holder(CodeWriter w, Codec codec, HolderDecl h, Serializer serializer) {
   w
     ..doc(h.doc)
     ..deprecated(h.doc);
-  switch (_writtenAs(serializer, _heldTypes(h))) {
+  switch (serializer) {
     case Serializer.plain:
       w.block('final class ${h.name} {', () {
         constructor();
@@ -877,15 +773,6 @@ void _holder(CodeWriter w, Codec codec, HolderDecl h, Serializer serializer) {
             ..line()
             ..line('const ${h.name}._();');
           fromJson();
-          toJson();
-        });
-    case Serializer.dartMappable:
-      w
-        ..line(_mappable)
-        ..block('final class ${h.name} with ${h.name}Mappable {', () {
-          constructor();
-          fromJson();
-          field();
           toJson();
         });
   }

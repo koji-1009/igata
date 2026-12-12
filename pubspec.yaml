@@ -1,7 +1,7 @@
 name: igata
 description: >-
   Typed Dart API clients from OpenAPI 3.0 / 3.1 / 3.2 (JSON or YAML): models as
-  plain Dart, freezed or dart_mappable, operations over one fetch function.
+  plain Dart or freezed, operations over one fetch function.
 version: 0.1.0
 repository: https://github.com/koji-1009/igata
 topics:

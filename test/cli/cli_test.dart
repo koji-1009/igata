@@ -611,8 +611,7 @@ void main() {
       expect(await io.run(['generate']), 78);
       expect(
         io.stderr,
-        'igata.yaml:1:13: serializer must be one of plain, freezed, '
-        'dart_mappable, not json\n',
+        'igata.yaml:1:13: serializer must be one of plain, freezed, not json\n',
       );
       final naming = MemoryIo(files: {'igata.yaml': 'naming: name\n'});
       expect(await naming.run(['generate']), 78);

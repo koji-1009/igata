@@ -6,8 +6,7 @@
 // diagnostics. The runtime is the package's lib/client.dart.
 //
 // plain: a package of language version 3.13 with the recommended lints and
-// strict analysis. freezed and dart_mappable: a copy of
-// test_fixtures/freezed_e2e and test_fixtures/mappable_e2e, where
+// strict analysis. freezed: a copy of test_fixtures/freezed_e2e, where
 // build_runner builds the library's code before; test/spec/<name>/ is
 // generated there too, with that serializer and its other options, into
 // lib/spec/<name>/ without the line that ignores the lints.
@@ -48,7 +47,6 @@ const roundtripPackage = 'roundtrip_check';
 String packageName(Serializer serializer) => switch (serializer) {
   Serializer.plain => roundtripPackage,
   Serializer.freezed => 'igata_freezed_e2e',
-  Serializer.dartMappable => 'igata_mappable_e2e',
 };
 
 /// A test `dart test` ran: its name, and the errors it reported.
@@ -70,7 +68,6 @@ void main() {
         package = switch (serializer) {
           Serializer.plain => tempPackage('igata_roundtrip_', pubspec),
           Serializer.freezed => fixturePackage('freezed_e2e'),
-          Serializer.dartMappable => fixturePackage('mappable_e2e'),
         };
         write(package, 'lib/client.dart', clientTemplate);
         for (final name in cases) {

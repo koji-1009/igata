@@ -11,12 +11,7 @@ enum Serializer(
 
   /// freezed classes, which give `==`, `hashCode`, `copyWith` and
   /// `toString`, over the same JSON codec (needs build_runner and freezed).
-  freezed('freezed'),
-
-  /// dart_mappable classes, which give `==`, `hashCode`, `copyWith` and
-  /// `toString`, over the same JSON codec (needs build_runner and
-  /// dart_mappable_builder).
-  dartMappable('dart_mappable');
+  freezed('freezed');
 
   /// The serializer named [name], or `null`.
   static Serializer? parse(String name) {

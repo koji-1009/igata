@@ -140,11 +140,6 @@ ApiModel buildModel(
   ) = switch (options.serializer) {
     Serializer.plain => (const <String>[], const <String>{}, const <String>{}),
     Serializer.freezed => (freezedSuffixes, freezedTypes, freezedFields),
-    Serializer.dartMappable => (
-      mappableSuffixes,
-      mappableTypes,
-      mappableFields,
-    ),
   };
   final types = NameAllocator({
     ...reservedTypes,
