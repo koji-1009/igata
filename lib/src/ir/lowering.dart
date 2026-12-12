@@ -280,7 +280,7 @@ final class Lowering {
   final Map<String, Node> _nodeOf = {};
 
   /// Whether the schema has a `readOnly` / `writeOnly` property itself, and
-  /// the schemas it refers to.
+  /// the schemas it refers to; of what admits no value, neither.
   (bool, Set<String>) _scanNode(Node node) => _scans.putIfAbsent(node.key, () {
     final refs = <String>{};
     var direct = false;
@@ -288,6 +288,8 @@ final class Lowering {
     final scanned = Set<Info>.identity();
     final scannedMeets = <String>{};
     void scan(Info info, {bool top = false}) {
+      // What admits no value is `Never` in either view.
+      if (info.isNever) return;
       final alias = info.alias;
       if (alias != null && !top) {
         refs.add(alias.key);
@@ -1386,7 +1388,8 @@ final class Lowering {
   /// `type: string` at most beside it. `null` for any other.
   List<String>? _namesLeftOut(Object? names) {
     if (names is! Map<String, Object?>) return null;
-    final keys = names.keys.where(analyzer.refuter.says).toList();
+    final refuter = analyzer.refuter;
+    final keys = names.keys.where((k) => refuter.saysIn(names, k)).toList();
     final n = names['not'];
     if (!keys.contains('not') ||
         !keys.every((k) => k == 'not' || k == 'type') ||
@@ -1394,7 +1397,7 @@ final class Lowering {
         n is! Map<String, Object?>) {
       return null;
     }
-    final asked = n.keys.where(analyzer.refuter.says).toList();
+    final asked = n.keys.where((k) => refuter.saysIn(n, k)).toList();
     if (asked.length != 1) return null;
     final listed = switch (asked.single) {
       'const' => [n['const']],
@@ -1453,7 +1456,7 @@ final class Lowering {
     final pattern = m['pattern'];
     if (pattern is! String ||
         !m.keys
-            .where(analyzer.refuter.says)
+            .where((k) => analyzer.refuter.saysIn(m, k))
             .every(
               (k) => k == 'pattern' || (k == 'type' && m['type'] == 'string'),
             ) ||
@@ -1979,7 +1982,13 @@ final class Lowering {
     }
     final effective = info.effectiveKinds;
     final kinds = effective & ~Kind.nul;
-    if (kinds == Kind.all & ~Kind.nul) return [v];
+    // Of every kind, it is any value but where it says what its objects or
+    // arrays are.
+    if (kinds == Kind.all & ~Kind.nul &&
+        (info.object?.isEmpty ?? true) &&
+        info.array == null) {
+      return [v];
+    }
     final parts = [
       for (final k in const [
         Kind.object,

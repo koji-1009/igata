@@ -73,7 +73,7 @@
         "if": { "oneOf": [{ "properties": { "a": { "type": "integer" } } }, { "required": ["b"] }] },
         "then": { "maxProperties": 1 }
       },
-      "IfNestedUndecided": {
+      "IfNested": {
         "enum": [{ "a": 1 }],
         "if": { "if": { "properties": { "a": { "type": "integer" } } }, "then": { "required": ["a"] } },
         "then": { "maxProperties": 1 }

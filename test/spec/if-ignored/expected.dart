@@ -105,7 +105,7 @@ enum IfObjects {
   value2(<String, Object?>{'a': 'x'}),
 }
 
-enum IfNestedUndecided {
+enum IfNested {
   value1(<String, Object?>{'a': 1}),
 }
 

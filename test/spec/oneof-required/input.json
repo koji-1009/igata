@@ -54,7 +54,7 @@
         ]
       },
       "Annotated": {
-        "description": "Annotations alone admit every value, not only objects, so they ask for no key.",
+        "description": "Annotations alone admit every value, so what the other member admits is in two: required admits every value but the objects without a, which are left.",
         "oneOf": [{ "required": ["a"] }, { "description": "Any other value." }]
       },
       "AnyObject": {

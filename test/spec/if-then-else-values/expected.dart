@@ -135,12 +135,13 @@ sealed class Integer { // oneOf
 /// An if on how many keys there are is ignored, with a warning.
 typedef Count = Map<String, Object?>;
 
-/// So is one on a keyword values are not read for.
-class Unread {
-  UnreadO? o;
+/// But one on the keys of the objects a property lists is read: each has one, so if admits every object and then applies.
+class ListedCount {
+  ListedCountO? o;
+  required Object? x;
 }
 
-enum UnreadO {
+enum ListedCountO {
   value1(<String, Object?>{'a': 1}),
 }
 

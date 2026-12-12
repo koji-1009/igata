@@ -56,35 +56,13 @@ sealed class AnyOf { // anyOf, or null
   AnyOfInt(int),
 }
 
-/// A closed member admits no key another member has.
-sealed class Fields { // oneOf
-  FieldsObject1,
-  FieldsObject2,
-  FieldsObject3,
-}
-
-class FieldsObject1 implements Fields {
-  required int issueFieldId; // 'issue_field_id'
-  closed;
-}
-
-class FieldsObject2 implements Fields {
-  required String name;
-  required String dataType; // 'data_type'
-  closed;
-}
-
-class FieldsObject3 implements Fields {
+/// A closed member whose every value another member admits is in neither: the third admits every object of the first two, which have no extra.
+class Fields {
   String? extra;
 }
 
-/// A closed member without properties already admits no key.
-sealed class EmptyOrUser { // oneOf
-  EmptyOrUserVariant1(Map<String, Never>),
-  EmptyOrUserObject2,
-}
-
-class EmptyOrUserObject2 implements EmptyOrUser {
+/// So is one closed to every key: the other admits {}.
+class EmptyOrUser {
   String? login;
 }
 

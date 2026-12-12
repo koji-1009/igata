@@ -40,7 +40,7 @@
         "then": { "required": ["notes"] }
       },
       "Undecided": {
-        "description": "A keyword values are not read for decides nothing, though enum rejects some values first.",
+        "description": "A not in the property's schema in if is read with the enum beside it: if admits a kind of a or none.",
         "type": "object",
         "properties": { "kind": { "enum": ["a", "b", "c"] }, "x": { "type": "string" } },
         "if": { "properties": { "kind": { "enum": ["a", "b"], "not": { "const": "b" } } } },

@@ -510,7 +510,14 @@ void _toRawRequest(CodeWriter w, Codec codec, OperationIR op) {
           "if (cookies.isNotEmpty) headers['cookie'] = cookies.join('; ');",
         );
       }
-      if (body != null) {
+      // A body that admits no value is sent by no call that can be made: an
+      // optional one is never there.
+      final sent =
+          body != null &&
+          (body.required ||
+              body.variants.isNotEmpty ||
+              _aliased(body.type.nonNull) is! NeverType);
+      if (body != null && sent) {
         codec.usesBytes = true;
         w.line('Uint8List? body;');
         if (streams) w.line('Stream<List<int>>? bodyStream;');
@@ -553,8 +560,8 @@ void _toRawRequest(CodeWriter w, Codec codec, OperationIR op) {
             'url: joinApiUri($base, pathSegments, igataQueryString(_query)),',
           )
           ..line('headers: headers,');
-        if (body != null) w.line('body: body,');
-        if (streams) w.line('bodyStream: bodyStream,');
+        if (sent) w.line('body: body,');
+        if (sent && streams) w.line('bodyStream: bodyStream,');
         if (streamed) w.line('streamResponse: true,');
       }, ');');
     });

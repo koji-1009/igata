@@ -1,0 +1,4 @@
+#/components/schemas/Unread/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ContainsUnread/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/AnyOfUnread/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/NestedNotUnread/not: not is ignored: Dart has no type for what it leaves out

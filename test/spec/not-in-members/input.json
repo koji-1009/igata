@@ -1,0 +1,45 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Nested": {
+        "description": "A not in an allOf member is read with the value: of the values the schema lists, those it lists are left out.",
+        "type": "string",
+        "enum": ["a", "b", "c"],
+        "allOf": [{ "allOf": [{ "not": { "enum": ["a", "c"] } }] }]
+      },
+      "NotAC": {
+        "description": "Alone, no Dart type leaves them out of every value: ignored, with a warning.",
+        "not": { "enum": ["a", "c"] }
+      },
+      "ViaRef": {
+        "description": "Through a $ref, the target's not is read with the value too; the target's own type ignores it still.",
+        "type": "string",
+        "enum": ["a", "b", "c"],
+        "$ref": "#/components/schemas/NotAC"
+      },
+      "NotA": {
+        "description": "Objects whose kind is any value but a: ignored alone.",
+        "not": { "properties": { "kind": { "const": "a" } } }
+      },
+      "Picked": {
+        "description": "Beside a kind of a or b, b is left: required, as not leaves out the objects without it.",
+        "type": "object",
+        "properties": { "kind": { "enum": ["a", "b"] } },
+        "$ref": "#/components/schemas/NotA"
+      },
+      "Flag": {
+        "description": "The arrays properties admits are what not leaves out, and of a boolean flag, false is left.",
+        "type": ["array", "object"],
+        "properties": { "flag": { "type": "boolean" } },
+        "allOf": [{ "not": { "properties": { "flag": { "const": true } } } }]
+      },
+      "Stays": {
+        "description": "Where the schema with it does not say it either, it is ignored, with a warning.",
+        "type": "string",
+        "allOf": [{ "not": { "const": "x" } }]
+      }
+    }
+  }
+}

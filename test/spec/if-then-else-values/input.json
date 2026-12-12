@@ -83,8 +83,8 @@
         "if": { "minProperties": 1 },
         "then": { "required": ["x"] }
       },
-      "Unread": {
-        "description": "So is one on a keyword values are not read for.",
+      "ListedCount": {
+        "description": "But one on the keys of the objects a property lists is read: each has one, so if admits every object and then applies.",
         "type": "object",
         "properties": { "o": { "enum": [{ "a": 1 }] } },
         "if": { "properties": { "o": { "minProperties": 1 } } },

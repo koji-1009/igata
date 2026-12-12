@@ -119,12 +119,16 @@ enum ContainsNoShortItem {
 /// As contains's keywords read them.
 typedef ContainsNoShort = List<ContainsNoShortItem>;
 
-enum ContainsNoObjectItem {
-  value1(<String, Object?>{'a': 1}),
+enum ContainsUnreadItem {
+  a('a'),
+  b('b'),
 }
 
-/// Not where they cannot tell.
-typedef ContainsNoObject = List<ContainsNoObjectItem>;
+/// A pattern Dart cannot read decides no item: contains and maxContains are ignored, with a warning.
+typedef ContainsUnread = List<ContainsUnreadItem>;
+
+/// Object keywords read the objects items lists: {a: 1} has a key, so no item can be one.
+typedef ContainsNoObject = List<Never>;
 
 /// Keywords of other kinds pass a value: contains admits every string, so no item can be one.
 typedef ContainsOtherKind = List<Never>;
@@ -133,7 +137,7 @@ enum ContainsNoArrayItem {
   value1(<Object?>[1]),
 }
 
-/// Nor where array keywords cannot tell.
+/// Array keywords the arrays: [1] has no 2, so it is an item contains rejects.
 typedef ContainsNoArray = List<ContainsNoArrayItem>;
 
 /// Array keywords a string passes too.

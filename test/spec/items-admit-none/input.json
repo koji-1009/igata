@@ -1,0 +1,74 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "ItemsNotMin": {
+        "description": "items that admit no value admit no item, as items: false: minItems 1 leaves no array.",
+        "type": "array",
+        "items": { "not": {} },
+        "minItems": 1
+      },
+      "ItemsNotAny": {
+        "description": "Without minItems, the empty list is left.",
+        "type": "array",
+        "items": { "not": {} }
+      },
+      "PrefixThenNone": {
+        "description": "Past the prefix, they end the list: of one length, a class of the items.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "items": { "not": {} },
+        "minItems": 1
+      },
+      "PrefixThenNoneShorter": {
+        "description": "Of the lengths up to the prefix's, a list.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "items": { "not": {} }
+      },
+      "PrefixThenNonePast": {
+        "description": "And no array past the prefix.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "items": { "not": {} },
+        "minItems": 2
+      },
+      "Nothing": false,
+      "ItemsReachNone": {
+        "description": "So do items whose $ref target admits no value.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Nothing" },
+        "minItems": 1
+      },
+      "ItemsMeetNone": {
+        "description": "And items whose keywords meet nowhere.",
+        "type": "array",
+        "items": { "allOf": [{ "type": "string" }, { "type": "integer" }] },
+        "minItems": 2
+      },
+      "MetItemsNone": {
+        "description": "So do the items of two parts that meet nowhere.",
+        "type": "array",
+        "items": { "type": "string" },
+        "allOf": [{ "items": { "type": "integer" } }],
+        "minItems": 1
+      },
+      "MetPositionNone": {
+        "description": "And a position of two parts that meets nowhere ends the list before it.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "type": "string" }],
+        "allOf": [{ "prefixItems": [{ "type": "string" }, { "type": "integer" }] }],
+        "minItems": 2
+      },
+      "MemberWithoutArray": {
+        "description": "A oneOf member that admits no array is left out.",
+        "oneOf": [{ "type": "array", "items": { "not": {} }, "minItems": 1 }, { "type": "string" }]
+      },
+      "MemberPrefixNone": {
+        "description": "So is one whose minItems is past a position that admits no value.",
+        "oneOf": [{ "type": "array", "prefixItems": [{ "type": "string" }, false], "minItems": 2 }, { "type": "integer" }]
+      }
+    }
+  }
+}

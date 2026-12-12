@@ -228,21 +228,8 @@ class BranchPatternObject2 implements BranchPattern {
   required Object? xA; // 'x-a'
 }
 
-/// A member's own keyword sees only what the member evaluates, in the view it is in: not the id its parent declares.
-sealed class Account { // oneOf
-  AccountObject1,
-  AccountObject2,
-}
-
-class AccountObject1 implements Account {
-  String? a;
-  closed;
-}
-
-class AccountObject2 implements Account {
-  String? b;
-  closed;
-}
+/// A member's own keyword sees only what the member evaluates, in the view it is in, not the id its parent declares; a oneOf member matches alone only where the other's property is not a string, which it does not evaluate: no value is admitted.
+typedef Account = Never;
 
 /// Without an applicator they are additionalProperties and items, which say the value is an object or an array.
 sealed class Alone { // oneOf

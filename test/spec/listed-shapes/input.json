@@ -1,0 +1,61 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Required": {
+        "description": "Of the objects a schema lists, those its object keywords reject are left out: one without a key it requires.",
+        "enum": [{ "a": 1 }, {}],
+        "required": ["a"]
+      },
+      "MinCount": {
+        "description": "One of fewer keys than minProperties.",
+        "enum": [{ "a": 1 }, {}],
+        "minProperties": 1
+      },
+      "MaxCount": {
+        "description": "One of more keys than maxProperties.",
+        "enum": [{ "a": 1, "b": 2 }, { "a": 1 }],
+        "maxProperties": 1
+      },
+      "PropertyValue": {
+        "description": "One with a value its property rejects.",
+        "enum": [{ "a": 1 }, { "a": 2 }],
+        "properties": { "a": { "const": 2 } }
+      },
+      "Closed": {
+        "description": "One with a key the object is closed to.",
+        "enum": [{ "a": 1 }, { "b": 2 }],
+        "properties": { "a": {} },
+        "additionalProperties": false
+      },
+      "Additional": {
+        "description": "One with a value additionalProperties rejects.",
+        "enum": [{ "a": 1 }, { "a": "x" }],
+        "additionalProperties": { "type": "string" }
+      },
+      "Patterned": {
+        "description": "One with a key no pattern matches where the others are closed, or a value the pattern that matches its key rejects.",
+        "enum": [{ "a": 1 }, { "bc": "x" }, { "bc": 1 }],
+        "patternProperties": { "^b": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "InMember": {
+        "description": "Those an allOf member lists, by the keywords around it.",
+        "required": ["extra"],
+        "allOf": [{ "enum": [{ "kind": "x" }, { "kind": "y", "extra": 1 }] }]
+      },
+      "ArrayItems": {
+        "description": "Of the arrays, one with an item items rejects.",
+        "enum": [[1], ["a"]],
+        "items": { "type": "string" }
+      },
+      "ConstClosed": {
+        "description": "None left is Never.",
+        "const": { "a": 1, "b": 2 },
+        "properties": { "a": {} },
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -206,3 +206,34 @@ class TypedIfObject1 implements TypedIf {
   required Object? a;
   required Object? b;
 }
+
+/// Keywords alone say the kind: an array.
+///
+/// Min items: `1`
+typedef Sized = List<Object?>;
+
+/// Next to a type, the kind a $ref target's keywords make it is not all it passes: the objects are a class, the arrays the target.
+sealed class RefTargetKeywords { // oneOf
+  RefTargetKeywordsObject1,
+  RefTargetKeywordsSized(Sized),
+}
+
+class RefTargetKeywordsObject1 implements RefTargetKeywords {
+  bool? flag;
+}
+
+class Flagged implements RefTargetStrings, MemberTargetKeywords {
+  bool? flag;
+}
+
+/// So do the strings beside a target its properties make an object.
+sealed class RefTargetStrings { // oneOf
+  Flagged,
+  RefTargetStringsString(String),
+}
+
+/// And the arrays beside an allOf member's target.
+sealed class MemberTargetKeywords { // oneOf, or null
+  Flagged,
+  MemberTargetKeywordsList(List<Object?>),
+}

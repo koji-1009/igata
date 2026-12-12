@@ -1,0 +1,1 @@
+#/components/schemas/NoShortItems/oneOf/0/contains: contains is ignored: a Dart list does not say which items match

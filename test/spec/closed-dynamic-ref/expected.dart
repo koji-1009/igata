@@ -35,7 +35,7 @@ class OnlyA implements Choice {
 }
 
 class AlsoB implements Choice {
-  String? b;
+  required String b;
 }
 
 /// A member that is only a $dynamicRef to a closed object admits no key another member names.

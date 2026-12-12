@@ -14,7 +14,7 @@
       "Anything": { "description": "A member that admits any value admits null by its kind.", "oneOf": [{}, { "type": ["string", "null"] }, { "type": ["integer", "null"] }] },
       "AnyOf": { "description": "anyOf admits a value several members admit.", "anyOf": [{ "type": ["string", "null"] }, { "type": ["integer", "null"] }] },
       "Fields": {
-        "description": "A closed member admits no key another member has.",
+        "description": "A closed member whose every value another member admits is in neither: the third admits every object of the first two, which have no extra.",
         "oneOf": [
           { "type": "object", "additionalProperties": false, "required": ["issue_field_id"], "properties": { "issue_field_id": { "type": "integer" } } },
           { "type": "object", "additionalProperties": false, "required": ["name", "data_type"], "properties": { "name": { "type": "string" }, "data_type": { "type": "string" } } },
@@ -22,7 +22,7 @@
         ]
       },
       "EmptyOrUser": {
-        "description": "A closed member without properties already admits no key.",
+        "description": "So is one closed to every key: the other admits {}.",
         "oneOf": [
           { "type": "object", "additionalProperties": false },
           { "type": "object", "properties": { "login": { "type": "string" } } }

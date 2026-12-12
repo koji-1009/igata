@@ -112,6 +112,29 @@
         "description": "A typed if in a member is only a condition: strings fail it and pass.",
         "type": ["object", "string"],
         "allOf": [{ "required": ["a"], "if": { "type": "object" }, "then": { "required": ["b"] } }]
+      },
+      "Sized": {
+        "description": "Keywords alone say the kind: an array.",
+        "minItems": 1
+      },
+      "RefTargetKeywords": {
+        "description": "Next to a type, the kind a $ref target's keywords make it is not all it passes: the objects are a class, the arrays the target.",
+        "type": ["array", "object"],
+        "properties": { "flag": { "type": "boolean" } },
+        "$ref": "#/components/schemas/Sized"
+      },
+      "Flagged": {
+        "properties": { "flag": { "type": "boolean" } }
+      },
+      "RefTargetStrings": {
+        "description": "So do the strings beside a target its properties make an object.",
+        "type": ["string", "object"],
+        "$ref": "#/components/schemas/Flagged"
+      },
+      "MemberTargetKeywords": {
+        "description": "And the arrays beside an allOf member's target.",
+        "type": ["array", "object", "null"],
+        "allOf": [{ "$ref": "#/components/schemas/Flagged" }]
       }
     }
   }

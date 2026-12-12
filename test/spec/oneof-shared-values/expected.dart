@@ -1,0 +1,41 @@
+/// Of the values the schema lists, one two members admit by their keywords is in neither: a is no longer than 1 and starts with a.
+enum ByLength {
+  b('b'),
+}
+
+/// One both list, where minItems lets it pass the second.
+enum ByItems {
+  x('x'),
+  y('y'),
+}
+
+/// And where required and properties let it pass.
+enum ByKeys {
+  x('x'),
+  y('y'),
+}
+
+/// Closed to every key, or with maxProperties 0, a member's one object is {}: two such members leave x.
+enum EmptyObject {
+  x('x'),
+}
+
+/// Null the first admits alone is left.
+enum EmptyOrNull { // or null
+  x('x'),
+}
+
+/// A member that admits every value is in two with any other member's value: the objects without a are left.
+class NoA {
+  String? b;
+  absent 'a';
+}
+
+/// And with a member of contains alone, the arrays none of whose items it admits.
+typedef NoNumbers = List<String>;
+
+/// Where no Dart type says the arrays none of whose items contains admits, the oneOf is read as any other.
+typedef NoShortItems = List<String>;
+
+/// Two members that admit every value admit none together.
+typedef TwoAll = Never;

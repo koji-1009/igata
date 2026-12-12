@@ -1,0 +1,64 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "ByLength": {
+        "description": "Of the values the schema lists, one two members admit by their keywords is in neither: a is no longer than 1 and starts with a.",
+        "type": "string",
+        "enum": ["a", "b"],
+        "oneOf": [{ "maxLength": 1 }, { "pattern": "^a" }]
+      },
+      "ByItems": {
+        "description": "One both list, where minItems lets it pass the second.",
+        "oneOf": [{ "enum": [[1], "x"] }, { "enum": [[1], "y"], "minItems": 1 }]
+      },
+      "ByKeys": {
+        "description": "And where required and properties let it pass.",
+        "oneOf": [
+          { "enum": [{ "a": 1 }, "x"] },
+          { "enum": [{ "a": 1 }, "y"], "required": ["a"], "properties": { "a": { "type": "integer" } } }
+        ]
+      },
+      "EmptyObject": {
+        "description": "Closed to every key, or with maxProperties 0, a member's one object is {}: two such members leave x.",
+        "oneOf": [
+          { "type": "object", "additionalProperties": false },
+          { "type": "object", "maxProperties": 0 },
+          { "const": "x" }
+        ]
+      },
+      "EmptyOrNull": {
+        "description": "Null the first admits alone is left.",
+        "oneOf": [
+          { "type": ["object", "null"], "additionalProperties": false },
+          { "type": "object", "maxProperties": 0 },
+          { "const": "x" }
+        ]
+      },
+      "NoA": {
+        "description": "A member that admits every value is in two with any other member's value: the objects without a are left.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "oneOf": [{ "required": ["a"] }, {}]
+      },
+      "NoNumbers": {
+        "description": "And with a member of contains alone, the arrays none of whose items it admits.",
+        "type": "array",
+        "items": { "type": ["string", "number"] },
+        "oneOf": [{ "contains": { "type": "number" } }, true]
+      },
+      "NoShortItems": {
+        "description": "Where no Dart type says the arrays none of whose items contains admits, the oneOf is read as any other.",
+        "type": "array",
+        "items": { "type": "string" },
+        "oneOf": [{ "contains": { "minLength": 2 } }, true]
+      },
+      "TwoAll": {
+        "description": "Two members that admit every value admit none together.",
+        "type": "string",
+        "oneOf": [{}, { "description": "Any." }]
+      }
+    }
+  }
+}

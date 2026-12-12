@@ -10,7 +10,7 @@
         "unevaluatedItems": false
       },
       "Apart": {
-        "description": "contains in members of two applicators: [1] matches the anyOf member's type, but not its contains, which no type says.",
+        "description": "contains in members of two applicators: the oneOf's {} admits every array, so no item is a number, and the anyOf's contains evaluates the strings: every item is one, with one at least, which no type says.",
         "type": "array",
         "anyOf": [{ "contains": { "type": "string" } }],
         "oneOf": [{ "contains": { "type": "number" } }, {}],

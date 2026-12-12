@@ -29,6 +29,25 @@ final class Refuter(
     return defines(k);
   }
 
+  /// Whether keyword [k] of the schema [m] says something of the values it
+  /// admits ([says]): an `if` without `then` and `else`, and a `then` or
+  /// `else` without `if`, ask nothing ([lone]).
+  bool saysIn(Map<String, Object?> m, String k) => says(k) && !lone(m, k);
+
+  /// Whether [k] is an `if` without `then` and `else`, or a `then` or `else`
+  /// without `if`, in the schema [m]: it asks nothing. An `if` evaluates
+  /// for an `unevaluatedProperties` or `unevaluatedItems` beside it, which
+  /// it asks something of then.
+  static bool lone(Map<String, Object?> m, String k) => switch (k) {
+    'if' =>
+      !m.containsKey('then') &&
+          !m.containsKey('else') &&
+          !m.containsKey('unevaluatedProperties') &&
+          !m.containsKey('unevaluatedItems'),
+    'then' || 'else' => !m.containsKey('if'),
+    _ => false,
+  };
+
   /// Whether a Schema Object of this version has keyword [k]: in 3.0, one
   /// it does not define is no keyword, which says nothing (kanagata's
   /// `NOT_IN_30`).
@@ -70,7 +89,7 @@ final class Refuter(
     }
     if (_readsSiblings(m)) {
       for (final MapEntry(key: k, value: x) in m.entries) {
-        if (!says(k) || k == r'$ref' || k == r'$dynamicRef') continue;
+        if (!saysIn(m, k) || k == r'$ref' || k == r'$dynamicRef') continue;
         final t = _leaves(here, k, x, parents, seen);
         if (t == null) return null;
         terms.add(t);
@@ -168,7 +187,7 @@ final class Refuter(
     if (m == null) return ValueSet.all;
     var out = ValueSet.all;
     for (final MapEntry(key: k, value: x) in m.entries) {
-      if (!says(k)) continue;
+      if (!saysIn(m, k)) continue;
       final ValueSet? t;
       switch (k) {
         case 'properties' when x is Map<String, Object?>:
@@ -220,7 +239,7 @@ final class Refuter(
     final nullable = !_version.isJsonSchema && s['nullable'] == true;
     if (x == null && nullable && looseNullable) return true;
     for (final MapEntry(key: k, value: y) in s.entries) {
-      if (!says(k) || _valueKeywords.contains(k)) continue;
+      if (!saysIn(s, k) || _valueKeywords.contains(k)) continue;
       if (objectKeywords.contains(k) && x is! Map<String, Object?>) continue;
       if (arrayKeywords.contains(k) && x is! List<Object?>) continue;
       // An OpenAPI field, which 3.1 and 3.2 do not have: it asks nothing
@@ -236,15 +255,191 @@ final class Refuter(
         if (!jsonEquals(x, y)) return false;
       } else if (k == 'enum' && y is List<Object?>) {
         if (!y.any((w) => jsonEquals(x, w))) return false;
-      } else if (k == 'not' && notOnly(y) is Map<String, Object?>) {
-        // not: { not: X } admits what X admits.
-        final a = accepts(notOnly(y)! as Map<String, Object?>, x);
-        if (a != true) return a;
+      } else if (k == 'not' && (y is bool || y is Map<String, Object?>)) {
+        // What the schema of not admits it does not.
+        final a = y is bool ? y : accepts(y as Map<String, Object?>, x);
+        if (a == null) return null;
+        if (a) return false;
       } else {
-        return null;
+        final counted = _counts(k, y, x);
+        if (counted != true) return counted;
       }
     }
+    // A pattern Dart cannot read decides nothing.
+    final pattern = s['pattern'];
+    if (x is String &&
+        pattern is String &&
+        patternMatches(pattern, x) == null) {
+      return null;
+    }
     return admitting(s, _version)(x);
+  }
+
+  /// Whether [x], an object or an array, passes keyword [k] of value [y]
+  /// where it counts or names its keys or items: `required`, `minProperties`,
+  /// `maxProperties`, `dependentRequired`, `minItems`, `maxItems`,
+  /// `uniqueItems`, `minContains` and `maxContains` (which [acceptsAt]
+  /// counts with `contains`; without it they ask nothing); `null` for any
+  /// other keyword. A value that is not one JSON Schema defines asks
+  /// nothing.
+  static bool? _counts(String k, Object? y, Object? x) {
+    switch (k) {
+      case 'required' when x is Map<String, Object?>:
+        return y is! List<Object?> ||
+            y.every((key) => key is! String || x.containsKey(key));
+      case 'minProperties' when x is Map<String, Object?>:
+        return x.length >= (countOf(y) ?? 0);
+      case 'maxProperties' when x is Map<String, Object?>:
+        final max = countOf(y);
+        return max == null || x.length <= max;
+      case 'dependentRequired' when x is Map<String, Object?>:
+        return y is! Map<String, Object?> ||
+            y.entries.every(
+              (e) =>
+                  !x.containsKey(e.key) ||
+                  e.value is! List<Object?> ||
+                  (e.value as List<Object?>).every(
+                    (n) => n is! String || x.containsKey(n),
+                  ),
+            );
+      case 'minItems' when x is List<Object?>:
+        return x.length >= (countOf(y) ?? 0);
+      case 'maxItems' when x is List<Object?>:
+        final max = countOf(y);
+        return max == null || x.length <= max;
+      case 'uniqueItems' when x is List<Object?>:
+        if (y != true) return true;
+        for (var i = 0; i < x.length; i++) {
+          for (var j = i + 1; j < x.length; j++) {
+            if (jsonEquals(x[i], x[j])) return false;
+          }
+        }
+        return true;
+      case 'minContains' || 'maxContains' when x is List<Object?>:
+        return true;
+    }
+    return null;
+  }
+
+  /// Whether [x] passes keyword [k] (of value [y]) of the schema [m] at
+  /// [here] where that applies schemas to its keys or items: `properties`,
+  /// `patternProperties`, `additionalProperties`, `propertyNames`,
+  /// `dependentSchemas`, `prefixItems`, `items` and `contains` (with its
+  /// `minContains` and `maxContains`), each read by [acceptsAt]; `null`
+  /// where one cannot be decided, a pattern Dart cannot read among them,
+  /// and for any other keyword. A value of another kind passes them.
+  bool? _acceptsParts(
+    Node here,
+    Map<String, Object?> m,
+    String k,
+    Object? y,
+    Object? x,
+  ) {
+    bool? all(Iterable<bool? Function()> checks) {
+      var undecided = false;
+      for (final check in checks) {
+        final a = check();
+        if (a == false) return false;
+        if (a == null) undecided = true;
+      }
+      return undecided ? null : true;
+    }
+
+    switch (k) {
+      case 'properties' ||
+              'patternProperties' ||
+              'additionalProperties' ||
+              'propertyNames' ||
+              'dependentSchemas'
+          when x is! Map<String, Object?>:
+        return true;
+      case 'prefixItems' || 'items' || 'contains' when x is! List<Object?>:
+        return true;
+      case 'properties' when y is Map<String, Object?>:
+        final holder = here.child('properties');
+        return all([
+          for (final key in y.keys)
+            if ((x as Map<String, Object?>).containsKey(key))
+              () => acceptsAt(holder.child(key), x[key]),
+        ]);
+      case 'patternProperties' when y is Map<String, Object?>:
+        final holder = here.child('patternProperties');
+        final object = x as Map<String, Object?>;
+        return all([
+          for (final pattern in y.keys)
+            for (final key in object.keys)
+              () => switch (patternMatches(pattern, key)) {
+                null => null,
+                false => true,
+                true => acceptsAt(holder.child(pattern), object[key]),
+              },
+        ]);
+      case 'additionalProperties':
+        final object = x as Map<String, Object?>;
+        final declared = m['properties'];
+        final patterns = m['patternProperties'];
+        final others = <String>[];
+        for (final key in object.keys) {
+          if (declared is Map<String, Object?> && declared.containsKey(key)) {
+            continue;
+          }
+          if (patterns is Map<String, Object?>) {
+            final matched = [
+              for (final p in patterns.keys) patternMatches(p, key),
+            ];
+            if (matched.contains(null)) return null;
+            if (matched.contains(true)) continue;
+          }
+          others.add(key);
+        }
+        final at = here.child('additionalProperties');
+        return all([
+          for (final key in others) () => acceptsAt(at, object[key]),
+        ]);
+      case 'propertyNames':
+        final at = here.child('propertyNames');
+        return all([
+          for (final key in (x as Map<String, Object?>).keys)
+            () => acceptsAt(at, key),
+        ]);
+      case 'dependentSchemas' when y is Map<String, Object?>:
+        final holder = here.child('dependentSchemas');
+        return all([
+          for (final key in y.keys)
+            if ((x as Map<String, Object?>).containsKey(key))
+              () => acceptsAt(holder.child(key), x),
+        ]);
+      case 'prefixItems' when y is List<Object?>:
+        final holder = here.child('prefixItems');
+        final items = x as List<Object?>;
+        return all([
+          for (var i = 0; i < y.length && i < items.length; i++)
+            () => acceptsAt(holder.child('$i'), items[i]),
+        ]);
+      case 'items':
+        final items = x as List<Object?>;
+        final prefix = m['prefixItems'];
+        final from = _version.isJsonSchema && prefix is List<Object?>
+            ? prefix.length
+            : 0;
+        final at = here.child('items');
+        return all([
+          for (var i = from; i < items.length; i++)
+            () => acceptsAt(at, items[i]),
+        ]);
+      case 'contains':
+        final at = here.child('contains');
+        var matching = 0;
+        for (final item in x as List<Object?>) {
+          final a = acceptsAt(at, item);
+          if (a == null) return null;
+          if (a) matching++;
+        }
+        final max = countOf(m['maxContains']);
+        return matching >= (countOf(m['minContains']) ?? 1) &&
+            (max == null || matching <= max);
+    }
+    return null;
   }
 
   /// Whether the schema at [node] admits [x], where its keywords decide it:
@@ -270,7 +465,7 @@ final class Refuter(
     if (_readsSiblings(m)) {
       final own = <String, Object?>{};
       for (final MapEntry(key: k, value: y) in m.entries) {
-        if (k == r'$ref' || k == r'$dynamicRef' || !says(k)) continue;
+        if (k == r'$ref' || k == r'$dynamicRef' || !saysIn(m, k)) continue;
         if ((k == 'allOf' || k == 'anyOf' || k == 'oneOf') &&
             y is List<Object?>) {
           final holder = here.child(k);
@@ -297,6 +492,8 @@ final class Refuter(
             _ when m.containsKey(branch) => acceptsAt(here.child(branch), x),
             _ => true,
           });
+        } else if (_parts.contains(k)) {
+          verdicts.add(_acceptsParts(here, m, k, y, x));
         } else if (k != 'then' && k != 'else') {
           own[k] = y;
         }
@@ -381,7 +578,7 @@ final class Refuter(
     if (node.value == false) return ValueSet.all;
     final s = node.map;
     if (s == null) return ValueSet.none;
-    if (!s.keys.any(says)) return ValueSet.none;
+    if (!s.keys.any((k) => saysIn(s, k))) return ValueSet.none;
     if (values != null) {
       final verdicts = [for (final x in values) accepts(s, x)];
       if (!verdicts.contains(null)) {
@@ -460,7 +657,7 @@ final class Refuter(
   /// X for a schema that has no keyword but `not: X`; `null` for any other.
   Object? notOnly(Object? s) {
     if (s is! Map<String, Object?>) return null;
-    final keys = s.keys.where(says).toList();
+    final keys = s.keys.where((k) => saysIn(s, k)).toList();
     return keys.length == 1 && keys.single == 'not' ? s['not'] : null;
   }
 
@@ -562,6 +759,19 @@ const _notIn30 = {
   'contentMediaType',
   'contentEncoding',
   'contentSchema',
+};
+
+/// The keywords that apply schemas to an object's keys or values or to an
+/// array's items, which [Refuter.acceptsAt] reads (`Refuter._acceptsParts`).
+const _parts = {
+  'properties',
+  'patternProperties',
+  'additionalProperties',
+  'propertyNames',
+  'dependentSchemas',
+  'prefixItems',
+  'items',
+  'contains',
 };
 
 /// The keywords on strings and on numbers.

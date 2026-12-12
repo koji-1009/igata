@@ -1,0 +1,110 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Patterns": {
+        "description": "if admits some listed values and not the others: then: false leaves those it does not; patternProperties checks the keys a pattern matches.",
+        "enum": [{ "a1": 1 }, { "a1": "x" }, { "b": 1 }],
+        "if": { "patternProperties": { "^a": { "type": "string" } } },
+        "then": false
+      },
+      "Additional": {
+        "description": "additionalProperties checks the keys no property or pattern has.",
+        "enum": [{ "a": 1, "x": 1 }, { "a": 1, "x": "s" }, { "p1": 1 }],
+        "if": { "properties": { "a": {} }, "patternProperties": { "^p": {} }, "additionalProperties": { "type": "string" } },
+        "then": false
+      },
+      "Names": {
+        "description": "propertyNames checks each key.",
+        "enum": [{ "ab": 1 }, { "b": 1 }],
+        "if": { "propertyNames": { "pattern": "^a" } },
+        "then": false
+      },
+      "Dependent": {
+        "description": "dependentSchemas checks the objects with its key.",
+        "enum": [{ "a": 1 }, { "a": "s" }, { "b": 1 }],
+        "if": { "dependentSchemas": { "a": { "properties": { "a": { "type": "string" } } } } },
+        "then": false
+      },
+      "DependentKeys": {
+        "description": "dependentRequired asks the objects with its key for the others.",
+        "enum": [{ "a": 1 }, { "a": 1, "c": 1 }, { "b": 1 }],
+        "if": { "dependentRequired": { "a": ["c"] } },
+        "then": false
+      },
+      "Prefix": {
+        "description": "prefixItems checks the first items, and items those past them.",
+        "enum": [[1, "x"], ["x", 1]],
+        "if": { "prefixItems": [{ "type": "number" }], "items": { "type": "string" } },
+        "then": false
+      },
+      "Items": {
+        "description": "items alone checks every item.",
+        "enum": [[1], ["x"]],
+        "if": { "items": { "type": "string" } },
+        "then": false
+      },
+      "Counted": {
+        "description": "maxItems counts the items; uniqueItems: false asks nothing.",
+        "enum": [[1], [1, 2]],
+        "if": { "maxItems": 1, "uniqueItems": false },
+        "then": false
+      },
+      "Unique": {
+        "description": "uniqueItems checks for an item twice.",
+        "enum": [[1, 1], [1, 2]],
+        "if": { "uniqueItems": true },
+        "then": false
+      },
+      "Contains": {
+        "description": "contains counts the items it matches, minContains asking for two.",
+        "enum": [["a"], ["a", "a"], ["b"]],
+        "if": { "contains": { "const": "a" }, "minContains": 2 },
+        "then": false
+      },
+      "ContainsAtMost": {
+        "description": "maxContains counts them too.",
+        "enum": [["a"], ["a", "a"]],
+        "if": { "contains": { "const": "a" }, "maxContains": 1 },
+        "then": false
+      },
+      "Sides": {
+        "description": "The values if admits are met with then, the others with else: a oneOf of the two.",
+        "type": "object",
+        "enum": [{ "kind": "a" }, { "kind": "b" }],
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "required": ["kind"] },
+        "else": { "required": ["kind"] }
+      },
+      "Unread": {
+        "description": "A pattern Dart cannot read decides nothing.",
+        "enum": [{ "a1": 1 }, { "b": 1 }],
+        "if": { "patternProperties": { "(?<": { "type": "string" } }, "additionalProperties": false },
+        "then": false
+      },
+      "ContainsUnread": {
+        "description": "Nor in contains, though if asks only of arrays, which no listed value is but the first.",
+        "enum": [["a"], "b"],
+        "if": { "contains": { "pattern": "(?<" } },
+        "then": false
+      },
+      "AnyOfUnread": {
+        "description": "Nor in an anyOf member, or in an if in if.",
+        "enum": ["a", "b"],
+        "if": { "anyOf": [{ "pattern": "(?<" }], "if": { "pattern": "(?<" }, "then": { "minLength": 5 } },
+        "then": false
+      },
+      "NestedNot": {
+        "description": "not lists values its own not leaves out of its enum.",
+        "enum": ["a", "b"],
+        "not": { "enum": ["a", "b"], "not": { "const": "a" } }
+      },
+      "NestedNotUnread": {
+        "description": "A pattern Dart cannot read in that not decides nothing.",
+        "enum": ["a", "b"],
+        "not": { "enum": ["a"], "not": { "pattern": "(?<" } }
+      }
+    }
+  }
+}

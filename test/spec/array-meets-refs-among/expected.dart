@@ -41,15 +41,17 @@ enum Mixed {
 /// And its array values.
 typedef OneMixed = Mixed;
 
-sealed class Counted { // anyOf
-  CountedStringList(List<String>),
-  CountedString(String),
-}
-
-/// The reference stays, and Counted is declared where it reaches it, so its warning comes first.
+/// But maxItems makes the arrays of a member one item, which its contains says: ["a"], or a string.
 ///
 /// Max items: `1`
-typedef OneCounted = Counted;
+sealed class OneCounted { // anyOf
+  OneCountedList1ItemList(List<OneCountedList1Item>),
+  OneCountedString(String),
+}
+
+enum OneCountedList1Item {
+  a('a'),
+}
 
 /// An array among other kinds meets a $ref to an array too.
 ///
@@ -67,3 +69,8 @@ typedef BothOrNull = List<Never>?;
 typedef Later = List<String>;
 
 typedef CountsOrNull = List<int>?;
+
+sealed class Counted { // anyOf
+  CountedStringList(List<String>),
+  CountedString(String),
+}

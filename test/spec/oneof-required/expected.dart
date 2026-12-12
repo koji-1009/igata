@@ -147,8 +147,11 @@ class AnnotatedKeysObject2 implements AnnotatedKeys {
   absent 'a';
 }
 
-/// Annotations alone admit every value, not only objects, so they ask for no key.
-typedef Annotated = Object?;
+/// Annotations alone admit every value, so what the other member admits is in two: required admits every value but the objects without a, which are left.
+class Annotated {
+  Map<String, Object?> additionalProperties;
+  absent 'a';
+}
 
 /// type: object requires no key either: an object with a matches both.
 class AnyObject {

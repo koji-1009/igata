@@ -1,0 +1,23 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Member": {
+        "description": "A maxItems of an allOf member makes the array one item, which contains says: [\"a\"].",
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "a" },
+        "allOf": [{ "maxItems": 1 }]
+      },
+      "Target": {
+        "description": "So does one a $ref reaches.",
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "a" },
+        "$ref": "#/components/schemas/One"
+      },
+      "One": { "maxItems": 1 }
+    }
+  }
+}

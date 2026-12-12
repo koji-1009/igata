@@ -1,0 +1,15 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Typeless": {
+        "description": "A type JSON Schema does not have admits every value: of the objects, those with a, and the values of every other kind, each once.",
+        "type": ["object", "file"],
+        "properties": { "a": {} },
+        "additionalProperties": false,
+        "anyOf": [{ "required": ["b"] }, { "required": ["a"] }]
+      }
+    }
+  }
+}

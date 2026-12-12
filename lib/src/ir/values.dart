@@ -149,6 +149,11 @@ Object? onlyNumber(
   return (any: any, one: any && !passes(x + unit) ? (x, scale) : null);
 }
 
+/// Whether the ECMA-262 [pattern] matches [text]; `null` where Dart cannot
+/// read it.
+bool? patternMatches(String pattern, String text) =>
+    _regExp(pattern)?.hasMatch(text);
+
 final Map<String, RegExp?> _compiled = {};
 
 RegExp? _regExp(String pattern) => _compiled.putIfAbsent(pattern, () {

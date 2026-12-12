@@ -24,7 +24,7 @@
         "allOf": [{ "$ref": "#/components/schemas/Mixed" }, { "maxItems": 1 }]
       },
       "OneCounted": {
-        "description": "The reference stays, and Counted is declared where it reaches it, so its warning comes first.",
+        "description": "But maxItems makes the arrays of a member one item, which its contains says: [\"a\"], or a string.",
         "allOf": [{ "$ref": "#/components/schemas/Counted" }, { "maxItems": 1 }]
       },
       "TagsBesideNullable": {

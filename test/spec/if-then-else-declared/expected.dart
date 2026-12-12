@@ -111,14 +111,27 @@ class VersionObject2 implements Version {
   String? notes;
 }
 
-/// A keyword values are not read for decides nothing, though enum rejects some values first.
-class Undecided {
-  UndecidedKind? kind;
+/// A not in the property's schema in if is read with the enum beside it: if admits a kind of a or none.
+sealed class Undecided { // oneOf
+  UndecidedObject1,
+  UndecidedObject2,
+}
+
+class UndecidedObject1 implements Undecided {
+  UndecidedObject1Kind? kind;
+  required String x;
+}
+
+enum UndecidedObject1Kind {
+  a('a'),
+}
+
+class UndecidedObject2 implements Undecided {
+  required UndecidedObject2Kind kind;
   String? x;
 }
 
-enum UndecidedKind {
-  a('a'),
+enum UndecidedObject2Kind {
   b('b'),
   c('c'),
 }

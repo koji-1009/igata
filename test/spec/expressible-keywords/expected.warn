@@ -7,9 +7,7 @@
 #/components/schemas/ContainsFew/maxContains: maxContains is ignored: a Dart list does not say how many items match
 #/components/schemas/ContainsNoX/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/ContainsNoX/maxContains: maxContains is ignored: a Dart list does not say how many items match
-#/components/schemas/ContainsNoObject/contains: contains is ignored: a Dart list does not say which items match
-#/components/schemas/ContainsNoObject/maxContains: maxContains is ignored: a Dart list does not say how many items match
-#/components/schemas/ContainsNoArray/contains: contains is ignored: a Dart list does not say which items match
-#/components/schemas/ContainsNoArray/maxContains: maxContains is ignored: a Dart list does not say how many items match
+#/components/schemas/ContainsUnread/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ContainsUnread/maxContains: maxContains is ignored: a Dart list does not say how many items match
 #/components/schemas/ContainsPastPrefix/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/ContainsPastPrefix/maxContains: maxContains is ignored: a Dart list does not say how many items match

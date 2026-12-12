@@ -6,8 +6,8 @@ sealed class StringOrNum { // oneOf
 /// Both members may match, and the first bounds its strings: ["a", "b"] matches neither, which no type says.
 typedef Bounded = List<StringOrNum>;
 
-/// contains in members of two applicators: [1] matches the anyOf member's type, but not its contains, which no type says.
-typedef Apart = List<StringOrNum>;
+/// contains in members of two applicators: the oneOf's {} admits every array, so no item is a number, and the anyOf's contains evaluates the strings: every item is one, with one at least, which no type says.
+typedef Apart = List<String>;
 
 /// contains in a member of a member: a string makes it match and a number the other member, so only the empty array is left out, which is a length: no warning.
 typedef Nested = List<StringOrNum>;

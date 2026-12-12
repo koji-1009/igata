@@ -1,1 +1,13 @@
-{ "openapi": "3.1.0", "paths": {}, "components": { "schemas": { "Nothing": { "type": "null" } } } }
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Nothing": { "type": "null" },
+      "NullOrNone": {
+        "description": "A union whose members but null admit no value is Null.",
+        "anyOf": [{ "type": "null" }, { "type": "object", "required": ["a"], "maxProperties": 0 }]
+      }
+    }
+  }
+}

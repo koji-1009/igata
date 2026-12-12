@@ -1,0 +1,33 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Typed": {
+        "description": "Alone, the objects if does not admit are those with a flag of any value but true, which no Dart type says: ignored, with a warning.",
+        "type": "object",
+        "if": { "properties": { "flag": { "const": true } } },
+        "then": false
+      },
+      "Member": {
+        "description": "In an allOf member it is read with the schema: the flag is a boolean, and false the one value left.",
+        "type": "object",
+        "properties": { "flag": { "type": "boolean" } },
+        "allOf": [{ "if": { "properties": { "flag": { "const": true } } }, "then": false }]
+      },
+      "Target": {
+        "description": "So it is in a $ref target, which is ignored in its own type still.",
+        "type": "object",
+        "properties": { "flag": { "type": "boolean" } },
+        "$ref": "#/components/schemas/Typed"
+      },
+      "EveryValue": {
+        "description": "With else, else is read for every value, with a warning.",
+        "type": "object",
+        "if": { "properties": { "flag": { "const": true } } },
+        "then": { "required": ["a"] },
+        "else": { "required": ["b"] }
+      }
+    }
+  }
+}
