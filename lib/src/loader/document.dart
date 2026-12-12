@@ -396,7 +396,8 @@ final class Document._(
   Set<String> dynamicNames(Node node) {
     final names = <String>{};
     final seen = <String>{};
-    void walk(Node node) {
+    // With [named], the keys of [node] are names, not keywords.
+    void walk(Node node, [bool named = false]) {
       final value = node.value;
       if (value is List<Object?>) {
         for (var i = 0; i < value.length; i++) {
@@ -416,7 +417,8 @@ final class Document._(
         if (seen.add(found.uri)) walk(found.node);
       }
       for (final key in value.keys) {
-        if (!_data.contains(key)) walk(here.child(key));
+        if (!named && _data.contains(key)) continue;
+        walk(here.child(key), !named && _names.contains(key));
       }
     }
 
@@ -612,6 +614,15 @@ const _names = {
   'schemas',
   'paths',
   'webhooks',
+  // The maps of objects that hold schemas: `responses: {default: …}`.
+  'responses',
+  'parameters',
+  'requestBodies',
+  'headers',
+  'callbacks',
+  'pathItems',
+  'mediaTypes',
+  'encoding',
 };
 
 /// A pointer's token that is an index of an array.

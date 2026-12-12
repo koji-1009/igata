@@ -104,7 +104,6 @@ bool _usesModels(List<OperationIR> operations, List<HookIR> hooks) {
     ListType(:final item) => declared(item),
     StreamType(:final item) => declared(item),
     MapType(:final value) => declared(value),
-    RecordType(:final items) => items.any(declared),
     _ => false,
   };
   bool media(List<MediaIR> media) => media.any((m) => declared(m.type));
@@ -868,7 +867,7 @@ String _headerJson(
   String scalar(String kind) => "igataHeaderScalar($text, '$kind')";
   final fields = "igataHeaderFields($text${explode ? ', explode: true' : ''})";
   switch (t) {
-    case ListType() || MapType() || RecordType() || RefType(decl: ClassDecl())
+    case ListType() || MapType() || RefType(decl: TupleDecl() || ClassDecl())
         when part:
       return scalar('json');
     case PrimType(prim: Prim.string):
@@ -886,7 +885,7 @@ String _headerJson(
     case ListType(:final item):
       return '[for (final p in igataHeaderParts($text)) '
           '${_headerJson(item, 'p', part: true)}]';
-    case RecordType(:final items):
+    case RefType(decl: TupleDecl(:final items)):
       final arms = [
         for (final (i, item) in items.indexed)
           '$i => ${_headerJson(item, 'p', part: true)}',
@@ -1430,7 +1429,7 @@ String _readParam(Codec codec, ParamIR p, List<ParamIR> params) {
 }
 
 /// [type] with its aliases resolved, and a class that holds a value as that
-/// value's type: its JSON is the value's.
+/// value's type, whose JSON it is.
 DartType _resolved(DartType type) {
   var t = type;
   while (true) {
@@ -1448,7 +1447,7 @@ DartType _resolved(DartType type) {
 /// How a parameter or form field of [type] is read: `list` (an array),
 /// `map` (an object, [_objects]) or `value`.
 String _shape(DartType type) => switch (_resolved(type)) {
-  ListType() || RecordType() => 'list',
+  ListType() || RefType(decl: TupleDecl()) => 'list',
   _ when _objects(type) != null => 'map',
   _ => 'value',
 };
@@ -1531,7 +1530,7 @@ String _textJson(DartType type, String v, _Level level) {
     return _textMap(v, arms, otherwise);
   }
   switch (t) {
-    case ListType() || RecordType() when level == _Level.part:
+    case ListType() || RefType(decl: TupleDecl()) when level == _Level.part:
       return scalar('json');
     case PrimType(prim: Prim.string):
       return v;
@@ -1548,7 +1547,7 @@ String _textJson(DartType type, String v, _Level level) {
     case ListType(:final item):
       return 'igataTextList($v, (i, p) => '
           '${_textJson(item, 'p', _Level.part)})';
-    case RecordType(:final items):
+    case RefType(decl: TupleDecl(:final items)):
       final arms = [
         for (final (i, item) in items.indexed)
           '$i => ${_textJson(item, 'p', _Level.part)}',
@@ -1641,7 +1640,7 @@ String _partsJson(DartType type, String parts) {
 
 /// An expression for the JSON value of a multipart field of [type] from
 /// [x], an expression for its parts: binary content is its part, an array
-/// its parts' items (a record's each by its position), a union's or
+/// its parts' items (a tuple's each by its position), a union's or
 /// `Object?`'s value its parts' ([_partItem]), and any other value its
 /// first part's.
 String _partJson(DartType type, String x) {
@@ -1650,7 +1649,7 @@ String _partJson(DartType type, String x) {
       return '$x.first';
     case ListType(:final item):
       return '[for (final p in $x) ${_partItem(item, 'p')}]';
-    case RecordType(:final items):
+    case RefType(decl: TupleDecl(:final items)):
       final arms = [
         for (final (i, item) in items.indexed) '$i => ${_partItem(item, 'p')}',
         '_ => igataPartValue(p)',

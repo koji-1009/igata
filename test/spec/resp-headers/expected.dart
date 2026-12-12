@@ -9,6 +9,9 @@ class Tagged {
   Map<String, bool> additionalProperties;
 }
 
+/// Min items: `2`
+class ListItemsResponse200XPair(int item1, String item2);
+
 enum ListItemsResponse200XMode {
   fast('fast'),
   slow('slow'),
@@ -47,7 +50,7 @@ query listItems: ListItemsOperation -> ListItemsResult {
     List<int>? xIds; // 'X-Ids'
     List<List<int>>? xMatrix; // 'X-Matrix'
     /// Min items: `2`
-    (int, String)? xPair; // 'X-Pair'
+    ListItemsResponse200XPair? xPair; // 'X-Pair'
     Color? xColor; // 'X-Color' explode
     Tagged? xTagged; // 'X-Tagged'
     Map<String, int>? xCounts; // 'X-Counts'

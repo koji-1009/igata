@@ -102,7 +102,7 @@ void main() {
         csv: [3, 4],
         spaced: ['a', 'c'],
         piped: [5, 6],
-        pair: (7, 'seven'),
+        pair: Pair(7, 'seven'),
         matrix: [
           [1, 2],
           [3],
@@ -145,7 +145,7 @@ void main() {
         csv: [3, 4],
         spaced: ['a', 'c'],
         piped: [5, 6],
-        pair: (7, 'seven'),
+        pair: Pair(7, 'seven'),
         matrix: [
           [1, 2],
           [3],
@@ -297,7 +297,7 @@ void main() {
       expect(hook.csv, [1, 2]);
       expect(hook.spaced, ['a', 'b', 'c']);
       expect(hook.piped, [1, 2, 3]);
-      expect(hook.pair, (1, 'a,b'));
+      expect(hook.pair, const Pair(1, 'a,b'));
       expect(params(query: 'spaced=').spaced, ['']);
       expect(
         () => params(query: 'pair=1'),
@@ -616,7 +616,7 @@ void main() {
         any: const Present({
           'k': [1],
         }),
-        pair: (1, 'one'),
+        pair: const Pair(1, 'one'),
         bag: const [
           'x',
           {'k': 1},
@@ -654,7 +654,7 @@ void main() {
           any: const Present({
             'k': [1],
           }),
-          pair: (1, 'one'),
+          pair: const Pair(1, 'one'),
           bag: const [
             'x',
             {'k': 1},

@@ -14,7 +14,7 @@ class Branch {
 /// Schemas named default or example in $defs and definitions are schemas, so their $anchors are found.
 typedef Settings = Map<String, Object?>;
 
-/// $refs to an $anchor in a component, in a property named default, in a webhook named default, and in $defs and definitions.
+/// $refs to an $anchor in a component, in a property named default, in a webhook named default, in $defs and definitions, and in responses named default.
 class Order {
   Sku? sku;
   bool? isDefault;
@@ -22,10 +22,27 @@ class Order {
   String? settings;
   int? sample;
   Default? fallback;
+  OrderProblem? problem;
+  String? missing;
 }
 
 class OrderEvent {
   String? id;
+}
+
+class OrderProblem {
+  String? detail;
+}
+
+// GET /orders
+query getOrders: GetOrdersOperation -> GetOrdersResult {
+  /// Listed
+  204 GetOrdersResult204;
+  /// A response named default is not data, so the $anchor in its schema is found.
+  default GetOrdersResultDefault: OrderProblem (application/json);
+  unexpected GetOrdersResultUnexpected; // 205, 304
+  other GetOrdersResultOther;
+  dataOrThrow: void;
 }
 
 // POST default

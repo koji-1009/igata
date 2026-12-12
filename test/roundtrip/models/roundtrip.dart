@@ -169,11 +169,13 @@ void main() {
     const json =
         '{"id": 2, "name": "two", "object": "item", "tag": null, '
         '"flags": [true], "attrs": {"x": 1}, "extra": {"n": 3}, '
-        '"children": [{"id": 3, "name": null, "object": "item"}]}';
+        '"children": [{"id": 3, "name": null, "object": "item"}], '
+        '"paired": {"pair": [["a"], 1]}}';
     expect(decode(json), decode(json));
     expect(decode(json).hashCode, decode(json).hashCode);
     expect(decode(json), isNot(decode(json.replaceFirst('"x": 1', '"x": 2'))));
     expect(decode(json), isNot(decode(json.replaceFirst('"tag": null, ', ''))));
+    expect(decode(json), isNot(decode(json.replaceFirst('["a"]', '["b"]'))));
   });
 
   test('a key the schema does not declare is not kept', () {

@@ -378,7 +378,7 @@ const _extensionMembers = {
 const _operationMembers = {
   'server', 'body', 'contentType', 'method', 'pathSegments', //
   'queryParametersAll', 'canonicalKey', 'toRawRequest', 'decodeResponse',
-  'hashCode', 'runtimeType', 'toString', 'noSuchMethod', 'send',
+  'readsStream', 'hashCode', 'runtimeType', 'toString', 'noSuchMethod', 'send',
 };
 
 /// A template expression in a path (`{id}`), and a segment that is one.

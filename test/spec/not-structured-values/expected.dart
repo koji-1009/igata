@@ -90,10 +90,10 @@ typedef NotEmptyObject = Map<String, String>;
 /// Max items: `2`
 typedef NotEmptyArray = List<String>;
 
-/// A record of strings admits ["a", "b"] too: not is ignored, with a warning.
+/// A tuple of strings admits ["a", "b"] too: not is ignored, with a warning.
 ///
 /// Min items: `2`
-typedef NotPair = (String, String);
+class NotPair(String item1, String item2);
 
 /// An object enum lists is left out, without a warning.
 enum NotListedObject {

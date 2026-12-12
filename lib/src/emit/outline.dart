@@ -39,6 +39,8 @@ import 'operation_emitter.dart';
 ///
 /// class Nested(List<Nested>); // a class that holds a value
 ///
+/// class Pair(String item1, int item2); // a tuple's class
+///
 /// // GET /pets
 /// query listPets: ListPets -> ListPetsResult {
 ///   int? limit; // query
@@ -90,6 +92,15 @@ String outline(ApiModel model) {
         w.line(
           'class ${decl.name}(${codec.typeName(decl.value)});'
           '${orNull ? ' // or null' : ''}',
+        );
+      case TupleDecl(:final items):
+        final fields = [
+          for (var i = 0; i < items.length; i++)
+            '${codec.typeName(items[i])} item${i + 1}',
+        ];
+        w.line(
+          'class ${decl.name}(${fields.join(', ')})'
+          '${_implements(decl.unions)};${orNull ? ' // or null' : ''}',
         );
       case EnumDecl():
         final implements = _implements(decl.unions);

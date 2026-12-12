@@ -1,8 +1,8 @@
 /// Min items: `2`
-typedef Tuple = (String, int);
+class Tuple(String item1, int item2);
 
 /// Min items: `2`
-typedef Tuple2 = (String, int);
+class Tuple2(String item1, int item2);
 
 typedef TupleBoth = Tuple;
 

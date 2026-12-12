@@ -33,7 +33,7 @@
         "items": { "$ref": "#/components/schemas/Maybe" }
       },
       "Cons": {
-        "description": "So does a record: a list linked by its pairs.",
+        "description": "A tuple that reaches itself is its class, which holds nothing else: a list linked by its pairs.",
         "type": ["array", "null"],
         "prefixItems": [{ "type": "integer" }, { "$ref": "#/components/schemas/Cons" }],
         "items": false,
@@ -55,7 +55,7 @@
         "items": { "$ref": "#/components/schemas/Pair" }
       },
       "Pair": {
-        "description": "A record that reaches itself is a class, wherever it is reached from.",
+        "description": "So is one reached from a typedef it reaches.",
         "type": "array",
         "prefixItems": [{ "$ref": "#/components/schemas/Outer" }, { "$ref": "#/components/schemas/Pair" }],
         "items": false,

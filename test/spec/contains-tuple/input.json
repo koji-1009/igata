@@ -4,7 +4,7 @@
   "components": {
     "schemas": {
       "Pair": { "description": "A list does not say which items match contains: it is ignored, with a warning.", "type": "array", "items": { "type": ["string", "number"] }, "maxItems": 2, "contains": { "type": "string" } },
-      "Prefixed": { "description": "Where contains can match only one place, that place is of its type and the length is fixed: a record.", "type": "array", "prefixItems": [{ "type": "number" }, { "type": ["string", "number"] }], "items": false, "contains": { "type": "string" } },
+      "Prefixed": { "description": "Where contains can match only one place, that place is of its type and the length is fixed: a tuple's class.", "type": "array", "prefixItems": [{ "type": "number" }, { "type": ["string", "number"] }], "items": false, "contains": { "type": "string" } },
       "Longer": { "description": "Between minItems and maxItems, contains is ignored, with a warning.", "type": "array", "items": { "type": ["string", "number"] }, "minItems": 2, "maxItems": 3, "contains": { "type": "string" } },
       "TooMany": { "description": "So for a larger maxItems.", "type": "array", "items": { "type": ["string", "number"] }, "maxItems": 50, "contains": { "type": "string" } },
       "Open": { "description": "And without maxItems.", "type": "array", "items": { "type": ["string", "number"] }, "contains": { "type": "string" } }

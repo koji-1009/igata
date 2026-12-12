@@ -185,8 +185,6 @@ final class Lowering {
           visit(item);
         case MapType(:final value):
           visit(value);
-        case RecordType(:final items):
-          items.forEach(visit);
         default:
           break;
       }
@@ -213,6 +211,8 @@ final class Lowering {
           visit(decl.target);
         case HolderDecl():
           visit(decl.value);
+        case TupleDecl():
+          decl.items.forEach(visit);
         case EnumDecl():
           queue.addAll(decl.unions);
       }
@@ -813,7 +813,7 @@ final class Lowering {
       case Kind.boolean:
         type = const PrimType(Prim.boolean);
       case Kind.array:
-        type = _array(info, view, hint);
+        type = _array(info, view, hint, slot);
       case Kind.object:
         type = _object(info, view, hint, slot);
       default:
@@ -854,7 +854,7 @@ final class Lowering {
         implied: 0,
         doc: Doc.none,
       );
-      final type = Lowering._apart(this)._array(arrays, view, 'Own');
+      final type = Lowering._apart(this)._array(arrays, view, 'Own', null);
       return !_sameType(type, const ListType(AnyType()), {});
     });
   }
@@ -930,11 +930,6 @@ final class Lowering {
         MapType(value: final p),
         MapType(value: final q),
       ) => _sameType(p, q, assumed),
-      (RecordType(items: final p), RecordType(items: final q)) => _sameTypes(
-        p,
-        q,
-        assumed,
-      ),
       (RefType(decl: final p), RefType(decl: final q)) => _sameDecl(
         p,
         q,
@@ -1024,6 +1019,8 @@ final class Lowering {
           }
         }
         return true;
+      case (final TupleDecl p, final TupleDecl q):
+        return _sameTypes(p.items, q.items, assumed);
       default:
         return false;
     }
@@ -1040,7 +1037,7 @@ final class Lowering {
     return type.nonNull;
   }
 
-  DartType _array(Info info, View view, String hint) {
+  DartType _array(Info info, View view, String hint, _Slot? slot) {
     var facet = info.array;
     if (facet == null) return const ListType(AnyType());
     if (facet.contains.isNotEmpty) {
@@ -1074,11 +1071,28 @@ final class Lowering {
       if (closed) return const ListType(NeverType());
       return ListType(itemsType());
     }
+    final tuple = closed && (array.minItems ?? 0) >= count;
+    // A tuple is a class of its items, not a record: a record's `==`
+    // compares a list or map in it by identity.
+    if (tuple) {
+      final decl = TupleDecl(_declName(slot, hint), info.noted, info.node.at);
+      if (slot != null && slot.decl == null) slot.decl = decl;
+      decls.add(decl);
+      // Items are lowered with the class between them and any typedef.
+      _classes.add(_Boundary());
+      try {
+        for (var i = 0; i < count; i++) {
+          decl.items.add(lower(infos[i], view, '${hint}Item${i + 1}'));
+        }
+      } finally {
+        _classes.removeLast();
+      }
+      return RefType(decl);
+    }
     final prefix = [
       for (var i = 0; i < count; i++)
         lower(infos[i], view, '${hint}Item${i + 1}'),
     ];
-    if (closed && (array.minItems ?? 0) >= count) return RecordType(prefix);
     final rest = closed ? null : itemsType();
     final all = [...prefix, ?rest];
     // A position whose type every other position's is part of types them.
@@ -1625,6 +1639,16 @@ final class Lowering {
               ...lacking,
             },
     );
+    final typed =
+        <
+          ({
+            String key,
+            Info p,
+            Presence presence,
+            Object? constant,
+            DartType type,
+          })
+        >[];
     for (final (:key, :p, :isRequired, :constant) in read) {
       final propertyHint = '${decl.name}${_keyWords[key] ??= pascalCase(key)}';
       final type = constant != null
@@ -1641,6 +1665,20 @@ final class Lowering {
       } else {
         presence = Presence.optional;
       }
+      typed.add((
+        key: key,
+        p: p,
+        presence: presence,
+        constant: constant,
+        type: type,
+      ));
+    }
+    decl.additional =
+        _otherValues(object, view, decl.name, info.node.at, parts: bytes) ??
+        (others ? const AnyType() : null);
+    // The field of the other keys keeps its name.
+    if (decl.additional != null) members.allocate('additionalProperties');
+    for (final (:key, :p, :presence, :constant, :type) in typed) {
       decl.fields.add(
         Field(
           json: key,
@@ -1653,9 +1691,6 @@ final class Lowering {
         ),
       );
     }
-    decl.additional =
-        _otherValues(object, view, decl.name, info.node.at, parts: bytes) ??
-        (others ? const AnyType() : null);
   }
 
   /// Whether [p] is binary content (`format: binary` strings).
@@ -2119,6 +2154,24 @@ final class Lowering {
         if (kept[same].$2 != t) kept[same] = (kept[same].$1, _unaliased(t));
         continue;
       }
+      // A tuple's class made for a member that another member's is, item for
+      // item, is that class, as the record of their items would be one type.
+      if (t case RefType(decl: final TupleDecl made, nullable: false)
+          when decls.indexOf(made) >= position &&
+              kept.any(
+                (k) => switch (k.$2) {
+                  RefType(decl: final TupleDecl other) => _sameDecl(
+                    made,
+                    other,
+                    {},
+                  ),
+                  _ => false,
+                },
+              )) {
+        decls.remove(made);
+        types.release(made.name);
+        continue;
+      }
       // In anyOf, a class made for a member that another member's class is,
       // field for field, is that class: no other type refers to it, as it
       // would to itself. (In oneOf, a value both admit is in neither, but
@@ -2197,10 +2250,11 @@ final class Lowering {
       // A class made for the one member left is the schema's, by its name;
       // the member's constraints are not those of the values of the others,
       // which it holds.
-      if (type case RefType(decl: final ClassDecl made)
-          when slot != null &&
+      if (type case RefType(decl: final made)
+          when (made is ClassDecl && made.unions.isEmpty ||
+                  made is TupleDecl && made.unions.isEmpty) &&
+              slot != null &&
               (slot.decl == null || slot.decl == referred) &&
-              made.unions.isEmpty &&
               decls.indexOf(made) >= position) {
         made
           ..name = slot.name
@@ -2285,9 +2339,11 @@ final class Lowering {
     final made = <VariantDecl>[];
     for (var i = 0; i < kept.length; i++) {
       final (v, type) = kept[i];
-      // A class, enum or union implements the union itself, once.
+      // A class, tuple's class, enum or union implements the union itself,
+      // once.
       final implementing = switch (type) {
         RefType(nullable: false, decl: ClassDecl(:final unions)) ||
+        RefType(nullable: false, decl: TupleDecl(:final unions)) ||
         RefType(nullable: false, decl: EnumDecl(:final unions)) ||
         RefType(
           nullable: false,
@@ -2360,7 +2416,10 @@ final class Lowering {
   static bool _subsumes(DartType a, DartType b) => switch ((a, b)) {
     (PrimType(prim: Prim.number), PrimType(prim: Prim.integer || Prim.float)) =>
       true,
-    (ListType(item: AnyType(nullable: true)), ListType() || RecordType()) =>
+    (
+      ListType(item: AnyType(nullable: true)),
+      ListType() || RefType(decl: TupleDecl(), nullable: false),
+    ) =>
       true,
     (MapType(value: AnyType(nullable: true)), MapType()) => true,
     (
@@ -2413,7 +2472,6 @@ final class Lowering {
   static bool _cyclic(DartType type, AliasDecl? own) => switch (type) {
     ListType(item: final inner) ||
     MapType(value: final inner) => _cyclic(inner, own),
-    RecordType(:final items) => items.any((t) => _cyclic(t, own)),
     RefType(decl: final AliasDecl alias) =>
       alias.settled
           ? _cyclic(alias.target, own)
@@ -2422,11 +2480,10 @@ final class Lowering {
   };
 
   /// Whether [type] refers to [alias] but through a class or union: through
-  /// lists, maps, records and the typedefs it names alone.
+  /// lists, maps and the typedefs it names alone.
   static bool _reaches(DartType type, AliasDecl alias) => switch (type) {
     ListType(item: final inner) ||
     MapType(value: final inner) => _reaches(inner, alias),
-    RecordType(:final items) => items.any((t) => _reaches(t, alias)),
     RefType(decl: final AliasDecl a) =>
       identical(a, alias) || a.settled && _reaches(a.target, alias),
     _ => false,

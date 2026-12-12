@@ -1,5 +1,5 @@
 /// Min items: `2`
-typedef Pair = (String, int);
+class Pair(String item1, int item2);
 
 typedef Open = List<Object?>;
 
@@ -14,11 +14,20 @@ typedef Ended = List<String>;
 typedef EndedShort = Never;
 
 sealed class Shapes { // oneOf
-  ShapesVariant1((String, int)),
+  ShapesList1,
   ShapesString(String),
-  ShapesVariant3((String, String)),
-  ShapesVariant4((String, int, bool)),
+  ShapesList3,
+  ShapesList4,
 }
+
+/// Min items: `2`
+class ShapesList1(String item1, int item2) implements Shapes;
+
+/// Min items: `2`
+class ShapesList3(String item1, String item2) implements Shapes;
+
+/// Min items: `3`
+class ShapesList4(String item1, int item2, bool item3) implements Shapes;
 
 typedef Str = String;
 

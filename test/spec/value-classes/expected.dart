@@ -4,10 +4,10 @@ class Tree(Map<String, Tree>);
 /// One that admits null too holds the rest, and its uses say ?.
 class Maybe(List<Maybe?>); // or null
 
-/// So does a record: a list linked by its pairs.
+/// A tuple that reaches itself is its class, which holds nothing else: a list linked by its pairs.
 ///
 /// Min items: `2`
-class Cons((int, Cons?)); // or null
+class Cons(int item1, Cons? item2); // or null
 
 /// Of two that reach each other, the one reached first reaches itself through the other's typedef: it is the class.
 class Even(List<Odd>);
@@ -15,10 +15,10 @@ class Even(List<Odd>);
 /// The other, made inside it, is a typedef.
 typedef Odd = List<Even>;
 
-/// A record that reaches itself is a class, wherever it is reached from.
+/// So is one reached from a typedef it reaches.
 ///
 /// Min items: `2`
-class Pair((Outer, Pair));
+class Pair(Outer item1, Pair item2);
 
 /// Reached first, it reaches itself only through the class Pair: a typedef.
 typedef Outer = List<Pair>;
@@ -26,7 +26,7 @@ typedef Outer = List<Pair>;
 /// Reached through a class as well, it is that class there too.
 ///
 /// Min items: `2`
-class Shape((ShapeItem1, Shape));
+class Shape(ShapeItem1 item1, Shape item2);
 
 class ShapeItem1 {
   Shape? inner;

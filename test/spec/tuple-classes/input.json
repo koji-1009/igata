@@ -1,0 +1,37 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/pairs": {
+      "get": {
+        "operationId": "getPairs",
+        "parameters": [
+          { "name": "at", "in": "query", "schema": { "type": "array", "prefixItems": [{ "type": "integer" }, { "type": "integer" }], "items": false, "minItems": 2 } }
+        ],
+        "responses": {
+          "200": { "description": "ok", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Pair" } } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Pair": { "description": "A tuple is a class of its items, whatever the serializer.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
+      "Holder": {
+        "type": "object",
+        "required": ["pair"],
+        "properties": {
+          "pair": { "type": "array", "prefixItems": [{ "type": "array", "items": { "type": "string" } }, { "type": "object", "properties": { "k": { "type": "string" } } }], "items": false, "minItems": 2 },
+          "pairs": { "type": "array", "items": { "$ref": "#/components/schemas/Pair" } }
+        }
+      },
+      "Marked": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "null" }], "items": false, "minItems": 2 },
+      "Open": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }] },
+      "Shapes": {
+        "oneOf": [
+          { "type": "string" },
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 }
+        ]
+      }
+    }
+  }
+}

@@ -550,6 +550,7 @@ void main() {
             .baseUrl,
         Uri.parse('http://h'),
       );
+      expect(client.withOrigin(Uri()).baseUrl.toString(), '/v1?key=k');
     });
   });
 

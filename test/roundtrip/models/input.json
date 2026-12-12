@@ -49,7 +49,19 @@
           "required": { "$ref": "#/components/schemas/Extra" },
           "deprecated": { "type": "boolean" },
           "print": { "type": "string" },
-          "experimental": { "type": ["string", "null"] }
+          "experimental": { "type": ["string", "null"] },
+          "paired": { "$ref": "#/components/schemas/Paired" }
+        }
+      },
+      "Paired": {
+        "type": "object",
+        "properties": {
+          "pair": {
+            "type": "array",
+            "prefixItems": [{ "type": "array", "items": { "type": "string" } }, { "type": "integer" }],
+            "items": false,
+            "minItems": 2
+          }
         }
       },
       "Extra": {

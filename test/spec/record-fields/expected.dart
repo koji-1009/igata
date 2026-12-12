@@ -1,10 +1,13 @@
 /// Min items: `2`
-typedef Pair = (String, int);
+class Pair(String item1, int item2) implements PairOrText;
 
 class RecordField {
   /// Min items: `2`
-  required (String, int) a;
+  required RecordFieldA a;
 }
+
+/// Min items: `2`
+class RecordFieldA(String item1, int item2);
 
 class PairField {
   required Pair a;
@@ -24,10 +27,13 @@ class OptionalPair {
 
 class OmittablePair {
   /// Min items: `2`
-  Omittable<(String, int)?> a;
+  Omittable<OmittablePairA?> a;
 }
+
+/// Min items: `2`
+class OmittablePairA(String item1, int item2);
 
 sealed class PairOrText { // oneOf
   PairOrTextString(String),
-  PairOrTextPair(Pair),
+  Pair,
 }

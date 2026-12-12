@@ -1,5 +1,20 @@
 openapi: 3.1.0
 info: { title: Anchors, version: "1" }
+paths:
+  /orders:
+    get:
+      operationId: getOrders
+      responses:
+        "204": { description: Listed }
+        default:
+          description: A response named default is not data, so the $anchor in its schema is found.
+          content:
+            application/json:
+              schema:
+                $anchor: problem
+                type: object
+                properties:
+                  detail: { type: string }
 webhooks:
   default:
     post:
@@ -40,7 +55,7 @@ components:
       definitions:
         example: { $anchor: example-settings, type: integer }
     Order:
-      description: $refs to an $anchor in a component, in a property named default, in a webhook named default, and in $defs and definitions.
+      description: $refs to an $anchor in a component, in a property named default, in a webhook named default, in $defs and definitions, and in responses named default.
       type: object
       properties:
         sku: { $ref: "#sku" }
@@ -49,3 +64,11 @@ components:
         settings: { $ref: "#default-settings" }
         sample: { $ref: "#example-settings" }
         fallback: { $ref: "#fallback" }
+        problem: { $ref: "#problem" }
+        missing: { $ref: "#missing" }
+  responses:
+    default:
+      description: A response component named default is not data, so the $anchor in its schema is found.
+      content:
+        application/json:
+          schema: { $anchor: missing, type: string, maxLength: 10 }

@@ -51,6 +51,26 @@
         "$dynamicAnchor": "node",
         "$ref": "linked",
         "unevaluatedProperties": false
+      },
+      "DefaultChildren": {
+        "description": "Children reached through a property named default.",
+        "$id": "https://example.com/default-children",
+        "type": "array",
+        "items": { "$dynamicRef": "https://example.com/default-tree#node" }
+      },
+      "DefaultTree": {
+        "description": "A property named default is a schema: the $dynamicRef its $ref reaches is found.",
+        "$id": "https://example.com/default-tree",
+        "$dynamicAnchor": "node",
+        "type": "object",
+        "properties": { "data": true, "default": { "$ref": "default-children" } }
+      },
+      "StrictDefaultTree": {
+        "description": "So reached through this resource, its children are strict trees.",
+        "$id": "https://example.com/strict-default-tree",
+        "$dynamicAnchor": "node",
+        "$ref": "default-tree",
+        "unevaluatedProperties": false
       }
     }
   }

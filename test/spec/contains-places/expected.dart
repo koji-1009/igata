@@ -1,7 +1,7 @@
 typedef NoPlace = Never;
 
 /// Max items: `2`
-typedef OneOfTwo = (int, String);
+class OneOfTwo(int item1, String item2);
 
 /// Max items: `1`
 typedef Single = List<String>;

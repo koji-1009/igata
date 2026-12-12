@@ -88,7 +88,7 @@ void main() {
       items({
         'X-Pair': ['7,seven'],
       }).xPair,
-      (7, 'seven'),
+      const ListItemsResponse200XPair(7, 'seven'),
     );
   });
 

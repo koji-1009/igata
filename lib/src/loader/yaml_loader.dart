@@ -41,6 +41,14 @@ Object? parseYaml(
         node.nodes.forEach((k, value) {
           final key = k as YamlNode;
           final name = _keyText(key);
+          // Keys package:yaml tells apart may be one text (`200` and '200').
+          if (map.containsKey(name)) {
+            throw JsonSyntaxError(
+              key.span.start.line + 1,
+              key.span.start.column + 1,
+              'Duplicate mapping key.',
+            );
+          }
           if (name == '<<' &&
               key is YamlScalar &&
               key.style == ScalarStyle.PLAIN) {

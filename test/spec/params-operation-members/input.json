@@ -1,0 +1,13 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/events": {
+      "get": {
+        "operationId": "listEvents",
+        "description": "A parameter named as a member of the operation's class is numbered: readsStream is one.",
+        "parameters": [{ "name": "reads_stream", "in": "query", "schema": { "type": "boolean" } }],
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  }
+}

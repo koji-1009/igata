@@ -174,32 +174,6 @@ final class const MapType(
   int get hashCode => Object.hash(7, value, nullable);
 }
 
-/// A record `(A, B)`: an array of a fixed length whose items differ.
-final class const RecordType(
-  /// The items' types, by position.
-  final List<DartType> items, {
-  super.nullable = false,
-}) extends DartType {
-  @override
-  DartType get asNullable => RecordType(items, nullable: true);
-
-  @override
-  DartType get nonNull => RecordType(items);
-
-  @override
-  bool operator ==(Object other) {
-    if (other is! RecordType || other.nullable != nullable) return false;
-    if (other.items.length != items.length) return false;
-    for (var i = 0; i < items.length; i++) {
-      if (other.items[i] != items[i]) return false;
-    }
-    return true;
-  }
-
-  @override
-  int get hashCode => Object.hash(8, Object.hashAll(items), nullable);
-}
-
 /// A declared type: a class, enum, union or typedef.
 final class const RefType(
   /// The declaration.
@@ -444,6 +418,17 @@ final class AliasDecl(super.name, super.doc, super.at) extends Decl {
 
   @override
   String get name => holder?.name ?? super.name;
+}
+
+/// A class for an array of a fixed length whose items differ, not a record,
+/// whose `==` compares a list or map in it by identity: its fields are the
+/// items, by position (`item1`, `item2`, …), and its JSON is the array.
+final class TupleDecl(super.name, super.doc, super.at) extends Decl {
+  /// The items' types, by position.
+  final List<DartType> items = [];
+
+  /// Unions it is a variant of.
+  final List<UnionDecl> unions = [];
 }
 
 /// A class that holds the value of a schema whose `typedef` would refer to

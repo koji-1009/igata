@@ -4,6 +4,7 @@
 
 - The JSON codec is igata's under every serializer: `fromJson(Object? json, [String path = r'$'])` and `toJson()` decode and encode as [types](types.md) says, with the same failures. `Omittable`, enums, unions (sealed classes), typedefs, the decoding helpers and the operations are the same too.
 - What the serializer changes is the classes, of objects, the wrapper variants of unions and the classes that hold a value where a `typedef` would refer to itself: their `==`, `hashCode`, `copyWith` and `toString` are freezed's under `freezed`. Equality is by field, lists and maps by content, under each.
+- An array of one length whose items differ (`prefixItems`, [types](types.md#arrays)), a class of its items, is a freezed class: its fields are the items by position, `item1`, `item2`, …, the factory's positional arguments (`const factory Pair(String item1, int item2) = _Pair;`), and `fromJson` and `toJson` read and write the array. As a member of a union, it implements the union, with no wrapper, as a class of an object does.
 - freezed's import and `part` are written only where the models have such a class; without one, `build_runner` makes no part file.
 - igata's tests build every spec case and the round trips with freezed 4.0.3 and freezed_annotation 3.1.0, in a package of language version 3.13, and analyze the result with no diagnostics.
 

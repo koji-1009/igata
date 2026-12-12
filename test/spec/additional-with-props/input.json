@@ -19,6 +19,18 @@
         "type": "object",
         "properties": { "id": { "type": "integer" } },
         "additionalProperties": false
+      },
+      "Named": {
+        "type": "object",
+        "description": "A property named as the field of the other keys is numbered.",
+        "properties": { "additional_properties": { "type": "string" } },
+        "additionalProperties": { "type": "integer" }
+      },
+      "NamedClosed": {
+        "type": "object",
+        "description": "Without that field, it keeps its name.",
+        "properties": { "additional_properties": { "type": "string" } },
+        "additionalProperties": false
       }
     }
   }

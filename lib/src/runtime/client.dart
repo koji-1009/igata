@@ -265,10 +265,12 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   IgataClient<TSchema> withOrigin(Uri origin) {
     final base = baseUrl;
     return _with(
+      // An origin without an authority leaves none (`///v1` would have an
+      // empty one).
       baseUrl: Uri(
-        scheme: origin.scheme,
-        userInfo: origin.userInfo,
-        host: origin.host,
+        scheme: origin.hasScheme ? origin.scheme : null,
+        userInfo: origin.hasAuthority ? origin.userInfo : null,
+        host: origin.hasAuthority ? origin.host : null,
         port: origin.hasPort ? origin.port : null,
         path: base?.path,
         query: base != null && base.hasQuery ? base.query : null,
@@ -571,7 +573,8 @@ Uri joinApiUri(Uri? baseUri, List<String> pathSegments, [String query = '']) {
 }
 
 /// Percent-encodes a value for a URL as `encodeURIComponent` does; with
-/// [allowReserved], RFC 3986 reserved characters are kept.
+/// [allowReserved], RFC 3986 reserved characters are kept, but `+`, which a
+/// query reads as a space (OpenAPI 3.2, 4.12.4).
 String igataEncode(String text, {bool allowReserved = false}) {
   if (!allowReserved) return Uri.encodeComponent(text);
   final out = StringBuffer();
@@ -588,7 +591,7 @@ String igataEncode(String text, {bool allowReserved = false}) {
 
 const _reserved = {
   ':', '/', '?', '#', '[', ']', '@', //
-  '!', r'$', '&', "'", '(', ')', '*', '+', ',', ';', '=',
+  '!', r'$', '&', "'", '(', ')', '*', ',', ';', '=',
 };
 
 /// A path segment from fixed text and encoded parameter values; `""`, `.` and

@@ -44,16 +44,16 @@ class KeyedMapValue {
 /// And in those keyed by a pattern.
 typedef KeyedMap = Map<String, KeyedMapValue>;
 
-class OnePairItem1 {
-  String? owner;
-  String? name;
-}
-
 /// And in tuples.
 ///
 /// Min items: `1`
 /// Max items: `1`
-typedef OnePair = (OnePairItem1,);
+class OnePair(OnePairItem1 item1);
+
+class OnePairItem1 {
+  String? owner;
+  String? name;
+}
 
 /// An open one whose rest is any value is `List<Object?>`.
 ///

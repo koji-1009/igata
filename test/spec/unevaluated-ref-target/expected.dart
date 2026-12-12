@@ -57,4 +57,4 @@ class Point {
 /// Min items: `2`
 typedef PointPair = List<Object?>;
 
-typedef Segment = (Point, Point);
+class Segment(Point item1, Point item2);

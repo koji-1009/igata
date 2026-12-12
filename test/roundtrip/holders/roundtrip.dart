@@ -95,7 +95,7 @@ void main() {
       final cons = const EchoConsOperation()
           .decodeResponse(ok(json))
           .dataOrThrow;
-      expect(cons, const Cons((1, Cons((2, null)))));
+      expect(cons, const Cons(1, Cons(2, null)));
       expect(
         sent(EchoConsOperation(body: cons).toRawRequest(base)),
         jsonDecode(json),
@@ -129,7 +129,7 @@ void main() {
         'a': Tree({}),
         'b': Tree({'c': Tree({})}),
       }),
-      body: Cons((1, Cons((2, null)))),
+      body: Cons(1, Cons(2, null)),
     );
     final hook = SendShapeWebhook.fromRawRequest(operation.toRawRequest(base));
     expect(hook.shape, operation.shape);

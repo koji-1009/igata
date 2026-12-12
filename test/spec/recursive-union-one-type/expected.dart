@@ -20,9 +20,7 @@ sealed class Chain { // anyOf
   ChainList(List<Chain>),
 }
 
-sealed class Pair { // anyOf
-  PairVariant1((String, Pair)),
-}
+class Pair(String item1, Pair item2);
 
 sealed class Knot { // anyOf
   KnotStrands(Strands),

@@ -22,9 +22,12 @@ class PostUploadWebhookBody {
   String? name;
   int? id;
   /// Min items: `2`
-  (int, String)? pair;
+  PostUploadWebhookBodyPair? pair;
   List<Object?>? bag;
 }
+
+/// Min items: `2`
+class PostUploadWebhookBodyPair(int item1, String item2);
 
 sealed class PostReplyWebhookResponse200Content { // oneOf
   PostReplyWebhookResponse200ContentJson(Item),

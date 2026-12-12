@@ -5,7 +5,7 @@ typedef Always = List<String>;
 typedef Never2 = List<String>;
 
 /// contains says only a kind, which every prefix item is: it is the one item.
-typedef OfKind = (String,);
+class OfKind(String item1);
 
 enum FewerItem1 {
   abc('abc'),
@@ -14,12 +14,12 @@ enum FewerItem1 {
 /// Both prefix items match contains, which admits one at most: the second is not admitted.
 typedef Fewer = List<FewerItem1>;
 
+/// The first two prefix items match contains, which admits one at most, and the third does not: only the first is admitted.
+class MatchedFirst(MatchedFirstItem1 item1);
+
 enum MatchedFirstItem1 {
   a('a'),
 }
-
-/// The first two prefix items match contains, which admits one at most, and the third does not: only the first is admitted.
-typedef MatchedFirst = (MatchedFirstItem1,);
 
 /// contains: true matches every item, the prefix item too: three at most.
 typedef AnyItem = List<Object?>;

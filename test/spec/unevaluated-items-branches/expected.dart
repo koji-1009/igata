@@ -30,7 +30,7 @@ sealed class AnyOfTuples { // anyOf
   AnyOfTuplesIntList(List<int>),
 }
 
-typedef ElseFalseItems = (String,);
+class ElseFalseItems(String item1);
 
 sealed class StringOrInt { // oneOf
   StringOrIntString(String),

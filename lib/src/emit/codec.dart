@@ -49,9 +49,6 @@ final class Codec({
         return 'Stream<${item == null ? 'ServerSentEvent' : typeName(item)}>$q';
       case MapType(:final value):
         return 'Map<String, ${typeName(value)}>$q';
-      case RecordType(:final items):
-        final inner = items.map(typeName).join(', ');
-        return '($inner${items.length == 1 ? ',' : ''})$q';
       case RefType(:final decl):
         if (decl is AliasDecl && decl.target.nullable) return decl.name;
         return '${decl.name}$q';
@@ -123,20 +120,6 @@ final class Codec({
         return '{for (final MapEntry(key: $k, value: $v) in '
             '_object($json, $path).entries) '
             '$k: $valueCode}';
-      case RecordType(:final items):
-        use('_array');
-        use('_fail');
-        final names = [for (var i = 0; i < items.length; i++) _name('a')];
-        final l = _name('l');
-        final decoded = [
-          for (var i = 0; i < items.length; i++)
-            decode(items[i], names[i], '$pathBody[$i]'),
-        ];
-        return 'switch (_array($json, $path)) { '
-            '[${names.map((n) => 'final $n').join(', ')}] => '
-            '(${decoded.join(', ')}${items.length == 1 ? ',' : ''}), '
-            "final $l => throw _fail($l, $path, 'an array of "
-            "${items.length} item${items.length == 1 ? '' : 's'}') }";
       case RefType(:final decl):
         if (decl is AliasDecl) return decode(decl.target, json, pathBody);
         if (inModels) return '${decl.name}._decode($json, $path)';
@@ -144,6 +127,31 @@ final class Codec({
             ? '${decl.name}.fromJson($json)'
             : '${decl.name}.fromJson($json, $path)';
     }
+  }
+
+  /// An expression decoding [json] (an expression), an array of one item
+  /// of each of [items], to [className], made with them by position;
+  /// [pathBody] as [decode]'s.
+  String decodeTuple(
+    String className,
+    List<DartType> items,
+    String json,
+    String pathBody,
+  ) {
+    final path = pathOf(pathBody);
+    use('_array');
+    use('_fail');
+    final names = [for (var i = 0; i < items.length; i++) _name('a')];
+    final l = _name('l');
+    final decoded = [
+      for (var i = 0; i < items.length; i++)
+        decode(items[i], names[i], '$pathBody[$i]'),
+    ];
+    return 'switch (_array($json, $path)) { '
+        '[${names.map((n) => 'final $n').join(', ')}] => '
+        '$className(${decoded.join(', ')}), '
+        "final $l => throw _fail($l, $path, 'an array of "
+        "${items.length} item${items.length == 1 ? '' : 's'}') }";
   }
 
   static DartType _nonNull(DartType type) {
@@ -165,7 +173,6 @@ final class Codec({
     StreamType() => true,
     ListType(:final item) => isIdentity(item),
     MapType(:final value) => isIdentity(value),
-    RecordType() => false,
     RefType(:final decl) => decl is AliasDecl && isIdentity(decl.target),
   };
 
@@ -186,8 +193,6 @@ final class Codec({
         final x = _name('x');
         return '{for (final MapEntry(key: $k, value: $x) in $value.entries) '
             '$k: ${encode(item, x)}}';
-      case RecordType(:final items):
-        return '[${[for (var i = 0; i < items.length; i++) encode(items[i], '$value.\$${i + 1}')].join(', ')}]';
       case RefType(:final decl):
         if (decl is AliasDecl) return encode(decl.target, value);
         return '$value.toJson()';
@@ -198,7 +203,7 @@ final class Codec({
 
   /// Whether values of [type] are compared by their contents.
   static bool deep(DartType type) => switch (type) {
-    AnyType() || ListType() || MapType() || RecordType() => true,
+    AnyType() || ListType() || MapType() => true,
     // `BinaryContent` compares its bytes itself.
     BytesType(:final received) => received,
     RefType(:final decl) => decl is AliasDecl && deep(decl.target),

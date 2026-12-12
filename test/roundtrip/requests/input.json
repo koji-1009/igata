@@ -281,6 +281,20 @@
         },
         "responses": { "204": { "description": "Stored." } }
       }
+    },
+    "/pairs": {
+      "put": {
+        "operationId": "putPairs",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Pair" } }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Stored." } }
+      }
     }
   },
   "components": {
@@ -302,6 +316,12 @@
           "owner": { "type": "object", "properties": { "name": { "type": "string" } } },
           "tags": { "type": "array", "items": { "type": "string" } }
         }
+      },
+      "Pair": {
+        "type": "array",
+        "prefixItems": [{ "type": "array", "items": { "type": "string" } }, { "type": "integer" }],
+        "items": false,
+        "minItems": 2
       }
     }
   }

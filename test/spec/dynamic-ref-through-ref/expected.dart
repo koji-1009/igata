@@ -39,3 +39,19 @@ class StrictLinked {
   Linked? next;
   closed;
 }
+
+/// A property named default is a schema: the $dynamicRef its $ref reaches is found.
+class DefaultTree {
+  Omittable<Object?> data;
+  List<DefaultTree>? default$; // 'default'
+}
+
+/// Children reached through a property named default.
+typedef DefaultChildren = List<DefaultTree>;
+
+/// So reached through this resource, its children are strict trees.
+class StrictDefaultTree {
+  Omittable<Object?> data;
+  List<StrictDefaultTree>? default$; // 'default'
+  closed;
+}

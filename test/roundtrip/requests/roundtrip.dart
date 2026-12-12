@@ -137,13 +137,13 @@ void main() {
         color: color,
         point: Point(x: 1, y: 2),
         flat: Point(x: 3, y: 4),
-        path: '/a/b?c',
+        path: '/a/b?c+d',
         exact: true,
       );
       const query =
           'q=a%20b%26c&tags=x&tags=y&ids=1,2,3&spaced=a%20b&piped=a%7Cb'
           '&color%5BR%5D=100&color%5BG%5D=200&color%5BB%5D=150&x=1&y=2'
-          '&flat=x,3,y,4&path=/a/b?c&exact=true';
+          '&flat=x,3,y,4&path=/a/b?c%2Bd&exact=true';
       expect(
         search.toRawRequest(base).url.toString(),
         'https://api.example.com/base/search?$query',
@@ -161,7 +161,7 @@ void main() {
         'x': ['1'],
         'y': ['2'],
         'flat': ['x,3,y,4'],
-        'path': ['/a/b?c'],
+        'path': ['/a/b?c+d'],
         'exact': ['true'],
       });
     });
@@ -949,6 +949,18 @@ void main() {
         const RenderMarkdownOperation(body: 'a', contentType: 'text/plain'),
         RenderMarkdownOperation(body: 'a', contentType: 'text/plain'),
       ),
+      (
+        PutPairsOperation(
+          body: [
+            Pair(['a'], 1),
+          ],
+        ),
+        PutPairsOperation(
+          body: [
+            Pair(['a'], 1),
+          ],
+        ),
+      ),
     ];
     for (final (a, b) in pairs) {
       expect(a, b);
@@ -966,6 +978,20 @@ void main() {
       const RenderMarkdownOperation(body: 'a'),
       isNot(
         const RenderMarkdownOperation(body: 'a', contentType: 'text/plain'),
+      ),
+    );
+    expect(
+      PutPairsOperation(
+        body: [
+          Pair(['a'], 1),
+        ],
+      ),
+      isNot(
+        PutPairsOperation(
+          body: [
+            Pair(['b'], 1),
+          ],
+        ),
       ),
     );
   });

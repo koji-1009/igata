@@ -78,7 +78,7 @@
         "not": { "const": [] }
       },
       "NotPair": {
-        "description": "A record of strings admits [\"a\", \"b\"] too: not is ignored, with a warning.",
+        "description": "A tuple of strings admits [\"a\", \"b\"] too: not is ignored, with a warning.",
         "type": "array",
         "prefixItems": [{ "type": "string" }, { "type": "string" }],
         "items": false,

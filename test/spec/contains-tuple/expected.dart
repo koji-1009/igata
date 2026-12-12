@@ -8,8 +8,8 @@ sealed class StringOrNum { // oneOf
 /// Max items: `2`
 typedef Pair = List<StringOrNum>;
 
-/// Where contains can match only one place, that place is of its type and the length is fixed: a record.
-typedef Prefixed = (num, String);
+/// Where contains can match only one place, that place is of its type and the length is fixed: a tuple's class.
+class Prefixed(num item1, String item2);
 
 /// Between minItems and maxItems, contains is ignored, with a warning.
 ///

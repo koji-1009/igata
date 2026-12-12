@@ -1,7 +1,7 @@
 /// Min items: `2`
-typedef Point = (String, num);
+class Point(String item1, num item2);
 
-typedef IntPoint = (String, int);
+class IntPoint(String item1, int item2);
 
 sealed class Scalar { // oneOf
   ScalarString(String),
@@ -30,14 +30,28 @@ enum LettersList2Item {
 }
 
 sealed class Pair { // anyOf
-  PairVariant1((String, int)),
-  PairVariant2((String, int, bool)),
+  PairList1,
+  PairList2,
 }
 
+/// Min items: `2`
+class PairList1(String item1, int item2) implements Pair;
+
+/// Min items: `3`
+class PairList2(String item1, int item2, bool item3) implements Pair;
+
 sealed class Short { // anyOf
-  ShortVariant1((String, int)),
-  ShortVariant2((ShortList2Item1, int)),
+  ShortList1,
+  ShortList2,
 }
+
+/// Min items: `2`
+/// Max items: `2`
+class ShortList1(String item1, int item2) implements Short;
+
+/// Min items: `2`
+/// Max items: `2`
+class ShortList2(ShortList2Item1 item1, int item2) implements Short;
 
 enum ShortList2Item1 {
   b('b'),
