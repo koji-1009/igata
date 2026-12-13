@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
+import 'package:io/ansi.dart';
 import 'package:io/io.dart' show ExitCode;
 import 'package:path/path.dart' as p;
 import 'package:stack_trace/stack_trace.dart';
@@ -66,12 +67,12 @@ final class _Failure(final int code, final String message, {final String? at})
 
 /// ANSI styling of stderr, or none.
 final class const _Style(final bool enabled) {
-  String _wrap(String code, String text) =>
-      enabled ? '\x1B[${code}m$text\x1B[0m' : text;
+  String _wrap(AnsiCode code, String text) =>
+      overrideAnsiOutput(enabled, () => code.wrap(text)!);
 
-  String error(String text) => _wrap('31', text);
-  String warning(String text) => _wrap('33', text);
-  String info(String text) => _wrap('36', text);
+  String error(String text) => _wrap(red, text);
+  String warning(String text) => _wrap(yellow, text);
+  String info(String text) => _wrap(cyan, text);
 }
 
 final class _Runner(final CliIo io) extends CommandRunner<int> {

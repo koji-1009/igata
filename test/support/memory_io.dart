@@ -20,6 +20,9 @@ final class MemoryIo({
 
   /// The directory read from disk, if any.
   final String? root,
+
+  /// Whether ANSI escapes may be written to stderr.
+  @override final bool useAnsi = false,
 }) implements CliIo {
   this {
     for (final entry in files.entries) {
@@ -70,9 +73,6 @@ final class MemoryIo({
 
   @override
   StringSink get err => _err;
-
-  @override
-  bool get useAnsi => false;
 
   @override
   Uint8List read(String path) {

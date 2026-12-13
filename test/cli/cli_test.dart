@@ -327,6 +327,24 @@ void main() {
       );
     });
 
+    test('colours warnings yellow, notes cyan and errors red', () async {
+      final io = MemoryIo(files: {'openapi.json': warned}, useAnsi: true);
+      expect(await io.run(['generate', 'openapi.json', '-o', 'out']), 0);
+      expect(
+        io.stderr,
+        '\x1B[33m#/components/schemas/Name/not: warning: not is ignored: Dart '
+        'has no type for what it leaves out\x1B[0m\n'
+        '\x1B[36m#/components/schemas/Pair: info: a list whose items differ by '
+        'position is List<Object?> where its length varies\x1B[0m\n',
+      );
+      final missing = MemoryIo(useAnsi: true);
+      expect(await missing.run(['generate', 'nope.json', '-o', 'out']), 78);
+      expect(
+        missing.stderr,
+        '\x1B[31mnope.json: no such file or directory\x1B[0m\n',
+      );
+    });
+
     test('--json prints the result as JSON, and nothing on stderr', () async {
       final io = MemoryIo(files: {'openapi.json': warned});
       expect(
