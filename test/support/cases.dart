@@ -32,12 +32,10 @@ GenerateOptions readOptions(String dir) {
   for (final key in json.keys) {
     if (!const [
       'serializer',
-      'naming',
       'name',
       'client',
       'looseNullable',
       'binaryFormat',
-      'omittable',
     ].contains(key)) {
       throw StateError('unknown option $key in ${file.path}');
     }
@@ -47,15 +45,10 @@ GenerateOptions readOptions(String dir) {
       final String s => Serializer.parse(s)!,
       _ => Serializer.plain,
     },
-    naming: switch (json['naming']) {
-      final String n => Naming.parse(n)!,
-      _ => Naming.operationId,
-    },
     name: json['name'] as String? ?? 'Api',
     client: json['client'] as String? ?? 'client.dart',
     looseNullable: json['looseNullable'] as bool? ?? false,
     binaryFormat: json['binaryFormat'] as bool? ?? false,
-    omittable: json['omittable'] as bool? ?? true,
     version: 'test',
   );
 }

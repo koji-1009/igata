@@ -94,12 +94,10 @@ void main() {
               read: (url) => File.fromUri(url).readAsStringSync(),
               options: GenerateOptions(
                 serializer: serializer,
-                naming: options.naming,
                 name: options.name,
                 client: '../../client.dart',
                 looseNullable: options.looseNullable,
                 binaryFormat: options.binaryFormat,
-                omittable: options.omittable,
                 version: options.version,
               ),
             );

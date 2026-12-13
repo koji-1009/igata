@@ -119,8 +119,8 @@ void main() {
     );
   });
 
-  test('parameters and a body are read as an operation sends them', () {
-    const operation = SendShapeOperation(
+  test('parameters and a body are sent as the values they hold', () {
+    final request = const SendShapeOperation(
       shape: Even([
         [Even([])],
         [],
@@ -130,12 +130,32 @@ void main() {
         'b': Tree({'c': Tree({})}),
       }),
       body: Cons(1, Cons(2, null)),
+    ).toRawRequest(base);
+    // Each item of the array, an array itself, is its JSON text.
+    expect(request.url.query, 'shape=%5B%5B%5D%5D&shape=%5B%5D');
+    // Keys and values, each value an object's JSON text, percent-encoded.
+    expect(request.headers['x-tree'], 'a,%7B%7D,b,%7B%22c%22%3A%7B%7D%7D');
+    expect(sent(request), [
+      1,
+      [2, null],
+    ]);
+  });
+
+  test('a header is read as the value it holds', () {
+    final result = const SendShapeOperation().decodeResponse(
+      RawResponse(
+        statusCode: 204,
+        headers: {
+          'x-tree': ['a,%7B%7D,b,%7B%22c%22%3A%7B%7D%7D'],
+        },
+      ),
+    ) as SendShapeResult204;
+    expect(
+      result.xTree,
+      const Tree({
+        'a': Tree({}),
+        'b': Tree({'c': Tree({})}),
+      }),
     );
-    final hook = ReceiveShapeWebhook.fromRawRequest(
-      operation.toRawRequest(base),
-    );
-    expect(hook.shape, operation.shape);
-    expect(hook.xTree, operation.xTree);
-    expect(hook.body, operation.body);
   });
 }

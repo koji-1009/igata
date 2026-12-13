@@ -9,5 +9,5 @@ export 'src/cli/runner.dart' show runIgataCli;
 export 'src/diagnostics.dart' show Diagnostic, GenerateError;
 export 'src/generate.dart'
     show GenerateResult, barrelFile, generate, modelsFile, operationsFile;
-export 'src/options.dart' show GenerateOptions, Naming, Serializer;
+export 'src/options.dart' show GenerateOptions, Serializer;
 export 'src/version.dart' show packageVersion;

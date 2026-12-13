@@ -1,15 +1,6 @@
 {
   "openapi": "3.1.0",
   "info": { "title": "Never", "version": "1" },
-  "webhooks": {
-    "unmade": {
-      "post": {
-        "parameters": [{ "name": "q", "in": "query", "required": true, "schema": { "not": {} } }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "not": {} } } } },
-        "responses": { "204": { "description": "ok" } }
-      }
-    }
-  },
   "paths": {
     "/a": {
       "post": {

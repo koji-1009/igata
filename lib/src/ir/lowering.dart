@@ -76,20 +76,15 @@ final class _Boundary {
 /// typedefs.
 final class Lowering {
   /// Creates a lowering, whose fields take no name of [reservedFields].
-  new(
-    this.analyzer,
-    this.types, {
-    required this.omittable,
-    this.reservedFields = reservedMembers,
-  }) : _apart = false,
-       _comparing = {};
+  new(this.analyzer, this.types, {this.reservedFields = reservedMembers})
+    : _apart = false,
+      _comparing = {};
 
   /// A lowering of [real]'s schemas apart from it, for [_isTargetType]:
   /// with its names, and none of its declarations.
   new _apart(Lowering real)
     : analyzer = real.analyzer,
       types = NameAllocator(),
-      omittable = real.omittable,
       reservedFields = real.reservedFields,
       _apart = true,
       _comparing = real._comparing {
@@ -112,9 +107,6 @@ final class Lowering {
 
   /// Type names.
   final NameAllocator types;
-
-  /// Whether an optional nullable property is `Omittable<T?>`.
-  final bool omittable;
 
   /// The names a field gets `$` after.
   final Set<String> reservedFields;
@@ -1704,7 +1696,7 @@ final class Lowering {
       final Presence presence;
       if (isRequired) {
         presence = nullable ? Presence.requiredNullable : Presence.required;
-      } else if (nullable && omittable) {
+      } else if (nullable) {
         presence = Presence.omittable;
       } else {
         presence = Presence.optional;

@@ -72,11 +72,3 @@ mutation putTree: PutTreeOperation -> PutTreeResult {
   dataOrThrow: Maybe?;
   dataOrNull: Maybe?;
 }
-
-// POST treeAdded
-webhook treeAdded: TreeAddedWebhook -> TreeAddedWebhookResponse {
-  Even? shape; // query
-  Cons? body; // application/json
-  /// ok
-  204 TreeAddedWebhookResponse204;
-}

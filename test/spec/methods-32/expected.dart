@@ -44,9 +44,3 @@ mutation patchR: PatchROperation -> PatchRResult {
   other PatchRResultOther;
   dataOrThrow: Never;
 }
-
-// PURGE sync
-webhook purgeSync: PurgeSyncWebhook -> PurgeSyncWebhookResponse {
-  /// done
-  204 PurgeSyncWebhookResponse204;
-}

@@ -50,20 +50,4 @@ void main() {
       '&other=%2F%26&tags=a/b,c%26d',
     );
   });
-
-  test('what is sent so is read back', () {
-    final hook = PostSearchWebhook.fromRawRequest(
-      const PostSearchOperation(
-        q: plain,
-        trail: plain,
-        body: PostSearchRequest(next: plain, other: plain, tags: ['a/b', 'c']),
-      ).toRawRequest(null),
-    );
-    expect(hook.q, plain);
-    expect(hook.trail, plain);
-    expect(
-      hook.body,
-      const PostSearchRequest(next: plain, other: plain, tags: ['a/b', 'c']),
-    );
-  });
 }

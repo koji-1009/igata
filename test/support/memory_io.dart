@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -9,14 +8,11 @@ import 'package:path/path.dart' as p;
 /// A [CliIo] whose writes stay in memory and whose reads see them first,
 /// then the files under [root] on disk (when it has one).
 ///
-/// It starts with only `files` (path relative to `/work` → text), `bytes`
-/// (path relative to `/work` → bytes, which need not be UTF-8) and [stdin].
+/// It starts with only `files` (path relative to `/work` → text) and `bytes`
+/// (path relative to `/work` → bytes, which need not be UTF-8).
 final class MemoryIo({
   Map<String, String> files = const {},
   Map<String, List<int>> bytes = const {},
-
-  /// What standard input holds.
-  final List<int> stdin = const [],
 
   /// The directory read from disk, if any.
   final String? root,
@@ -85,9 +81,6 @@ final class MemoryIo({
   }
 
   @override
-  Future<Uint8List> readStdin() async => Uint8List.fromList(stdin);
-
-  @override
   bool exists(String path) =>
       written.containsKey(path) ||
       _bytes.containsKey(path) ||
@@ -103,28 +96,6 @@ final class MemoryIo({
 
   /// Runs the CLI with [args] against this I/O.
   Future<int> run(List<String> args) => runIgataCli(args, io: this);
-}
-
-/// A [Stdin] that gives [chunks], to stand for stdin through [IOOverrides].
-final class GivenStdin(
-  /// What it gives, in order.
-  final List<List<int>> chunks,
-) extends Stream<List<int>> implements Stdin {
-  @override
-  StreamSubscription<List<int>> listen(
-    void Function(List<int> event)? onData, {
-    Function? onError,
-    void Function()? onDone,
-    bool? cancelOnError,
-  }) => Stream.fromIterable(chunks).listen(
-    onData,
-    onError: onError,
-    onDone: onDone,
-    cancelOnError: cancelOnError,
-  );
-
-  @override
-  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// A [Stdout] that keeps what is written to it, to stand for stdout or

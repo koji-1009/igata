@@ -1,7 +1,3 @@
-class Pet {
-  String? id;
-}
-
 /// Is it up: an operation under each path that shares it
 // GET /health
 query getHealth: GetHealthOperation -> GetHealthResult {
@@ -20,23 +16,4 @@ query getV2Health: GetV2HealthOperation -> GetV2HealthResult {
   other GetV2HealthResultOther;
   dataOrThrow: String;
   dataOrNull: String?;
-}
-
-/// A path's and a webhook's: its schema has no readOnly or writeOnly property, so it is one type in either view.
-// POST /pets
-mutation postPets: PostPetsOperation -> PostPetsResult {
-  Pet? body; // application/json
-  /// ok
-  204 PostPetsResult204;
-  unexpected PostPetsResultUnexpected;
-  other PostPetsResultOther;
-  dataOrThrow: void;
-}
-
-/// A path's and a webhook's: its schema has no readOnly or writeOnly property, so it is one type in either view.
-// POST newPet
-webhook postNewPet: PostNewPetWebhook -> PostNewPetWebhookResponse {
-  Pet? body; // application/json
-  /// ok
-  204 PostNewPetWebhookResponse204;
 }

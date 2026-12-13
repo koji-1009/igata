@@ -14,8 +14,6 @@
       "BinaryContent": { "type": "string" },
       "Stream": { "type": "string" },
       "ServerSentEvent": { "type": "string" },
-      "RequestParameterException": { "type": "string" },
-      "RequestBodyException": { "type": "string" },
       "record": { "type": "object", "properties": { "file": { "type": "string", "format": "binary" }, "rest": { "type": "object" } } },
       "paths": { "type": "string" },
       "schemas": { "type": "string" },

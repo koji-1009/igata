@@ -43,15 +43,6 @@
       }
     }
   },
-  "webhooks": {
-    "ping": {
-      "post": {
-        "description": "A webhook's servers are not read: the API sends it.",
-        "servers": [{ "url": "https://ignored.example.com" }],
-        "responses": { "204": { "description": "ok" } }
-      }
-    }
-  },
   "components": {
     "schemas": {
       "GetAssetServers": { "type": "object", "properties": { "url": { "type": "string" } } }

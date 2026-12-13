@@ -270,10 +270,6 @@ void _factory(CodeWriter w, Codec codec, ClassDecl c, List<Field> params) {
         ..line(switch (f.presence) {
           Presence.required || Presence.requiredNullable =>
             'required ${fieldType(codec, f)} ${f.name},',
-          // freezed takes a type without `?` for one that does not admit
-          // `null`, and asks for a default.
-          Presence.optional when _named(f.type.asNullable) is NeverType =>
-            '@Default(null) ${fieldType(codec, f)} ${f.name},',
           Presence.optional => '${fieldType(codec, f)} ${f.name},',
           Presence.omittable =>
             '@Default(Omitted<${codec.typeName(f.type.asNullable)}>()) '
@@ -447,8 +443,6 @@ void _toJson(
         case Presence.requiredNullable:
           w.line('$key: ${codec.encode(f.type, self)},');
         case Presence.optional:
-          // A field whose value can only be `null` is written as no key.
-          if (_named(f.type) is NeverType) continue;
           if (codec.isIdentity(f.type.nonNull)) {
             w.line('$key: ?$self,');
             continue;

@@ -58,13 +58,6 @@ query getStatus: GetStatusOperation -> GetStatusResult {
   dataOrThrow: void;
 }
 
-/// A webhook's servers are not read: the API sends it.
-// POST ping
-webhook postPing: PostPingWebhook -> PostPingWebhookResponse {
-  /// ok
-  204 PostPingWebhookResponse204;
-}
-
 servers {
   /// Each server of the document is a function, its variables named parameters.
   server1() => 'https://api.example.com';

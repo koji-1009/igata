@@ -1,4 +1,4 @@
-/// `igata.yaml`: the options of `generate` and `check`, flat.
+/// `igata.yaml`: the options of `generate`, flat.
 library;
 
 import 'package:yaml/yaml.dart';
@@ -29,9 +29,6 @@ final class const Config({
   /// `serializer`.
   final Serializer? serializer,
 
-  /// `naming`.
-  final Naming? naming,
-
   /// `name`.
   final String? name,
 
@@ -43,12 +40,6 @@ final class const Config({
 
   /// `binary_format`.
   final bool? binaryFormat,
-
-  /// `omittable`.
-  final bool? omittable,
-
-  /// `omit_version`.
-  final bool? omitVersion,
 }) {
   /// Reads the config file [label] (its name as reported) from [text].
   /// Throws [ConfigException].
@@ -121,15 +112,10 @@ final class const Config({
       serializer: choice('serializer', Serializer.parse, [
         for (final s in Serializer.values) s.cliName,
       ]),
-      naming: choice('naming', Naming.parse, [
-        for (final n in Naming.values) n.cliName,
-      ]),
       name: string('name'),
       client: string('client'),
       looseNullable: boolean('loose_nullable'),
       binaryFormat: boolean('binary_format'),
-      omittable: boolean('omittable'),
-      omitVersion: boolean('omit_version'),
     );
   }
 
@@ -138,29 +124,9 @@ final class const Config({
     'input',
     'output',
     'serializer',
-    'naming',
     'name',
     'client',
     'loose_nullable',
     'binary_format',
-    'omittable',
-    'omit_version',
   ];
 }
-
-/// The text `igata init --config` writes.
-String configTemplate({required String output}) =>
-    '''
-# igata generate / check read this file from the current directory (or the
-# one --config names). Paths are relative to it; command-line options win.
-input: openapi.yaml
-output: $output
-# serializer: plain          # plain | freezed | equatable
-# naming: operation-id       # operation-id | method-path
-# name: Api                  # ApiSchema, ApiServers, ApiOperations
-# client: client.dart        # the runtime's import URI from the output directory
-# loose_nullable: false      # read 3.0 nullable: true as "this schema or null"
-# binary_format: false       # read 3.1 and 3.2 format: binary as bytes, as 3.0 does
-# omittable: true            # Omittable<T?> for optional nullable properties
-# omit_version: false        # leave the version out of each file's first line
-''';

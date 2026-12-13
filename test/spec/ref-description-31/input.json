@@ -21,15 +21,6 @@
       }
     }
   },
-  "webhooks": {
-    "itemAdded": {
-      "post": {
-        "responses": {
-          "200": { "$ref": "#/components/responses/Created", "description": "And a webhook response's." }
-        }
-      }
-    }
-  },
   "components": {
     "parameters": {
       "Page": { "name": "page", "in": "query", "description": "Replaced.", "schema": { "type": "integer" } },

@@ -46,20 +46,12 @@
           { "name": "x-tree", "in": "header", "schema": { "$ref": "#/components/schemas/Tree" } }
         ],
         "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cons" } } } },
-        "responses": { "204": { "description": "Sent." } }
-      }
-    }
-  },
-  "webhooks": {
-    "shape": {
-      "post": {
-        "operationId": "receiveShape",
-        "parameters": [
-          { "name": "shape", "in": "query", "schema": { "$ref": "#/components/schemas/Even" } },
-          { "name": "x-tree", "in": "header", "schema": { "$ref": "#/components/schemas/Tree" } }
-        ],
-        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cons" } } } },
-        "responses": { "204": { "description": "Received." } }
+        "responses": {
+          "204": {
+            "description": "Sent.",
+            "headers": { "x-tree": { "schema": { "$ref": "#/components/schemas/Tree" } } }
+          }
+        }
       }
     }
   },

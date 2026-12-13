@@ -18,9 +18,6 @@ import '../templates/templates.dart';
 import '../version.dart';
 import 'io.dart';
 
-/// Exit code: `check` found a file that `generate` would change.
-const outOfDate = 1;
-
 /// Runs the CLI with [args] and returns the exit code. Errors go to [io]'s
 /// `err`; nothing calls `exit`.
 Future<int> runIgataCli(List<String> args, {CliIo? io}) async {
@@ -35,16 +32,6 @@ Future<int> runIgataCli(List<String> args, {CliIo? io}) async {
       ..writeln(e.usage);
     return ExitCode.usage.code;
   } on _Failure catch (e) {
-    final json = runner.json;
-    if (json != null) {
-      cli.out.writeln(
-        jsonEncode({
-          'ok': false,
-          'error': {'at': e.at, 'message': e.message},
-          'exitCode': e.code,
-        }),
-      );
-    }
     cli.err.writeln(e.at == null ? e.message : '${e.at}: ${e.message}');
     return e.code;
   } on Object catch (e, st) {
@@ -79,31 +66,21 @@ final class _Runner(final CliIo io) extends CommandRunner<int> {
         abbr: 'v',
         negatable: false,
         help: 'Print the stack trace of an internal error.',
-      )
-      ..addFlag(
-        'json',
-        negatable: false,
-        help: 'Print the result as one JSON object on stdout.',
       );
     addCommand(_GenerateCommand(this));
-    addCommand(_CheckCommand(this));
     addCommand(_InitCommand(this));
   }
 
   bool verbose = false;
-
-  /// The JSON result being built, under `--json`.
-  Map<String, Object?>? json;
 
   @override
   String get invocation => 'igata <command> [arguments]';
 
   @override
   String? get usageFooter =>
-      '\nExit codes: 0 success, 1 check found a difference, 64 usage error, '
-      '65 an error in the document, 70 a bug in igata, 73 init would '
-      'overwrite a file, 74 a file cannot be written, 78 a config or input '
-      'file cannot be read.';
+      '\nExit codes: 0 success, 64 usage error, 65 an error in the document, '
+      '70 a bug in igata, 73 init would overwrite a file, 74 a file cannot '
+      'be written, 78 a config or input file cannot be read.';
 
   @override
   void printUsage() => io.out.writeln(usage);
@@ -111,13 +88,8 @@ final class _Runner(final CliIo io) extends CommandRunner<int> {
   @override
   Future<int?> runCommand(ArgResults topLevelResults) async {
     verbose = topLevelResults.flag('verbose');
-    if (topLevelResults.flag('json')) json = {};
     if (topLevelResults.flag('version')) {
-      if (json != null) {
-        io.out.writeln(jsonEncode({'ok': true, 'version': packageVersion}));
-      } else {
-        io.out.writeln('igata $packageVersion');
-      }
+      io.out.writeln('igata $packageVersion');
       return ExitCode.success.code;
     }
     if (topLevelResults.command == null &&
@@ -127,15 +99,9 @@ final class _Runner(final CliIo io) extends CommandRunner<int> {
     }
     return await super.runCommand(topLevelResults);
   }
-
-  /// Prints a warning or note to stderr, unless `--json` collects it.
-  void diagnose(Diagnostic d, String kind) {
-    io.err.writeln('${d.at}: $kind: ${d.message}');
-  }
 }
 
-/// What `generate` and `check` share: their options and the generation.
-abstract base class _GenerateBase(final _Runner app) extends Command<int> {
+final class _GenerateCommand(final _Runner app) extends Command<int> {
   this {
     argParser
       ..addOption(
@@ -155,13 +121,6 @@ abstract base class _GenerateBase(final _Runner app) extends Command<int> {
         abbr: 's',
         allowed: [for (final s in Serializer.values) s.cliName],
         help: 'How models are written (default: plain).',
-      )
-      ..addOption(
-        'naming',
-        allowed: [for (final n in Naming.values) n.cliName],
-        help:
-            'How operations are named: by operationId, or by method and path '
-            '(default: operation-id).',
       )
       ..addOption(
         'name',
@@ -186,30 +145,33 @@ abstract base class _GenerateBase(final _Runner app) extends Command<int> {
         help:
             'In 3.1 and 3.2, read format: binary as bytes, as 3.0 does, where '
             'OpenAPI 3.1 makes it a string.',
-      )
-      ..addFlag(
-        'omittable',
-        defaultsTo: true,
-        help:
-            'Type optional nullable properties as Omittable<T?>, which tells '
-            'a missing key from null (--no-omittable: T?).',
-      )
-      ..addFlag(
-        'omit-version',
-        help: "Leave igata's version out of the first line of each file.",
       );
   }
 
   CliIo get io => app.io;
 
   @override
-  String get invocation => 'igata $name [input | - for stdin] [options]';
+  String get name => 'generate';
+
+  @override
+  String get description =>
+      'Write the client for an OpenAPI document: api.dart, '
+      'models.igata.dart, operations.igata.dart (and client.dart when '
+      'missing).';
+
+  @override
+  String get invocation => 'igata generate [input] [options]';
 
   @override
   void printUsage() => io.out.writeln(usage);
 
-  /// The files `generate` writes for the arguments: path → content.
-  Future<Map<String, String>> generateFiles() async {
+  @override
+  Future<int> run() async {
+    return _write(io, generateFiles());
+  }
+
+  /// The files to write for the arguments: path → content.
+  Map<String, String> generateFiles() {
     final results = argResults!;
     final cwd = io.currentDirectory;
     // The config file: named, or igata.yaml when there is one.
@@ -232,13 +194,9 @@ abstract base class _GenerateBase(final _Runner app) extends Command<int> {
     if (results.rest.length > 1) {
       usageException('Unexpected argument: ${results.rest[1]}');
     }
-    // The document's path, or null for stdin.
-    final String? inputPath;
+    final String inputPath;
     final String inputLabel;
-    if (results.rest case ['-']) {
-      inputLabel = 'stdin';
-      inputPath = null;
-    } else if (results.rest.isNotEmpty) {
+    if (results.rest.isNotEmpty) {
       inputLabel = results.rest.single;
       inputPath = p.normalize(p.join(cwd, inputLabel));
     } else if (config.input case final input?) {
@@ -283,14 +241,11 @@ abstract base class _GenerateBase(final _Runner app) extends Command<int> {
         config.serializer,
         Serializer.plain,
       ),
-      naming: pick('naming', Naming.parse, config.naming, Naming.operationId),
       name: pick('name', (s) => s, config.name, 'Api'),
       client: pick('client', (s) => s, config.client, 'client.dart'),
       looseNullable: flag('loose-nullable', config.looseNullable, false),
       binaryFormat: flag('binary-format', config.binaryFormat, false),
-      omittable: flag('omittable', config.omittable, true),
       version: packageVersion,
-      omitVersion: flag('omit-version', config.omitVersion, false),
     );
     if (!RegExp(r'^[A-Z][A-Za-z0-9]*$').hasMatch(options.name)) {
       usageException(
@@ -298,45 +253,24 @@ abstract base class _GenerateBase(final _Runner app) extends Command<int> {
       );
     }
 
-    final code = ExitCode.config.code;
     final GenerateResult result;
     try {
-      result = inputPath == null
-          // stdin has no location, from which other files would be found.
-          ? generate(
-              _text(await io.readStdin(), inputLabel, code),
-              url: p.toUri(p.join(cwd, '-')),
-              read: (_) => throw const _ReadError(
-                'the document read from stdin has no location',
-              ),
-              options: options,
-            )
-          : generate(
-              _readText(inputPath, inputLabel, code),
-              url: p.toUri(inputPath),
-              read: (url) =>
-                  _utf8(io.read(p.fromUri(url))) ??
-                  (throw const _ReadError('not valid UTF-8')),
-              options: options,
-            );
+      result = generate(
+        _readText(inputPath, inputLabel, ExitCode.config.code),
+        url: p.toUri(inputPath),
+        read: (url) =>
+            _utf8(io.read(p.fromUri(url))) ??
+            (throw const _ReadError('not valid UTF-8')),
+        options: options,
+      );
     } on GenerateError catch (e) {
       throw _Failure(ExitCode.data.code, e.message, at: e.at);
     }
-    final json = app.json;
-    if (json != null) {
-      json['warnings'] = [
-        for (final w in result.warnings) {'at': w.at, 'message': w.message},
-      ];
-      json['infos'] = [
-        for (final i in result.infos) {'at': i.at, 'message': i.message},
-      ];
-    } else {
-      for (final w in result.warnings) {
-        app.diagnose(w, 'warning');
-      }
-      for (final i in result.infos) {
-        app.diagnose(i, 'info');
-      }
+    for (final w in result.warnings) {
+      _diagnose(w, 'warning');
+    }
+    for (final i in result.infos) {
+      _diagnose(i, 'info');
     }
     final files = {
       for (final entry in result.files.entries)
@@ -347,12 +281,14 @@ abstract base class _GenerateBase(final _Runner app) extends Command<int> {
     final client = options.client;
     if (!client.contains(':') && client.endsWith('.dart')) {
       final clientPath = p.normalize(p.join(outputDir, p.fromUri(client)));
-      if (!io.exists(clientPath)) {
-        files[clientPath] = _owned(clientTemplate, options.omitVersion);
-      }
+      if (!io.exists(clientPath)) files[clientPath] = _owned(clientTemplate);
     }
     return files;
   }
+
+  /// Prints a warning or note to stderr.
+  void _diagnose(Diagnostic d, String kind) =>
+      io.err.writeln('${d.at}: $kind: ${d.message}');
 
   /// [path]'s text; a missing or unreadable file fails with [code].
   String _readText(String path, String label, int code) {
@@ -362,15 +298,8 @@ abstract base class _GenerateBase(final _Runner app) extends Command<int> {
     } on CliIoException catch (e) {
       throw _Failure(code, e.message, at: label);
     }
-    return _text(bytes, label, code);
+    return _utf8(bytes) ?? (throw _Failure(code, 'not valid UTF-8', at: label));
   }
-
-  /// [bytes] as UTF-8 text; else it fails with [code], at [label].
-  String _text(List<int> bytes, String label, int code) =>
-      _utf8(bytes) ?? (throw _Failure(code, 'not valid UTF-8', at: label));
-
-  /// The path [path] as reported: relative to the working directory.
-  String label(String path) => p.relative(path, from: io.currentDirectory);
 }
 
 /// A referenced file that cannot be read; the message is reported after its
@@ -381,11 +310,9 @@ final class const _ReadError(final String message) implements Exception {
 }
 
 /// [source], a file the project owns (the runtime, an adapter), with the
-/// line that says which igata wrote it first, its version left out where
-/// [omitVersion].
-String _owned(String source, bool omitVersion) =>
-    '// Written by igata${omitVersion ? '' : ' $packageVersion'}. '
-    'This file is yours to edit.\n'
+/// line that says which igata wrote it first.
+String _owned(String source) =>
+    '// Written by igata $packageVersion. This file is yours to edit.\n'
     '$source';
 
 /// [bytes] as UTF-8 text, or `null`.
@@ -394,76 +321,6 @@ String? _utf8(List<int> bytes) {
     return utf8.decode(bytes);
   } on FormatException {
     return null;
-  }
-}
-
-final class _GenerateCommand(super.app) extends _GenerateBase {
-  @override
-  String get name => 'generate';
-
-  @override
-  String get description =>
-      'Write the client for an OpenAPI document: api.dart, '
-      'models.igata.dart, operations.igata.dart (and client.dart when '
-      'missing).';
-
-  @override
-  Future<int> run() async {
-    final files = await generateFiles();
-    final written = <String>[];
-    for (final entry in files.entries) {
-      try {
-        io.write(entry.key, entry.value);
-      } on CliIoException catch (e) {
-        throw _Failure(ExitCode.ioError.code, e.message, at: label(entry.key));
-      }
-      written.add(label(entry.key));
-    }
-    final json = app.json;
-    if (json != null) {
-      io.out.writeln(jsonEncode({'ok': true, 'written': written, ...json}));
-    } else {
-      for (final path in written) {
-        io.out.writeln('wrote $path');
-      }
-    }
-    return ExitCode.success.code;
-  }
-}
-
-final class _CheckCommand(super.app) extends _GenerateBase {
-  @override
-  String get name => 'check';
-
-  @override
-  String get description =>
-      'Exit with 1 when generate would change the output directory (CI).';
-
-  @override
-  Future<int> run() async {
-    final files = await generateFiles();
-    final outdated = <String>[];
-    for (final entry in files.entries) {
-      String? current;
-      try {
-        current = utf8.decode(io.read(entry.key));
-      } on CliIoException {
-        current = null;
-      } on FormatException {
-        current = null;
-      }
-      if (current != entry.value) outdated.add(label(entry.key));
-    }
-    final json = app.json;
-    if (json != null) {
-      io.out.writeln(
-        jsonEncode({'ok': outdated.isEmpty, 'outOfDate': outdated, ...json}),
-      );
-    }
-    for (final path in outdated) {
-      io.err.writeln('$path: out of date; run igata generate');
-    }
-    return outdated.isEmpty ? ExitCode.success.code : outOfDate;
   }
 }
 
@@ -483,16 +340,6 @@ final class _InitCommand(final _Runner app) extends Command<int> {
         allowed: adapterTemplates.keys.toList(),
         help: 'Also write an HttpFetch over this HTTP library.',
       )
-      ..addFlag(
-        'config',
-        negatable: false,
-        help: 'Also write $configFile in the current directory.',
-      )
-      ..addFlag(
-        'omit-version',
-        negatable: false,
-        help: "Leave igata's version out of the first line of each file.",
-      )
       ..addFlag('force', abbr: 'f', negatable: false, help: 'Overwrite files.');
   }
 
@@ -504,7 +351,7 @@ final class _InitCommand(final _Runner app) extends Command<int> {
   @override
   String get description =>
       'Write the runtime (client.dart), which is yours to edit, and '
-      'optionally an adapter and $configFile.';
+      'optionally an adapter.';
 
   @override
   void printUsage() => io.out.writeln(usage);
@@ -516,20 +363,13 @@ final class _InitCommand(final _Runner app) extends Command<int> {
       usageException('Unexpected argument: ${results.rest.first}');
     }
     final cwd = io.currentDirectory;
-    final output = results.option('output')!;
-    final dir = p.normalize(p.join(cwd, output));
-    final omitVersion = results.flag('omit-version');
+    final dir = p.normalize(p.join(cwd, results.option('output')!));
     final files = <String, String>{
-      p.join(dir, 'client.dart'): _owned(clientTemplate, omitVersion),
+      p.join(dir, 'client.dart'): _owned(clientTemplate),
     };
     if (results.option('adapter') case final adapter?) {
       final (file, source) = adapterTemplates[adapter]!;
-      files[p.join(dir, file)] = _owned(source, omitVersion);
-    }
-    if (results.flag('config')) {
-      files[p.join(cwd, configFile)] = configTemplate(
-        output: p.posix.joinAll(p.split(p.relative(dir, from: cwd))),
-      );
+      files[p.join(dir, file)] = _owned(source);
     }
     final force = results.flag('force');
     for (final path in files.keys) {
@@ -541,23 +381,24 @@ final class _InitCommand(final _Runner app) extends Command<int> {
         );
       }
     }
-    final written = <String>[];
-    for (final entry in files.entries) {
-      final shown = p.relative(entry.key, from: cwd);
-      try {
-        io.write(entry.key, entry.value);
-      } on CliIoException catch (e) {
-        throw _Failure(ExitCode.ioError.code, e.message, at: shown);
-      }
-      written.add(shown);
-    }
-    if (app.json != null) {
-      io.out.writeln(jsonEncode({'ok': true, 'written': written}));
-    } else {
-      for (final path in written) {
-        io.out.writeln('wrote $path');
-      }
-    }
-    return ExitCode.success.code;
+    return _write(io, files);
   }
+}
+
+/// Writes [files] (path → content), then prints `wrote <path>` for each.
+int _write(CliIo io, Map<String, String> files) {
+  final written = <String>[];
+  for (final entry in files.entries) {
+    final shown = p.relative(entry.key, from: io.currentDirectory);
+    try {
+      io.write(entry.key, entry.value);
+    } on CliIoException catch (e) {
+      throw _Failure(ExitCode.ioError.code, e.message, at: shown);
+    }
+    written.add(shown);
+  }
+  for (final path in written) {
+    io.out.writeln('wrote $path');
+  }
+  return ExitCode.success.code;
 }

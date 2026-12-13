@@ -51,7 +51,10 @@ void main() {
         editions.toRawRequest(base).url.toString(),
         'https://api.example.com/base/b%C3%BCcher/978/alte%20ausgaben',
       );
-      expect(editions.canonicalKey, 'GET /b%C3%BCcher/978/alte%20ausgaben');
+      expect(
+        '$editions',
+        'GetOldEditionsOperation(GET /b%C3%BCcher/978/alte%20ausgaben)',
+      );
     });
 
     test('a trailing / is kept', () {
@@ -61,7 +64,7 @@ void main() {
         'https://api.example.com/base/',
       );
       expect(root.toRawRequest(null).url.toString(), '/');
-      expect(root.canonicalKey, 'GET /');
+      expect('$root', 'GetRootOperation(GET /)');
     });
   });
 
@@ -198,7 +201,7 @@ void main() {
         search.toRawRequest(base).url.toString(),
         'https://api.example.com/base/search?$query',
       );
-      expect(search.canonicalKey, 'GET /search?$query');
+      expect('$search', 'SearchOperation(GET /search?$query)');
       expect(search.queryParametersAll, {
         'q': ["a b&c(!*')~"],
         'tags': ['x', 'y'],
@@ -257,7 +260,7 @@ void main() {
         within: Filter(),
       );
       expect(search.toRawRequest(null).url.toString(), '/search?q=');
-      expect(search.canonicalKey, 'GET /search?q=');
+      expect('$search', 'SearchOperation(GET /search?q=)');
       expect(search.queryParametersAll, {
         'q': [''],
       });
@@ -271,7 +274,10 @@ void main() {
         download.toRawRequest(base).url.toString(),
         'https://api.example.com/base/files/a%20b?download=1&as=raw',
       );
-      expect(download.canonicalKey, 'GET /files/a%20b?download=1&as=raw');
+      expect(
+        '$download',
+        'DownloadFileOperation(GET /files/a%20b?download=1&as=raw)',
+      );
       expect(download.queryParametersAll, {
         'download': ['1'],
         'as': ['raw'],
@@ -284,7 +290,7 @@ void main() {
         search.toRawRequest(base).url.toString(),
         'https://api.example.com/base/search?beta=true&q=x',
       );
-      expect(search.canonicalKey, 'GET /search?beta=true&q=x');
+      expect('$search', 'SearchBetaOperation(GET /search?beta=true&q=x)');
       expect(search.queryParametersAll, {
         'beta': ['true'],
         'q': ['x'],
@@ -321,82 +327,26 @@ void main() {
         '//api.example.com/v2/search?q=x',
       );
     });
-
-    test(
-      "withOrigin takes the origin's scheme, host and port, and keeps the path "
-      'and query',
-      () async {
-        final sent = <RawRequest>[];
-        Future<RawResponse> fetch(RawRequest request) async {
-          sent.add(request);
-          return RawResponse(statusCode: 204);
-        }
-
-        final client = ApiClient(
-          baseUrl: Uri.parse('https://api.example.com:8443/base?key=k'),
-          fetch: fetch,
-        );
-        await client
-            .withOrigin(Uri.parse('https://staging.example.com'))
-            .search(q: 'x');
-        await client
-            .withOrigin(Uri.parse('http://localhost:8080'))
-            .search(q: 'x');
-        await ApiClient(fetch: fetch)
-            .withOrigin(Uri.parse('http://localhost:8080'))
-            .search(q: 'x');
-        expect(
-          [for (final request in sent) request.url.toString()],
-          [
-            'https://staging.example.com/base/search?key=k&q=x',
-            'http://localhost:8080/base/search?key=k&q=x',
-            'http://localhost:8080/search?q=x',
-          ],
-        );
-      },
-    );
-
-    test('withBaseUrl replaces it, or leaves it out', () async {
-      final sent = <RawRequest>[];
-      final client = ApiClient(
-        baseUrl: base,
-        fetch: (request) async {
-          sent.add(request);
-          return RawResponse(statusCode: 204);
-        },
-      );
-      await client
-          .withBaseUrl(Uri.parse('https://other.example.com/v3'))
-          .search(q: 'x');
-      await client.withBaseUrl(null).search(q: 'x');
-      expect(
-        [for (final request in sent) request.url.toString()],
-        ['https://other.example.com/v3/search?q=x', '/search?q=x'],
-      );
-    });
   });
 
   group('an operation with servers of its own', () {
     test('is sent to its server, whatever the base URL', () async {
       final sent = <RawRequest>[];
-      final client = ApiClient(
-        baseUrl: base,
-        fetch: (request) async {
-          sent.add(request);
-          return RawResponse(statusCode: 204);
-        },
-      );
+      Future<RawResponse> fetch(RawRequest request) async {
+        sent.add(request);
+        return RawResponse(statusCode: 204);
+      }
+
       final eu = GetAssetServers.server1(region: 'eu');
-      await client.getAsset(server: eu, id: 'a b');
-      await client
-          .withOrigin(Uri.parse('http://localhost:8080'))
-          .getAsset(server: eu, id: '1');
-      await client.withBaseUrl(null).getAsset(server: eu, id: '1');
+      await ApiClient(
+        baseUrl: base,
+        fetch: fetch,
+      ).getAsset(server: eu, id: 'a b');
+      await ApiClient(fetch: fetch).getAsset(server: eu, id: '1');
       expect(
         [for (final request in sent) request.url.toString()],
         [
           'https://eu.assets.example.com/v2/assets/a%20b',
-          'https://eu.assets.example.com/v2/assets/1',
           'https://eu.assets.example.com/v2/assets/1',
         ],
       );
@@ -420,7 +370,7 @@ void main() {
       );
     });
 
-    test('its server is part of its value, not of canonicalKey', () {
+    test('its server is part of its value', () {
       final us = GetAssetOperation(server: GetAssetServers.server1(), id: '1');
       final eu = GetAssetOperation(
         server: GetAssetServers.server1(region: 'eu'),
@@ -438,8 +388,6 @@ void main() {
         GetAssetOperation(server: GetAssetServers.server1(), id: '1').hashCode,
       );
       expect(us, isNot(eu));
-      expect(us.canonicalKey, 'GET /assets/1');
-      expect(eu.canonicalKey, us.canonicalKey);
     });
   });
 
@@ -481,17 +429,14 @@ void main() {
   });
 
   test('operations that differ in a header, a cookie or the body are not '
-      'equal, though their canonicalKey is', () {
+      'equal', () {
     const a = SendHeadersOperation(xRequestId: 'a', session: 's');
     const b = SendHeadersOperation(xRequestId: 'b', session: 's');
     const c = SendHeadersOperation(xRequestId: 'a', session: 't');
-    expect(a.canonicalKey, b.canonicalKey);
-    expect(a.canonicalKey, c.canonicalKey);
     expect(a, isNot(b));
     expect(a, isNot(c));
     expect(a, const SendHeadersOperation(xRequestId: 'a', session: 's'));
     const note = PutNoteOperation(body: 'x');
-    expect(note.canonicalKey, const PutNoteOperation(body: 'y').canonicalKey);
     expect(note, isNot(const PutNoteOperation(body: 'y')));
     final cache = {note: 1};
     expect(cache[const PutNoteOperation(body: 'x')], 1);

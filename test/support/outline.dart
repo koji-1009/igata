@@ -3,13 +3,13 @@
 /// expectations written by hand.
 library;
 
-import '../generate.dart';
-import '../ir/nominal_ir.dart';
-import '../ir/operations.dart';
-import '../ir/semantics_ir.dart' show Doc;
-import 'code_writer.dart';
-import 'codec.dart';
-import 'operation_emitter.dart';
+import 'package:igata/src/emit/code_writer.dart';
+import 'package:igata/src/emit/codec.dart';
+import 'package:igata/src/emit/operation_emitter.dart';
+import 'package:igata/src/generate.dart';
+import 'package:igata/src/ir/nominal_ir.dart';
+import 'package:igata/src/ir/operations.dart';
+import 'package:igata/src/ir/semantics_ir.dart' show Doc;
 
 /// The outline of [model]: its declarations in the order they are written,
 /// then the operations and the servers, with the documentation comments
@@ -125,16 +125,6 @@ String outline(ApiModel model) {
       gap();
       _servers(w, 'servers ${op.serversName} {', op.servers);
     }
-    for (final hook in model.hooks) {
-      if (hook.callback?.$2 != op) continue;
-      gap();
-      _hook(w, codec, hook);
-    }
-  }
-  for (final hook in model.hooks) {
-    if (hook.callback != null) continue;
-    gap();
-    _hook(w, codec, hook);
   }
   // The default server (`/`, without a description) is left out.
   final byDefault = switch (model.servers) {
@@ -292,48 +282,6 @@ void _operation(CodeWriter w, Codec codec, OperationIR op) {
       ..line('other ${op.otherName};')
       ..line('dataOrThrow: $dataType;');
     if (orNull != null) w.line('dataOrNull: $orNull;');
-  });
-}
-
-/// A webhook or callback: its parameters and body, which the API sends, and
-/// its responses, which the receiver does.
-void _hook(CodeWriter w, Codec codec, HookIR hook) {
-  final kind = hook.callback == null ? 'webhook' : 'callback';
-  w
-    ..doc(hook.doc)
-    ..deprecated(hook.doc)
-    ..line('// ${hook.method} ${hook.target}');
-  w.block('$kind ${hook.member}: ${hook.className} -> ${hook.responseName} {', () {
-    for (final p in hook.params) {
-      _param(w, codec, p);
-    }
-    final body = hook.body;
-    if (body != null) {
-      w
-        ..doc(body.doc)
-        ..line(
-          '${body.required ? 'required ' : ''}'
-          '${codec.typeName(body.type)} body; // ${_media(body.media)}',
-        );
-    }
-    for (final r in hook.responses) {
-      final content = r.body;
-      final line =
-          '${r.status} ${r.variant}'
-          '${content == null ? '' : ': ${codec.typeName(content.type)} (${_media(content.media)})'}';
-      w.doc(r.doc);
-      final named = content != null && content.named;
-      if (r.headers.isEmpty && !named) {
-        w.line('$line;');
-        continue;
-      }
-      w.block('$line {', () {
-        if (named) _contentType(w, content);
-        for (final h in r.headers) {
-          _header(w, codec, h);
-        }
-      });
-    }
   });
 }
 

@@ -127,10 +127,6 @@ abstract interface class ApiOperation<TSchema, R> {
   /// The query parameters, decoded, in the order they are sent.
   Map<String, List<String>> get queryParametersAll;
 
-  /// `GET /users/1?include=profile`: the method, path and query, without
-  /// the host or base path; equal for equal requests.
-  String get canonicalKey;
-
   /// The request for [baseUrl] (a relative URL when it is `null`).
   RawRequest toRawRequest(Uri? baseUrl);
 
@@ -177,8 +173,8 @@ sealed class IgataClient<TSchema> {
   /// [handler] receives the operation as the schema's sealed type, so a
   /// `switch` over it is checked for exhaustiveness. It returns the
   /// operation's result, or a [RawResponse] that the operation decodes.
-  /// [withOrigin], [withBaseUrl], [withFetch], [withHeaders] and
-  /// [withContext] return it as it is; [withSend] wraps it.
+  /// [withFetch], [withHeaders] and [withContext] return it as it is;
+  /// [withSend] wraps it.
   const factory fake(FutureOr<Object?> Function(TSchema operation) handler) =
       _FakeClient<TSchema>;
 
@@ -188,13 +184,6 @@ sealed class IgataClient<TSchema> {
 
   /// Sends [operation] and returns its result.
   Future<R> send<R>(ApiOperation<TSchema, R> operation);
-
-  /// This client with the scheme, host and port of [origin] (none where it
-  /// has none), keeping the base URL's path and query.
-  IgataClient<TSchema> withOrigin(Uri origin);
-
-  /// This client with another base URL, or none.
-  IgataClient<TSchema> withBaseUrl(Uri? baseUrl);
 
   /// This client sending through the [HttpFetch] [wrap] makes of its own:
   /// to add authentication, retries or logging to some requests.
@@ -211,8 +200,9 @@ sealed class IgataClient<TSchema> {
   IgataClient<TSchema> withContext(Object? context);
 
   /// This client sending each operation through the send [wrap] makes of
-  /// its own: to retry the [QueryOperation]s, or to cache results by
-  /// [ApiOperation.canonicalKey]. The other `with` methods keep it.
+  /// its own: to retry the [QueryOperation]s, or to cache results by the
+  /// operation, which is equal by its fields. The other `with` methods keep
+  /// it.
   IgataClient<TSchema> withSend(
     IgataSend<TSchema> Function(IgataSend<TSchema> next) wrap,
   ) => _WrappedClient(this, wrap);
@@ -250,7 +240,6 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   }
 
   _HttpClient<TSchema> _with({
-    required Uri? baseUrl,
     HttpFetch? fetch,
     Map<String, String>? headers,
     Object? context = _keep,
@@ -262,32 +251,11 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   );
 
   @override
-  IgataClient<TSchema> withOrigin(Uri origin) {
-    final base = baseUrl;
-    return _with(
-      // An origin without an authority leaves none (`///v1` would have an
-      // empty one).
-      baseUrl: Uri(
-        scheme: origin.hasScheme ? origin.scheme : null,
-        userInfo: origin.hasAuthority ? origin.userInfo : null,
-        host: origin.hasAuthority ? origin.host : null,
-        port: origin.hasPort ? origin.port : null,
-        path: base?.path,
-        query: base != null && base.hasQuery ? base.query : null,
-      ),
-    );
-  }
-
-  @override
-  IgataClient<TSchema> withBaseUrl(Uri? baseUrl) => _with(baseUrl: baseUrl);
-
-  @override
   IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap) =>
-      _with(baseUrl: baseUrl, fetch: wrap(_fetch));
+      _with(fetch: wrap(_fetch));
 
   @override
   IgataClient<TSchema> withHeaders(Map<String, String> headers) => _with(
-    baseUrl: baseUrl,
     headers: {
       ..._headers,
       for (final MapEntry(:key, :value) in headers.entries)
@@ -296,8 +264,7 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   );
 
   @override
-  IgataClient<TSchema> withContext(Object? context) =>
-      _with(baseUrl: baseUrl, context: context);
+  IgataClient<TSchema> withContext(Object? context) => _with(context: context);
 }
 
 /// The context [_HttpClient._with] keeps.
@@ -320,16 +287,10 @@ final class _FakeClient<TSchema> extends IgataClient<TSchema> {
       return operation.decodeResponse(await _readable(operation, answer));
     }
     throw StateError(
-      'IgataClient.fake: the handler answered ${operation.canonicalKey} '
+      'IgataClient.fake: the handler answered $operation '
       'with ${answer.runtimeType}, not its result or a RawResponse',
     );
   }
-
-  @override
-  IgataClient<TSchema> withOrigin(Uri origin) => this;
-
-  @override
-  IgataClient<TSchema> withBaseUrl(Uri? baseUrl) => this;
 
   @override
   IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap) =>
@@ -357,14 +318,6 @@ final class _WrappedClient<TSchema> extends IgataClient<TSchema> {
 
   @override
   Future<R> send<R>(ApiOperation<TSchema, R> operation) => _send(operation);
-
-  @override
-  IgataClient<TSchema> withOrigin(Uri origin) =>
-      _WrappedClient(_inner.withOrigin(origin), _wrap);
-
-  @override
-  IgataClient<TSchema> withBaseUrl(Uri? baseUrl) =>
-      _WrappedClient(_inner.withBaseUrl(baseUrl), _wrap);
 
   @override
   IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap) =>
@@ -494,47 +447,6 @@ final class const ResponseHeaderException(
   String toString() =>
       'ResponseHeaderException (status ${response.statusCode}, $header): '
       '$message';
-}
-
-/// A parameter of a webhook's or callback's request that cannot be read as
-/// the document says: one it requires that the request does not have, or a
-/// text its type does not admit.
-final class const RequestParameterException(
-  /// The request.
-  final RawRequest request,
-
-  /// Where the parameter is: `query`, `querystring`, `header` or `cookie`.
-  final String location,
-
-  /// The parameter's name, as the document writes it.
-  final String name,
-
-  /// What went wrong.
-  final String message, [
-
-  /// The underlying error (a [FormatException]), if any.
-  final Object? cause,
-]) implements Exception {
-  @override
-  String toString() => 'RequestParameterException ($location $name): $message';
-}
-
-/// The body of a webhook's or callback's request that cannot be read as the
-/// document says: JSON that does not parse, a multipart body without its
-/// parts, or a value its type does not admit.
-final class const RequestBodyException(
-  /// The request.
-  final RawRequest request,
-
-  /// What went wrong.
-  final String message, [
-
-  /// The underlying error (a [FormatException]), if any.
-  final Object? cause,
-]) implements Exception {
-  @override
-  String toString() =>
-      'RequestBodyException (${request.method} ${request.url.path}): $message';
 }
 
 /// A path parameter the URL cannot carry: `""`, `.` or `..`, which would
@@ -1372,19 +1284,15 @@ final class const ServerSentEvent(
 Stream<List<int>> _bodyBytes(RawResponse response) =>
     response.bodyStream ?? Stream.value(response.body);
 
-/// The exception of a body that cannot be read: a [ResponseBodyException]
-/// or a [RequestBodyException], of [message] and its [cause].
-typedef _BodyError = Exception Function(String message, Object cause);
-
-/// The text of a body's [bytes], as they arrive; bytes that are not UTF-8
-/// end it with an [error].
-Stream<String> _utf8(Stream<List<int>> bytes, _BodyError error) async* {
+/// The text of [response]'s body, as it arrives; bytes that are not UTF-8
+/// end it with a [ResponseBodyException].
+Stream<String> _utf8(RawResponse response) async* {
   try {
-    await for (final text in utf8.decoder.bind(bytes)) {
+    await for (final text in utf8.decoder.bind(_bodyBytes(response))) {
       yield text;
     }
   } on FormatException catch (e) {
-    throw error('body is not UTF-8', e);
+    throw ResponseBodyException(response, 'body is not UTF-8', e);
   }
 }
 
@@ -1413,29 +1321,19 @@ Stream<String> _split(Stream<String> text, String separator) async* {
 /// record separator (JSON text sequences); white space alone is none. A
 /// body that is not UTF-8, or a value that is not JSON, ends the stream with
 /// a [ResponseBodyException].
-Stream<Object?> igataJsonItems(RawResponse response, {bool records = false}) =>
-    _jsonItems(
-      _bodyBytes(response),
-      records,
-      (message, cause) => ResponseBodyException(response, message, cause),
-    );
-
-/// The JSON values of a JSON sequence's [bytes], as [igataJsonItems] reads
-/// them, its errors [error]s.
-Stream<Object?> _jsonItems(
-  Stream<List<int>> bytes,
-  bool records,
-  _BodyError error,
-) async* {
+Stream<Object?> igataJsonItems(
+  RawResponse response, {
+  bool records = false,
+}) async* {
   var i = 0;
-  final texts = _split(_utf8(bytes, error), records ? '\u001E' : '\n');
+  final texts = _split(_utf8(response), records ? '\u001E' : '\n');
   await for (final text in texts) {
     if (text.trim().isEmpty) continue;
     final Object? json;
     try {
       json = jsonDecode(text);
     } on FormatException catch (e) {
-      throw error('\$[$i]: not valid JSON', e);
+      throw ResponseBodyException(response, '\$[$i]: not valid JSON', e);
     }
     i++;
     yield json;
@@ -1501,17 +1399,6 @@ Stream<T> igataItems<T>(
   RawResponse response,
   Stream<Object?> items,
   T Function(Object? json, String path) decode,
-) => _items(
-  items,
-  decode,
-  (message, cause) => ResponseBodyException(response, message, cause),
-);
-
-/// [items] decoded, as [igataItems] decodes them, its errors [error]s.
-Stream<T> _items<T>(
-  Stream<Object?> items,
-  T Function(Object? json, String path) decode,
-  _BodyError error,
 ) async* {
   var i = 0;
   await for (final item in items) {
@@ -1519,7 +1406,7 @@ Stream<T> _items<T>(
     try {
       value = decode(item, '\$[${i++}]');
     } on FormatException catch (e) {
-      throw error(e.message, e);
+      throw ResponseBodyException(response, e.message, e);
     }
     yield value;
   }
@@ -1658,10 +1545,21 @@ Map<String, String> igataHeaderFields(
 }
 
 /// A header's text, or a part of it, percent-decoded, as OpenAPI 3.0 and
-/// 3.1 send it (`+` is a plus sign); throws [FormatException] where it is
-/// not percent-encoded.
-String igataHeaderDecode(String text) =>
-    igataFormDecode(text.replaceAll('+', '%2B'));
+/// 3.1 send it (`+` is a plus sign, percent-encoded UTF-8 its characters,
+/// malformed bytes replaced); throws [FormatException] where it is not
+/// percent-encoded (a `%` without two hex digits, a character that is not
+/// ASCII).
+String igataHeaderDecode(String text) {
+  if (_notEncoded.hasMatch(text)) {
+    throw const FormatException(r'$: not percent-encoded');
+  }
+  return Uri.decodeQueryComponent(
+    text.replaceAll('+', '%2B'),
+    encoding: const Utf8Codec(allowMalformed: true),
+  );
+}
+
+final RegExp _notEncoded = RegExp('%(?![0-9A-Fa-f]{2})|[^\\x00-\\x7F]');
 
 /// The JSON value of a header's text, or of a part of it, for a [kind] of
 /// value: for `number` and `boolean`, the value it writes in JSON, or else
@@ -1681,513 +1579,3 @@ Object? igataHeaderScalar(String text, String kind) {
     _ => json,
   };
 }
-
-// ---------------------------------------------------------------------------
-// Webhooks and callbacks: requests read, as a client writes them
-// ---------------------------------------------------------------------------
-
-/// The JSON text of [json]: a header's value defined by a JSON `content`.
-String igataJsonText(Object? json) => jsonEncode(json);
-
-/// The parameter [name] at [location] of [request]: [read] gives its value
-/// (`null` where the request does not have it), which [decode] reads. A
-/// [FormatException] of either is a [RequestParameterException].
-T? igataRequestParameter<V extends Object, T>(
-  RawRequest request,
-  String location,
-  String name,
-  V? Function() read,
-  T Function(V value) decode,
-) {
-  final value = _requestParameter(request, location, name, read);
-  if (value == null) return null;
-  return _requestParameter(request, location, name, () => decode(value));
-}
-
-/// As [igataRequestParameter], for a parameter the document requires: a
-/// request without it throws [RequestParameterException].
-T igataRequiredRequestParameter<V extends Object, T>(
-  RawRequest request,
-  String location,
-  String name,
-  V? Function() read,
-  T Function(V value) decode,
-) {
-  final value = _requestParameter(request, location, name, read);
-  if (value == null) {
-    throw RequestParameterException(request, location, name, 'missing');
-  }
-  return _requestParameter(request, location, name, () => decode(value));
-}
-
-R _requestParameter<R>(
-  RawRequest request,
-  String location,
-  String name,
-  R Function() get,
-) {
-  try {
-    return get();
-  } on FormatException catch (e) {
-    throw RequestParameterException(request, location, name, e.message, e);
-  }
-}
-
-/// The `name=value` pairs of a query or form [text] (`a=1&b=2`), in order:
-/// each name decoded (as it is, where it is not percent-encoded), each
-/// value as it is, still percent-encoded.
-List<(String, String)> igataFormPairs(String text) => [
-  for (final pair in text.split('&'))
-    if (pair.isNotEmpty) _formPair(pair),
-];
-
-/// The `name=value` pairs of [request]'s `cookie` header, as
-/// [igataFormPairs] gives a query's: its cookies, and in each the pairs the
-/// `form` style joins with `&`; a `+` in a cookie is a plus sign, not a
-/// space. Where [raw] (the `cookie` style), each cookie is one pair, read as
-/// it is sent, with no percent-decoding.
-List<(String, String)> igataCookiePairs(
-  RawRequest request, {
-  bool raw = false,
-}) {
-  final pairs = <(String, String)>[];
-  for (final cookie in (request.headers['cookie'] ?? '').split(';')) {
-    final text = cookie.trim();
-    if (text.isEmpty) continue;
-    if (raw) {
-      pairs.add(_rawPair(text));
-      continue;
-    }
-    for (final pair in text.split('&')) {
-      pairs.add(_formPair(pair.replaceAll('+', '%2B')));
-    }
-  }
-  return pairs;
-}
-
-/// The pair of a cookie of the `cookie` style, its value encoded so that
-/// decoding gives it back as it is.
-(String, String) _rawPair(String cookie) {
-  final i = cookie.indexOf('=');
-  final name = i < 0 ? cookie : cookie.substring(0, i);
-  final value = i < 0 ? '' : cookie.substring(i + 1);
-  return (name, value.replaceAllMapped(_unsafe, (m) => _percent(m[0]!)));
-}
-
-/// What decoding would change: `%`, `+` and characters that are not ASCII.
-final RegExp _unsafe = RegExp('[%+]|[^\\x00-\\x7F]');
-
-String _percent(String char) => [
-  for (final byte in utf8.encode(char))
-    '%${byte.toRadixString(16).toUpperCase().padLeft(2, '0')}',
-].join();
-
-(String, String) _formPair(String pair) {
-  final i = pair.indexOf('=');
-  final name = i < 0 ? pair : pair.substring(0, i);
-  return (
-    _notEncoded.hasMatch(name) ? name : _decode(name),
-    i < 0 ? '' : pair.substring(i + 1),
-  );
-}
-
-/// A query's or form's [text] decoded: `+` is a space, percent-encoded
-/// UTF-8 its characters (malformed bytes replaced). Throws
-/// [FormatException] where it is not percent-encoded (a `%` without two
-/// hex digits, a character that is not ASCII).
-String igataFormDecode(String text) {
-  if (_notEncoded.hasMatch(text)) {
-    throw const FormatException(r'$: not percent-encoded');
-  }
-  return _decode(text);
-}
-
-String _decode(String text) => Uri.decodeQueryComponent(
-  text,
-  encoding: const Utf8Codec(allowMalformed: true),
-);
-
-final RegExp _notEncoded = RegExp('%(?![0-9A-Fa-f]{2})|[^\\x00-\\x7F]');
-
-/// The value of the parameter [name] in [pairs], the first where it is
-/// repeated, decoded; `null` where it has none.
-String? igataFormValue(List<(String, String)> pairs, String name) =>
-    switch (_raw(pairs, name)) {
-      null => null,
-      final value => igataFormDecode(value),
-    };
-
-/// The first value of [name] in [pairs], as it is.
-String? _raw(List<(String, String)> pairs, String name) {
-  for (final (n, value) in pairs) {
-    if (n == name) return value;
-  }
-  return null;
-}
-
-/// The items of the array parameter [name] in [pairs]: its values where
-/// [explode], or else its value split at [style]'s delimiter (`,`, or a
-/// space for `spaceDelimited` and `|` for `pipeDelimited`, once the value
-/// is decoded); each decoded. `null` where it has none.
-List<String>? igataFormList(
-  List<(String, String)> pairs,
-  String name, {
-  String style = 'form',
-  bool explode = true,
-}) {
-  if (!explode) return _delimited(pairs, name, style);
-  final values = [
-    for (final (n, value) in pairs)
-      if (n == name) igataFormDecode(value),
-  ];
-  return values.isEmpty ? null : values;
-}
-
-/// The value of [name] in [pairs] split at [style]'s delimiter, each part
-/// decoded; `null` where it has none.
-List<String>? _delimited(
-  List<(String, String)> pairs,
-  String name,
-  String style,
-) => switch ((_raw(pairs, name), style)) {
-  (null, _) => null,
-  (final value?, 'spaceDelimited') => igataFormDecode(value).split(' '),
-  (final value?, 'pipeDelimited') => igataFormDecode(value).split('|'),
-  (final value?, _) => [
-    for (final part in value.split(',')) igataFormDecode(part),
-  ],
-};
-
-/// The fields of the object parameter [name] in [pairs], each decoded:
-/// its value's keys and values, split as [igataFormList] splits an
-/// array's (`R,100,G,200`); where [explode], the pairs of every key that is
-/// not in [except] (the parameters' names) nor a `name[…]` key of one of
-/// them; with `deepObject`, its `name[key]` pairs, `name[key][key]` an
-/// object in it. A key that is repeated is a list of its values. `null`
-/// where it has none.
-Map<String, Object?>? igataFormMap(
-  List<(String, String)> pairs,
-  String name, {
-  String style = 'form',
-  bool explode = true,
-  Set<String> except = const {},
-}) {
-  if (style != 'deepObject' && !explode) {
-    final parts = _delimited(pairs, name, style);
-    if (parts == null) return null;
-    if (parts.length.isOdd) {
-      throw const FormatException(r'$: expected keys and values');
-    }
-    return {for (var i = 0; i < parts.length; i += 2) parts[i]: parts[i + 1]};
-  }
-  final fields = <String, Object?>{};
-  final deep = RegExp('^${RegExp.escape(name)}((?:\\[[^\\[\\]]*\\])+)\$');
-  for (final (n, value) in pairs) {
-    final List<String>? path;
-    if (style == 'deepObject') {
-      final match = deep.firstMatch(n);
-      path = match == null
-          ? null
-          : [for (final key in _bracket.allMatches(match[1]!)) key[1]!];
-    } else {
-      path = _taken(n, except) ? null : [n];
-    }
-    if (path != null) _put(fields, path, igataFormDecode(value));
-  }
-  return fields.isEmpty ? null : fields;
-}
-
-final RegExp _bracket = RegExp(r'\[([^\[\]]*)\]');
-
-/// Whether [key] is one of [names], or a `name[…]` key of one.
-bool _taken(String key, Set<String> names) {
-  final bracket = key.indexOf('[');
-  return names.contains(bracket < 0 ? key : key.substring(0, bracket));
-}
-
-/// Puts [value] at [path] in [fields], each key but the last an object's;
-/// a value already there makes a list.
-void _put(Map<String, Object?> fields, List<String> path, String value) {
-  var node = fields;
-  for (final key in path.take(path.length - 1)) {
-    node = switch (node[key]) {
-      final Map<String, Object?> inner => inner,
-      _ => node[key] = <String, Object?>{},
-    };
-  }
-  node[path.last] = switch (node[path.last]) {
-    null => value,
-    final List<Object?> values => [...values, value],
-    final Object other => [other, value],
-  };
-}
-
-/// The object a form's [pairs] are: each of [properties] (by name: its
-/// shape, `value`, `list` or `map`, its style and its explode) read as a
-/// parameter of that shape is ([igataFormValue], [igataFormList],
-/// [igataFormMap], the properties' names its `except`), and each other
-/// key's value decoded, a list where it is repeated, but where an exploded
-/// object (not `deepObject`) reads them.
-Map<String, Object?> igataFormObject(
-  List<(String, String)> pairs,
-  Map<String, (String, String, bool)> properties,
-) {
-  final names = properties.keys.toSet();
-  final object = <String, Object?>{};
-  var others = true;
-  for (final MapEntry(key: name, value: (shape, style, explode))
-      in properties.entries) {
-    final value = switch (shape) {
-      'list' => igataFormList(pairs, name, style: style, explode: explode),
-      'map' => igataFormMap(
-        pairs,
-        name,
-        style: style,
-        explode: explode,
-        except: names,
-      ),
-      _ => igataFormValue(pairs, name),
-    };
-    if (value != null) object[name] = value;
-    if (shape == 'map' && explode && style != 'deepObject') others = false;
-  }
-  if (others) {
-    for (final (n, value) in pairs) {
-      if (!_taken(n, names)) _put(object, [n], igataFormDecode(value));
-    }
-  }
-  return object;
-}
-
-/// The JSON value of a parameter's or form field's [value], its text (or,
-/// from a `deepObject` or a repeated key, a list or object of texts), for
-/// a [kind] of value, as [igataHeaderScalar] reads a text; a value that is
-/// not a text is as it is, for its type to reject.
-Object? igataTextScalar(Object? value, String kind) =>
-    value is String ? igataHeaderScalar(value, kind) : value;
-
-/// The items of [value], a list (a text is one item), each read by [item]
-/// with its index.
-List<Object?> igataTextList(
-  Object? value,
-  Object? Function(int i, Object? item) item,
-) => [
-  for (final (i, v) in (value is List<Object?> ? value : [value]).indexed)
-    item(i, v),
-];
-
-/// The fields of [value], an object, each read by [field] with its key;
-/// any other value is as it is, for its type to reject.
-Object? igataTextMap(
-  Object? value,
-  Object? Function(String key, Object? value) field,
-) => value is Map<String, Object?>
-    ? {
-        for (final MapEntry(:key, :value) in value.entries)
-          key: field(key, value),
-      }
-    : value;
-
-/// Whether [request] has a body: a body stream, or bytes.
-bool igataHasBody(RawRequest request) =>
-    request.bodyStream != null || igataRequestBytes(request).isNotEmpty;
-
-/// The bytes of [request]'s body: empty where it has none.
-Uint8List igataRequestBytes(RawRequest request) => request.body ?? Uint8List(0);
-
-/// The body of [request] as text (UTF-8, malformed bytes replaced).
-String igataRequestText(RawRequest request) =>
-    utf8.decode(igataRequestBytes(request), allowMalformed: true);
-
-/// The body of [request] as JSON; `null` when it is empty.
-/// Throws [RequestBodyException] when it is not JSON.
-Object? igataRequestJson(RawRequest request) {
-  final body = igataRequestBytes(request);
-  if (body.isEmpty) return null;
-  final String text;
-  try {
-    text = utf8.decode(body);
-  } on FormatException catch (e) {
-    throw RequestBodyException(request, 'body is not UTF-8', e);
-  }
-  try {
-    return jsonDecode(text);
-  } on FormatException catch (e) {
-    throw RequestBodyException(request, 'body is not valid JSON', e);
-  }
-}
-
-/// Decodes a body with [decode], turning its [FormatException] into a
-/// [RequestBodyException] for [request].
-T igataRequestDecode<T>(RawRequest request, T Function() decode) {
-  try {
-    return decode();
-  } on FormatException catch (e) {
-    throw RequestBodyException(request, e.message, e);
-  }
-}
-
-/// The parts of [request]'s multipart body by field name, in order, each
-/// its bytes with the part's `filename` and `content-type`. Throws
-/// [RequestBodyException] where its `content-type` names no boundary, the
-/// body does not end with the closing delimiter, or a part has no header
-/// block or no name.
-Map<String, List<BinaryContent>> igataRequestMultipart(RawRequest request) {
-  final parts = <String, List<BinaryContent>>{};
-  for (final (name, part) in _multipart(request)) {
-    if (name == null) {
-      throw RequestBodyException(request, 'body is not multipart');
-    }
-    (parts[name] ??= []).add(part);
-  }
-  return parts;
-}
-
-/// The parts of [request]'s multipart body that is an array (OpenAPI 3.2),
-/// in order, named or not, as [igataRequestMultipart] reads them.
-List<BinaryContent> igataRequestParts(RawRequest request) => [
-  for (final (_, part) in _multipart(request)) part,
-];
-
-/// The parts of [request]'s multipart body, each with its name, if any.
-List<(String?, BinaryContent)> _multipart(RawRequest request) {
-  RequestBodyException notMultipart() =>
-      RequestBodyException(request, 'body is not multipart');
-  final boundary = _boundaryParameter.firstMatch(
-    request.headers['content-type'] ?? '',
-  );
-  if (boundary == null) throw notMultipart();
-  // One character a byte, so that the parts' bytes are kept.
-  final text = '\r\n${latin1.decode(igataRequestBytes(request))}';
-  final sections = text.split('\r\n--${boundary[1]}');
-  if (!sections.last.startsWith('--')) throw notMultipart();
-  final parts = <(String?, BinaryContent)>[];
-  for (final section in sections.sublist(1, sections.length - 1)) {
-    final end = section.indexOf('\r\n\r\n');
-    if (end < 0) throw notMultipart();
-    final head = utf8.decode(
-      latin1.encode(section.substring(0, end)),
-      allowMalformed: true,
-    );
-    final disposition = _disposition.firstMatch(head)?[1] ?? '';
-    parts.add((
-      _partName.firstMatch(disposition)?[1],
-      BinaryContent(
-        latin1.encode(section.substring(end + 4)),
-        filename: _partFilename.firstMatch(disposition)?[1],
-        contentType: _partType.firstMatch(head)?[1]?.trim(),
-      ),
-    ));
-  }
-  return parts;
-}
-
-final RegExp _boundaryParameter = RegExp(
-  r'boundary="?([^";\s]+)',
-  caseSensitive: false,
-);
-final RegExp _disposition = RegExp(
-  r'^content-disposition:(.*)$',
-  multiLine: true,
-  caseSensitive: false,
-);
-final RegExp _partType = RegExp(
-  r'^content-type:(.*)$',
-  multiLine: true,
-  caseSensitive: false,
-);
-final RegExp _partName = RegExp(r'(?:^|;)\s*name="([^"]*)"');
-final RegExp _partFilename = RegExp(r'(?:^|;)\s*filename="([^"]*)"');
-
-/// The object of a `multipart/form-data` body's [parts] where [styled]
-/// fields (by name: shape, style, explode, as [igataFormObject] takes them)
-/// are serialized in their style (OpenAPI 3.1, 3.2): each of those read
-/// from the parts' texts as a form's field is, and the other parts by
-/// [read], but those an exploded object (not `deepObject`) reads, which
-/// takes every part named as no field of [declared] is.
-Map<String, Object?> igataStyledParts(
-  Map<String, List<BinaryContent>> parts,
-  Map<String, (String, String, bool)> styled,
-  Set<String> declared,
-  Map<String, Object?> Function(Map<String, List<BinaryContent>> rest) read,
-) {
-  // Each text encoded as a form's value is, but its commas, which delimit
-  // an unexploded array's items and object's keys and values as sent.
-  final pairs = [
-    for (final MapEntry(:key, :value) in parts.entries)
-      for (final part in value)
-        (key, igataEncode(igataPartText(part)).replaceAll('%2C', ',')),
-  ];
-  final object = <String, Object?>{};
-  var others = true;
-  for (final MapEntry(key: name, value: (shape, style, explode))
-      in styled.entries) {
-    final value = switch (shape) {
-      'list' => igataFormList(pairs, name, style: style, explode: explode),
-      'map' => igataFormMap(
-        pairs,
-        name,
-        style: style,
-        explode: explode,
-        except: declared,
-      ),
-      _ => igataFormValue(pairs, name),
-    };
-    if (value != null) object[name] = value;
-    if (shape == 'map' && explode && style != 'deepObject') others = false;
-  }
-  final names = styled.keys.toSet();
-  final rest = {
-    for (final MapEntry(:key, :value) in parts.entries)
-      if (!_taken(key, names) && (others || declared.contains(key))) key: value,
-  };
-  return {...read(rest), ...object};
-}
-
-/// The text of a multipart [part] (UTF-8, malformed bytes replaced).
-String igataPartText(BinaryContent part) =>
-    utf8.decode(part.bytes!, allowMalformed: true);
-
-/// The value of a multipart [part] whose type does not say how to read it
-/// (a union's, `Object?`'s): the part, where it has a `filename`; the JSON
-/// its text is, where its `content-type` is JSON; or else its text.
-Object? igataPartValue(BinaryContent part) {
-  if (part.filename != null) return part;
-  final text = igataPartText(part);
-  return _jsonType.hasMatch(igataEssence(part.contentType ?? ''))
-      ? igataHeaderScalar(text, 'json')
-      : text;
-}
-
-final RegExp _jsonType = RegExp(r'(?:^application/|\+)json$');
-
-/// The value of a field's [parts], each as [igataPartValue] reads it: a
-/// list where there are several.
-Object? igataPartValues(List<BinaryContent> parts) => parts.length == 1
-    ? igataPartValue(parts.single)
-    : [for (final part in parts) igataPartValue(part)];
-
-/// The JSON values of [request]'s body, a JSON sequence, from its
-/// `bodyStream`, or else its `body`, as [igataJsonItems] reads a
-/// response's; its errors are [RequestBodyException]s.
-Stream<Object?> igataRequestJsonItems(
-  RawRequest request, {
-  bool records = false,
-}) => _jsonItems(
-  request.bodyStream ?? Stream.value(igataRequestBytes(request)),
-  records,
-  (message, cause) => RequestBodyException(request, message, cause),
-);
-
-/// [items], the JSON values of [request]'s body, decoded with [decode], as
-/// [igataItems] decodes a response's; its errors are
-/// [RequestBodyException]s.
-Stream<T> igataRequestItems<T>(
-  RawRequest request,
-  Stream<Object?> items,
-  T Function(Object? json, String path) decode,
-) => _items(
-  items,
-  decode,
-  (message, cause) => RequestBodyException(request, message, cause),
-);

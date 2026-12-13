@@ -54,28 +54,6 @@ mutation patchItems: PatchItemsOperation -> PatchItemsResult {
   dataOrThrow: void;
 }
 
-/// A callback's on GET is left out in 3.0, which has consumers ignore it, without a warning.
-// GET {$request.body#/url}
-callback getPatchItemsDone: GetPatchItemsDoneCallback -> GetPatchItemsDoneCallbackResponse {
-  /// ok
-  204 GetPatchItemsDoneCallbackResponse204;
-}
-
-/// On DELETE it is kept.
-// DELETE {$request.body#/url}
-callback deletePatchItemsDone: DeletePatchItemsDoneCallback -> DeletePatchItemsDoneCallbackResponse {
-  String? body; // application/json
-  /// ok
-  204 DeletePatchItemsDoneCallbackResponse204;
-}
-
-/// On HEAD.
-// HEAD {$request.body#/url}
-callback headPatchItemsDone: HeadPatchItemsDoneCallback -> HeadPatchItemsDoneCallbackResponse {
-  /// ok
-  204 HeadPatchItemsDoneCallbackResponse204;
-}
-
 /// And on TRACE.
 // TRACE /items
 query traceItems: TraceItemsOperation -> TraceItemsResult {

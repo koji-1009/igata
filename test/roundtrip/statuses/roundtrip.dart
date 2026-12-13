@@ -481,7 +481,7 @@ void main() {
     });
   });
 
-  group('withHeaders, withContext, withFetch, withOrigin, withBaseUrl', () {
+  group('withHeaders, withContext, withFetch', () {
     final sent = <RawRequest>[];
     final client = ApiClient(
       baseUrl: Uri.parse('https://example.com/v1?key=k'),
@@ -542,37 +542,19 @@ void main() {
               );
             },
           )
-          .withContext(1)
-          .withOrigin(Uri.parse('http://localhost:8080'));
+          .withContext(1);
       await wrapped.deleteThing(id: 1);
       expect(seen, ['a']);
       expect(sent.single.headers['authorization'], 'Bearer default');
       expect(sent.single.context, 1);
       expect(
         sent.single.url,
-        Uri.parse('http://localhost:8080/v1/things/1?key=k'),
+        Uri.parse('https://example.com/v1/things/1?key=k'),
       );
       await wrapped
           .withHeaders({'authorization': 'Bearer mine'})
           .deleteThing(id: 1);
       expect(sent.last.headers['authorization'], 'Bearer mine');
-      await wrapped.withBaseUrl(null).deleteThing(id: 1);
-      expect(sent.last.url, Uri.parse('/things/1'));
-      expect(sent.last.headers['authorization'], 'Bearer default');
-    });
-
-    test('withOrigin keeps a base URL\'s path and query', () {
-      expect(
-        client.withOrigin(Uri.parse('http://localhost:1/x')).baseUrl,
-        Uri.parse('http://localhost:1/v1?key=k'),
-      );
-      expect(
-        ApiClient(fetch: (request) async => response(204))
-            .withOrigin(Uri.parse('http://h'))
-            .baseUrl,
-        Uri.parse('http://h'),
-      );
-      expect(client.withOrigin(Uri()).baseUrl.toString(), '/v1?key=k');
     });
   });
 
@@ -595,7 +577,7 @@ void main() {
       // Retries a query once where its body cannot be read.
       ApiClient retrying = client.withSend((next) {
         Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
-          keys.add(operation.canonicalKey);
+          keys.add('$operation');
           if (operation is! QueryOperation) return next(operation);
           try {
             return await next(operation);
@@ -609,16 +591,14 @@ void main() {
       retrying = retrying
           .withHeaders({'x-a': 'a'})
           .withContext('c')
-          .withFetch((next) => next)
-          .withOrigin(Uri.parse('http://localhost'))
-          .withBaseUrl(Uri.parse('http://localhost/v2'));
-      expect(retrying.baseUrl, Uri.parse('http://localhost/v2'));
+          .withFetch((next) => next);
+      expect(retrying.baseUrl, Uri.parse('https://example.com'));
       expect(await retrying.getThing(id: 1).dataOrThrow, const Thing(id: 1));
-      expect(keys, ['GET /things/1']);
+      expect(keys, ['GetThingOperation(GET /things/1)']);
       expect(sent, hasLength(2));
       expect(sent.last.headers['x-a'], 'a');
       expect(sent.last.context, 'c');
-      expect(sent.last.url, Uri.parse('http://localhost/v2/things/1'));
+      expect(sent.last.url, Uri.parse('https://example.com/things/1'));
     });
 
     test('nests, the later outside the earlier', () async {
@@ -699,20 +679,18 @@ void main() {
       await expectLater(fake.listThings(), throwsStateError);
     });
 
-    test('is itself with headers, a context, a fetch or a URL', () {
+    test('is itself with headers, a context or a fetch', () {
       expect(fake.baseUrl, isNull);
       expect(fake.withHeaders({'x-a': 'a'}), same(fake));
       expect(fake.withContext(1), same(fake));
       expect(fake.withFetch((next) => next), same(fake));
-      expect(fake.withOrigin(Uri.parse('http://h')), same(fake));
-      expect(fake.withBaseUrl(Uri.parse('http://h')), same(fake));
     });
 
     test('a send wraps it', () async {
       final keys = <String>[];
       final wrapped = fake.withSend((next) {
         Future<R> send<R>(ApiOperation<ApiSchema, R> operation) {
-          keys.add(operation.canonicalKey);
+          keys.add('$operation');
           return next(operation);
         }
 
@@ -722,7 +700,7 @@ void main() {
         await wrapped.withContext(1).getThing(id: 2).dataOrThrow,
         const Thing(id: 2),
       );
-      expect(keys, ['GET /things/2']);
+      expect(keys, ['GetThingOperation(GET /things/2)']);
     });
   });
 }

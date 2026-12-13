@@ -48,11 +48,3 @@ query getSearch: GetSearchOperation -> GetSearchResult {
   other GetSearchResultOther;
   dataOrThrow: void;
 }
-
-// GET ping
-webhook getPing: GetPingWebhook -> GetPingWebhookResponse {
-  /// A webhook's on GET is kept, as the API sends it.
-  required String body; // application/json
-  /// ok
-  204 GetPingWebhookResponse204;
-}

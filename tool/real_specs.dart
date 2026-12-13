@@ -195,7 +195,6 @@ bool _generate(String file, String dir) {
     dir,
     '--client',
     '../client.dart',
-    '--json',
   ]);
   watch.stop();
   if (result.exitCode != 0) {
@@ -203,9 +202,11 @@ bool _generate(String file, String dir) {
     stdout.write(result.stderr);
     return false;
   }
-  final report = jsonDecode(result.stdout as String) as Map<String, Object?>;
-  final warnings = (report['warnings'] as List<Object?>).length;
-  final infos = (report['infos'] as List<Object?>).length;
+  // stderr has a line `location: warning: message` or `location: info:
+  // message` for each.
+  final lines = const LineSplitter().convert(result.stderr as String);
+  final warnings = lines.where((l) => l.contains(': warning: ')).length;
+  final infos = lines.where((l) => l.contains(': info: ')).length;
   final seconds = (watch.elapsedMilliseconds / 1000).toStringAsFixed(2);
   final over = watch.elapsed > _goal ? ' (over ${_goal.inSeconds} s)' : '';
   stdout.writeln('$file: $seconds s$over, $warnings warnings, $infos infos');

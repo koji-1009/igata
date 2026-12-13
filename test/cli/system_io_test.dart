@@ -1,4 +1,4 @@
-// The real I/O: files, streams and the working directory.
+// The real I/O: files, output streams and the working directory.
 import 'dart:convert';
 import 'dart:io';
 
@@ -83,15 +83,6 @@ void main() {
     );
     expect(out.text, 'result');
     expect(err.text, 'error');
-  });
-
-  test('stdin is read to its end', () async {
-    final input = GivenStdin([utf8.encode('{"a"'), utf8.encode(': "é"}')]);
-    final bytes = await IOOverrides.runZoned(
-      () => SystemIo().readStdin(),
-      stdin: () => input,
-    );
-    expect(utf8.decode(bytes), '{"a": "é"}');
   });
 
   test('the working directory is the process one', () {

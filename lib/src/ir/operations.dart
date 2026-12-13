@@ -288,80 +288,6 @@ final class OperationIR({
   bool get hasDefault => responses.any((r) => r.status == 'default');
 }
 
-/// A webhook or a callback: an operation the API sends, which a receiver
-/// reads and answers.
-///
-/// A webhook has no [callback].
-final class HookIR({
-  /// The method, as the API sends it (`POST`, `PURGE`).
-  required final String method,
-
-  /// The webhook's name, or the callback's expression.
-  required final String target,
-
-  /// Where it is.
-  required final String at,
-
-  /// Its name, which its classes are named after.
-  required final String member,
-
-  /// The class of its request.
-  required final String className,
-
-  /// The sealed class of its responses.
-  required final String responseName,
-
-  /// Its documentation.
-  required final Doc doc,
-
-  /// A callback's: the callback's name and the operation it is of.
-  final (String, OperationIR)? callback,
-}) {
-  /// Its parameters, in the order the constructor takes them.
-  final List<ParamIR> params = [];
-
-  /// Its request body.
-  ReceivedBodyIR? body;
-
-  /// Its responses, in document order.
-  final List<HookResponseIR> responses = [];
-}
-
-/// The request body of a webhook or callback, as its receiver reads it.
-final class ReceivedBodyIR({
-  /// Whether the request must have it.
-  required final bool required,
-
-  /// Its media types, in document order.
-  required final List<MediaIR> media,
-
-  /// The type it is read as: its media types', or `Object?` where they
-  /// differ.
-  required final DartType type,
-
-  /// Its documentation.
-  required final Doc doc,
-});
-
-/// A documented response of a webhook or callback, which its receiver
-/// sends.
-final class HookResponseIR({
-  /// `200`, `2XX` or `default`.
-  required final String status,
-
-  /// The variant's class name.
-  required final String variant,
-
-  /// Its description.
-  required final Doc doc,
-
-  /// Its content, as a request body is sent; `null` where it has none.
-  final BodyIR? body,
-
-  /// Its headers, in document order, but `Content-Type`.
-  final List<HeaderIR> headers = const [],
-});
-
 /// A server of the document.
 final class ServerIR(
   /// Its member name.
@@ -394,15 +320,14 @@ const _safe = {'GET', 'HEAD', 'OPTIONS', 'TRACE', 'QUERY'};
 /// Names the extension's methods must not take: the client's members, which
 /// would hide them.
 const _extensionMembers = {
-  'send', 'baseUrl', 'withBaseUrl', 'withOrigin', 'withFetch', //
-  'withHeaders', 'withContext', 'withSend', 'hashCode', 'runtimeType',
-  'toString', 'noSuchMethod',
+  'send', 'baseUrl', 'withFetch', 'withHeaders', 'withContext', 'withSend', //
+  'hashCode', 'runtimeType', 'toString', 'noSuchMethod',
 };
 
 /// Names an operation's members take, which its parameters must not.
 const _operationMembers = {
   'server', 'body', 'contentType', 'method', 'pathSegments', //
-  'queryParametersAll', 'canonicalKey', 'toRawRequest', 'decodeResponse',
+  'queryParametersAll', 'toRawRequest', 'decodeResponse',
   'readsStream', 'hashCode', 'runtimeType', 'toString', 'noSuchMethod', 'send',
 };
 
@@ -423,12 +348,6 @@ enum _Side(
 
   /// An operation's response, which the client reads.
   response(View.read),
-
-  /// A webhook's or callback's request, which the receiver reads.
-  hookRequest(View.read),
-
-  /// A webhook's or callback's response, which the receiver sends.
-  hookResponse(View.write),
 }
 
 /// Reads the document's operations.
@@ -518,14 +437,13 @@ final class OperationReader(
   }
 
   /// Where each `operationId` describes an operation, which OpenAPI requires
-  /// to be unique among those of paths, webhooks and callbacks.
+  /// to be unique.
   final Map<String, Node> _ids = {};
 
   /// Notes the `operationId` of [op], the operation described at [described]
-  /// (a path's, webhook's or callback's method); one another operation has
-  /// is an error, also where it is the same Operation Object, reached through
-  /// a Path Item or Callback Object two of them share, which describes an
-  /// operation under each.
+  /// (a path's method); one another operation has is an error, also where it
+  /// is the same Operation Object, reached through a Path Item two paths
+  /// share, which describes an operation under each.
   void _checkId(Node op, Node described) {
     final id = op.map!['operationId'];
     if (id != null && id is! String) {
@@ -547,23 +465,18 @@ final class OperationReader(
     }
   }
 
-  /// What the operation [op] is named after: its `operationId`, or else (or
-  /// with `--naming method-path`) [otherwise].
+  /// What the operation [op] is named after: its `operationId`, or else
+  /// [otherwise].
   String _raw(Node op, String otherwise) {
     final id = op.map!['operationId'];
-    return options.naming == Naming.operationId &&
-            id is String &&
-            words(id).isNotEmpty
-        ? id
-        : otherwise;
+    return id is String && words(id).isNotEmpty ? id : otherwise;
   }
 
-  /// The names of the operations [found] (method; path, webhook's name or
-  /// callback's expression; where to warn), which would be [bases]: a name
-  /// several would take (as `/user-groups` and `/user_groups` do) is the
-  /// first's by method, then by path, name or expression, as written, and
-  /// the others are numbered in that order, past every name taken, with a
-  /// warning.
+  /// The names of the operations [found] (method; path; where to warn),
+  /// which would be [bases]: a name several would take (as `/user-groups`
+  /// and `/user_groups` do) is the first's by method, then by path, as
+  /// written, and the others are numbered in that order, past every name
+  /// taken, with a warning.
   List<String> _names(
     List<(String, String, String)> found,
     List<String> bases,
@@ -594,206 +507,6 @@ final class OperationReader(
       }
     }
     return names;
-  }
-
-  /// The callbacks of [operations], operation by operation, then the
-  /// document's webhooks (3.1, 3.2), in document order: their names
-  /// claimed, their types not yet lowered.
-  List<(HookIR, Node, List<Node>)> collectHooks(
-    List<(OperationIR, Node, List<Node>)> operations,
-  ) {
-    // Each one's method, callback expression or webhook name, Operation
-    // Object, Path Item layers, and a callback's name and operation.
-    final callbacks =
-        <(String, String, Node, List<Node>, (String, OperationIR)?)>[];
-    for (final (owner, op, _) in operations) {
-      final node = op.member('callbacks');
-      if (node == null) continue;
-      final m = node.map;
-      if (m == null) {
-        throw GenerateError(node.at, 'callbacks must be an object');
-      }
-      for (final name in m.keys) {
-        final callback = _deref(node.child(name), 'a callback');
-        for (final expression in callback.map!.keys) {
-          // An extension, not an expression.
-          if (expression.startsWith('x-')) continue;
-          final layers = _pathItem(callback.child(expression));
-          for (final (method, hook) in _operationsOf(layers)) {
-            _checkId(
-              hook,
-              _described(node.child(name).child(expression), method),
-            );
-            callbacks.add((method, expression, hook, layers, (name, owner)));
-          }
-        }
-      }
-    }
-    final webhooks =
-        <(String, String, Node, List<Node>, (String, OperationIR)?)>[];
-    // No field of 3.0.
-    final node = _document.version.isJsonSchema
-        ? _document.root.member('webhooks')
-        : null;
-    if (node != null) {
-      final m = node.map;
-      if (m == null) throw GenerateError(node.at, 'webhooks must be an object');
-      // Every key is a name, `x-` ones too.
-      for (final name in m.keys) {
-        final layers = _pathItem(node.child(name));
-        for (final (method, hook) in _operationsOf(layers)) {
-          _checkId(hook, _described(node.child(name), method));
-          webhooks.add((method, name, hook, layers, null));
-        }
-      }
-    }
-    final out = <(HookIR, Node, List<Node>)>[];
-    for (final (found, word) in [
-      (callbacks, 'Callback'),
-      (webhooks, 'Webhook'),
-    ]) {
-      final bases = [
-        for (final (method, target, op, _, callback) in found)
-          camelCase(
-            _raw(op, switch (callback) {
-              (final name, final owner) =>
-                '${method.toLowerCase()} ${owner.member} $name',
-              null => '${method.toLowerCase()} $target',
-            }),
-          ),
-      ];
-      final names = _names([
-        for (final (method, target, op, _, _) in found) (method, target, op.at),
-      ], bases);
-      for (var i = 0; i < found.length; i++) {
-        final (method, target, op, layers, callback) = found[i];
-        final pascal = pascalCase(names[i]);
-        final m = op.map!;
-        final summary = m['summary'];
-        final description = m['description'];
-        final ir = HookIR(
-          method: _display(method),
-          target: target,
-          at: op.at,
-          member: names[i],
-          className: types.allocate('$pascal$word'),
-          responseName: types.allocate('$pascal${word}Response'),
-          doc: Doc(
-            title: summary is String ? summary : null,
-            description: description is String ? description : null,
-            deprecated: m['deprecated'] == true,
-          ),
-          callback: callback,
-        );
-        out.add((ir, op, layers));
-      }
-    }
-    return out;
-  }
-
-  /// The response variants' names of [hooks], claimed after every
-  /// operation's results'.
-  void claimResponseNames(List<(HookIR, Node, List<Node>)> hooks) {
-    for (final (ir, op, _) in hooks) {
-      final m = op.member('responses')?.map;
-      _hookStatuses[ir] = [
-        if (m != null)
-          for (final status in m.keys)
-            if (!status.startsWith('x-'))
-              (
-                status,
-                types.allocate(
-                  '${ir.responseName}'
-                  '${status == 'default' ? 'Default' : status.toUpperCase()}',
-                ),
-              ),
-      ];
-    }
-  }
-
-  final Map<HookIR, List<(String, String)>> _hookStatuses = {};
-
-  /// Names a webhook's or callback's members take, which its parameters
-  /// must not.
-  static const _hookMembers = {'body', 'fromRawRequest'};
-
-  /// Names a webhook's or callback's response variant's members take,
-  /// which its headers must not.
-  static const _hookVariantMembers = {
-    'statusCode', 'body', 'contentType', 'toRawResponse', //
-  };
-
-  /// Lowers the parameters, body and responses of [hook], the operation
-  /// [op] of the Path Item [layers].
-  void readHook(HookIR hook, Node op, List<Node> layers) {
-    hook.params.addAll(
-      _readParams(
-        op,
-        layers,
-        NameAllocator(_hookMembers),
-        View.read,
-        hook.className,
-      ),
-    );
-    // The API sends a body on any method: GET and HEAD keep it, but in 3.0
-    // (whose hooks are callbacks), which has consumers ignore it there.
-    final raw = op.member('requestBody');
-    if (raw != null &&
-        (_document.version.isJsonSchema || !_getOrHead(hook.method))) {
-      final body = _deref(raw, 'a request body');
-      final content = _bodyContent(body);
-      final required = _boolean(body, 'required');
-      final description = _refDescription(raw) ?? body.map!['description'];
-      final media = _content(
-        content,
-        _Side.hookRequest,
-        '${hook.className}Body',
-      );
-      if (media.isNotEmpty) {
-        final type = _oneType(media, content, 'body');
-        hook.body = ReceivedBodyIR(
-          required: required,
-          media: media,
-          type: required ? type : type.asNullable,
-          doc: Doc(description: description is String ? description : null),
-        );
-      }
-    }
-    final rs = _responsesOf(op);
-    if (rs == null) return;
-    for (final (status, variant) in _hookStatuses[hook]!) {
-      final r = _deref(rs.child(status), 'a response');
-      // As for an operation, HTTP sends these without content.
-      final content = hook.method == 'HEAD' || _bodiless.contains(status)
-          ? null
-          : r.member('content');
-      final description =
-          _refDescription(rs.child(status)) ?? r.map!['description'];
-      hook.responses.add(
-        HookResponseIR(
-          status: status,
-          variant: variant,
-          doc: Doc(description: description is String ? description : null),
-          body: content == null
-              ? null
-              : _sentBody(
-                  content,
-                  _Side.hookResponse,
-                  required: true,
-                  doc: Doc.none,
-                  hint: '${variant}Body',
-                  union: '${variant}Content',
-                  at: r.at,
-                ),
-          headers: _headers(
-            r,
-            variant,
-            view: View.write,
-            reserved: _hookVariantMembers,
-          ),
-        ),
-      );
-    }
   }
 
   /// [method] as an operation's is written: a fixed field's in capitals.
@@ -1065,15 +778,14 @@ final class OperationReader(
   /// The parameters of the operation [op] and its Path Item [layers] in
   /// [view], required ones first, each group in document order, named past
   /// [members], their inline types after [hint]; path parameters go into
-  /// [path] by name, and where it is `null` (a webhook's or callback's,
-  /// which no path holds) are left out.
+  /// [path] by name too.
   List<ParamIR> _readParams(
     Node op,
     List<Node> layers,
     NameAllocator members,
     View view,
     String hint, {
-    Map<String, ParamIR>? path,
+    required Map<String, ParamIR> path,
   }) {
     final params = <(Node, Node)>[]; // (as written, resolved)
     void collect(Node owner) {
@@ -1116,7 +828,7 @@ final class OperationReader(
       final m = p.map!;
       final name = m['name'] as String;
       final location = switch (m['in']) {
-        'path' when path != null => ParamIn.path,
+        'path' => ParamIn.path,
         'query' => ParamIn.query,
         'querystring' when _v32 => ParamIn.querystring,
         'header' => ParamIn.header,
@@ -1178,7 +890,7 @@ final class OperationReader(
         form: form,
       );
       ordered.add(param);
-      if (location == ParamIn.path) path![name] = param;
+      if (location == ParamIn.path) path[name] = param;
     }
     return [
       ...ordered.where((p) => p.required),

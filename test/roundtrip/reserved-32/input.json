@@ -37,8 +37,5 @@
         "responses": { "204": { "description": "Done." } }
       }
     }
-  },
-  "webhooks": {
-    "search": { "$ref": "#/paths/~1search" }
   }
 }

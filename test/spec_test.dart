@@ -1,7 +1,7 @@
 // Specification runner.
 //
 // test/spec/<name>/: input.json or input.yaml → expected.dart, the outline of
-// the generated API (lib/src/emit/outline.dart), and expected.warn, one warning
+// the generated API (test/support/outline.dart), and expected.warn, one warning
 // per line as `location: message`, and expected.info, one note per line the
 // same way (absent means none), generated with the options in options.json
 // (absent means none). Each input is generated twice to check determinism.
@@ -12,13 +12,13 @@
 // Expectations are written by hand and never rewritten by the runner.
 import 'dart:io';
 
-import 'package:igata/src/emit/outline.dart';
 import 'package:igata/src/generate.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import 'support/cases.dart';
 import 'support/memory_io.dart';
+import 'support/outline.dart';
 
 void main() {
   group('spec', () {

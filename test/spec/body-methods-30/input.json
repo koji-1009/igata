@@ -29,28 +29,7 @@
       },
       "patch": {
         "requestBody": { "content": { "text/plain": { "schema": { "type": "string" } } } },
-        "responses": { "204": { "description": "ok" } },
-        "callbacks": {
-          "done": {
-            "{$request.body#/url}": {
-              "get": {
-                "description": "A callback's on GET is left out in 3.0, which has consumers ignore it, without a warning.",
-                "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "string" } } } },
-                "responses": { "204": { "description": "ok" } }
-              },
-              "head": {
-                "description": "On HEAD.",
-                "requestBody": { "content": { "application/json": { "schema": { "type": "string" } } } },
-                "responses": { "204": { "description": "ok" } }
-              },
-              "delete": {
-                "description": "On DELETE it is kept.",
-                "requestBody": { "content": { "application/json": { "schema": { "type": "string" } } } },
-                "responses": { "204": { "description": "ok" } }
-              }
-            }
-          }
-        }
+        "responses": { "204": { "description": "ok" } }
       }
     }
   }

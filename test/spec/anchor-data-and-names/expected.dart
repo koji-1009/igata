@@ -44,10 +44,3 @@ query getOrders: GetOrdersOperation -> GetOrdersResult {
   other GetOrdersResultOther;
   dataOrThrow: void;
 }
-
-// POST default
-webhook postDefault: PostDefaultWebhook -> PostDefaultWebhookResponse {
-  OrderEvent? body; // application/json
-  /// Received
-  200 PostDefaultWebhookResponse200;
-}

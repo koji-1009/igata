@@ -59,8 +59,5 @@
         "responses": { "204": { "description": "Done." } }
       }
     }
-  },
-  "webhooks": {
-    "upload": { "$ref": "#/paths/~1upload" }
   }
 }

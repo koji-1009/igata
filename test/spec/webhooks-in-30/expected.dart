@@ -1,3 +1,0 @@
-class Pet {
-  String? name;
-}

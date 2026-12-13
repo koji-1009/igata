@@ -33,11 +33,3 @@ query requiredParameters: RequiredParametersOperation -> RequiredParametersResul
   other RequiredParametersResultOther;
   dataOrThrow: void;
 }
-
-// POST unmade
-webhook postUnmade: PostUnmadeWebhook -> PostUnmadeWebhookResponse {
-  required Never q; // query
-  required Never body; // application/json
-  /// ok
-  204 PostUnmadeWebhookResponse204;
-}

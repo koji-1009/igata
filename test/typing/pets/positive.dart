@@ -106,9 +106,7 @@ final ApiClient configured = client
     })
     .withHeaders({'idempotency-key': 'k'})
     .withContext(const Duration(seconds: 5))
-    .withFetch((next) => (request) => next(request))
-    .withOrigin(Uri.parse('http://localhost:8080'))
-    .withBaseUrl(null);
+    .withFetch((next) => (request) => next(request));
 
 /// The cache of doc/recipes.md: keyed by the operation, of the results
 /// dataOrThrow returns for.

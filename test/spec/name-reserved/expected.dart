@@ -6,10 +6,6 @@ typedef Stream2 = String;
 
 typedef ServerSentEvent2 = String;
 
-typedef RequestParameterException2 = String;
-
-typedef RequestBodyException2 = String;
-
 class Record2 {
   String? file;
   Map<String, Object?>? rest;

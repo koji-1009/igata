@@ -20,9 +20,3 @@ mutation postItems: PostItemsOperation -> PostItemsResult {
   other PostItemsResultOther;
   dataOrThrow: void;
 }
-
-// POST itemAdded
-webhook postItemAdded: PostItemAddedWebhook -> PostItemAddedWebhookResponse {
-  /// And a webhook response's.
-  200 PostItemAddedWebhookResponse200;
-}

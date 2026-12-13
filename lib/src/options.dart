@@ -27,33 +27,10 @@ enum Serializer(
   }
 }
 
-/// How operations are named.
-enum Naming(
-  /// The name used by the CLI and igata.yaml.
-  final String cliName,
-) {
-  /// By `operationId`, or by method and path without one.
-  operationId('operation-id'),
-
-  /// Always by method and path.
-  methodPath('method-path');
-
-  /// The naming named [name], or `null`.
-  static Naming? parse(String name) {
-    for (final n in values) {
-      if (n.cliName == name) return n;
-    }
-    return null;
-  }
-}
-
 /// Options of [generate]; every one has a default.
 final class const GenerateOptions({
   /// How models are written.
   final Serializer serializer = Serializer.plain,
-
-  /// How operations are named.
-  final Naming naming = Naming.operationId,
 
   /// The prefix of the schema's own names (`ApiSchema`, `ApiServers`).
   final String name = 'Api',
@@ -68,13 +45,7 @@ final class const GenerateOptions({
   /// is a string, as OpenAPI 3.1 says).
   final bool binaryFormat = false,
 
-  /// Type optional nullable properties as `Omittable<T?>` (else `T?`).
-  final bool omittable = true,
-
   /// The version named in the first line of each file (default: this
   /// package's).
   final String? version,
-
-  /// Leave the version out of the first line of each file.
-  final bool omitVersion = false,
 });

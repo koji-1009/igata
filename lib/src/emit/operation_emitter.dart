@@ -14,7 +14,6 @@ import 'codec.dart';
 /// The operations library's source.
 String emitOperations({
   required List<OperationIR> operations,
-  List<HookIR> hooks = const [],
   required List<ServerIR> servers,
   required String name,
   required String clientImport,
@@ -63,20 +62,10 @@ String emitOperations({
         ..line("/// the client's base URL.");
       _servers(body, op.servers, op.serversName);
     }
-    for (final hook in hooks) {
-      if (hook.callback?.$2 != op) continue;
-      body.line();
-      _hook(body, codec, hook);
-    }
   }
   if (operations.isNotEmpty) {
     body.line();
     _extension(body, codec, operations, name, schema);
-  }
-  for (final hook in hooks) {
-    if (hook.callback != null) continue;
-    body.line();
-    _hook(body, codec, hook);
   }
   if (servers.isNotEmpty) {
     body
@@ -87,23 +76,23 @@ String emitOperations({
   codec.writeHelpers(body);
   final out = CodeWriter();
   header.forEach(out.line);
-  // A required value that admits none makes an operation or hook no call
-  // can make: the code that reads it is never run.
-  if (_unmakeable(operations, hooks)) {
+  // A required value that admits none makes an operation no call can make:
+  // the code that reads it is never run.
+  if (_unmakeable(operations)) {
     out.line('// ignore_for_file: dead_code, receiver_of_type_never');
   }
   out.line();
   if (codec.usesBytes) out.line("import 'dart:typed_data';");
   if (codec.usesBytes) out.line();
   out.line('import ${dartString(clientImport)};');
-  if (_usesModels(operations, hooks)) {
+  if (_usesModels(operations)) {
     out.line('import ${dartString(modelsImport)};');
   }
   return (out..append(body)).toString();
 }
 
-/// Whether a type of [operations] or [hooks] is declared in the models.
-bool _usesModels(List<OperationIR> operations, List<HookIR> hooks) {
+/// Whether a type of [operations] is declared in the models.
+bool _usesModels(List<OperationIR> operations) {
   bool declared(DartType? type) => switch (type) {
     RefType() => true,
     ListType(:final item) => declared(item),
@@ -115,25 +104,16 @@ bool _usesModels(List<OperationIR> operations, List<HookIR> hooks) {
   bool body(BodyIR? body) =>
       body != null && (declared(body.type) || media(body.media));
   return operations.any(
-        (op) =>
-            op.params.any((p) => declared(p.type)) ||
-            body(op.body) ||
-            op.responses.any(
-              (r) =>
-                  declared(r.dataType) ||
-                  media(r.media) ||
-                  r.headers.any((h) => declared(h.type)),
-            ),
-      ) ||
-      hooks.any(
-        (hook) =>
-            hook.params.any((p) => declared(p.type)) ||
-            (hook.body != null &&
-                (declared(hook.body!.type) || media(hook.body!.media))) ||
-            hook.responses.any(
-              (r) => body(r.body) || r.headers.any((h) => declared(h.type)),
-            ),
-      );
+    (op) =>
+        op.params.any((p) => declared(p.type)) ||
+        body(op.body) ||
+        op.responses.any(
+          (r) =>
+              declared(r.dataType) ||
+              media(r.media) ||
+              r.headers.any((h) => declared(h.type)),
+        ),
+  );
 }
 
 void _operation(
@@ -211,16 +191,6 @@ void _operation(
           'Map<String, List<String>> get queryParametersAll => '
           'igataQueryParametersAll(_query);',
         )
-        ..line()
-        ..line('@override')
-        ..block('String get canonicalKey {', () {
-          w
-            ..line('final query = igataQueryString(_query);')
-            ..line(
-              "return '\$method /\${pathSegments.join('/')}"
-              "\${query.isEmpty ? '' : '?\$query'}';",
-            );
-        })
         ..line();
       _toRawRequest(w, codec, op);
       w.line();
@@ -262,9 +232,14 @@ void _operation(
       w
         ..line()
         ..line('@override')
-        ..line(
-          "String toString() => '${dartStringBody(op.className)}(\$canonicalKey)';",
-        );
+        ..block('String toString() {', () {
+          w
+            ..line('final query = igataQueryString(_query);')
+            ..line(
+              "return '${dartStringBody(op.className)}(\$method "
+              "/\${pathSegments.join('/')}\${query.isEmpty ? '' : '?\$query'})';",
+            );
+        });
     },
   );
 }
@@ -1002,9 +977,9 @@ String _headerJson(
   return (type, codec.typeName(first.asNullable), false);
 }
 
-/// Whether a parameter or body of [operations] or [hooks] is required and
+/// Whether a parameter or body of [operations] is required and
 /// admits no value (`Never`).
-bool _unmakeable(List<OperationIR> operations, List<HookIR> hooks) {
+bool _unmakeable(List<OperationIR> operations) {
   bool none(DartType type) {
     final t = _aliased(type);
     return t is NeverType && !t.nullable;
@@ -1015,11 +990,6 @@ bool _unmakeable(List<OperationIR> operations, List<HookIR> hooks) {
       for (final p in op.params)
         if (p.required) p.type,
       if (op.body case final body? when body.required) body.type,
-    ],
-    for (final hook in hooks) ...[
-      for (final p in hook.params)
-        if (p.required) p.type,
-      if (hook.body case final body? when body.required) body.type,
     ],
   ].any(none);
 }
@@ -1261,349 +1231,6 @@ void _servers(CodeWriter w, List<ServerIR> servers, String className) {
   });
 }
 
-/// Writes a webhook or callback: the class of its request, which
-/// `fromRawRequest` reads, and the sealed class of its responses, whose
-/// variants `toRawResponse` writes.
-void _hook(CodeWriter w, Codec codec, HookIR hook) {
-  final c = hook.className;
-  final body = hook.body;
-  // Each field: its name, Dart type, whether it is required, and its
-  // documentation.
-  final fields = <(String, DartType, bool, Doc)>[
-    for (final p in hook.params) (p.name, p.type, p.required, p.doc),
-    if (body != null) ('body', body.type, body.required, body.doc),
-  ];
-  w
-    ..doc(hook.doc, ['`${hook.method} ${hook.target}`'])
-    ..deprecated(hook.doc)
-    ..block('final class $c {', () {
-      w.line('/// Creates the request.');
-      if (fields.isEmpty) {
-        w.line('const $c();');
-      } else {
-        w.block('const $c({', () {
-          for (final (name, _, required, _) in fields) {
-            w.line(required ? 'required this.$name,' : 'this.$name,');
-          }
-        }, '});');
-      }
-      w
-        ..line()
-        ..line('/// The request the API sent, [request], read as the API')
-        ..line('/// description says.')
-        ..line('///')
-        ..line(
-          '/// Throws [RequestParameterException] for a parameter it cannot',
-        )
-        ..line('/// read, and [RequestBodyException] for a body.');
-      _fromRawRequest(w, codec, hook);
-      for (final (name, type, _, doc) in fields) {
-        w
-          ..line()
-          ..doc(doc)
-          ..deprecated(doc)
-          ..line('final ${codec.typeName(type)} $name;');
-      }
-      if (body != null && _readsOf(codec, body).length > 1) {
-        final type = _receivedType(body);
-        w
-          ..line()
-          ..block(
-            'static ${codec.typeName(type)} _readBody(RawRequest request) {',
-            () {
-              w.line(
-                "final contentType = request.headers['content-type'] ?? '';",
-              );
-              for (final m in body.media) {
-                w.line(
-                  'if (igataMediaMatches(${dartString(m.mediaType)}, contentType)) '
-                  'return ${_readRequestMedia(codec, m)};',
-                );
-              }
-              w.line('return ${_readRequestMedia(codec, body.media.first)};');
-            },
-          );
-      }
-      _equality(w, codec, c, [
-        for (final (name, type, _, _) in fields) (name, type),
-      ]);
-      w
-        ..line()
-        ..line('@override')
-        ..line(
-          'String toString() => '
-          "'${dartStringBody('$c(${hook.method} ${hook.target})')}';",
-        );
-    });
-  w
-    ..line()
-    ..line('/// The responses of [$c]: one variant per documented status.')
-    ..block('sealed class ${hook.responseName} {', () {
-      w
-        ..line('const ${hook.responseName}();')
-        ..line()
-        ..line('/// The status code.')
-        ..line('int get statusCode;')
-        ..line()
-        ..line('/// The response, as the receiver sends it.')
-        ..line('RawResponse toRawResponse();');
-    });
-  for (final r in hook.responses) {
-    w.line();
-    _hookResponse(w, codec, hook, r);
-  }
-}
-
-/// The type [body]'s media types are read as: theirs, or `Object?` where
-/// they differ.
-DartType _receivedType(ReceivedBodyIR body) {
-  final first = body.media.first.type;
-  return body.media.every((m) => m.type == first) ? first : const AnyType();
-}
-
-/// Writes `fromRawRequest` of [hook]'s class.
-void _fromRawRequest(CodeWriter w, Codec codec, HookIR hook) {
-  final c = hook.className;
-  final params = hook.params;
-  final args = [
-    for (final p in params) '${p.name}: ${_readParam(codec, p, params)}',
-    if (hook.body case final body?)
-      'body: ${body.required ? _readReceived(codec, body) : 'igataHasBody(request) ? ${_readReceived(codec, body)} : null'}',
-  ];
-  if (args.isEmpty) {
-    w.line('factory $c.fromRawRequest(RawRequest request) => const $c();');
-    return;
-  }
-  w.block('factory $c.fromRawRequest(RawRequest request) {', () {
-    if (params.any(
-      (p) =>
-          p.location == ParamIn.query ||
-          (p.location == ParamIn.querystring && p.form != null),
-    )) {
-      w.line('final query = igataFormPairs(request.url.query);');
-    }
-    if (params.any((p) => p.location == ParamIn.cookie && !_rawCookie(p))) {
-      w.line('final cookies = igataCookiePairs(request);');
-    }
-    if (params.any(_rawCookie)) {
-      w.line('final rawCookies = igataCookiePairs(request, raw: true);');
-    }
-    w.block('return $c(', () {
-      for (final a in args) {
-        w.line('$a,');
-      }
-    }, ');');
-  });
-}
-
-/// Whether [p] is a cookie of the `cookie` style, read as it is sent, with
-/// no percent-decoding.
-bool _rawCookie(ParamIR p) =>
-    p.location == ParamIn.cookie && p.style == 'cookie';
-
-/// An expression for the body of `request`, [body]: as each of its media
-/// types reads it, where they read it alike, or else by `_readBody`.
-String _readReceived(Codec codec, ReceivedBodyIR body) {
-  final reads = _readsOf(codec, body);
-  return reads.length == 1 ? reads.single : '_readBody(request)';
-}
-
-/// The expressions [body]'s media types read it with.
-Set<String> _readsOf(Codec codec, ReceivedBodyIR body) => {
-  for (final m in body.media) _readRequestMedia(codec, m),
-};
-
-/// An expression for the body of `request` read as [media].
-String _readRequestMedia(Codec codec, MediaIR media) {
-  final type = media.type;
-  String decode(String json) =>
-      'igataRequestDecode(request, () => ${codec.decode(type, json, r'\$')})';
-  switch (media.kind) {
-    case MediaKind.json:
-      if (type is AnyType && type.nullable) return 'igataRequestJson(request)';
-      return decode('igataRequestJson(request)');
-    case MediaKind.jsonLines || MediaKind.jsonSeq:
-      final records = media.kind == MediaKind.jsonSeq ? ', records: true' : '';
-      final items = 'igataRequestJsonItems(request$records)';
-      final item = (type as StreamType).item!;
-      if (item is AnyType && item.nullable) return items;
-      return 'igataRequestItems(request, $items, (json, path) => '
-          '${codec.decode(item, 'json', r'$path')})';
-    // A request's events are text.
-    case MediaKind.text || MediaKind.events:
-      return 'igataRequestText(request)';
-    case MediaKind.binary:
-      return 'igataRequestBytes(request)';
-    case MediaKind.form:
-      const pairs = 'igataFormPairs(igataRequestText(request))';
-      return decode(
-        _formJson(
-          type,
-          _formObject(type, pairs, media.encoding),
-          media.encoding,
-        ),
-      );
-    case MediaKind.multipart when media.prefixTypes != null:
-      return decode(_partJson(type, 'igataRequestParts(request)'));
-    case MediaKind.multipart:
-      const parts = 'igataRequestMultipart(request)';
-      if (_styledParts(type, media.encoding) case (final styled, final keys)?) {
-        // The styled fields' texts read as a form's fields are.
-        final (arms, otherwise) = _merged(
-          _objects(type)!,
-          (key, t) => keys.contains(key)
-              ? _textJson(
-                  t,
-                  'x',
-                  media.encoding[key]!.$1 == 'deepObject'
-                      ? _Level.deep
-                      : _Level.param,
-                )
-              : 'x',
-          'x',
-        );
-        return decode(
-          _textMap(
-            'igataStyledParts($parts, $styled, '
-            '(rest) => ${_partsJson(type, 'rest')})',
-            arms,
-            otherwise,
-          ),
-        );
-      }
-      return decode(_partsJson(type, parts));
-  }
-}
-
-/// The arguments of `igataStyledParts` for a multipart body of [type]
-/// whose fields [encoding] states a style of: those fields that are not
-/// binary content (a file whatever the style), each by its shape, style
-/// and explode, and the fields the body declares; and the names of those
-/// fields. `null` where there are none.
-(String, Set<String>)? _styledParts(
-  DartType type,
-  Map<String, FieldEncoding> encoding,
-) {
-  bool bytes(DartType t) => switch (_resolved(t)) {
-    BytesType() => true,
-    ListType(:final item) => _resolved(item) is BytesType,
-    _ => false,
-  };
-  final objects = _objects(type) ?? const [];
-  final (shapes, _) = _merged(
-    objects,
-    (_, t) => bytes(t) ? 'bytes' : _shape(t),
-    '',
-  );
-  final styled = {
-    for (final (key, shape) in shapes)
-      if (encoding[key] case (final style, final explode, _)
-          when shape != 'bytes' && shape.isNotEmpty)
-        key:
-            '${dartString(key)}: '
-            '(${dartString(shape)}, ${dartString(style)}, $explode)',
-  };
-  if (styled.isEmpty) return null;
-  final declared = {
-    for (final (fields, _) in objects)
-      for (final f in fields) dartString(f.json),
-  };
-  return (
-    'const <String, (String, String, bool)>{${styled.values.join(', ')}}, '
-        'const <String>{${declared.join(', ')}}',
-    styled.keys.toSet(),
-  );
-}
-
-/// An expression for the parameter [p] of a webhook or callback (one of
-/// [params]) read from `request`, its query's pairs `query` and its
-/// cookies' `cookies`.
-String _readParam(Codec codec, ParamIR p, List<ParamIR> params) {
-  final read = p.required
-      ? 'igataRequiredRequestParameter'
-      : 'igataRequestParameter';
-  final type = p.required ? p.type : p.type.nonNull;
-  final form = p.form;
-  final (source, json) = switch (p.location) {
-    ParamIn.header => (
-      'request.headers[${dartString(p.json.toLowerCase())}]',
-      form != null
-          ? _formJson(
-              type,
-              _formObject(type, 'igataFormPairs(value)', form),
-              form,
-            )
-          : _headerJson(
-              type,
-              'value',
-              explode: p.explode,
-              decode: p.percentEncoded,
-            ),
-    ),
-    ParamIn.querystring when form != null => (
-      'query.isEmpty ? null : ${_formObject(type, 'query', form)}',
-      _formJson(type, 'value', form),
-    ),
-    // The query as it is sent.
-    ParamIn.querystring => (
-      "switch (request.url.query) { '' => null, final query => query }",
-      'value',
-    ),
-    // A query or cookie parameter.
-    _ => _readPair(p, type, params),
-  };
-  final decoded = json == 'value' && type == const PrimType(Prim.string)
-      ? 'value'
-      : codec.decode(type, json, r'\$');
-  return '$read(request, ${dartString(p.location.name)}, '
-      '${dartString(p.json)}, () => $source, (value) => $decoded)';
-}
-
-/// An expression for the value of [p], a query or cookie parameter of
-/// [type] (one of [params]), from its pairs, and one for its JSON value
-/// from that, `value`.
-(String, String) _readPair(ParamIR p, DartType type, List<ParamIR> params) {
-  final pairs = p.location == ParamIn.query
-      ? 'query'
-      : _rawCookie(p)
-      ? 'rawCookies'
-      : 'cookies';
-  final name = dartString(p.json);
-  if (p.form case final form?) {
-    return (
-      'igataFormValue($pairs, $name)',
-      _formJson(type, _formObject(type, 'igataFormPairs(value)', form), form),
-    );
-  }
-  final how = [
-    if (p.style != 'form') ', style: ${dartString(p.style)}',
-    if (!p.explode) ', explode: false',
-  ].join();
-  switch (_shape(type)) {
-    case 'list':
-      return (
-        'igataFormList($pairs, $name$how)',
-        _textJson(type, 'value', _Level.param),
-      );
-    case 'map':
-      final deep = p.style == 'deepObject';
-      // An exploded object reads every key no other parameter has.
-      final except = p.explode && !deep
-          ? ', except: const {${[for (final q in params)
-              if (q.location == p.location) dartString(q.json)].join(', ')}}'
-          : '';
-      return (
-        'igataFormMap($pairs, $name$how$except)',
-        _textJson(type, 'value', deep ? _Level.deep : _Level.param),
-      );
-    default:
-      return (
-        'igataFormValue($pairs, $name)',
-        _textJson(type, 'value', _Level.param),
-      );
-  }
-}
-
 /// [type] with its aliases resolved, and a class that holds a value as that
 /// value's type, whose JSON it is.
 DartType _resolved(DartType type) {
@@ -1618,460 +1245,4 @@ DartType _resolved(DartType type) {
         return t;
     }
   }
-}
-
-/// How a parameter or form field of [type] is read: `list` (an array),
-/// `map` (an object, [_objects]) or `value`.
-String _shape(DartType type) => switch (_resolved(type)) {
-  ListType() || RefType(decl: TupleDecl()) => 'list',
-  _ when _objects(type) != null => 'map',
-  _ => 'value',
-};
-
-/// The objects [type] is one of, each its fields and the type of its other
-/// values (`null` where it does not say): a class's, a map's (no fields), or
-/// a union's members' where each is one; `null` where it is not an object.
-List<(List<Field>, DartType?)>? _objects(DartType type) {
-  switch (_resolved(type)) {
-    case RefType(decl: ClassDecl(:final fields, :final additional)):
-      return [(fields, additional)];
-    case MapType(:final value):
-      return [(const <Field>[], value)];
-    case RefType(decl: UnionDecl(:final variants)):
-      final members = [for (final v in variants) _objects(v.type)];
-      return members.contains(null) ? null : [for (final m in members) ...?m];
-    default:
-      return null;
-  }
-}
-
-/// How an object of [objects] ([_objects]) is read: arms (key, expression)
-/// for the keys they declare, and the expression for any other key. A key is
-/// read as [read] reads the type the objects that declare it give it, and
-/// any other key as it reads the type of their other values ([neutral] for
-/// an object that does not say), where they read it alike; or else as
-/// [neutral].
-(List<(String, String)>, String) _merged(
-  List<(List<Field>, DartType?)> objects,
-  String Function(String? key, DartType type) read,
-  String neutral,
-) {
-  final keys = <String, Set<String>>{};
-  final others = <String>{};
-  for (final (fields, additional) in objects) {
-    for (final f in fields) {
-      (keys[f.json] ??= {}).add(read(f.json, f.type));
-    }
-    others.add(additional == null ? neutral : read(null, additional));
-  }
-  String alike(Set<String> reads) => reads.length == 1 ? reads.single : neutral;
-  return (
-    [for (final MapEntry(:key, :value) in keys.entries) (key, alike(value))],
-    alike(others),
-  );
-}
-
-/// How the text of a parameter's or form field's value is read.
-enum _Level {
-  /// A parameter's or form field's: an array's items and an object's
-  /// fields are [part]s.
-  param,
-
-  /// A part of one: an array or object is its JSON text.
-  part,
-
-  /// A `deepObject`'s: an object's fields are [deep], an array's items
-  /// [part]s.
-  deep,
-}
-
-/// An expression for the JSON value of [v], an expression for the text of
-/// a parameter or form field (or a part of one) at [level], for [type] to
-/// decode: a string is the text, a number or boolean the JSON value it
-/// writes; an array is its items, an object (one of a union of objects too,
-/// [_objects]) its fields, each read so ([_merged]); an array or object that
-/// is a part of one is its JSON text. Any other union's value, an enum's of
-/// values of several types and `Object?`'s are the text.
-String _textJson(DartType type, String v, _Level level) {
-  final t = _resolved(type);
-  String scalar(String kind) => "igataTextScalar($v, '$kind')";
-  if (_objects(t) case final objects?) {
-    if (level == _Level.part) return scalar('json');
-    final inner = level == _Level.deep ? _Level.deep : _Level.part;
-    final (arms, otherwise) = _merged(
-      objects,
-      (_, type) => _textJson(type, 'x', inner),
-      'x',
-    );
-    return _textMap(v, arms, otherwise);
-  }
-  switch (t) {
-    case ListType() || RefType(decl: TupleDecl()) when level == _Level.part:
-      return scalar('json');
-    case PrimType(prim: Prim.string):
-      return v;
-    case PrimType(prim: Prim.boolean):
-      return scalar('boolean');
-    case PrimType():
-      return scalar('number');
-    case RefType(decl: EnumDecl(:final valueType)):
-      return switch (valueType) {
-        'int' || 'num' => scalar('number'),
-        'bool' => scalar('boolean'),
-        _ => v,
-      };
-    case ListType(:final item):
-      return 'igataTextList($v, (i, p) => '
-          '${_textJson(item, 'p', _Level.part)})';
-    case RefType(decl: TupleDecl(:final items)):
-      final arms = [
-        for (final (i, item) in items.indexed)
-          '$i => ${_textJson(item, 'p', _Level.part)}',
-        '_ => p',
-      ];
-      return 'igataTextList($v, (i, p) => switch (i) { ${arms.join(', ')} })';
-    default:
-      return v;
-  }
-}
-
-/// An expression for the fields of [v], each, `x` by its key `k`, read by
-/// its arm of [arms] (key, expression), or else by [otherwise]: [v] itself
-/// where each is read as it is.
-String _textMap(String v, List<(String, String)> arms, String otherwise) {
-  final kept = [
-    for (final (key, e) in arms)
-      if (e != otherwise) '${dartString(key)} => $e',
-  ];
-  if (kept.isEmpty && otherwise == 'x') return v;
-  final read = kept.isEmpty
-      ? otherwise
-      : 'switch (k) { ${[...kept, '_ => $otherwise'].join(', ')} }';
-  return 'igataTextMap($v, (k, x) => $read)';
-}
-
-/// An expression for the object a form's [pairs] (an expression) are, the
-/// keys an object of [type] declares ([_objects]) read by their [encoding],
-/// as the shape the objects that declare one give it ([_shape]); a key they
-/// give shapes that differ is read as any other key is.
-String _formObject(
-  DartType type,
-  String pairs,
-  Map<String, FieldEncoding> encoding,
-) {
-  final (shapes, _) = _merged(
-    _objects(type) ?? const [],
-    (_, type) => _shape(type),
-    '',
-  );
-  String property(String key, String shape, String style, bool explode) =>
-      '${dartString(key)}: '
-      '(${dartString(shape)}, ${dartString(style)}, $explode)';
-  final properties = [
-    for (final (key, shape) in shapes)
-      if (shape.isNotEmpty)
-        if (encoding[key] ?? ('form', true, false) case (
-          final style,
-          final explode,
-          _,
-        ))
-          property(key, shape, style, explode),
-  ];
-  return 'igataFormObject($pairs, '
-      'const <String, (String, String, bool)>{${properties.join(', ')}})';
-}
-
-/// An expression for the JSON value of [v], an expression for the object a
-/// form is ([_formObject]), for [type] to decode: each field read as a
-/// parameter is, by its [encoding] ([_merged]).
-String _formJson(DartType type, String v, Map<String, FieldEncoding> encoding) {
-  final (arms, otherwise) = _merged(
-    _objects(type) ?? const [],
-    (key, type) => _textJson(
-      type,
-      'x',
-      encoding[key]?.$1 == 'deepObject' ? _Level.deep : _Level.param,
-    ),
-    'x',
-  );
-  return _textMap(v, arms, otherwise);
-}
-
-/// An expression for the JSON value of [parts], an expression for a
-/// multipart body's parts by field name, for [type] to decode: each field
-/// read by its property's type ([_partJson], [_merged]).
-String _partsJson(DartType type, String parts) {
-  final (arms, otherwise) = _merged(
-    _objects(type) ?? const [],
-    (_, type) => _partJson(type, 'x'),
-    'igataPartValues(x)',
-  );
-  final cases = [
-    for (final (key, e) in arms) '${dartString(key)} => $e',
-    '_ => $otherwise',
-  ];
-  final read = arms.isEmpty ? otherwise : 'switch (k) { ${cases.join(', ')} }';
-  return '{for (final MapEntry(key: k, value: x) in $parts.entries) k: $read}';
-}
-
-/// An expression for the JSON value of a multipart field of [type] from
-/// [x], an expression for its parts: binary content is its part, an array
-/// its parts' items (a tuple's each by its position), a union's or
-/// `Object?`'s value its parts' ([_partItem]), and any other value its
-/// first part's.
-String _partJson(DartType type, String x) {
-  switch (_resolved(type)) {
-    case BytesType():
-      return '$x.first';
-    case ListType(:final item):
-      return '[for (final p in $x) ${_partItem(item, 'p')}]';
-    case RefType(decl: TupleDecl(:final items)):
-      final arms = [
-        for (final (i, item) in items.indexed) '$i => ${_partItem(item, 'p')}',
-        '_ => igataPartValue(p)',
-      ];
-      return '[for (final (i, p) in $x.indexed) '
-          'switch (i) { ${arms.join(', ')} }]';
-    case AnyType() || RefType(decl: UnionDecl()):
-      return 'igataPartValues($x)';
-    case final t:
-      return _partItem(t, '$x.first');
-  }
-}
-
-/// An expression for the JSON value of a multipart part [p] (an expression)
-/// for [type]: binary content is the part; a union's or `Object?`'s value
-/// as `igataPartValue` reads it; any other value read from its text as a
-/// part of a parameter is ([_textJson]).
-String _partItem(DartType type, String p) => switch (_resolved(type)) {
-  BytesType() => p,
-  AnyType() || RefType(decl: UnionDecl()) => 'igataPartValue($p)',
-  final t => _textJson(t, 'igataPartText($p)', _Level.part),
-};
-
-/// Writes `==` and `hashCode` of [className] by [fields] (name, and type,
-/// none for an `int`).
-void _equality(
-  CodeWriter w,
-  Codec codec,
-  String className,
-  List<(String, DartType?)> fields,
-) {
-  w
-    ..line()
-    ..line('@override');
-  if (fields.isEmpty) {
-    w
-      ..line('bool operator ==(Object other) => other is $className;')
-      ..line()
-      ..line('@override')
-      ..line('int get hashCode => ${dartString(className)}.hashCode;');
-    return;
-  }
-  w.line('bool operator ==(Object other) =>');
-  w.indent(() {
-    w
-      ..line('identical(this, other) ||')
-      ..line('other is $className &&');
-    for (var i = 0; i < fields.length; i++) {
-      final (name, type) = fields[i];
-      final mine = qualified(name, const {'other'});
-      w.line(
-        '    ${type == null ? '$mine == other.$name' : codec.equals(type, mine, 'other.$name')}'
-        '${i == fields.length - 1 ? ';' : ' &&'}',
-      );
-    }
-  });
-  final hashes = [
-    for (final (name, type) in fields)
-      type == null ? name : codec.hash(type, name),
-  ];
-  w
-    ..line()
-    ..line('@override')
-    ..line('int get hashCode => Object.hashAll([${hashes.join(', ')}]);');
-}
-
-/// Writes the variant of [hook]'s responses for [r]: its status, content
-/// and headers, which `toRawResponse` writes.
-void _hookResponse(CodeWriter w, Codec codec, HookIR hook, HookResponseIR r) {
-  final v = r.variant;
-  final fixed = _statusCode.hasMatch(r.status);
-  final content = r.body;
-  // Each field: its name, Dart type, whether it is required, and its
-  // documentation.
-  final fields = <(String, DartType, bool, Doc)>[
-    if (content != null) ...[
-      ('body', content.type, true, const Doc(description: 'The content.')),
-      if (content.named)
-        (
-          'contentType',
-          const PrimType(Prim.string, nullable: true),
-          false,
-          Doc(description: _contentTypeDoc(content)),
-        ),
-    ],
-    for (final h in r.headers)
-      (h.name, h.required ? h.type : h.type.asNullable, h.required, h.doc),
-  ];
-  w
-    ..doc(r.doc, ['`${r.status}`'])
-    ..block('final class $v extends ${hook.responseName} {', () {
-      w.line('/// Creates the response.');
-      final status = fixed ? '' : 'this.statusCode';
-      if (fields.isEmpty) {
-        w.line('const $v($status);');
-      } else {
-        w.block('const $v(${fixed ? '' : '$status, '}{', () {
-          for (final (name, _, required, _) in fields) {
-            w.line(required ? 'required this.$name,' : 'this.$name,');
-          }
-        }, '});');
-      }
-      w.line();
-      if (fixed) {
-        w
-          ..line('@override')
-          ..line('int get statusCode => ${int.parse(r.status)};');
-      } else {
-        w
-          ..line(
-            r.status == 'default'
-                ? '/// The status code.'
-                : '/// The status code, of `${r.status}`.',
-          )
-          ..line('@override')
-          ..line('final int statusCode;');
-      }
-      for (final (i, (name, type, _, doc)) in fields.indexed) {
-        w
-          ..line()
-          ..doc(doc, [
-            if (i >= fields.length - r.headers.length)
-              '`${r.headers[i - (fields.length - r.headers.length)].header}`',
-          ])
-          ..deprecated(doc)
-          ..line('final ${codec.typeName(type)} $name;');
-      }
-      w.line();
-      _toRawResponse(w, codec, r);
-      _equality(w, codec, v, [
-        ('statusCode', null),
-        for (final (name, type, _, _) in fields) (name, type),
-      ]);
-      w
-        ..line()
-        ..line('@override')
-        ..line("String toString() => '${dartStringBody(v)}(\$statusCode)';");
-    });
-}
-
-/// Writes `toRawResponse` of the variant of [r]: its status, its headers in
-/// the `simple` style, and its body as a request's is written.
-void _toRawResponse(CodeWriter w, Codec codec, HookResponseIR r) {
-  final content = r.body;
-  // Whether the body may be sent as a stream (see `_toRawRequest`).
-  final streams =
-      content != null &&
-      content.groups.any(
-        (g) => switch (g.first.kind) {
-          MediaKind.binary ||
-          MediaKind.multipart ||
-          MediaKind.jsonLines ||
-          MediaKind.jsonSeq => true,
-          _ => false,
-        },
-      );
-  // What the block declares, which a header's name refers to instead of
-  // the header.
-  final locals = {
-    'headers',
-    if (content != null) 'body',
-    if (streams) 'bodyStream',
-    if (content != null && content.variants.isEmpty)
-      ...switch (content.groups.single.first.kind) {
-        MediaKind.form => const ['pairs'],
-        MediaKind.multipart => const ['parts', 'content', 'type'],
-        _ => const <String>[],
-      },
-  };
-  w
-    ..line('@override')
-    ..block('RawResponse toRawResponse() {', () {
-      if (_statusRange.hasMatch(r.status)) {
-        w.line(
-          'if (statusCode ~/ 100 != ${r.status[0]}) '
-          "throw ArgumentError.value(statusCode, 'statusCode', "
-          "'is not ${r.status.toUpperCase()}');",
-        );
-      }
-      if (content == null && r.headers.isEmpty) {
-        w.line('return RawResponse(statusCode: statusCode);');
-        return;
-      }
-      w.line('final headers = <String, String>{};');
-      for (final h in r.headers) {
-        final value = qualified(h.name, locals);
-        final header = 'headers[${dartString(h.header.toLowerCase())}]';
-        if (h.media == null) {
-          final how = [
-            if (h.explode) ', explode: true',
-            if (h.percentEncoded) ', encode: true',
-          ].join();
-          final type = h.required ? h.type : h.type.asNullable;
-          w.line(
-            'if (igataHeaderParameter(${codec.encode(type, value)}$how) '
-            'case final value?) $header = value;',
-          );
-        } else {
-          // Its text: JSON, or the string.
-          final text = h.asJson
-              ? 'igataJsonText(${codec.encode(h.type.nonNull, 'value')})'
-              : 'value';
-          w.line('if ($value case final value?) $header = $text;');
-        }
-      }
-      if (content != null) {
-        codec.usesBytes = true;
-        w.line('Uint8List? body;');
-        if (streams) w.line('Stream<List<int>>? bodyStream;');
-        if (content.variants.isEmpty) {
-          _encodeBody(
-            w,
-            codec,
-            content,
-            content.groups.single,
-            'this.body',
-            content.type,
-          );
-        } else {
-          w.block('switch (this.body) {', () {
-            for (var i = 0; i < content.variants.length; i++) {
-              final group = content.groups[i];
-              w.line('case ${content.variants[i]}(value: final value):');
-              w.indent(
-                () => _encodeBody(
-                  w,
-                  codec,
-                  content,
-                  group,
-                  'value',
-                  group.first.type,
-                ),
-              );
-            }
-          });
-        }
-      }
-      w.block('return RawResponse(', () {
-        w
-          ..line('statusCode: statusCode,')
-          ..line(
-            'headers: {for (final MapEntry(:key, :value) in headers.entries) '
-            'key: [value]},',
-          );
-        if (content != null) w.line('body: body,');
-        if (streams) w.line('bodyStream: bodyStream,');
-      }, ');');
-    });
 }

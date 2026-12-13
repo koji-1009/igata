@@ -62,7 +62,7 @@ abstract class Pet with _$Pet {
 
 - `dart run build_runner build` writes `models.igata.freezed.dart` beside the models, after each `igata generate`.
 - freezed 4 needs Dart 3.13 or later (freezed 3's output does not compile at language version 3.14). `fromJson: false, toJson: false` turn off freezed's own JSON code, whatever `build.yaml` says.
-- The factory's arguments are the plain constructor's, in the same order and required alike: an `Omittable` one defaults to `@Default(Omitted<T?>())`, `additionalProperties` to `@Default(<String, V>{})`, and an optional one of type `Null` (a property that admits only `null`, under `--no-omittable`) to `@Default(null)`, as freezed takes a type without `?` for one that does not admit `null`. Their doc comments and `@Deprecated` are on the arguments.
+- The factory's arguments are the plain constructor's, in the same order and required alike: an `Omittable` one defaults to `@Default(Omitted<T?>())`, and `additionalProperties` to `@Default(<String, V>{})`. Their doc comments and `@Deprecated` are on the arguments.
 - A class that is a union's member `implements` the union (`abstract class Cat with _$Cat implements Pet`); a wrapper variant is `const factory PetString(String value) = _PetString;`, and so is a class that holds a value, without the union (`const factory Nested(List<Nested> value) = _Nested;`).
 
 ## equatable

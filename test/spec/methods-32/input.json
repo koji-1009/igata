@@ -22,10 +22,5 @@
       },
       "get": { "responses": {} }
     }
-  },
-  "webhooks": {
-    "sync": {
-      "additionalOperations": { "PURGE": { "responses": { "204": { "description": "done" } } } }
-    }
   }
 }

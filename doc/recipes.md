@@ -222,7 +222,7 @@ test('retries a query, and sends a mutation once', () async {
 
 ## 5. Logging, caching, and sending a request once
 
-`withSend` sees each operation and its result. An operation compares by every argument, so it is the key of a cache in memory; its `canonicalKey`, the method, path and query (`GET /pets/1`), names it in a log. A result is one `dataOrThrow` returns for, a 2xx status the document lists, where it is not an `ApiOtherResult`.
+`withSend` sees each operation and its result. An operation compares by every argument, so it is the key of a cache in memory; its `toString`, its class, method, path and query (`GetPetOperation(GET /pets/1)`), names it in a log. A result is one `dataOrThrow` returns for, a 2xx status the document lists, where it is not an `ApiOtherResult`.
 
 ```dart
 ApiClient logged(ApiClient api, void Function(String) log) => api.withSend((next) {
@@ -231,12 +231,12 @@ ApiClient logged(ApiClient api, void Function(String) log) => api.withSend((next
     try {
       final result = await next(operation);
       if (result case ApiResult(:final status)) {
-        log('${operation.canonicalKey}: $status in ${watch.elapsedMilliseconds} ms'
+        log('$operation: $status in ${watch.elapsedMilliseconds} ms'
             '${result is ApiOtherResult ? ' (no data)' : ''}');
       }
       return result;
     } on ResponseBodyException catch (e) {
-      log('${operation.canonicalKey}: ${e.message}');
+      log('$operation: ${e.message}');
       rethrow;
     }
   }
@@ -276,5 +276,5 @@ ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
 }
 ```
 
-- The operation holds its own parameters, headers and cookies among them, its body (a `QUERY` operation's search) and its server, but not the client's: not the host, the base URL, the headers of `withHeaders` or of the `HttpFetch`. Use one cache per client, and none for queries whose answer depends on such a header (the user of `authorization`). Keyed by `canonicalKey` instead, which leaves out the operation's headers, cookies, body and server too, different requests would share an answer.
+- The operation holds its own parameters, headers and cookies among them, its body (a `QUERY` operation's search) and its server, but not the client's: not the host, the base URL, the headers of `withHeaders` or of the `HttpFetch`. Use one cache per client, and none for queries whose answer depends on such a header (the user of `authorization`).
 - A result whose `data` is a `Stream` (`text/event-stream`, JSON Lines) can be listened to once: leave those operations out.

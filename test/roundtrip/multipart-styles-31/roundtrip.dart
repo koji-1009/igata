@@ -6,11 +6,26 @@ import 'package:test/test.dart';
 import 'api.dart';
 
 /// The parts of [request]'s multipart body, each as its name, its text and
-/// its content-type.
-List<(String, String, String?)> parts(RawRequest request) => [
-  for (final MapEntry(:key, :value) in igataRequestMultipart(request).entries)
-    for (final part in value) (key, utf8.decode(part.bytes!), part.contentType),
-];
+/// its content-type, parts of one name listed together.
+List<(String, String, String?)> parts(RawRequest request) {
+  final boundary = RegExp('boundary=(.*)')
+      .firstMatch(request.headers['content-type']!)![1]!;
+  final text = utf8.decode(request.body!);
+  final byName = <String, List<(String, String, String?)>>{};
+  for (final section in text.split('--$boundary').skip(1)) {
+    if (section.startsWith('--')) break;
+    final end = section.indexOf('\r\n\r\n');
+    final head = section.substring(2, end);
+    final name = RegExp(' name="([^"]*)"').firstMatch(head)![1]!;
+    final type = RegExp('content-type: (.*)').firstMatch(head)?[1];
+    (byName[name] ??= []).add((
+      name,
+      section.substring(end + 4, section.length - 2),
+      type,
+    ));
+  }
+  return [for (final list in byName.values) ...list];
+}
 
 final png = BinaryContent(
   Uint8List.fromList([1, 2]),
@@ -62,50 +77,5 @@ void main() {
       body: PostMixedRequest(tags: ['a', 'b']),
     ).toRawRequest(null);
     expect(parts(request), [('tags', 'a', null), ('tags', 'b', null)]);
-  });
-
-  test('what is sent so is read back', () {
-    final hook = PostUploadWebhook.fromRawRequest(
-      PostUploadOperation(body: body).toRawRequest(null),
-    );
-    final read = hook.body;
-    expect(read.tags, ['a b', 'c/d']);
-    expect(read.ids, [1, 2]);
-    expect(read.pipes, ['x', 'y']);
-    expect(read.meta, {'k': 'v w', 'l': 'm'});
-    expect(read.point, const PostUploadRequestPoint(x: 1, y: 2));
-    expect(read.note, '<b>&</b>');
-    expect(read.file?.bytes, [1, 2]);
-    expect(read.files?.map((f) => f.filename), ['a.png', 'a.png']);
-    expect(read.plain, const PostUploadRequestPlain(a: 1));
-  });
-
-  test('a part without a name is not a field', () {
-    expect(
-      () => PostUploadWebhook.fromRawRequest(
-        RawRequest(
-          method: 'POST',
-          url: Uri.parse('/upload'),
-          headers: const {'content-type': 'multipart/form-data; boundary=B'},
-          body: Uint8List.fromList(utf8.encode('--B\r\n\r\n1\r\n--B--\r\n')),
-        ),
-      ),
-      throwsA(
-        isA<RequestBodyException>().having(
-          (e) => e.message,
-          'message',
-          'body is not multipart',
-        ),
-      ),
-    );
-  });
-
-  test('an exploded object takes the parts no field is named as', () {
-    final request = const PostUploadOperation(
-      body: PostUploadRequest(note: 'n', point: PostUploadRequestPoint(x: 3)),
-    ).toRawRequest(null);
-    final read = PostUploadWebhook.fromRawRequest(request).body;
-    expect(read.note, 'n');
-    expect(read.point, const PostUploadRequestPoint(x: 3));
   });
 }

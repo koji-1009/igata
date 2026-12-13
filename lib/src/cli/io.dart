@@ -19,9 +19,6 @@ abstract interface class CliIo {
   /// there is none, [CliIoException] when it cannot be read.
   Uint8List read(String path);
 
-  /// The bytes of standard input, read to its end.
-  Future<Uint8List> readStdin();
-
   /// Whether a file exists at [path].
   bool exists(String path);
 
@@ -64,13 +61,6 @@ final class SystemIo() implements CliIo {
     } on io.FileSystemException catch (e) {
       throw CliIoException(e.osError?.message ?? e.message);
     }
-  }
-
-  @override
-  Future<Uint8List> readStdin() async {
-    final bytes = BytesBuilder(copy: false);
-    await io.stdin.forEach(bytes.add);
-    return bytes.takeBytes();
   }
 
   @override

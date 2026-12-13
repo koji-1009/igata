@@ -79,24 +79,6 @@ void main() {
     ]).validate();
   });
 
-  test('generate - reads the document from stdin', () async {
-    final process = await igata(['generate', '-', '-o', 'lib/api']);
-    process.stdin.write(document);
-    await process.stdin.close();
-    await expectLater(
-      process.stdout,
-      emitsInOrder([
-        'wrote lib/api/api.dart',
-        'wrote lib/api/models.igata.dart',
-        'wrote lib/api/operations.igata.dart',
-        'wrote lib/api/client.dart',
-        emitsDone,
-      ]),
-    );
-    await expectLater(process.stderr, emitsDone);
-    await process.shouldExit(0);
-  });
-
   test('a usage error exits 64 with the message on stderr', () async {
     final process = await igata([]);
     await expectLater(process.stderr, emits('Missing command.'));

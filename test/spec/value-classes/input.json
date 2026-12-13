@@ -10,16 +10,6 @@
       }
     }
   },
-  "webhooks": {
-    "treeAdded": {
-      "post": {
-        "operationId": "treeAdded",
-        "parameters": [{ "name": "shape", "in": "query", "schema": { "$ref": "#/components/schemas/Even" } }],
-        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cons" } } } },
-        "responses": { "204": { "description": "ok" } }
-      }
-    }
-  },
   "components": {
     "schemas": {
       "Tree": {
