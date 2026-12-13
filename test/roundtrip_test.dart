@@ -119,7 +119,7 @@ void main() {
             );
           }
         }
-        run(['pub', 'get', '--offline'], package.path);
+        run(['pub', 'get'], package.path);
         if (serializer == Serializer.freezed) {
           run(['run', 'build_runner', 'build'], package.path);
         }
