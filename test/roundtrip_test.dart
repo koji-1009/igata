@@ -5,16 +5,15 @@
 // which `dart test` runs there: every test passes, and the package has no
 // diagnostics. The runtime is the package's lib/client.dart.
 //
-// plain: a package of language version 3.13 with the recommended lints and
-// strict analysis. freezed: a copy of test_fixtures/freezed_e2e, where
-// build_runner builds the library's code before. equatable: a copy of
-// test_fixtures/equatable_e2e. In both, test/spec/<name>/ is generated too,
-// with that serializer and its other options, into lib/spec/<name>/ without
-// the line that ignores the lints.
-//
-// Where the environment variable IGATA_RUNTIME_COVERAGE names a directory,
-// the plain package's tests write their coverage there, as package:coverage's
-// JSON: the runtime's (tool/coverage.dart).
+// plain: test_fixtures/roundtrip_e2e, a member of igata's workspace with the
+// recommended lints and strict analysis, whose lib/client.dart exports the
+// runtime itself; its tests write their line and branch coverage of igata to
+// coverage/runtime, the runtime's. freezed: a copy of
+// test_fixtures/freezed_e2e, where build_runner builds the library's code
+// before. equatable: a copy of test_fixtures/equatable_e2e. In both, the
+// runtime is its copy, and test/spec/<name>/ is generated too, with that
+// serializer and its other options, into lib/spec/<name>/ without the line
+// that ignores the lints.
 @Timeout(Duration(minutes: 10))
 library;
 
@@ -30,19 +29,8 @@ import 'package:test/test.dart';
 import 'support/cases.dart' as spec;
 import 'support/package.dart';
 
-const pubspec =
-    '''
-name: $roundtripPackage
-publish_to: none
-environment:
-  sdk: ^3.13.0
-dev_dependencies:
-  lints: any
-  test: any
-''';
-
 /// The name of the plain package.
-const roundtripPackage = 'roundtrip_check';
+const roundtripPackage = 'igata_roundtrip_e2e';
 
 /// The name of the package of [serializer].
 String packageName(Serializer serializer) => switch (serializer) {
@@ -68,11 +56,13 @@ void main() {
 
       setUpAll(() {
         package = switch (serializer) {
-          Serializer.plain => tempPackage('igata_roundtrip_', pubspec),
+          Serializer.plain => plainPackage(),
           Serializer.freezed => fixturePackage('freezed_e2e'),
           Serializer.equatable => fixturePackage('equatable_e2e'),
         };
-        write(package, 'lib/client.dart', clientTemplate);
+        if (serializer != Serializer.plain) {
+          write(package, 'lib/client.dart', clientTemplate);
+        }
         for (final name in cases) {
           final dir = p.join('test', 'roundtrip', name);
           final input = File(p.join(dir, 'input.json'));
@@ -120,20 +110,23 @@ void main() {
             );
           }
         }
-        run(['pub', 'get'], package.path);
+        if (serializer != Serializer.plain) run(['pub', 'get'], package.path);
         if (serializer == Serializer.freezed) {
           run(['run', 'build_runner', 'build'], package.path);
         }
         ran = runTests(
           package.path,
-          coverage: serializer == Serializer.plain
-              ? Platform.environment['IGATA_RUNTIME_COVERAGE']
-              : null,
+          coverage: serializer == Serializer.plain ? runtimeCoverage() : null,
         );
         reported = analyze(package.path);
       });
 
-      tearDownAll(() => package.deleteSync(recursive: true));
+      tearDownAll(
+        () => serializer == Serializer.plain
+            ? Directory(p.join(package.path, 'test'))
+                  .deleteSync(recursive: true)
+            : package.deleteSync(recursive: true),
+      );
 
       for (final name in cases) {
         test('$name: every test passes', () {
@@ -153,15 +146,37 @@ void main() {
   }
 }
 
+/// The plain package, test_fixtures/roundtrip_e2e, without the tests an
+/// earlier run left.
+Directory plainPackage() {
+  final package = Directory(p.absolute('test_fixtures', 'roundtrip_e2e'))
+      .resolveSymbolicLinksSync();
+  final tests = Directory(p.join(package, 'test'));
+  if (tests.existsSync()) tests.deleteSync(recursive: true);
+  return Directory(package);
+}
+
+/// coverage/runtime, emptied: where the plain package's tests write their
+/// coverage of igata.
+String runtimeCoverage() {
+  final dir = Directory(p.absolute('coverage', 'runtime'));
+  if (dir.existsSync()) dir.deleteSync(recursive: true);
+  return dir.path;
+}
+
 /// The tests `dart test` runs in the package at [dir], by the path of their
-/// file in it; with their coverage written to the directory [coverage] as
-/// package:coverage's JSON, where given.
+/// file in it; with their line and branch coverage of igata written to the
+/// directory [coverage] as package:coverage's JSON, where given.
 Map<String, List<Ran>> runTests(String dir, {String? coverage}) {
   final result = Process.runSync(dartExecutable!, [
     'test',
     '--reporter',
     'json',
-    if (coverage != null) ...['--coverage=$coverage', '--branch-coverage'],
+    if (coverage != null) ...[
+      '--coverage=$coverage',
+      '--branch-coverage',
+      r'--coverage-package=^igata$',
+    ],
   ], workingDirectory: dir);
   final suites = <int, String>{};
   final started = <int, ({String suite, String name, List<String> errors})>{};

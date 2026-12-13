@@ -39,8 +39,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
       - run: dart pub get
-      # dart test with line and branch coverage; exits 1 where lib/ has a line or branch no test reaches.
-      - run: dart run tool/coverage.dart
+      # Line and branch coverage of igata into coverage/json; the round trips write the runtime's into coverage/runtime.
+      - run: dart test --coverage=coverage/json --branch-coverage --coverage-package=^igata$
+      # Both as LCOV; exits 1 where lib/ has a line or branch no test reaches.
+      - run: dart run coverage:format_coverage --lcov --check-ignore --report-on=lib --fail-under=100 -i coverage -o coverage/lcov.info
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
