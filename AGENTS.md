@@ -75,15 +75,9 @@ dart run tool/real_specs.dart      # GitHub, Stripe, OpenAI, Discord, Petstore a
 7. **Plain, not clever.** No guessing, no rescuing malformed schemas, no warnings for authors' mistakes. The specification's letter is the default; where documents broadly mean something else (`nullable` in 3.0), an option reads them that way and `doc/` states the convention.
 8. **Deterministic.** The same input gives the same bytes; names and order come from the document and fixed rules only.
 
-## CLI rules (dart-lang/skills `dart-build-cli-app`)
+## CLI rules
 
-1. Never call `exit()`: commands return an exit code (`package:io` `ExitCode`), and `bin/igata.dart` sets `exitCode`.
-2. `bin/igata.dart` is a thin entrypoint: `exitCode = await runIgataCli(args);`. Everything else is in `lib/src/`, testable in memory.
-3. Results and an explicit `--help` go to stdout; errors, warnings, notes and usage after a usage error (exit code 64) go to stderr. No `print`.
-4. ANSI colours only when stderr has a terminal that supports them and `NO_COLOR` is unset.
-5. Read arguments with `results.flag()`, `results.option()`, `results.multiOption()`. No `Chain.capture`; an internal error prints `Trace.from(st).terse` under `--verbose`.
-6. To run the `dart` command (tests only), use `package:cli_util`'s `dartExecutable`, never `Platform.resolvedExecutable`.
-7. `pubspec.yaml` declares the `igata` executable, for `dart run igata` and `dart install igata`. A cache, if one is ever needed, goes under `.dart_tool/igata/`.
+https://github.com/dart-lang/skills/blob/main/skills/dart-build-cli-app/SKILL.md
 
 ## Commits
 
