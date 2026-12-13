@@ -1,0 +1,66 @@
+{
+  "openapi": "3.1.1",
+  "info": { "title": "Multipart styles", "version": "1" },
+  "paths": {
+    "/upload": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tags": { "type": "array", "items": { "type": "string" } },
+                  "ids": { "type": "array", "items": { "type": "integer" } },
+                  "pipes": { "type": "array", "items": { "type": "string" } },
+                  "meta": { "type": "object", "additionalProperties": { "type": "string" } },
+                  "point": {
+                    "type": "object",
+                    "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } }
+                  },
+                  "note": { "type": "string" },
+                  "file": { "type": "string", "contentEncoding": "binary" },
+                  "files": { "type": "array", "items": { "type": "string", "contentEncoding": "binary" } },
+                  "plain": { "type": "object", "properties": { "a": { "type": "integer" } } }
+                }
+              },
+              "encoding": {
+                "tags": { "explode": false },
+                "ids": { "style": "form" },
+                "pipes": { "style": "pipeDelimited", "explode": false },
+                "meta": { "style": "deepObject" },
+                "point": { "style": "form", "explode": true },
+                "note": { "style": "form", "contentType": "text/html" },
+                "file": { "style": "form" },
+                "files": { "explode": true },
+                "plain": { "contentType": "application/json" }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/mixed": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/mixed": {
+              "schema": {
+                "type": "object",
+                "properties": { "tags": { "type": "array", "items": { "type": "string" } } }
+              },
+              "encoding": { "tags": { "explode": false } }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Done." } }
+      }
+    }
+  },
+  "webhooks": {
+    "upload": { "$ref": "#/paths/~1upload" }
+  }
+}

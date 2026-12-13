@@ -1158,6 +1158,31 @@ void igataMultipartField(
   }
 }
 
+/// The parts of a `multipart/form-data` field whose encoding states its
+/// style (OpenAPI 3.1, 3.2): its pairs as [igataQueryParameter] makes them
+/// in [style], each a text part, not percent-encoded. Binary content is a
+/// file whatever the style, as [igataMultipartField] makes it.
+void igataMultipartStyled(
+  List<MultipartPart> parts,
+  String name,
+  Object? value, {
+  String style = 'form',
+  bool explode = true,
+}) {
+  if (value is BinaryContent ||
+      (value is List<Object?> && value.any((v) => v is BinaryContent))) {
+    igataMultipartField(parts, name, value);
+    return;
+  }
+  final pairs = <(String, String)>[];
+  igataQueryParameter(pairs, name, value, style: style, explode: explode);
+  for (final (k, v) in pairs) {
+    parts.add(
+      MultipartPart.text(Uri.decodeComponent(k), Uri.decodeComponent(v)),
+    );
+  }
+}
+
 /// A multipart body and its content-type (with the boundary) for
 /// [mediaType] (`multipart/form-data`, `multipart/mixed`, …): bytes, or,
 /// where a part is a stream, a stream, whose length is known where every
@@ -2023,6 +2048,51 @@ final RegExp _partType = RegExp(
 );
 final RegExp _partName = RegExp(r'(?:^|;)\s*name="([^"]*)"');
 final RegExp _partFilename = RegExp(r'(?:^|;)\s*filename="([^"]*)"');
+
+/// The object of a `multipart/form-data` body's [parts] where [styled]
+/// fields (by name: shape, style, explode, as [igataFormObject] takes them)
+/// are serialized in their style (OpenAPI 3.1, 3.2): each of those read
+/// from the parts' texts as a form's field is, and the other parts by
+/// [read], but those an exploded object (not `deepObject`) reads, which
+/// takes every part named as no field of [declared] is.
+Map<String, Object?> igataStyledParts(
+  Map<String, List<BinaryContent>> parts,
+  Map<String, (String, String, bool)> styled,
+  Set<String> declared,
+  Map<String, Object?> Function(Map<String, List<BinaryContent>> rest) read,
+) {
+  // Each text encoded as a form's value is, but its commas, which delimit
+  // an unexploded array's items and object's keys and values as sent.
+  final pairs = [
+    for (final MapEntry(:key, :value) in parts.entries)
+      for (final part in value)
+        (key, igataEncode(igataPartText(part)).replaceAll('%2C', ',')),
+  ];
+  final object = <String, Object?>{};
+  var others = true;
+  for (final MapEntry(key: name, value: (shape, style, explode))
+      in styled.entries) {
+    final value = switch (shape) {
+      'list' => igataFormList(pairs, name, style: style, explode: explode),
+      'map' => igataFormMap(
+        pairs,
+        name,
+        style: style,
+        explode: explode,
+        except: declared,
+      ),
+      _ => igataFormValue(pairs, name),
+    };
+    if (value != null) object[name] = value;
+    if (shape == 'map' && explode && style != 'deepObject') others = false;
+  }
+  final names = styled.keys.toSet();
+  final rest = {
+    for (final MapEntry(:key, :value) in parts.entries)
+      if (!_taken(key, names) && (others || declared.contains(key))) key: value,
+  };
+  return {...read(rest), ...object};
+}
 
 /// The text of a multipart [part] (UTF-8, malformed bytes replaced).
 String igataPartText(BinaryContent part) =>

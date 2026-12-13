@@ -647,6 +647,22 @@ void _encodeBody(
         w.block(
           'for (final MapEntry(:key, value: field) in fields.entries) {',
           () {
+            if (media.encoding.isNotEmpty) {
+              final styles = [
+                for (final MapEntry(:key, value: (style, explode, _))
+                    in media.encoding.entries)
+                  '${dartString(key)}: (${dartString(style)}, $explode)',
+              ].join(', ');
+              w.block('if (const <String, (String, bool)>{$styles}[key] '
+                  'case (final style, final explode)) {', () {
+                w
+                  ..line(
+                    'igataMultipartStyled(parts, key, field, '
+                    'style: style, explode: explode);',
+                  )
+                  ..line('continue;');
+              });
+            }
             w.line(
               types.isEmpty
                   ? 'igataMultipartField(parts, key, field);'
@@ -1414,8 +1430,73 @@ String _readRequestMedia(Codec codec, MediaIR media) {
         ),
       );
     case MediaKind.multipart:
-      return decode(_partsJson(type, 'igataRequestMultipart(request)'));
+      const parts = 'igataRequestMultipart(request)';
+      if (_styledParts(type, media.encoding) case (final styled, final keys)?) {
+        // The styled fields' texts read as a form's fields are.
+        final (arms, otherwise) = _merged(
+          _objects(type)!,
+          (key, t) => keys.contains(key)
+              ? _textJson(
+                  t,
+                  'x',
+                  media.encoding[key]!.$1 == 'deepObject'
+                      ? _Level.deep
+                      : _Level.param,
+                )
+              : 'x',
+          'x',
+        );
+        return decode(
+          _textMap(
+            'igataStyledParts($parts, $styled, '
+            '(rest) => ${_partsJson(type, 'rest')})',
+            arms,
+            otherwise,
+          ),
+        );
+      }
+      return decode(_partsJson(type, parts));
   }
+}
+
+/// The arguments of `igataStyledParts` for a multipart body of [type]
+/// whose fields [encoding] states a style of: those fields that are not
+/// binary content (a file whatever the style), each by its shape, style
+/// and explode, and the fields the body declares; and the names of those
+/// fields. `null` where there are none.
+(String, Set<String>)? _styledParts(
+  DartType type,
+  Map<String, FieldEncoding> encoding,
+) {
+  bool bytes(DartType t) => switch (_resolved(t)) {
+    BytesType() => true,
+    ListType(:final item) => _resolved(item) is BytesType,
+    _ => false,
+  };
+  final objects = _objects(type) ?? const [];
+  final (shapes, _) = _merged(
+    objects,
+    (_, t) => bytes(t) ? 'bytes' : _shape(t),
+    '',
+  );
+  final styled = {
+    for (final (key, shape) in shapes)
+      if (encoding[key] case (final style, final explode, _)
+          when shape != 'bytes' && shape.isNotEmpty)
+        key:
+            '${dartString(key)}: '
+            '(${dartString(shape)}, ${dartString(style)}, $explode)',
+  };
+  if (styled.isEmpty) return null;
+  final declared = {
+    for (final (fields, _) in objects)
+      for (final f in fields) dartString(f.json),
+  };
+  return (
+    'const <String, (String, String, bool)>{${styled.values.join(', ')}}, '
+        'const <String>{${declared.join(', ')}}',
+    styled.keys.toSet(),
+  );
 }
 
 /// An expression for the parameter [p] of a webhook or callback (one of

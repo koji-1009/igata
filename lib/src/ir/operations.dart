@@ -1390,7 +1390,17 @@ final class OperationReader(
             type = const MapType(AnyType());
           } else if (kind == MediaKind.multipart) {
             type = lowering.lowerMultipart(read, view, hint);
-            partTypes = _partTypes(media);
+            // In 3.1 and 3.2 a multipart/form-data field whose encoding
+            // states style, explode or allowReserved is serialized in its
+            // style, its contentType ignored.
+            if (_document.version.isJsonSchema &&
+                essence(mediaType) == 'multipart/form-data') {
+              encoding = _encoding(media, styledOnly: true);
+            }
+            partTypes = {
+              for (final MapEntry(:key, :value) in _partTypes(media).entries)
+                if (!encoding.containsKey(key)) key: value,
+            };
           } else {
             type = lowering.lower(read, view, hint);
             encoding = _encoding(media);
@@ -1423,10 +1433,18 @@ final class OperationReader(
     };
   }
 
-  /// A form's encoding of each property its `encoding` names.
-  Map<String, FieldEncoding> _encoding(Node media) {
+  /// A form's encoding of each property its `encoding` names; where
+  /// [styledOnly], of each whose encoding states `style`, `explode` or
+  /// `allowReserved`.
+  Map<String, FieldEncoding> _encoding(Node media, {bool styledOnly = false}) {
     final out = <String, FieldEncoding>{};
     for (final MapEntry(:key, value: v) in _encodings(media).entries) {
+      if (styledOnly &&
+          v.member('style') == null &&
+          v.member('explode') == null &&
+          v.member('allowReserved') == null) {
+        continue;
+      }
       final style = _field<String>(v, 'style', 'a string') ?? 'form';
       final explode =
           _field<bool>(v, 'explode', 'a boolean') ?? style == 'form';
