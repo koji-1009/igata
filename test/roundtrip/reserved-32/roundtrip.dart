@@ -25,10 +25,11 @@ void main() {
     ).toRawRequest(null);
     expect(
       request.url.toString(),
-      // A path keeps all but `?`, `#`, `[` and `]`, which end it or it may
-      // not hold; a query keeps all but `#`, `[`, `]`, and `&`, `=` and `+`,
-      // which a form reads.
-      "/files/a/b%3Fc%23d%5Be%5D&f=g+h;i,j@k:l\$m!n'o(p)q*r%2Fs%25zz%20%C3%A9"
+      // A path keeps all but `/`, `?` and `#`, which OpenAPI does not let a
+      // path parameter's value hold, and `[` and `]`, which a path may not;
+      // a query keeps all but `#`, `[`, `]`, and `&`, `=` and `+`, which a
+      // form reads.
+      "/files/a%2Fb%3Fc%23d%5Be%5D&f=g+h;i,j@k:l\$m!n'o(p)q*r%2Fs%25zz%20%C3%A9"
       "?q=a/b?c%23d%5Be%5D%26f%3Dg%2Bh;i,j@k:l\$m!n'o(p)q*r%2Fs%25zz%20%C3%A9",
     );
     expect(
@@ -41,18 +42,8 @@ void main() {
   });
 
   test('a reserved path value that would change the path is not sent', () {
-    // A URL reads `%2e` as a dot, and each `/` the value keeps starts a
-    // segment of its own.
-    for (final path in [
-      '%2e',
-      '%2E%2e',
-      '.%2E',
-      '..',
-      'a/..',
-      '../b',
-      'a/%2e/b',
-      'a/.',
-    ]) {
+    // A URL reads `%2e` as a dot.
+    for (final path in ['%2e', '%2E%2e', '.%2E', '..']) {
       expect(
         () => GetFilesByPathOperation(path: path).toRawRequest(null),
         throwsA(
@@ -68,8 +59,7 @@ void main() {
     // A URL decodes a percent-encoded unreserved character (`%2e` is `.`).
     for (final (path, sent) in [
       ('%2e%2e%2e', '/files/...'),
-      ('a/.../b', '/files/a/.../b'),
-      ('a/.b', '/files/a/.b'),
+      ('a/..', '/files/a%2F..'),
     ]) {
       expect(
         GetFilesByPathOperation(path: path).toRawRequest(null).url.toString(),

@@ -531,9 +531,10 @@ const igataQueryReserved = {
 };
 
 /// The reserved characters `allowReserved` keeps in a path (OpenAPI 3.2):
-/// not `?` and `#`, which end it, nor `[` and `]`, which it may not hold.
+/// not `/`, `?` and `#`, which OpenAPI does not let a path parameter's value
+/// hold, nor `[` and `]`, which a path may not.
 const igataPathReserved = {
-  ':', '/', '@', '!', r'$', '&', "'", '(', ')', '*', '+', ',', ';', '=', //
+  ':', '@', '!', r'$', '&', "'", '(', ')', '*', '+', ',', ';', '=', //
 };
 
 /// The reserved characters `allowReserved` keeps in a form-style cookie
@@ -543,16 +544,12 @@ const igataCookieReserved = {
   ':', '/', '?', '#', '[', ']', '@', '!', r'$', "'", '(', ')', '*', '+', //
 };
 
-/// A path segment from fixed text and encoded parameter values; `""`, and a
-/// `.` or `..` among the segments the `/`s a reserved value keeps make of
-/// it, throw [PathParameterError]. A URL reads `%2e`, which a reserved value
-/// keeps, as a dot.
+/// A path segment from fixed text and encoded parameter values; `""`, `.`
+/// and `..` throw [PathParameterError]. A URL reads `%2e`, which a reserved
+/// value keeps, as a dot.
 String igataPathSegment(String name, String encoded, Object? value) {
-  if (encoded.isEmpty ||
-      encoded
-          .replaceAll(_dot, '.')
-          .split('/')
-          .any((part) => part == '.' || part == '..')) {
+  final dots = encoded.replaceAll(_dot, '.');
+  if (dots.isEmpty || dots == '.' || dots == '..') {
     throw PathParameterError(name, value);
   }
   return encoded;
