@@ -57,4 +57,14 @@ abstract final class Kind {
     'object' => object,
     _ => null,
   };
+
+  /// The kinds a `type` [type] names, a name or a list of them: a name JSON
+  /// Schema does not have, or a value that is no name, says every kind.
+  static int ofType(Object? type) {
+    var kinds = 0;
+    for (final t in type is List<Object?> ? type : [type]) {
+      kinds |= (t is String ? named(t) : null) ?? all;
+    }
+    return kinds;
+  }
 }

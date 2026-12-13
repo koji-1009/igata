@@ -5,14 +5,6 @@ library;
 import '../../diagnostics.dart';
 import '../../loader/document.dart';
 import '../../loader/pointer.dart';
-import '../refutation.dart';
-
-/// The key a schema's reading is kept by: the location of [node], and the
-/// dynamic scope it is read in where a `$dynamicRef` can read that.
-String scopedKey(Document document, Node node) =>
-    document.readsScope && node.scope.isNotEmpty
-    ? '${node.key} ${node.scope.join(' ')}'
-    : node.key;
 
 /// The error of the schema at [at], which reaches itself without an object
 /// or array in between by the schemas at [chain], from it to it: named by
@@ -33,9 +25,6 @@ GenerateError cycleError(Node at, List<String> chain) {
 final class References(
   /// The document.
   final Document document,
-
-  /// What schemas do not admit, whose targets are what references reach.
-  final Refuter refuter,
 ) {
   /// The schemas [check] has checked, by location: the references in them
   /// and in the schemas they reach each reach a schema
@@ -46,7 +35,7 @@ final class References(
   final Set<String> _checked = {};
 
   /// The schemas [_checkCycles] has read, none of which reaches one that
-  /// reaches itself, by [scopedKey].
+  /// reaches itself, by [Document.scopedKey].
   final Set<String> _acyclic = {};
 
   OasVersion get _version => document.version;
@@ -130,12 +119,13 @@ final class References(
   /// without an object or array in between: through the schemas that apply
   /// to the value itself ([_inPlace]), whether or not a Dart type says
   /// them. Known by location and the dynamic scope a `$dynamicRef` reads
-  /// ([scopedKey]); a schema reached again at its location reaches itself.
+  /// ([Document.scopedKey]); a schema reached again at its location reaches
+  /// itself.
   void _checkCycles(Node node) {
     final path = <String>[];
     void visit(Node at) {
       final here = document.enter(at);
-      final key = scopedKey(document, here);
+      final key = document.scopedKey(here);
       if (_acyclic.contains(key)) return;
       final i = path.indexOf(here.key);
       if (i >= 0) throw cycleError(here, [...path.sublist(i), here.key]);
@@ -152,14 +142,14 @@ final class References(
 
   /// The schemas that apply to the value of the schema at [here] itself, as
   /// [_checkReferences] reads them: what its `$ref` and `$dynamicRef` reach
-  /// ([Refuter.targets]), its `allOf`, `anyOf` and `oneOf` members, its
-  /// `not`, its `if` with its `then` and `else`, and its
-  /// `dependentSchemas`. 3.0 reads `$ref`, `allOf`, `anyOf`, `oneOf` and
-  /// `not`, and only `$ref` where there is one.
+  /// ([targets]), its `allOf`, `anyOf` and `oneOf` members, its `not`, its
+  /// `if` with its `then` and `else`, and its `dependentSchemas`. 3.0 reads
+  /// `$ref`, `allOf`, `anyOf`, `oneOf` and `not`, and only `$ref` where
+  /// there is one.
   List<Node> _inPlace(Node here) {
     final m = here.map;
     if (m == null) return const [];
-    final out = [for (final t in refuter.targets(here)) t.node];
+    final out = targets(here);
     if (!_version.isJsonSchema && m.containsKey(r'$ref')) return out;
     for (final key in const ['allOf', 'anyOf', 'oneOf']) {
       if (m[key] case final List<Object?> members) {
@@ -184,30 +174,12 @@ final class References(
     return out;
   }
 
-  /// What the `$dynamicRef` [ref] in the schema at [node] reaches: what a
-  /// `$ref` would, but where that is a `$dynamicAnchor`, the one of that
-  /// name in the outermost resource the value is reached through.
-  Located dynamicReach(Node node, String ref) {
-    var found = document.locate(node, ref);
-    if (document.isDynamicAnchor(found.uri)) {
-      final outer = document.dynamicTarget(found.fragment, node.scope);
-      if (outer != null) found = document.locate(node, outer);
-    }
-    return found;
-  }
-
   /// The schemas the references in the schema at [node] reach: its `$ref`'s
-  /// and, in 3.1 and 3.2, its `$dynamicRef`'s, from where [node] is reached.
-  List<Node> targets(Node node) {
-    final m = node.map;
-    if (m == null) return const [];
-    return [
-      if (m[r'$ref'] case final String ref) document.resolve(node, ref),
-      if (_version.isJsonSchema)
-        if (m[r'$dynamicRef'] case final String ref)
-          dynamicReach(node, ref).node,
-    ];
-  }
+  /// and, in 3.1 and 3.2, its `$dynamicRef`'s, from where [node] is reached
+  /// ([Document.targets]).
+  List<Node> targets(Node node) => [
+    for (final t in document.targets(node)) t.node,
+  ];
 }
 
 /// The name of the component schema at [key] (`#/components/schemas/X`),

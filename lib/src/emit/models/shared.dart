@@ -1,25 +1,10 @@
-/// What the declarations of the models library write alike: typedefs seen
-/// through, the freezed annotation, `with Equatable`, `props` and
-/// `implements`.
+/// What the declarations of the models library write alike: the freezed
+/// annotation, `with Equatable`, `props` and `implements`.
 library;
 
 import '../../ir/nominal_ir.dart';
 import '../../options.dart';
 import '../code_writer.dart';
-
-/// Whether [type] is `Never`, as written or through a typedef.
-bool isNever(DartType type) => switch (throughAliases(type)) {
-  NeverType(nullable: false) => true,
-  _ => false,
-};
-
-/// The type a typedef [type] names, or [type].
-DartType throughAliases(DartType type) => switch (type) {
-  RefType(decl: AliasDecl(:final target), :final nullable) => throughAliases(
-    nullable ? target.asNullable : target,
-  ),
-  _ => type,
-};
 
 /// The annotation of a freezed class: freezed writes no JSON.
 const freezedAnnotation = '@Freezed(fromJson: false, toJson: false)';

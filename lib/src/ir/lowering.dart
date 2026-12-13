@@ -5,8 +5,6 @@ import '../diagnostics.dart';
 import '../loader/document.dart';
 import '../loader/pointer.dart';
 import 'analyzer.dart';
-import 'analyzer/contains.dart';
-import 'analyzer/facets.dart';
 import 'lowering/array_items.dart';
 import 'lowering/names.dart';
 import 'lowering/object_keys.dart';
@@ -77,14 +75,8 @@ final class Lowering {
   /// Creates a lowering, whose fields take no name of [reservedFields].
   new(this.analyzer, this.types, {this.reservedFields = reservedMembers})
     : _apart = false,
-      _comparing = {} {
-    final keys = ObjectKeys(analyzer);
-    _keys = keys;
-    _items = ArrayItems(analyzer);
-    _multipart = Parts(analyzer, keys);
-    _variants = Variants(analyzer, keys);
-    _views = ViewDifferences(analyzer, keys);
-  }
+      _comparing = {},
+      _views = ViewDifferences(analyzer, ObjectKeys(analyzer));
 
   /// A lowering of [real]'s schemas apart from it, for [_isTargetType]:
   /// with its names, and none of its declarations.
@@ -94,10 +86,6 @@ final class Lowering {
       reservedFields = real.reservedFields,
       _apart = true,
       _comparing = real._comparing,
-      _keys = real._keys,
-      _items = real._items,
-      _multipart = real._multipart,
-      _variants = real._variants,
       _views = real._views.copy() {
     _names.addAll(real._names);
     _namedNodes.addAll(real._namedNodes);
@@ -106,19 +94,19 @@ final class Lowering {
   }
 
   /// The keys of objects.
-  late final ObjectKeys _keys;
+  late final ObjectKeys _keys = ObjectKeys(analyzer);
 
   /// The items of arrays.
-  late final ArrayItems _items;
+  late final ArrayItems _items = ArrayItems(analyzer);
 
   /// Which parts of a multipart body are bytes.
-  late final Parts _multipart;
+  late final Parts _multipart = Parts(analyzer, _keys);
 
   /// The members of unions.
-  late final Variants _variants;
+  late final Variants _variants = Variants(analyzer, _keys);
 
-  /// Which schemas differ by view.
-  late final ViewDifferences _views;
+  /// Which schemas differ by view, which [Lowering._apart] copies.
+  final ViewDifferences _views;
 
   /// Whether it lowers apart ([Lowering._apart]): the schemas a schema is
   /// in are not lowered first, as no name it makes is kept.
@@ -1045,10 +1033,10 @@ final class Lowering {
 
   /// The type of the values of [object]'s keys that no property names, or
   /// `null` where it says nothing of them. Each set of keys
-  /// [ObjectKeys.kinds] tells apart that its `propertyNames` admit has the values of the
-  /// patterns its keys match, met, and the keys no pattern matches those of
-  /// `additionalProperties` (any value without it, none where it is closed
-  /// to them); a key whose value no value is is not there. Where Dart does
+  /// [ObjectKeys.kinds] tells apart that its `propertyNames` admit has the
+  /// values of the patterns its keys match, met, and the keys no pattern
+  /// matches those of `additionalProperties` (any value without it, none
+  /// where it is closed to them); a key whose value no value is is not there. Where Dart does
   /// not read which keys the patterns match, each pattern and
   /// `additionalProperties` gives values. The type every other is part of
   /// is the type; else any value, with a note at [at] where none is any
@@ -1233,7 +1221,11 @@ final class Lowering {
               admittingNull
                       .where(
                         (v) =>
-                            analyzer.refuter.acceptsAt(v.member, null) == true,
+                            analyzer.refuter.acceptance.acceptsAt(
+                              v.member,
+                              null,
+                            ) ==
+                            true,
                       )
                       .length <
                   2

@@ -6,7 +6,6 @@ library;
 import '../../loader/document.dart';
 import '../semantics_ir.dart';
 import '../values.dart';
-import 'facets.dart';
 
 /// The union at [node] of [variants], documented by [doc], and by the one
 /// variant that admits a value but `null` where [doc] lacks something.

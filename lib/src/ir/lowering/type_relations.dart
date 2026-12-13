@@ -212,13 +212,10 @@ bool sameClass(ClassDecl a, ClassDecl b) {
 
 /// Whether decoding checks the same of a value by [s] and by [t].
 bool _sameShape(DecodeShape s, DecodeShape t) {
-  bool sameSet(Set<String>? x, Set<String>? y) => x == null
-      ? y == null
-      : y != null && x.length == y.length && x.containsAll(y);
   return s.kinds == t.kinds &&
-      sameSet(s.required, t.required) &&
-      sameSet(s.allowed, t.allowed) &&
-      sameSet(s.forbidden, t.forbidden) &&
+      sameKeys(s.required, t.required) &&
+      sameKeys(s.allowed, t.allowed) &&
+      sameKeys(s.forbidden, t.forbidden) &&
       jsonEquals(s.fixed, t.fixed) &&
       (s.literals == null
           ? t.literals == null

@@ -3,7 +3,7 @@
 library;
 
 import '../../ir/nominal_ir.dart';
-import '../../ir/operations.dart';
+import '../../ir/operations/operation_ir.dart';
 import '../../ir/values.dart';
 import '../code_writer.dart';
 import '../codec.dart';

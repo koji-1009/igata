@@ -7,7 +7,6 @@ import '../../loader/document.dart';
 import '../refutation.dart';
 import '../semantics_ir.dart';
 import '../value_sets.dart';
-import 'references.dart';
 
 /// The warning where `else` is read for every value.
 const elseForEveryValue =
@@ -21,12 +20,12 @@ const conditionalIgnored =
 
 /// How schemas read their `if` / `then` / `else`.
 final class Conditionals(
-  /// The document.
-  final Document document,
-
   /// What schemas do not admit.
   final Refuter refuter,
 ) {
+  /// The document.
+  Document get document => refuter.document;
+
   /// How the schemas read their `if` / `then` / `else`, by location
   /// ([of]).
   final Map<String, Conditional?> _reads = {};
@@ -48,25 +47,26 @@ final class Conditionals(
   /// them); there, and where `if` and `then` are all there is and the
   /// values `if` does not admit are not said, it is ignored (`null`;
   /// [warn]). Read from the kinds the schema, `if`, `then` and `else` admit
-  /// at most ([Refuter.kindsAtMost]), before they are read.
+  /// at most ([Listing.kindsAtMost]), before they are read.
   Conditional? of(Node node, Map<String, Object?> m) {
     if (!asks(m)) return null;
     final here = document.enter(node);
-    final key = scopedKey(document, here);
+    final key = document.scopedKey(here);
     if (_reads.containsKey(key)) return _reads[key];
     final hasElse = m.containsKey('else') && m['else'] != true;
-    final kinds = refuter.kindsAtMost(here);
+    final listing = refuter.listing;
+    final kinds = listing.kindsAtMost(here);
     final otherwise =
-        kinds & (hasElse ? refuter.kindsAtMost(here.child('else')) : Kind.all);
+        kinds & (hasElse ? listing.kindsAtMost(here.child('else')) : Kind.all);
     var refuted = refuter.refuted(here.child('if'), [here]);
     if (refuted != null && !_restrictable(otherwise, refuted)) refuted = null;
     Conditional? read;
     if (refuted != null || hasElse) {
       final first =
           kinds &
-          refuter.kindsAtMost(here.child('if')) &
+          listing.kindsAtMost(here.child('if')) &
           (m.containsKey('then')
-              ? refuter.kindsAtMost(here.child('then'))
+              ? listing.kindsAtMost(here.child('then'))
               : Kind.all);
       final second = otherwise & (refuted?.kindsOf ?? Kind.all);
       if (first & second & (Kind.object | Kind.array) == 0) {
@@ -87,11 +87,10 @@ final class Conditionals(
   void warn(Node node, Map<String, Object?> m) {
     if (!asks(m)) return;
     final read = of(node, m);
-    final at = node.child('if').at;
     if (read == null) {
-      document.diagnostics.warn(at, conditionalIgnored);
+      document.diagnostics.warn(node.child('if').at, conditionalIgnored);
     } else if (read.everyValue) {
-      document.diagnostics.warn(at, elseForEveryValue);
+      document.diagnostics.warn(node.child('if').at, elseForEveryValue);
     }
   }
 

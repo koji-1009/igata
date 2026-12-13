@@ -4,16 +4,19 @@
 library;
 
 import '../../loader/document.dart';
+import '../keyword_sets.dart';
 import '../semantics_ir.dart';
 import '../value_sets.dart';
-import 'keyword_sets.dart';
 import 'schema_keywords.dart';
 
 /// Reads what schemas list.
 final class Listing(
   /// Which keywords apply.
-  final SchemaKeywords keywords,
-) {
+  final SchemaKeywords keywords, {
+
+  /// Read 3.0 `nullable: true` as "this schema or null".
+  required final bool looseNullable,
+}) {
   OasVersion get _version => keywords.version;
 
   /// The values the schema at [node] lists (`enum`, `const`, a `type` of
@@ -25,7 +28,7 @@ final class Listing(
     if (m == null) return null;
     final here = keywords.document.enter(node);
     List<Object?>? values;
-    for (final target in keywords.targets(here)) {
+    for (final target in keywords.document.targets(here)) {
       values = listed(target.node);
       if (values != null) break;
     }
@@ -78,7 +81,7 @@ final class Listing(
   bool _nullAdded(Map<String, Object?> s) =>
       !_version.isJsonSchema &&
       s['nullable'] == true &&
-      (keywords.looseNullable ||
+      (looseNullable ||
           (s.containsKey('type') &&
               !s.containsKey('enum') &&
               !s.containsKey(r'$ref')));
@@ -96,17 +99,11 @@ final class Listing(
     final m = here.map;
     if (m == null) return Kind.all;
     var kinds = Kind.all;
-    for (final target in keywords.targets(here)) {
+    for (final target in keywords.document.targets(here)) {
       kinds &= kindsAtMost(target.node);
     }
     final type = m['type'];
-    if (type != null) {
-      var k = 0;
-      for (final t in type is List<Object?> ? type : [type]) {
-        k |= (t is String ? Kind.named(t) : null) ?? Kind.all;
-      }
-      kinds &= k;
-    }
+    if (type != null) kinds &= Kind.ofType(type);
     if (m.containsKey('const')) kinds &= Kind.of(m['const']);
     if (m['enum'] case final List<Object?> values) {
       var k = 0;
@@ -142,7 +139,7 @@ final class Listing(
     // `true` (a member reaching `false` admits nothing: it is no variant).
     final m = node.map ?? const <String, Object?>{};
     final here = keywords.document.enter(node);
-    for (final target in keywords.targets(here)) {
+    for (final target in keywords.document.targets(here)) {
       if (seen.contains(target.uri) ||
           !admitsEveryOf(target.node, kind, {...seen, target.uri})) {
         return false;

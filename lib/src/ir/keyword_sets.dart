@@ -1,10 +1,8 @@
 /// The keywords of a schema by what they ask of: nothing, a kind of value,
-/// the parts of one; and what a keyword that counts or names keys or items
-/// says of a value.
+/// the parts of one; and which a version of the Schema Object has.
 library;
 
-import '../semantics_ir.dart';
-import '../values.dart';
+import '../loader/document.dart';
 
 /// Whether [k] is an `if` without `then` and `else`, or a `then` or `else`
 /// without `if`, in the schema [m]: it asks nothing. An `if` evaluates
@@ -20,51 +18,11 @@ bool lone(Map<String, Object?> m, String k) => switch (k) {
   _ => false,
 };
 
-/// Whether [x], an object or an array, passes keyword [k] of value [y]
-/// where it counts or names its keys or items: `required`, `minProperties`,
-/// `maxProperties`, `dependentRequired`, `minItems`, `maxItems`,
-/// `uniqueItems`, `minContains` and `maxContains` (which `Refuter.acceptsAt`
-/// counts with `contains`; without it they ask nothing); `null` for any
-/// other keyword. A value that is not one JSON Schema defines asks
-/// nothing.
-bool? passesCounts(String k, Object? y, Object? x) {
-  switch (k) {
-    case 'required' when x is Map<String, Object?>:
-      return y is! List<Object?> ||
-          y.every((key) => key is! String || x.containsKey(key));
-    case 'minProperties' when x is Map<String, Object?>:
-      return x.length >= (countOf(y) ?? 0);
-    case 'maxProperties' when x is Map<String, Object?>:
-      final max = countOf(y);
-      return max == null || x.length <= max;
-    case 'dependentRequired' when x is Map<String, Object?>:
-      return y is! Map<String, Object?> ||
-          y.entries.every(
-            (e) =>
-                !x.containsKey(e.key) ||
-                e.value is! List<Object?> ||
-                (e.value as List<Object?>).every(
-                  (n) => n is! String || x.containsKey(n),
-                ),
-          );
-    case 'minItems' when x is List<Object?>:
-      return x.length >= (countOf(y) ?? 0);
-    case 'maxItems' when x is List<Object?>:
-      final max = countOf(y);
-      return max == null || x.length <= max;
-    case 'uniqueItems' when x is List<Object?>:
-      if (y != true) return true;
-      for (var i = 0; i < x.length; i++) {
-        for (var j = i + 1; j < x.length; j++) {
-          if (jsonEquals(x[i], x[j])) return false;
-        }
-      }
-      return true;
-    case 'minContains' || 'maxContains' when x is List<Object?>:
-      return true;
-  }
-  return null;
-}
+/// Whether a Schema Object of [version] has keyword [k]: in 3.0, one it
+/// does not define is no keyword, which says nothing (kanagata's
+/// `NOT_IN_30`).
+bool defines(OasVersion version, String k) =>
+    version.isJsonSchema || !notIn30Keywords.contains(k);
 
 /// The keywords that say nothing of the values a schema admits:
 /// annotations, identifiers, views, what content is, `discriminator`.
@@ -123,7 +81,7 @@ const notIn30Keywords = {
 };
 
 /// The keywords that apply schemas to an object's keys or values or to an
-/// array's items, which `Refuter.acceptsAt` reads.
+/// array's items, which `Acceptance.acceptsAt` reads.
 const partKeywords = {
   'properties',
   'patternProperties',
@@ -133,18 +91,6 @@ const partKeywords = {
   'prefixItems',
   'items',
   'contains',
-};
-
-/// The keywords on strings and on numbers.
-const valueKeywords = {
-  'pattern',
-  'minLength',
-  'maxLength',
-  'minimum',
-  'maximum',
-  'exclusiveMinimum',
-  'exclusiveMaximum',
-  'multipleOf',
 };
 
 /// The keywords on strings only.
@@ -158,6 +104,9 @@ const numberKeywords = {
   'exclusiveMaximum',
   'multipleOf',
 };
+
+/// The keywords on strings and on numbers.
+const valueKeywords = {...stringKeywords, ...numberKeywords};
 
 /// The keywords on objects only: values of other kinds pass them.
 const objectKeywords = {

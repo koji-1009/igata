@@ -5,10 +5,10 @@ library;
 
 import 'package:igata/src/emit/code_writer.dart';
 import 'package:igata/src/emit/codec.dart';
-import 'package:igata/src/emit/operation_emitter.dart';
+import 'package:igata/src/emit/operations/results.dart';
 import 'package:igata/src/generate.dart';
 import 'package:igata/src/ir/nominal_ir.dart';
-import 'package:igata/src/ir/operations.dart';
+import 'package:igata/src/ir/operations/operation_ir.dart';
 import 'package:igata/src/ir/semantics_ir.dart' show Doc;
 
 /// The outline of [model]: its declarations in the order they are written,

@@ -5,7 +5,7 @@ library;
 
 import '../../diagnostics.dart';
 import '../../loader/document.dart';
-import '../refutation.dart';
+import '../keyword_sets.dart';
 import '../semantics_ir.dart';
 import 'keywords.dart';
 import 'references.dart';
@@ -14,9 +14,6 @@ import 'references.dart';
 final class UnionMembers(
   /// The document.
   final Document document,
-
-  /// What schemas do not admit.
-  final Refuter refuter,
 
   /// Where references reach.
   final References references,
@@ -86,11 +83,7 @@ final class UnionMembers(
     // In 3.0 the keywords next to $ref are ignored.
     if (targets.isNotEmpty && !_version.isJsonSchema) return reached();
     final propertiesNode = node.child('properties');
-    final otherKinds = {
-      ...stringKeywords,
-      ...numberKeywords,
-      ...arrayAsking(_version),
-    };
+    final otherKinds = {...valueKeywords, ...arrayAsking(_version)};
     final allowed = m.entries.every((e) {
       final k = e.key;
       final x = e.value;
@@ -147,7 +140,7 @@ final class UnionMembers(
   /// annotation in kanagata's narrow sense, no keyword of a 3.0 Schema
   /// Object, or an `if`, `then` or `else` alone ([lone]).
   bool _saysNothing(Map<String, Object?> m, String k) =>
-      isPlainAnnotation(k) || !refuter.defines(k) || lone(m, k);
+      isPlainAnnotation(k) || !defines(_version, k) || lone(m, k);
 
   /// Whether a property schema of a `oneOf` member asks nothing its
   /// declaration beside the `oneOf` ([declared]) does not: the same

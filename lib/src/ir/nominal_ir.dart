@@ -13,6 +13,24 @@ sealed class const DartType({
 
   /// This type, not nullable.
   DartType get nonNull;
+
+  /// The type the typedefs it names stand for, nullable where one of them
+  /// is; this type where it names none.
+  DartType get throughAliases {
+    var t = this;
+    var nullable = t.nullable;
+    while (t is RefType && t.decl is AliasDecl) {
+      t = (t.decl as AliasDecl).target;
+      nullable = nullable || t.nullable;
+    }
+    return nullable ? t.asNullable : t;
+  }
+
+  /// Whether it is `Never`, as written or through a typedef.
+  bool get isNever => switch (throughAliases) {
+    NeverType(nullable: false) => true,
+    _ => false,
+  };
 }
 
 /// `Object?`: any JSON value; `Object`: any but `null`.

@@ -3,11 +3,10 @@
 library;
 
 import '../../ir/nominal_ir.dart';
-import '../../ir/operations.dart';
+import '../../ir/operations/operation_ir.dart';
 import '../code_writer.dart';
 import '../codec.dart';
 import 'responses.dart';
-import 'types.dart';
 
 /// The type of `dataOrThrow`; the type of `dataOrNull`, or `null` where the
 /// result has none (`dataOrThrow` is `void`, `Never` or `Null`, or a typedef
@@ -29,7 +28,7 @@ import 'types.dart';
   final someEmpty = types.length < success.length;
   if (!same) return ('Object?', 'Object?', false);
   final type = codec.typeName(someEmpty ? first.asNullable : first);
-  if (aliased(first) is NeverType) return (type, null, false);
+  if (first.throughAliases is NeverType) return (type, null, false);
   return (type, codec.typeName(first.asNullable), false);
 }
 
@@ -50,7 +49,7 @@ void writeResult(CodeWriter w, Codec codec, OperationIR op) {
   String arm(ResponseIR s) {
     final data = s.dataType;
     if (data == null) return '${s.variant}() => null,';
-    final resolved = aliased(data);
+    final resolved = data.throughAliases;
     if (resolved is! NeverType) return '${s.variant}(:final data) => data,';
     if (resolved.nullable) return '${s.variant}() => null,';
     return 'final ${s.variant} result => result.data,';

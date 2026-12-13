@@ -5,26 +5,18 @@ library;
 
 import '../../diagnostics.dart';
 import '../../loader/document.dart';
-import '../refutation.dart';
 import '../semantics_ir.dart';
 import '../values.dart';
 import 'conditionals.dart';
 import 'keywords.dart';
-import 'references.dart';
 
 /// Reads what evaluates the keys and items of a value.
 final class Evaluations(
   /// The document.
   final Document document,
 
-  /// What schemas do not admit, whose targets are what references reach.
-  final Refuter refuter,
-
   /// How schemas read their `if` / `then` / `else`.
   final Conditionals conditionals,
-
-  /// Where references reach.
-  final References references,
 ) {
   OasVersion get _version => document.version;
 
@@ -138,10 +130,7 @@ final class Evaluations(
       return 'dependentSchemas';
     }
     final reached = <(Node, bool)>[
-      if (m[r'$ref'] case final String ref)
-        (document.resolve(here, ref), false),
-      if (m[r'$dynamicRef'] case final String ref)
-        (references.dynamicReach(here, ref).node, false),
+      for (final target in document.targets(here)) (target.node, false),
       for (final key in const ['allOf', 'oneOf', 'anyOf'])
         if (m[key] case final List<Object?> members)
           for (var i = 0; i < members.length; i++)
@@ -193,7 +182,7 @@ final class Evaluations(
       patterns.addAll(pp.keys);
     }
     final held = <Node>[
-      for (final target in refuter.targets(here)) target.node,
+      for (final target in document.targets(here)) target.node,
       if (m['allOf'] case final List<Object?> members)
         for (var i = 0; i < members.length; i++)
           here.child('allOf').child('$i'),
@@ -227,8 +216,9 @@ final class Evaluations(
     if (m['properties'] case final Map<String, Object?> props) {
       keys.addAll(props.keys);
     }
+    // Without a `$dynamicRef`: its `$ref`.
     final held = <Node>[
-      if (m[r'$ref'] case final String ref) document.resolve(here, ref),
+      for (final target in document.targets(here)) target.node,
       for (final key in const ['allOf', 'oneOf', 'anyOf'])
         if (m[key] case final List<Object?> members)
           for (var i = 0; i < members.length; i++) here.child(key).child('$i'),
@@ -285,10 +275,7 @@ final class Evaluations(
       return 'if / then / else';
     }
     final reached = <(Node, bool)>[
-      if (m[r'$ref'] case final String ref)
-        (document.resolve(here, ref), false),
-      if (m[r'$dynamicRef'] case final String ref)
-        (references.dynamicReach(here, ref).node, false),
+      for (final target in document.targets(here)) (target.node, false),
       for (final key in const ['allOf', 'oneOf', 'anyOf'])
         if (m[key] case final List<Object?> members)
           for (var i = 0; i < members.length; i++)
@@ -335,9 +322,9 @@ final class Evaluations(
         here.member(r'$dynamicRef') != null) {
       return true;
     }
+    // Without a `$dynamicRef`: its `$ref`.
     final held = <Node>[
-      if (here.child(r'$ref').value case final String ref)
-        document.resolve(here, ref),
+      for (final target in document.targets(here)) target.node,
       for (final key in const ['allOf', 'oneOf', 'anyOf'])
         if (here.child(key).list case final members?)
           for (var i = 0; i < members.length; i++) here.child(key).child('$i'),
@@ -356,7 +343,7 @@ final class Evaluations(
     final here = document.enter(node);
     final m = here.map;
     if (m == null) return ev;
-    for (final target in refuter.targets(here)) {
+    for (final target in document.targets(here)) {
       ev.add(itemsEvaluated(target.node, top: false));
     }
     if (m['prefixItems'] case final List<Object?> pi

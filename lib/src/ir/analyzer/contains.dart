@@ -3,66 +3,31 @@
 /// document alone.
 library;
 
-import '../../diagnostics.dart';
 import '../../loader/document.dart';
 import '../item_counts.dart';
+import '../keyword_sets.dart';
 import '../refutation.dart';
 import '../semantics_ir.dart';
 import '../value_sets.dart';
 import '../values.dart';
-import 'conditionals.dart';
 import 'evaluations.dart';
 import 'keywords.dart';
 
-/// Warns of the `contains` of the arrays of [info] no Dart type says, but
-/// those an `unevaluatedItems` around them leaves owed nothing; of a
-/// union, of those of its variants too, which a typedef of it met with
-/// them does not lower.
-void warnUnsaid(Diagnostics diagnostics, Info info) {
-  if (info.union case final union?) {
-    for (final v in union.variants) {
-      warnUnsaid(diagnostics, v.info);
-    }
-  }
-  if (info.array case final array?
-      when array.unsaid.isNotEmpty && info.effectiveKinds & Kind.array != 0) {
-    for (final keyword in array.unsaid) {
-      if (!array.said.contains(keyword.key)) _warnKeyword(diagnostics, keyword);
-    }
-  }
-}
-
-/// The warning of a `contains` or `maxContains` [keyword] no Dart type
-/// says (see [ArrayFacet.unsaid]).
-void _warnKeyword(Diagnostics diagnostics, Node keyword) {
-  if (keyword.pointer.endsWith('/maxContains')) {
-    diagnostics.warn(
-      keyword.at,
-      'maxContains is ignored: a Dart list does not say how many items '
-      'match',
-    );
-  } else {
-    diagnostics.warn(
-      keyword.at,
-      'contains is ignored: a Dart list does not say which items match',
-    );
-  }
-}
-
 /// Reads what `contains` says of arrays.
 final class Contains(
-  /// The document.
-  final Document document,
-
   /// What schemas do not admit.
   final Refuter refuter,
-
-  /// How schemas read their `if` / `then` / `else`.
-  final Conditionals conditionals,
 
   /// What evaluates the items of a value.
   final Evaluations evaluations,
 ) {
+  /// The document.
+  Document get document => refuter.document;
+
+  Acceptance get _acceptance => refuter.acceptance;
+
+  Listing get _listing => refuter.listing;
+
   /// The keys of the `contains` [facet] leaves unsaid that ask for one
   /// matching item at least, with no `maxContains` beside them.
   final _once = <String>{};
@@ -242,10 +207,10 @@ final class Contains(
       return true;
     }
     if (!m.containsKey('items')) return false;
-    final values = refuter.listed(node.child('items'));
+    final values = _listing.listed(node.child('items'));
     if (values == null) return false;
     final verdicts = [
-      for (final v in values) refuter.acceptsAt(containsNode, v),
+      for (final v in values) _acceptance.acceptsAt(containsNode, v),
     ];
     if (verdicts.contains(null)) return false;
     if (own.prefix.isNotEmpty) {
@@ -279,19 +244,19 @@ final class Contains(
   List<bool>? _itemMarks(List<List<Node>> prefix, Node contains) {
     if (refuter.admitsEvery(contains)) return List.filled(prefix.length, true);
     final s = document.enter(contains).map!;
-    final kinds = refuter.kindsAtMost(contains);
+    final kinds = _listing.kindsAtMost(contains);
     final kindOnly = s.keys.every((k) => k == 'type' || isAnnotation(k));
     bool? mark(List<Node> schemas) {
       var itemKinds = Kind.all;
       for (final n in schemas) {
-        itemKinds &= refuter.kindsAtMost(n);
+        itemKinds &= _listing.kindsAtMost(n);
       }
       if (itemKinds & kinds == 0) return false;
       if (kindOnly && itemKinds & ~kinds == 0) return true;
       for (final n in schemas) {
-        final values = refuter.listed(n);
+        final values = _listing.listed(n);
         if (values == null) continue;
-        final verdicts = [for (final v in values) refuter.accepts(s, v)];
+        final verdicts = [for (final v in values) _acceptance.accepts(s, v)];
         if (verdicts.every((v) => v == true)) return true;
         if (verdicts.every((v) => v == false)) return false;
       }
@@ -337,10 +302,10 @@ final class Contains(
     final here = document.enter(node);
     final m = here.map;
     if (m == null) return ItemRule.any;
-    if (refuter.kindsAtMost(here) & Kind.array == 0) return ItemRule.none;
+    if (_listing.kindsAtMost(here) & Kind.array == 0) return ItemRule.none;
     ItemRule rule(Node at) => _itemRule(at, ids, top: false);
     final parts = [
-      for (final target in refuter.targets(here)) rule(target.node),
+      for (final target in document.targets(here)) rule(target.node),
     ];
     List<ItemRule> members(String key) => [
       if (m[key] case final List<Object?> list)
@@ -392,8 +357,8 @@ final class Contains(
   /// matching it and as not, schemas alike alike. `null` where those are
   /// too many.
   List<List<bool>>? _itemClasses(List<Node> schemas) {
-    final listed = [for (final s in schemas) refuter.listed(s)];
-    final kinds = [for (final s in schemas) refuter.kindsAtMost(s)];
+    final listed = [for (final s in schemas) _listing.listed(s)];
+    final kinds = [for (final s in schemas) _listing.kindsAtMost(s)];
     final contents = <Object?>[];
     final alike = <int>[];
     for (final s in schemas) {
@@ -431,7 +396,7 @@ final class Contains(
       }
     }
     for (final x in values) {
-      add([for (final s in schemas) refuter.acceptsAt(s, x)]);
+      add([for (final s in schemas) _acceptance.acceptsAt(s, x)]);
     }
     const others = <(int, Object)>[
       (Kind.integer, 0),
@@ -446,7 +411,7 @@ final class Contains(
           if (kinds[j] & kind == 0 || listed[j] != null)
             false
           else if (_kindOnly(schemas[j], kind))
-            refuter.acceptsAt(schemas[j], value)
+            _acceptance.acceptsAt(schemas[j], value)
           else
             null,
       ]);
@@ -463,11 +428,11 @@ final class Contains(
     final here = document.enter(node);
     final m = here.map;
     if (m == null) return true;
-    for (final target in refuter.targets(here)) {
+    for (final target in document.targets(here)) {
       if (!_kindOnly(target.node, kind)) return false;
     }
     for (final MapEntry(key: k, value: x) in m.entries) {
-      if (!refuter.says(k) || kindKeywords.contains(k)) continue;
+      if (!refuter.keywords.says(k) || kindKeywords.contains(k)) continue;
       if (kind != Kind.object && objectKeywords.contains(k)) continue;
       if (kind != Kind.array && arrayKeywords.contains(k)) continue;
       if (kind != Kind.string && stringKeywords.contains(k)) continue;
@@ -477,7 +442,9 @@ final class Contains(
           for (var i = 0; i < x.length; i++) here.child(k).child('$i'),
         ],
         'not' => [here.child(k)],
-        'if' || 'then' || 'else' => [if (conditionals.asks(m)) here.child(k)],
+        'if' ||
+        'then' ||
+        'else' => [if (evaluations.conditionals.asks(m)) here.child(k)],
         _ => null,
       };
       if (held == null || !held.every((h) => _kindOnly(h, kind))) {

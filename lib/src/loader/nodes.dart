@@ -1,5 +1,6 @@
-/// The values of a document by where they are: the files read, the nodes in
-/// them, and what a reference reaches.
+/// The values of a document by where they are: its version and where it is
+/// read from, the files read, the nodes in them, and what a reference
+/// reaches.
 library;
 
 import 'pointer.dart';
@@ -130,6 +131,13 @@ final class Node {
     if (m == null || !m.containsKey(key)) return null;
     return child(key);
   }
+}
+
+/// Whether [x] and [y] are the same schemas, by location, in any order:
+/// both `null`, or as many, each of [x] among [y].
+bool sameNodes(List<Node>? x, List<Node>? y) {
+  if (x == null || y == null) return x == null && y == null;
+  return x.length == y.length && x.every((n) => y.any((o) => o.key == n.key));
 }
 
 /// What a reference reaches: the node, read where it is (its base URI, and

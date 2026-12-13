@@ -46,7 +46,7 @@ final class Document._(
   final Map<Uri, SourceFile> _files = {};
 
   /// The resources and anchors of the files read.
-  late final Resources _index = Resources(version);
+  final Resources _index = Resources(version);
 
   /// The document's schema resources (`$id`), by URI; another file's are
   /// known inside that file alone ([_idsIn]).
@@ -199,6 +199,37 @@ final class Document._(
       own,
       last == own ? node.scope : [...node.scope, own],
     );
+  }
+
+  /// The key a schema's reading is kept by: the location of [node], and the
+  /// dynamic scope it is read in where a `$dynamicRef` can read that.
+  String scopedKey(Node node) => readsScope && node.scope.isNotEmpty
+      ? '${node.key} ${node.scope.join(' ')}'
+      : node.key;
+
+  /// What the `$ref` and `$dynamicRef` of the schema at [here] reach (a
+  /// `$dynamicRef` in 3.1 and 3.2, which have it; [dynamicReach]).
+  List<Located> targets(Node here) {
+    final out = <Located>[];
+    final ref = here.child(r'$ref').value;
+    if (ref is String) out.add(locate(here, ref));
+    final dynamicRef = here.child(r'$dynamicRef').value;
+    if (version.isJsonSchema && dynamicRef is String) {
+      out.add(dynamicReach(here, dynamicRef));
+    }
+    return out;
+  }
+
+  /// What the `$dynamicRef` [ref] in the schema at [node] reaches: what a
+  /// `$ref` would, but where that is a `$dynamicAnchor`, the one of that
+  /// name in the outermost resource the value is reached through.
+  Located dynamicReach(Node node, String ref) {
+    var found = locate(node, ref);
+    if (isDynamicAnchor(found.uri)) {
+      final outer = dynamicTarget(found.fragment, node.scope);
+      if (outer != null) found = locate(node, outer);
+    }
+    return found;
   }
 
   /// Whether [uri] names a `$dynamicAnchor`.

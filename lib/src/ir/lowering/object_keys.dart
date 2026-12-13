@@ -81,7 +81,9 @@ final class ObjectKeys(
       if (keys == null) {
         // The keys it declares or requires that it rejects are none.
         for (final key in {...object.properties.keys, ...object.required}) {
-          if (analyzer.refuter.acceptsAt(node, key) == false) out.add(key);
+          if (analyzer.refuter.acceptance.acceptsAt(node, key) == false) {
+            out.add(key);
+          }
         }
         continue;
       }
@@ -132,8 +134,8 @@ final class ObjectKeys(
   /// `type: string` at most beside it. `null` for any other.
   List<String>? _namesLeftOut(Object? names) {
     if (names is! Map<String, Object?>) return null;
-    final refuter = analyzer.refuter;
-    final keys = names.keys.where((k) => refuter.saysIn(names, k)).toList();
+    final keywords = analyzer.refuter.keywords;
+    final keys = names.keys.where((k) => keywords.saysIn(names, k)).toList();
     final n = names['not'];
     if (!keys.contains('not') ||
         !keys.every((k) => k == 'not' || k == 'type') ||
@@ -141,7 +143,7 @@ final class ObjectKeys(
         n is! Map<String, Object?>) {
       return null;
     }
-    final asked = n.keys.where((k) => refuter.saysIn(n, k)).toList();
+    final asked = n.keys.where((k) => keywords.saysIn(n, k)).toList();
     if (asked.length != 1) return null;
     final listed = switch (asked.single) {
       'const' => [n['const']],
@@ -200,7 +202,7 @@ final class ObjectKeys(
     final pattern = m['pattern'];
     if (pattern is! String ||
         !m.keys
-            .where((k) => analyzer.refuter.saysIn(m, k))
+            .where((k) => analyzer.refuter.keywords.saysIn(m, k))
             .every(
               (k) => k == 'pattern' || (k == 'type' && m['type'] == 'string'),
             ) ||
@@ -308,7 +310,7 @@ final class ObjectKeys(
     if (texts == null) return null;
     return [
       for (final text in texts)
-        if (analyzer.refuter.acceptsAt(node, text) != false) text,
+        if (analyzer.refuter.acceptance.acceptsAt(node, text) != false) text,
     ];
   }
 }

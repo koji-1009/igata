@@ -3,16 +3,19 @@
 library;
 
 import '../../loader/document.dart';
+import '../keyword_sets.dart';
 import '../semantics_ir.dart';
 import '../values.dart';
-import 'keyword_sets.dart';
 import 'schema_keywords.dart';
 
 /// Decides whether schemas admit values.
 final class Acceptance(
   /// Which keywords apply.
-  final SchemaKeywords keywords,
-) {
+  final SchemaKeywords keywords, {
+
+  /// Read 3.0 `nullable: true` as "this schema or null".
+  required final bool looseNullable,
+}) {
   OasVersion get _version => keywords.version;
 
   /// Whether the schema [s] admits [x]; `null` where it says what this
@@ -21,7 +24,7 @@ final class Acceptance(
   /// schema.
   bool? accepts(Map<String, Object?> s, Object? x) {
     final nullable = !_version.isJsonSchema && s['nullable'] == true;
-    if (x == null && nullable && keywords.looseNullable) return true;
+    if (x == null && nullable && looseNullable) return true;
     for (final MapEntry(key: k, value: y) in s.entries) {
       if (!keywords.saysIn(s, k) || valueKeywords.contains(k)) continue;
       if (objectKeywords.contains(k) && x is! Map<String, Object?>) continue;
@@ -45,7 +48,7 @@ final class Acceptance(
         if (a == null) return null;
         if (a) return false;
       } else {
-        final counted = passesCounts(k, y, x);
+        final counted = _passesCounts(k, y, x);
         if (counted != true) return counted;
       }
     }
@@ -191,14 +194,15 @@ final class Acceptance(
     // true, and anything else read as a schema that admits every value.
     if (m == null) return node.value != false;
     if (x == null &&
-        keywords.looseNullable &&
+        looseNullable &&
         !_version.isJsonSchema &&
         m['nullable'] == true) {
       return true;
     }
     final here = keywords.document.enter(node);
     final verdicts = [
-      for (final target in keywords.targets(here)) acceptsAt(target.node, x),
+      for (final target in keywords.document.targets(here))
+        acceptsAt(target.node, x),
     ];
     if (keywords.readsSiblings(m)) {
       final own = <String, Object?>{};
@@ -244,8 +248,54 @@ final class Acceptance(
     return verdicts.contains(null) ? null : true;
   }
 
+  /// Whether [x], an object or an array, passes keyword [k] of value [y]
+  /// where it counts or names its keys or items: `required`,
+  /// `minProperties`, `maxProperties`, `dependentRequired`, `minItems`,
+  /// `maxItems`, `uniqueItems`, `minContains` and `maxContains` (which
+  /// [acceptsAt] counts with `contains`; without it they ask nothing);
+  /// `null` for any other keyword. A value that is not one JSON Schema
+  /// defines asks nothing.
+  static bool? _passesCounts(String k, Object? y, Object? x) {
+    switch (k) {
+      case 'required' when x is Map<String, Object?>:
+        return y is! List<Object?> ||
+            y.every((key) => key is! String || x.containsKey(key));
+      case 'minProperties' when x is Map<String, Object?>:
+        return x.length >= (countOf(y) ?? 0);
+      case 'maxProperties' when x is Map<String, Object?>:
+        final max = countOf(y);
+        return max == null || x.length <= max;
+      case 'dependentRequired' when x is Map<String, Object?>:
+        return y is! Map<String, Object?> ||
+            y.entries.every(
+              (e) =>
+                  !x.containsKey(e.key) ||
+                  e.value is! List<Object?> ||
+                  (e.value as List<Object?>).every(
+                    (n) => n is! String || x.containsKey(n),
+                  ),
+            );
+      case 'minItems' when x is List<Object?>:
+        return x.length >= (countOf(y) ?? 0);
+      case 'maxItems' when x is List<Object?>:
+        final max = countOf(y);
+        return max == null || x.length <= max;
+      case 'uniqueItems' when x is List<Object?>:
+        if (y != true) return true;
+        for (var i = 0; i < x.length; i++) {
+          for (var j = i + 1; j < x.length; j++) {
+            if (jsonEquals(x[i], x[j])) return false;
+          }
+        }
+        return true;
+      case 'minContains' || 'maxContains' when x is List<Object?>:
+        return true;
+    }
+    return null;
+  }
+
   /// X for a schema that has no keyword but `not: X`; `null` for any other.
-  Object? notOnly(Object? s) {
+  Object? _notOnly(Object? s) {
     if (s is! Map<String, Object?>) return null;
     final keys = s.keys.where((k) => keywords.saysIn(s, k)).toList();
     return keys.length == 1 && keys.single == 'not' ? s['not'] : null;
@@ -259,7 +309,7 @@ final class Acceptance(
   List<(Object?, Node)>? notValues(Node node) {
     var notNode = node.child('not');
     var n = notNode.value;
-    for (var x = notOnly(notOnly(n)); x != null; x = notOnly(notOnly(n))) {
+    for (var x = _notOnly(_notOnly(n)); x != null; x = _notOnly(_notOnly(n))) {
       notNode = notNode.child('not').child('not');
       n = x;
     }

@@ -1,5 +1,6 @@
 /// What a schema says of arrays: their items by position and past it, the
-/// items `contains` and `unevaluatedItems` reach, and their lengths.
+/// items `contains` and `unevaluatedItems` reach, and their lengths; and
+/// what array facets say read from them alone.
 library;
 
 import '../../loader/document.dart';
@@ -180,4 +181,30 @@ final class ArrayFacet({
         value.length >= (minItems ?? 0) &&
         (max == null || value.length <= max);
   }
+}
+
+/// Whether [array] admits the empty array alone.
+bool emptyArrayOnly(ArrayFacet? array) =>
+    array != null &&
+    (array.maxItems == 0 || (array.closed && array.prefix.isEmpty));
+
+/// Whether the items [narrow] evaluates are among those [wide] does: of
+/// neither are items by position or values left out, and the schemas an
+/// item of [narrow] meets (or each it matches one of: [ItemsAnyOf]) are
+/// one of those [wide]'s items match one of, by location.
+bool itemsAmong(ArrayFacet wide, ArrayFacet narrow) {
+  List<List<Node>>? alternatives(ArrayFacet f) {
+    if (f.prefix.isNotEmpty || f.within.isNotEmpty || f.contains.isNotEmpty) {
+      return null;
+    }
+    if (f.anyOf.isEmpty) return f.items.isEmpty ? null : [f.items];
+    // Without items by position, each item is one of the alternatives.
+    if (f.items.isNotEmpty || f.anyOf.length != 1) return null;
+    return f.anyOf.single.alternatives;
+  }
+
+  final w = alternatives(wide);
+  final n = alternatives(narrow);
+  if (w == null || n == null) return false;
+  return n.every((alt) => w.any((o) => sameNodes(alt, o)));
 }

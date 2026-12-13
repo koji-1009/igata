@@ -43,7 +43,7 @@ void writeClass(CodeWriter w, Codec codec, ClassDecl c, Serializer serializer) {
   // A key it requires that admits no value: no value is of this class, and
   // what reads that field is never reached past it.
   final never = params
-      .where((f) => isNever(f.type) && f.presence == Presence.required)
+      .where((f) => f.type.isNever && f.presence == Presence.required)
       .firstOrNull;
   switch (serializer) {
     case Serializer.plain || Serializer.equatable:
@@ -373,7 +373,7 @@ void _copyWith(
 /// compared as: those of [params] a value can have, and the other keys'.
 List<(String, DartType)> _compared(ClassDecl c, List<Field> params) => [
   for (final f in params)
-    if (!isNever(f.type))
+    if (!f.type.isNever)
       (f.name, f.presence == Presence.omittable ? const AnyType() : f.type),
   if (c.additional case final extra?) ('additionalProperties', MapType(extra)),
 ];

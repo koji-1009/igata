@@ -1,7 +1,8 @@
 /// The servers of the API, or of an operation: a function for each.
 library;
 
-import '../../ir/operations.dart';
+import '../../ir/operations/operation_ir.dart';
+import '../../ir/operations/servers.dart';
 import '../../ir/semantics_ir.dart';
 import '../code_writer.dart';
 

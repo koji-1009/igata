@@ -19,7 +19,6 @@ import 'semantics_ir.dart';
 import 'values.dart';
 
 export 'operations/operation_ir.dart';
-export 'operations/servers.dart' show serverVariable;
 
 /// Names an operation's members take, which its parameters must not.
 const _operationMembers = {
@@ -104,9 +103,7 @@ final class OperationReader(
       final className = types.allocate('${pascal}Operation');
       final resultName = types.allocate('${pascal}Result');
       final ir = OperationIR(
-        // A fixed field's method is its name in capitals; another is as
-        // written, methods being case-sensitive.
-        method: fixed ? method.toUpperCase() : method,
+        method: displayMethod(method),
         path: path,
         at: op.at,
         member: names[i],

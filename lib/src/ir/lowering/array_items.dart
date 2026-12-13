@@ -3,9 +3,47 @@
 /// matching a `contains` is.
 library;
 
+import '../../diagnostics.dart';
 import '../../loader/document.dart';
 import '../analyzer.dart';
 import '../semantics_ir.dart';
+
+/// Warns of the `contains` of the arrays of [info] no Dart type says, but
+/// those an `unevaluatedItems` around them leaves owed nothing; of a
+/// union, of those of its variants too, which a typedef of it met with
+/// them does not lower.
+void warnUnsaid(Diagnostics diagnostics, Info info) {
+  if (info.union case final union?) {
+    for (final v in union.variants) {
+      warnUnsaid(diagnostics, v.info);
+    }
+  }
+  if (info.array case final array?
+      when array.unsaid.isNotEmpty && info.effectiveKinds & Kind.array != 0) {
+    for (final keyword in array.unsaid) {
+      if (!array.said.contains(keyword.key)) _warnKeyword(diagnostics, keyword);
+    }
+  }
+}
+
+/// The warning of a `contains` or `maxContains` [keyword] no Dart type
+/// says (see [ArrayFacet.unsaid]).
+void _warnKeyword(Diagnostics diagnostics, Node keyword) {
+  if (keyword.pointer.endsWith('/maxContains')) {
+    diagnostics.warn(
+      keyword.at,
+      'maxContains is ignored: a Dart list does not say how many items '
+      'match',
+    );
+  } else {
+    diagnostics.warn(keyword.at, _containsIgnored);
+  }
+}
+
+/// The warning where a Dart list does not say which items match a
+/// `contains`.
+const _containsIgnored =
+    'contains is ignored: a Dart list does not say which items match';
 
 /// Reads the items of arrays.
 final class ArrayItems(
@@ -66,10 +104,7 @@ final class ArrayItems(
       final next = _oneMatch(info, current, c);
       if (next == null) return null;
       if (identical(next, current)) {
-        analyzer.document.diagnostics.warn(
-          c.at,
-          'contains is ignored: a Dart list does not say which items match',
-        );
+        analyzer.document.diagnostics.warn(c.at, _containsIgnored);
         continue;
       }
       current = next;

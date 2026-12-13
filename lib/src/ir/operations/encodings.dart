@@ -11,7 +11,7 @@ import 'operation_ir.dart';
 /// The media types a 3.2 multipart [media]'s `prefixEncoding` names by
 /// position (`null` where an entry names none) and its `itemEncoding`
 /// names for the parts past them, each where it is one media type, not a
-/// range or a list ([partType]); `encoding` beside either is an error,
+/// range or a list ([_partType]); `encoding` beside either is an error,
 /// as OpenAPI says it must not be present.
 (List<String?>, String?) positionalTypes(Node media) {
   final prefix = media.member('prefixEncoding');
@@ -30,16 +30,16 @@ import 'operation_ir.dart';
     null => const <String?>[],
     Node(:final list?) => [
       for (var i = 0; i < list.length; i++)
-        partType(object(prefix.child('$i'))),
+        _partType(object(prefix.child('$i'))),
     ],
     _ => throw GenerateError(prefix.at, 'prefixEncoding must be an array'),
   };
-  return (entries, item == null ? null : partType(object(item)));
+  return (entries, item == null ? null : _partType(object(item)));
 }
 
 /// The media type an Encoding Object [v]'s `contentType` names, where it
 /// is one, not a range (`image/*`) or a list (`image/png, image/gif`).
-String? partType(Node v) {
+String? _partType(Node v) {
   final type = field<String>(v, 'contentType', 'a string');
   if (type == null) return null;
   final types = type.split(',');
@@ -86,5 +86,5 @@ Map<String, FieldEncoding> encodingOf(Node media, {bool styledOnly = false}) {
 /// names one: not a range (`image/*`) or a list (`image/png, image/gif`).
 Map<String, String> partTypesOf(Node media) => {
   for (final MapEntry(:key, value: v) in _encodings(media).entries)
-    key: ?partType(v),
+    key: ?_partType(v),
 };

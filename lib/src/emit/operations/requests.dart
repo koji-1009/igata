@@ -6,7 +6,7 @@ library;
 import 'dart:convert';
 
 import '../../ir/nominal_ir.dart';
-import '../../ir/operations.dart';
+import '../../ir/operations/operation_ir.dart';
 import '../../ir/values.dart';
 import '../code_writer.dart';
 import '../codec.dart';
@@ -279,7 +279,7 @@ void writeToRawRequest(CodeWriter w, Codec codec, OperationIR op) {
           body != null &&
           (body.required ||
               body.variants.isNotEmpty ||
-              aliased(body.type.nonNull) is! NeverType);
+              body.type.nonNull.throughAliases is! NeverType);
       if (body != null && sent) {
         codec.usesBytes = true;
         w.line('Uint8List? body;');

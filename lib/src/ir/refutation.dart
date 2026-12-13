@@ -3,8 +3,8 @@
 /// not from a schema's type, so a schema reached again on the way to it is
 /// not said. Which keywords apply (`refutation/schema_keywords.dart`),
 /// whether a schema admits a value (`refutation/acceptance.dart`) and what
-/// it lists (`refutation/listing.dart`) are read apart; [Refuter] answers
-/// for all of them.
+/// it lists (`refutation/listing.dart`) are read apart, by the parts of
+/// [Refuter].
 library;
 
 import '../loader/document.dart';
@@ -15,7 +15,9 @@ import 'semantics_ir.dart';
 import 'value_sets.dart';
 import 'values.dart';
 
-export 'refutation/keyword_sets.dart' show arrayKeywords, lone, objectKeywords;
+export 'refutation/acceptance.dart';
+export 'refutation/listing.dart';
+export 'refutation/schema_keywords.dart';
 
 /// Reads what schemas do not admit.
 final class Refuter(
@@ -25,52 +27,17 @@ final class Refuter(
   /// Read 3.0 `nullable: true` as "this schema or null".
   required final bool looseNullable,
 }) {
-  late final SchemaKeywords _keywords = SchemaKeywords(
-    document,
+  /// Which keywords of a schema apply.
+  final SchemaKeywords keywords = SchemaKeywords(document);
+
+  /// Whether schemas admit values.
+  late final Acceptance acceptance = Acceptance(
+    keywords,
     looseNullable: looseNullable,
   );
 
-  late final Acceptance _acceptance = Acceptance(_keywords);
-
-  late final Listing _listing = Listing(_keywords);
-
-  /// Whether keyword [k] says something of the values a schema admits
-  /// ([SchemaKeywords.says]).
-  bool says(String k) => _keywords.says(k);
-
-  /// Whether keyword [k] of the schema [m] says something of the values it
-  /// admits ([SchemaKeywords.saysIn]).
-  bool saysIn(Map<String, Object?> m, String k) => _keywords.saysIn(m, k);
-
-  /// Whether a Schema Object of this version has keyword [k]
-  /// ([SchemaKeywords.defines]).
-  bool defines(String k) => _keywords.defines(k);
-
-  /// What the `$ref` and `$dynamicRef` of the schema at [here] reach
-  /// ([SchemaKeywords.targets]).
-  List<Located> targets(Node here) => _keywords.targets(here);
-
-  /// Whether the schema [s] admits [x] ([Acceptance.accepts]).
-  bool? accepts(Map<String, Object?> s, Object? x) => _acceptance.accepts(s, x);
-
-  /// Whether the schema at [node] admits [x], where its keywords decide it
-  /// ([Acceptance.acceptsAt]).
-  bool? acceptsAt(Node node, Object? x) => _acceptance.acceptsAt(node, x);
-
-  /// The values the `not` of the schema at [node] leaves out where it lists
-  /// values ([Acceptance.notValues]).
-  List<(Object?, Node)>? notValues(Node node) => _acceptance.notValues(node);
-
-  /// The values the schema at [node] lists ([Listing.listed]).
-  List<Object?>? listed(Node node) => _listing.listed(node);
-
-  /// The kinds of value the schema at [node] admits at most
-  /// ([Listing.kindsAtMost]).
-  int kindsAtMost(Node node) => _listing.kindsAtMost(node);
-
-  /// Whether the schema at [node] admits every value of [kind]
-  /// ([Listing.admitsEveryOf]).
-  bool admitsEveryOf(Node node, int kind) => _listing.admitsEveryOf(node, kind);
+  /// What schemas list.
+  late final Listing listing = Listing(keywords, looseNullable: looseNullable);
 
   /// The values the schema at [node] does not admit, where igata can say
   /// them: every value for `false`, none for a schema without keywords, and
@@ -113,16 +80,18 @@ final class Refuter(
     if (m == null) return const [];
     final here = document.enter(node);
     final terms = <ValueSet>[];
-    for (final target in targets(here)) {
+    for (final target in document.targets(here)) {
       // One reached again on the way to it is not said.
       if (seen.contains(target.uri)) return null;
       final t = refutedTerms(target.node, parents, {...seen, target.uri});
       if (t == null) return null;
       terms.addAll(t);
     }
-    if (_keywords.readsSiblings(m)) {
+    if (keywords.readsSiblings(m)) {
       for (final MapEntry(key: k, value: x) in m.entries) {
-        if (!saysIn(m, k) || k == r'$ref' || k == r'$dynamicRef') continue;
+        if (!keywords.saysIn(m, k) || k == r'$ref' || k == r'$dynamicRef') {
+          continue;
+        }
         switch (k) {
           case 'properties' when x is Map<String, Object?>:
             for (final p in x.keys) {
@@ -231,7 +200,7 @@ final class Refuter(
     if (m == null) return ValueSet.all;
     var out = ValueSet.all;
     for (final MapEntry(key: k, value: x) in m.entries) {
-      if (!saysIn(m, k)) continue;
+      if (!keywords.saysIn(m, k)) continue;
       final ValueSet? t;
       switch (k) {
         case 'properties' when x is Map<String, Object?>:
@@ -248,12 +217,8 @@ final class Refuter(
             objects: Keys.of(const {}, const {}, values),
           );
         case 'type':
-          var kinds = 0;
-          for (final n in x is List<Object?> ? x : [x]) {
-            // A type JSON Schema does not have says nothing.
-            kinds |= (n is String ? Kind.named(n) : null) ?? Kind.all;
-          }
-          t = ValueSet(kinds: kinds);
+          // A type JSON Schema does not have says nothing.
+          t = ValueSet(kinds: Kind.ofType(x));
         case 'required' when x is List<Object?>:
           // Values of the other kinds pass required.
           t = ValueSet(
@@ -282,9 +247,9 @@ final class Refuter(
     if (node.value == false) return ValueSet.all;
     final s = node.map;
     if (s == null) return ValueSet.none;
-    if (!s.keys.any((k) => saysIn(s, k))) return ValueSet.none;
+    if (!s.keys.any((k) => keywords.saysIn(s, k))) return ValueSet.none;
     if (values != null) {
-      final verdicts = [for (final x in values) accepts(s, x)];
+      final verdicts = [for (final x in values) acceptance.accepts(s, x)];
       if (!verdicts.contains(null)) {
         return ValueSet(
           values: [
@@ -298,7 +263,7 @@ final class Refuter(
   }
 
   /// The values a property can have, where the [schemas] say a list of them
-  /// ([listed]): in these schemas, the `$ref`s they have and their `allOf`
+  /// ([Listing.listed]): in these schemas, the `$ref`s they have and their `allOf`
   /// members. `null` where none does.
   List<Object?>? _declared(List<Node> schemas, String key, Set<String> seen) {
     List<Object?>? out;
@@ -316,7 +281,7 @@ final class Refuter(
     for (final s in schemas) {
       final here = document.enter(s);
       if (here.child('properties').member(key) case final property?) {
-        meet(listed(property));
+        meet(listing.listed(property));
       }
       final allOf = here.child('allOf');
       if (allOf.list case final members?) {
@@ -328,7 +293,7 @@ final class Refuter(
           ),
         );
       }
-      for (final target in targets(here)) {
+      for (final target in document.targets(here)) {
         if (seen.add(target.uri)) meet(_declared([target.node], key, seen));
       }
     }

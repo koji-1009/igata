@@ -44,11 +44,11 @@ final class Parts(
         partsHaveBytes(target, keys.inView(target, view));
   }
 
-  /// Whether a part of the object [info] (the property of one of [keys],
-  /// or another key's) has bytes.
-  bool partsHaveBytes(Info info, List<String> keys) {
+  /// Whether a part of the object [info] (the property of one of
+  /// [partKeys], or another key's) has bytes.
+  bool partsHaveBytes(Info info, List<String> partKeys) {
     final object = info.object!;
-    for (final key in keys) {
+    for (final key in partKeys) {
       final property = object.properties[key];
       if (property != null && hasBytes(analyzer.propertyInfo(property))) {
         return true;

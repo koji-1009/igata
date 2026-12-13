@@ -1,12 +1,13 @@
 /// What a schema's keywords are, read from the schema object alone: which
-/// say nothing of the values, which ask of objects, arrays, strings or
-/// numbers, what they document, and the dialect `$schema` names.
+/// say nothing of the values, which the facets read, what they document,
+/// and the dialect `$schema` names. The tables of keywords by the kind of
+/// value they ask of are `keyword_sets.dart`.
 library;
 
 import '../../diagnostics.dart';
 import '../../loader/document.dart';
+import '../keyword_sets.dart';
 import '../patterns.dart';
-import '../refutation.dart';
 import '../semantics_ir.dart';
 import '../values.dart';
 
@@ -203,32 +204,9 @@ const _plainAnnotations = {
   'format',
 };
 
-/// Keywords that say nothing of the values a schema admits.
-const _annotations = {
-  'title',
-  'description',
-  'default',
-  'example',
-  'examples',
-  'deprecated',
-  'readOnly',
-  'writeOnly',
-  'format',
-  r'$comment',
-  r'$id',
-  r'$anchor',
-  r'$dynamicAnchor',
-  r'$schema',
-  r'$defs',
-  'definitions',
-  'externalDocs',
-  'xml',
-  'discriminator',
-  'contentEncoding',
-  'contentMediaType',
-  'contentSchema',
-  'nullable',
-};
+/// Keywords that say nothing of the values a schema admits, 3.0's
+/// `nullable` among them.
+const _annotations = {...silentKeywords, 'nullable'};
 
 /// The keywords of objects that the object facet reads, in a 3.0 Schema
 /// Object and in JSON Schema 2020-12 (3.1, 3.2).
@@ -261,18 +239,6 @@ const objectMemberKeywords = [
   'dependentRequired',
   'dependentSchemas',
   'propertyNames',
-];
-
-/// The keywords of strings.
-const stringKeywords = ['pattern', 'minLength', 'maxLength'];
-
-/// The keywords of numbers.
-const numberKeywords = [
-  'minimum',
-  'maximum',
-  'exclusiveMinimum',
-  'exclusiveMaximum',
-  'multipleOf',
 ];
 
 /// The keywords that say a schema's kinds, or reach other schemas.

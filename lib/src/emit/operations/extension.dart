@@ -1,7 +1,7 @@
 /// The API's operations as methods of its client.
 library;
 
-import '../../ir/operations.dart';
+import '../../ir/operations/operation_ir.dart';
 import '../code_writer.dart';
 import '../codec.dart';
 

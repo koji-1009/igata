@@ -1,10 +1,10 @@
-/// What the operations library asks of the types it writes: typedefs seen
-/// through, whether a type is declared in the models, whether a call can
-/// be made, and whether content is read as a stream.
+/// What the operations library asks of the types it writes: whether a type
+/// is declared in the models, whether a call can be made, what JSON a type
+/// is read from, and whether content is read as a stream.
 library;
 
 import '../../ir/nominal_ir.dart';
-import '../../ir/operations.dart';
+import '../../ir/operations/operation_ir.dart';
 
 /// Whether a type of [operations] is declared in the models.
 bool usesModels(List<OperationIR> operations) {
@@ -33,32 +33,13 @@ bool usesModels(List<OperationIR> operations) {
 
 /// Whether a parameter or body of [operations] is required and
 /// admits no value (`Never`).
-bool unmakeable(List<OperationIR> operations) {
-  bool none(DartType type) {
-    final t = aliased(type);
-    return t is NeverType && !t.nullable;
-  }
-
-  return [
-    for (final op in operations) ...[
-      for (final p in op.params)
-        if (p.required) p.type,
-      if (op.body case final body? when body.required) body.type,
-    ],
-  ].any(none);
-}
-
-/// [type], or the type the typedefs it names stand for, nullable where one
-/// of them is.
-DartType aliased(DartType type) {
-  var t = type;
-  var nullable = t.nullable;
-  while (t is RefType && t.decl is AliasDecl) {
-    t = (t.decl as AliasDecl).target;
-    nullable = nullable || t.nullable;
-  }
-  return nullable ? t.asNullable : t;
-}
+bool unmakeable(List<OperationIR> operations) => [
+  for (final op in operations) ...[
+    for (final p in op.params)
+      if (p.required) p.type,
+    if (op.body case final body? when body.required) body.type,
+  ],
+].any((type) => type.isNever);
 
 /// [type] with its aliases resolved, and a class that holds a value as that
 /// value's type, whose JSON it is.

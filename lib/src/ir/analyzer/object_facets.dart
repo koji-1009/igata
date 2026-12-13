@@ -6,21 +6,21 @@ import '../patterns.dart';
 import '../semantics_ir.dart';
 import '../values.dart';
 import 'evaluations.dart';
-import 'facets.dart';
 import 'keywords.dart';
 
 /// The object facet of the keywords [m] of the schema at [node]: its
 /// properties, the keys its patterns name, what `additionalProperties` or
 /// `unevaluatedProperties` gives the others, its counts and its
-/// `propertyNames`. [perPart] says whether the schema is read part by part
-/// (`Analyzer`), which decides what is left to its `unevaluatedProperties`.
+/// `propertyNames`. [perPart] says whether the schema, one with an
+/// `unevaluatedProperties`, is read part by part (`Analyzer`), which decides
+/// what is left to it.
 ObjectFacet objectFacet(
-  Document document,
   Evaluations evaluations,
   Node node,
   Map<String, Object?> m, {
-  required bool Function() perPart,
+  required bool perPart,
 }) {
+  final document = evaluations.document;
   final version = document.version;
   final properties = <String, PropertyFacet>{};
   final props = m['properties'];
@@ -100,7 +100,7 @@ ObjectFacet objectFacet(
     // Next to the applicators that evaluate for it, it types the keys
     // none of them evaluates, once they are met (`ObjectFacet.evaluatedBy`).
     final unread = asksOfRest(m['unevaluatedProperties'])
-        ? evaluations.unreadKeys(node, perPart: perPart())
+        ? evaluations.unreadKeys(node, perPart: perPart)
         : null;
     if (unread != null) {
       // As if it were not there.

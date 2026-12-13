@@ -1,11 +1,11 @@
-/// The operations library: one class per operation, its sealed result,
-/// the schema's base class, the extension and the servers. What an
-/// operation sends, reads and returns is written by the libraries under
-/// `operations/`.
+/// The operations library: its imports, the schema's base class and one
+/// class per operation. What an operation sends, reads and returns, its
+/// sealed result, the extension and the servers are written by the
+/// libraries under `operations/`.
 library;
 
 import '../ir/nominal_ir.dart';
-import '../ir/operations.dart';
+import '../ir/operations/operation_ir.dart';
 import '../ir/semantics_ir.dart';
 import 'code_writer.dart';
 import 'codec.dart';
@@ -15,8 +15,6 @@ import 'operations/responses.dart';
 import 'operations/results.dart';
 import 'operations/servers.dart';
 import 'operations/types.dart';
-
-export 'operations/results.dart' show dataOrThrowType;
 
 /// The operations library's source.
 String emitOperations({

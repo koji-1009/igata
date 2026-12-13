@@ -25,7 +25,7 @@ final class Variants(
   /// admits, so each is in neither (of
   /// `oneOf: [{required: [a]}, {required: [b]}]`, no string). A member
   /// admits every value of a kind where none of its keywords asks anything
-  /// of it (`Refuter.admitsEveryOf`).
+  /// of it (`Listing.admitsEveryOf`).
   List<Variant> wholeKindsOut(List<Variant> variants) {
     var out = 0;
     for (final kind in const [
@@ -37,7 +37,8 @@ final class Variants(
     ]) {
       final whole = <String>{
         for (final v in variants)
-          if (analyzer.refuter.admitsEveryOf(v.member, kind)) v.member.key,
+          if (analyzer.refuter.listing.admitsEveryOf(v.member, kind))
+            v.member.key,
       };
       if (whole.length > 1) out |= kind;
     }

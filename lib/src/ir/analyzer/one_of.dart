@@ -4,7 +4,6 @@ library;
 
 import '../refutation.dart';
 import '../semantics_ir.dart';
-import 'facets.dart';
 import 'infos.dart';
 
 /// [variants], the members of a `oneOf`, without the values two of them
@@ -16,9 +15,9 @@ import 'infos.dart';
 /// them, and a member whose one object is `{}` (closed to every key, or
 /// `maxProperties: 0`) lists it, a member of no object where that is left
 /// out. A member counts a value only where its keywords decide it admits
-/// it ([Refuter.acceptsAt]). `null` is left to `Lowering`, which counts
+/// it ([Acceptance.acceptsAt]). `null` is left to `Lowering`, which counts
 /// the members admitting it the same way.
-List<Variant> withoutShared(Refuter refuter, List<Variant> variants) {
+List<Variant> withoutShared(Acceptance acceptance, List<Variant> variants) {
   List<Object?> listedBy(Info info) {
     final union = info.union;
     if (union != null) {
@@ -64,7 +63,7 @@ List<Variant> withoutShared(Refuter refuter, List<Variant> variants) {
       var count = 0;
       for (var i = 0; i < lists.length; i++) {
         if ((lists[i].isEmpty || lists[i].any((w) => jsonEquals(w, value))) &&
-            refuter.acceptsAt(variants[i].member, value) == true) {
+            acceptance.acceptsAt(variants[i].member, value) == true) {
           count++;
         }
       }
