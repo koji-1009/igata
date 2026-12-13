@@ -543,14 +543,22 @@ const igataCookieReserved = {
   ':', '/', '?', '#', '[', ']', '@', '!', r'$', "'", '(', ')', '*', '+', //
 };
 
-/// A path segment from fixed text and encoded parameter values; `""`, `.` and
-/// `..` throw [PathParameterError].
+/// A path segment from fixed text and encoded parameter values; `""`, and a
+/// `.` or `..` among the segments the `/`s a reserved value keeps make of
+/// it, throw [PathParameterError]. A URL reads `%2e`, which a reserved value
+/// keeps, as a dot.
 String igataPathSegment(String name, String encoded, Object? value) {
-  if (encoded.isEmpty || encoded == '.' || encoded == '..') {
+  if (encoded.isEmpty ||
+      encoded
+          .replaceAll(_dot, '.')
+          .split('/')
+          .any((part) => part == '.' || part == '..')) {
     throw PathParameterError(name, value);
   }
   return encoded;
 }
+
+final RegExp _dot = RegExp('%2e', caseSensitive: false);
 
 /// A primitive JSON value as parameter text: `true`, `1`, `1.5`, `a`; other
 /// values as JSON.

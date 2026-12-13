@@ -40,6 +40,44 @@ void main() {
     );
   });
 
+  test('a reserved path value that would change the path is not sent', () {
+    // A URL reads `%2e` as a dot, and each `/` the value keeps starts a
+    // segment of its own.
+    for (final path in [
+      '%2e',
+      '%2E%2e',
+      '.%2E',
+      '..',
+      'a/..',
+      '../b',
+      'a/%2e/b',
+      'a/.',
+    ]) {
+      expect(
+        () => GetFilesByPathOperation(path: path).toRawRequest(null),
+        throwsA(
+          isA<PathParameterError>().having(
+            (e) => e.parameter,
+            'parameter',
+            'path',
+          ),
+        ),
+        reason: path,
+      );
+    }
+    // A URL decodes a percent-encoded unreserved character (`%2e` is `.`).
+    for (final (path, sent) in [
+      ('%2e%2e%2e', '/files/...'),
+      ('a/.../b', '/files/a/.../b'),
+      ('a/.b', '/files/a/.b'),
+    ]) {
+      expect(
+        GetFilesByPathOperation(path: path).toRawRequest(null).url.toString(),
+        sent,
+      );
+    }
+  });
+
   test("a form's encoding keeps them as a query does", () {
     final request = const PostSearchOperation(
       body: PostSearchRequest(next: value, other: '/&', tags: ['a/b', 'c&d']),
