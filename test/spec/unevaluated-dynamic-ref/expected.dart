@@ -20,6 +20,12 @@ class Around {
   closed;
 }
 
+/// The if / then evaluates a, which Base evaluates anyway through $dynamicRef: which keys are left does not depend on it. It is ignored, with a warning; unevaluatedProperties closes the object.
+class IfBeside {
+  String? a;
+  closed;
+}
+
 typedef Tags = List<Object?>;
 
 /// Tags' prefixItems evaluate the first item; no others are admitted.

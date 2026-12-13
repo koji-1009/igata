@@ -3538,7 +3538,7 @@ final class Analyzer(
       patterns.addAll(pp.keys);
     }
     final held = <Node>[
-      if (m[r'$ref'] case final String ref) document.resolve(here, ref),
+      for (final target in refuter.targets(here)) target.node,
       if (m['allOf'] case final List<Object?> members)
         for (var i = 0; i < members.length; i++)
           here.child('allOf').child('$i'),

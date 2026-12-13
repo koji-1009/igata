@@ -21,6 +21,13 @@
         "$dynamicRef": "#/components/schemas/Base",
         "oneOf": [{ "allOf": [{ "properties": { "b": { "type": "string" } } }], "unevaluatedProperties": false }]
       },
+      "IfBeside": {
+        "description": "The if / then evaluates a, which Base evaluates anyway through $dynamicRef: which keys are left does not depend on it. It is ignored, with a warning; unevaluatedProperties closes the object.",
+        "$dynamicRef": "#/components/schemas/Base",
+        "if": { "properties": { "a": { "const": "x" } } },
+        "then": { "properties": { "a": { "type": "string" } } },
+        "unevaluatedProperties": false
+      },
       "Tags": { "type": "array", "prefixItems": [{ "type": "string" }] },
       "AtMostOne": {
         "description": "Tags' prefixItems evaluate the first item; no others are admitted.",
