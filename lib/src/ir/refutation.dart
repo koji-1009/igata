@@ -733,6 +733,89 @@ final class Refuter(
     return keys.length == 1 && keys.single == 'not' ? s['not'] : null;
   }
 
+  /// The kinds of value the schema at [node] admits at most, as its `type`,
+  /// `const` and `enum` say, with those of the schemas its references and
+  /// `allOf` reach, and of its `anyOf` / `oneOf` members together; read
+  /// from the document alone. Read for keywords 3.1 and 3.2 alone have
+  /// (`if`, `contains`, `unevaluatedItems`), where those beside `$ref`
+  /// apply too.
+  int kindsAtMost(Node node) {
+    final value = node.value;
+    if (value == false) return 0;
+    final here = document.enter(node);
+    final m = here.map;
+    if (m == null) return Kind.all;
+    var kinds = Kind.all;
+    for (final target in targets(here)) {
+      kinds &= kindsAtMost(target.node);
+    }
+    final type = m['type'];
+    if (type != null) {
+      var k = 0;
+      for (final t in type is List<Object?> ? type : [type]) {
+        k |= (t is String ? Kind.named(t) : null) ?? Kind.all;
+      }
+      kinds &= k;
+    }
+    if (m.containsKey('const')) kinds &= Kind.of(m['const']);
+    if (m['enum'] case final List<Object?> values) {
+      var k = 0;
+      for (final v in values) {
+        k |= Kind.of(v);
+      }
+      kinds &= k;
+    }
+    if (m['allOf'] case final List<Object?> members) {
+      for (var i = 0; i < members.length; i++) {
+        kinds &= kindsAtMost(here.child('allOf').child('$i'));
+      }
+    }
+    for (final key in const ['anyOf', 'oneOf']) {
+      if (m[key] case final List<Object?> members) {
+        var k = 0;
+        for (var i = 0; i < members.length; i++) {
+          k |= kindsAtMost(here.child(key).child('$i'));
+        }
+        kinds &= k;
+      }
+    }
+    return kinds;
+  }
+
+  /// The values the `not` of the schema at [node] leaves out where it lists
+  /// values (`enum`, `const`), each with where it is: those it lists that
+  /// its other keywords admit, where they decide each ([accepts]; `not: {
+  /// const: a, type: string }`). `not: { not: { not: X } }` is `not: X`.
+  /// `null` for any other `not` (kanagata's `excluded`).
+  List<(Object?, Node)>? notValues(Node node) {
+    var notNode = node.child('not');
+    var n = notNode.value;
+    for (var x = notOnly(notOnly(n)); x != null; x = notOnly(notOnly(n))) {
+      notNode = notNode.child('not').child('not');
+      n = x;
+    }
+    if (n is! Map<String, Object?>) return null;
+    final List<(Object?, Node)> values;
+    final listed = n['enum'];
+    if (_version.isJsonSchema && n.containsKey('const')) {
+      values = [(n['const'], notNode.child('const'))];
+    } else if (listed is List<Object?>) {
+      values = [
+        for (var i = 0; i < listed.length; i++)
+          (listed[i], notNode.child('enum').child('$i')),
+      ];
+    } else {
+      return null;
+    }
+    final out = <(Object?, Node)>[];
+    for (final (x, at) in values) {
+      final accepted = accepts(n, x);
+      if (accepted == null) return null;
+      if (accepted) out.add((x, at));
+    }
+    return out;
+  }
+
   /// The union of [sets]; `null` where no set says it.
   static ValueSet? _unionOf(Iterable<ValueSet> sets) {
     ValueSet? out = ValueSet.none;

@@ -1,0 +1,334 @@
+/// The members of a union as its variants: the values a `oneOf` leaves
+/// each, what decoding checks of each, the discriminator's values that
+/// select each, and the order they decode in.
+library;
+
+import '../../loader/document.dart';
+import '../../loader/pointer.dart';
+import '../analyzer.dart';
+import '../nominal_ir.dart';
+import '../semantics_ir.dart';
+import '../value_sets.dart';
+import 'object_keys.dart';
+import 'view.dart';
+
+/// Reads the members of unions.
+final class Variants(
+  /// The analyzer.
+  final Analyzer analyzer,
+
+  /// The keys of objects.
+  final ObjectKeys keys,
+) {
+  /// [variants] of a `oneOf`, without the values of a kind two of its
+  /// members admit every value of: oneOf admits a value only one member
+  /// admits, so each is in neither (of
+  /// `oneOf: [{required: [a]}, {required: [b]}]`, no string). A member
+  /// admits every value of a kind where none of its keywords asks anything
+  /// of it (`Refuter.admitsEveryOf`).
+  List<Variant> wholeKindsOut(List<Variant> variants) {
+    var out = 0;
+    for (final kind in const [
+      Kind.object,
+      Kind.array,
+      Kind.string,
+      Kind.number,
+      Kind.boolean,
+    ]) {
+      final whole = <String>{
+        for (final v in variants)
+          if (analyzer.refuter.admitsEveryOf(v.member, kind)) v.member.key,
+      };
+      if (whole.length > 1) out |= kind;
+    }
+    if (out == 0) return variants;
+    return [
+      for (final v in variants)
+        if (v.info.effectiveKinds & ~out != 0)
+          if (v.info.effectiveKinds & out == 0)
+            v
+          // A member not split by kind (a reference, a union) loses them:
+          // whole kinds, which a Dart type says.
+          else
+            Variant(
+              v.member,
+              analyzer.restrict(v.info, ValueSet(kinds: Kind.all & ~out))!,
+              keys: v.keys,
+            ),
+    ];
+  }
+
+  /// oneOf admits a value only one member admits. A member that asks
+  /// nothing but some keys ([Variant.keys]) does not admit exactly the
+  /// objects without one of them. So among such members, of the same values
+  /// ([MemberKeys.beside]), each lacks the key another requires where that
+  /// is one key; where it is several, a Dart class cannot say that one of
+  /// them is missing, and the member stays as it is. One that has all of
+  /// another's keys admits nothing. A key left out of [view] is required on
+  /// the other side only.
+  List<Variant> exclusive(List<Variant> variants, View view) {
+    if (variants.where((v) => v.keys != null).length < 2) return variants;
+    final names = [
+      for (final v in variants)
+        v.keys == null
+            ? null
+            : [
+                for (final k in v.keys!.names)
+                  if (!keys.leftOut(v.info, k, view)) k,
+              ],
+    ];
+    final out = <Variant>[];
+    for (var i = 0; i < variants.length; i++) {
+      final v = variants[i];
+      final own = names[i];
+      if (own == null) {
+        out.add(v);
+        continue;
+      }
+      final missing = [
+        for (var j = 0; j < variants.length; j++)
+          if (j != i &&
+              names[j] != null &&
+              variants[j].keys!.beside == v.keys!.beside)
+            [
+              for (final k in names[j]!)
+                if (!own.contains(k)) k,
+            ],
+      ];
+      if (missing.any((m) => m.isEmpty)) continue;
+      final forbidden = {
+        for (final m in missing)
+          if (m.length == 1) m.single,
+      };
+      // `type: object` alone says nothing of keys but what is not there.
+      final object =
+          v.info.object ??
+          (v.info.effectiveKinds & Kind.object != 0 ? ObjectFacet() : null);
+      if (forbidden.isEmpty || object == null) {
+        out.add(v);
+        continue;
+      }
+      // A named member narrowed is a class of the union's own.
+      out.add(
+        Variant(
+          v.member,
+          v.info.copyWith(
+            object: object.forbidding(forbidden),
+            clearAlias: true,
+          ),
+          keys: v.keys,
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// What decoding checks of a value [info], a member of a union, admits
+  /// in [view]: its kinds, the values it lists, and of an object the keys
+  /// it requires, fixes, allows and lacks.
+  DecodeShape shape(Info info, View view) {
+    final kinds = info.effectiveKinds & ~Kind.nul;
+    final object = info.object;
+    final literals = info.literals;
+    if (object == null || kinds & Kind.object == 0) {
+      return DecodeShape(
+        kinds: kinds,
+        literals: literals == null ? null : [for (final v in literals) ?v],
+      );
+    }
+    final inView = keys.inView(info, view).toSet();
+    final fixed = <String, Object?>{};
+    for (final key in inView) {
+      final property = object.properties[key];
+      if (property == null || !object.required.contains(key)) continue;
+      final p = analyzer.propertyInfo(property);
+      final values = p.literals;
+      if (values != null && values.length == 1 && values.single != null) {
+        fixed[key] = values.single;
+      }
+    }
+    final lacking = keys.forbiddenOf(info);
+    return DecodeShape(
+      kinds: kinds,
+      required: object.required.intersection(inView),
+      // A closed object is not closed to the keys it lacks.
+      allowed: object.closed ? object.allowed!.difference(lacking) : null,
+      fixed: fixed,
+      // A closed object rejects them as an open one does.
+      forbidden: lacking,
+    );
+  }
+
+  /// The values of the property [d] names that select [v]: the keys of its
+  /// `mapping` that name the member (an inline one by its URI) or the schema
+  /// it refers to; and that schema's name under `components/schemas`, which
+  /// 3.1 and 3.2 read unless `mapping` has that value, 3.0 where no key of
+  /// `mapping` names it.
+  List<String> discriminatorValues(Discriminator? d, Variant v) {
+    if (d == null) return const [];
+    final document = analyzer.document;
+    final target = v.info.alias ?? _aliasOf(v.member);
+    final values = [
+      for (final entry in d.mapping.entries)
+        if (namesMember(entry.value, v)) entry.key,
+    ];
+    if (target == null) return values;
+    // `#/components/schemas/Cat` in the document is `Cat`.
+    final tokens = target.pointer.split('/');
+    if (target.file == document.main &&
+        tokens.length == 4 &&
+        tokens[1] == 'components' &&
+        tokens[2] == 'schemas') {
+      final name = unescapeToken(tokens[3]);
+      if (document.version.isJsonSchema
+          ? !d.mapping.containsKey(name)
+          : values.isEmpty) {
+        values.add(name);
+      }
+    }
+    return values;
+  }
+
+  /// Whether [schema], which a discriminator names, is the member of [v] or
+  /// the schema it refers to.
+  bool namesMember(Node? schema, Variant v) =>
+      schema != null &&
+      (schema.key == v.member.key ||
+          schema.key == (v.info.alias ?? _aliasOf(v.member))?.key);
+
+  /// The schema [member] refers to, where it is a `$ref` with keywords
+  /// beside it (no alias then).
+  Node? _aliasOf(Node member) {
+    final ref = member.map?[r'$ref'];
+    if (ref is! String) return null;
+    return analyzer.document.resolve(member, ref);
+  }
+
+  /// Warns of each of [variants], a `oneOf`'s, that decodes only where one
+  /// before it does not: what decoding checks of them is alike, and the
+  /// discriminator does not tell them apart.
+  void warnAlike(List<VariantDecl> variants) {
+    for (var i = 0; i < variants.length; i++) {
+      for (var j = 0; j < i; j++) {
+        final a = variants[j];
+        final b = variants[i];
+        // The discriminator tells them apart: each has values of it, or
+        // one has and the other takes the values it does not list.
+        bool named(VariantDecl v) =>
+            v.discriminatorValues.isNotEmpty || v.discriminatorDefault;
+        if (named(a) && named(b)) continue;
+        if (a.shape.within(b.shape) &&
+            b.shape.within(a.shape) &&
+            a.shape.kinds & Kind.object != 0 &&
+            a.shape.literals == null) {
+          analyzer.document.diagnostics.warn(
+            b.at,
+            'decoded as ${b.name} only where ${a.at} does not decode: the '
+            'keys and values Dart checks do not tell them apart',
+          );
+        }
+      }
+    }
+  }
+}
+
+/// [v], a member of a union, as a member of each kind it admits where it
+/// admits several and is no union nor named schema: a value is of one
+/// kind, so they admit none in common. `null` is a member of its own.
+List<Variant> ofEachKind(Variant v) {
+  final info = v.info;
+  if (info.union != null || info.alias != null || info.literals != null) {
+    return [v];
+  }
+  final effective = info.effectiveKinds;
+  final kinds = effective & ~Kind.nul;
+  // Of every kind, it is any value but where it says what its objects or
+  // arrays are.
+  if (kinds == Kind.all & ~Kind.nul &&
+      (info.object?.isEmpty ?? true) &&
+      info.array == null) {
+    return [v];
+  }
+  final parts = [
+    for (final k in const [
+      Kind.object,
+      Kind.array,
+      Kind.string,
+      Kind.number,
+      Kind.boolean,
+    ])
+      if (kinds & k != 0) kinds & k,
+  ];
+  // null is a part of its own, which a oneOf keeps where it leaves out the
+  // others.
+  if (effective & Kind.nul != 0) parts.add(Kind.nul);
+  if (parts.length < 2) return [v];
+  return [
+    for (var i = 0; i < parts.length; i++)
+      Variant(
+        v.member,
+        info.copyWith(kinds: parts[i], said: true),
+        keys: parts[i] == Kind.object ? v.keys : null,
+      ),
+  ];
+}
+
+/// What every value one of [shapes] decodes has, the shapes of the
+/// variants of a union that is a variant of another: its kinds, the keys
+/// each requires, the values each fixes alike, the keys none allows past
+/// those any does, and those each lacks. No values listed: members that
+/// only list values are one enum, not a union.
+DecodeShape commonShape(List<DecodeShape> shapes) {
+  var kinds = 0;
+  Set<String>? required;
+  Map<String, Object?>? fixed;
+  Set<String>? allowed = {};
+  Set<String>? forbidden;
+  for (final s in shapes) {
+    kinds |= s.kinds;
+    required = required == null
+        ? {...s.required}
+        : required.intersection(s.required);
+    fixed = fixed == null
+        ? {...s.fixed}
+        : {
+            for (final MapEntry(:key, :value) in fixed.entries)
+              if (s.fixed.containsKey(key) && jsonEquals(s.fixed[key], value))
+                key: value,
+          };
+    final a = s.allowed;
+    allowed = allowed == null || a == null ? null : {...allowed, ...a};
+    forbidden = forbidden == null
+        ? {...s.forbidden}
+        : forbidden.intersection(s.forbidden);
+  }
+  return DecodeShape(
+    kinds: kinds,
+    required: required ?? const {},
+    allowed: allowed,
+    fixed: fixed ?? const {},
+    forbidden: forbidden ?? const {},
+  );
+}
+
+/// [variants] with each before those it is within, else in document
+/// order.
+List<VariantDecl> bySpecificity(List<VariantDecl> variants) {
+  final out = <VariantDecl>[];
+  final left = [...variants];
+  while (left.isNotEmpty) {
+    // The first one no other remaining one is strictly within: there is
+    // one, as being within is reflexive and transitive.
+    final next = left.firstWhere(
+      (v) => !left.any(
+        (w) =>
+            !identical(w, v) &&
+            w.shape.within(v.shape) &&
+            !v.shape.within(w.shape),
+      ),
+    );
+    out.add(next);
+    left.remove(next);
+  }
+  return out;
+}
