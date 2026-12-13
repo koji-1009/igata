@@ -105,7 +105,7 @@ omit_version: false          # leave the version out of each file's first line
 
 ## Messages
 
-- Errors, warnings and notes go to stderr, as `location: message`, `location: warning: message` and `location: info: message`; results and `--help` go to stdout. Colors are used only when stderr is a terminal that supports them and `NO_COLOR` is not set.
+- Errors, warnings and notes go to stderr, as `location: message`, `location: warning: message` and `location: info: message`; results and `--help` go to stdout.
 - A **warning** says that a part of the document has a meaning the output does not have: a keyword ignored because no Dart type says what it asks, so the type admits values the schema does not, or two `oneOf` members that decoding cannot tell apart. A **note** (`info`) says that a part is typed wider than it says, admitting more values, where nothing needs to change: a list whose items differ by position is `List<Object?>`. Neither fails the command. Each is listed once, in document order (the named schemas' first, then the operations'). Every one is described in [types](types.md).
 - The location is a JSON Pointer into the document (`#/components/schemas/User/properties/id`), prefixed by the path of another file (`schemas/User.yaml#/properties/id`), or the line and column of a syntax error (`4:39: trailing comma`; `common.json:3:5` in another file).
 - A usage error prints its message, an empty line and the usage. A bug in igata prints `internal error (a bug in igata): <error>`, then the stack trace with `--verbose`, or `Run with --verbose for the stack trace.`

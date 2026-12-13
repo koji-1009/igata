@@ -15,9 +15,6 @@ abstract interface class CliIo {
   /// The working directory, absolute.
   String get currentDirectory;
 
-  /// Whether ANSI escapes may be written to [err].
-  bool get useAnsi;
-
   /// The bytes of the file at [path]. Throws [MissingFileException] when
   /// there is none, [CliIoException] when it cannot be read.
   Uint8List read(String path);
@@ -46,13 +43,6 @@ class MissingFileException() extends CliIoException {
   this : super('no such file or directory');
 }
 
-/// Whether ANSI escapes may be written to [sink]: it is a terminal that
-/// supports them, and [environment] does not set `NO_COLOR`.
-bool ansiAllowed(io.Stdout sink, Map<String, String> environment) =>
-    sink.hasTerminal &&
-    sink.supportsAnsiEscapes &&
-    !environment.containsKey('NO_COLOR');
-
 /// The real [CliIo] over `dart:io`.
 final class SystemIo() implements CliIo {
   @override
@@ -63,9 +53,6 @@ final class SystemIo() implements CliIo {
 
   @override
   String get currentDirectory => io.Directory.current.path;
-
-  @override
-  bool get useAnsi => ansiAllowed(io.stderr, io.Platform.environment);
 
   @override
   Uint8List read(String path) {

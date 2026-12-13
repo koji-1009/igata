@@ -6,7 +6,6 @@ import 'dart:convert';
 
 import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
-import 'package:io/ansi.dart';
 import 'package:io/io.dart' show ExitCode;
 import 'package:path/path.dart' as p;
 import 'package:stack_trace/stack_trace.dart';
@@ -46,12 +45,10 @@ Future<int> runIgataCli(List<String> args, {CliIo? io}) async {
         }),
       );
     }
-    cli.err.writeln(
-      runner.style.error(e.at == null ? e.message : '${e.at}: ${e.message}'),
-    );
+    cli.err.writeln(e.at == null ? e.message : '${e.at}: ${e.message}');
     return e.code;
   } on Object catch (e, st) {
-    cli.err.writeln(runner.style.error('internal error (a bug in igata): $e'));
+    cli.err.writeln('internal error (a bug in igata): $e');
     if (runner.verbose) {
       cli.err.writeln(Trace.from(st).terse);
     } else {
@@ -64,16 +61,6 @@ Future<int> runIgataCli(List<String> args, {CliIo? io}) async {
 /// An error reported as `at: message` with an exit code.
 final class _Failure(final int code, final String message, {final String? at})
     implements Exception;
-
-/// ANSI styling of stderr, or none.
-final class const _Style(final bool enabled) {
-  String _wrap(AnsiCode code, String text) =>
-      overrideAnsiOutput(enabled, () => code.wrap(text)!);
-
-  String error(String text) => _wrap(red, text);
-  String warning(String text) => _wrap(yellow, text);
-  String info(String text) => _wrap(cyan, text);
-}
 
 final class _Runner(final CliIo io) extends CommandRunner<int> {
   this
@@ -107,8 +94,6 @@ final class _Runner(final CliIo io) extends CommandRunner<int> {
 
   /// The JSON result being built, under `--json`.
   Map<String, Object?>? json;
-
-  late final _Style style = _Style(io.useAnsi);
 
   @override
   String get invocation => 'igata <command> [arguments]';
@@ -145,8 +130,7 @@ final class _Runner(final CliIo io) extends CommandRunner<int> {
 
   /// Prints a warning or note to stderr, unless `--json` collects it.
   void diagnose(Diagnostic d, String kind) {
-    final line = '${d.at}: $kind: ${d.message}';
-    io.err.writeln(kind == 'warning' ? style.warning(line) : style.info(line));
+    io.err.writeln('${d.at}: $kind: ${d.message}');
   }
 }
 
@@ -477,7 +461,7 @@ final class _CheckCommand(super.app) extends _GenerateBase {
       );
     }
     for (final path in outdated) {
-      io.err.writeln(app.style.error('$path: out of date; run igata generate'));
+      io.err.writeln('$path: out of date; run igata generate');
     }
     return outdated.isEmpty ? ExitCode.success.code : outOfDate;
   }

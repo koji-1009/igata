@@ -20,9 +20,6 @@ final class MemoryIo({
 
   /// The directory read from disk, if any.
   final String? root,
-
-  /// Whether ANSI escapes may be written to stderr.
-  @override final bool useAnsi = false,
 }) implements CliIo {
   this {
     for (final entry in files.entries) {
@@ -131,12 +128,8 @@ final class GivenStdin(
 }
 
 /// A [Stdout] that keeps what is written to it, to stand for stdout or
-/// stderr through [IOOverrides]: a terminal where [hasTerminal], which
-/// supports ANSI escapes where [supportsAnsiEscapes].
-final class CapturedStdout({
-  @override final bool hasTerminal = false,
-  @override final bool supportsAnsiEscapes = false,
-}) implements Stdout {
+/// stderr through [IOOverrides].
+final class CapturedStdout() implements Stdout {
   final StringBuffer _text = StringBuffer();
 
   /// What was written.

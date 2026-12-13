@@ -1,4 +1,4 @@
-// The real I/O: files, streams, the working directory and colours.
+// The real I/O: files, streams and the working directory.
 import 'dart:convert';
 import 'dart:io';
 
@@ -96,30 +96,5 @@ void main() {
 
   test('the working directory is the process one', () {
     expect(SystemIo().currentDirectory, Directory.current.path);
-  });
-
-  test('colours need a terminal that supports them and no NO_COLOR', () {
-    final terminal = CapturedStdout(
-      hasTerminal: true,
-      supportsAnsiEscapes: true,
-    );
-    expect(ansiAllowed(terminal, const {}), isTrue);
-    expect(ansiAllowed(terminal, const {'NO_COLOR': ''}), isFalse);
-    expect(
-      ansiAllowed(
-        CapturedStdout(hasTerminal: true, supportsAnsiEscapes: false),
-        const {},
-      ),
-      isFalse,
-    );
-    expect(ansiAllowed(CapturedStdout(), const {}), isFalse);
-  });
-
-  test("stderr's colours follow the process", () {
-    final err = CapturedStdout(hasTerminal: true, supportsAnsiEscapes: true);
-    expect(
-      IOOverrides.runZoned(() => SystemIo().useAnsi, stderr: () => err),
-      ansiAllowed(err, Platform.environment),
-    );
   });
 }
