@@ -10,7 +10,7 @@ igata makes two things from an OpenAPI 3.0 / 3.1 / 3.2 document, and only these:
 - `lib/src/runtime/client.dart`: the runtime the operations run on (`ApiClient<TSchema>` over one `HttpFetch` function); `igata init` copies it into a project, with an adapter for `dart:io`, `http` or `dio` if asked.
 
 Do not add what README lists under "Not supported"; point to it when asked.
-`dependencies` are `args`, `io`, `path`, `stack_trace` and `yaml`, all used by the CLI. The runtime and the generated code import only `dart:` libraries and each other, and the models the serializer's package (`freezed_annotation`, `equatable`).
+`dependencies` are `args`, `http_parser`, `io`, `path`, `stack_trace` and `yaml`, all used by the CLI. The runtime and the generated code import only `dart:` libraries and each other, and the models the serializer's package (`freezed_annotation`, `equatable`).
 The exports of `lib/igata.dart` are public API under semver; so are the runtime's declarations and the shape of the generated code.
 
 ## Layout

@@ -1,6 +1,8 @@
 /// Values a schema lists, and media types, as the generator reads them.
 library;
 
+import 'package:http_parser/http_parser.dart';
+
 import '../loader/document.dart';
 import '../loader/exact_number.dart';
 
@@ -266,7 +268,7 @@ enum MediaKind {
   binary,
 }
 
-/// The media type's [MediaKind].
+/// The media type's [MediaKind]; [mediaType] is one ([isMediaType]).
 MediaKind mediaKind(String mediaType) {
   final mt = essence(mediaType);
   if (mt == 'application/json' || mt.endsWith('+json')) return MediaKind.json;
@@ -288,14 +290,21 @@ MediaKind mediaKind(String mediaType) {
   return MediaKind.binary;
 }
 
-/// The media type without parameters, in lower case.
-String essence(String mediaType) {
-  final semicolon = mediaType.indexOf(';');
-  return (semicolon < 0 ? mediaType : mediaType.substring(0, semicolon))
-      .trim()
-      .toLowerCase();
+/// Whether [text] is a media type, or a range of them (`image/*`), as HTTP
+/// writes one: `type/subtype`, then its parameters.
+bool isMediaType(String text) {
+  try {
+    MediaType.parse(text);
+    return true;
+  } on FormatException {
+    return false;
+  }
 }
 
-/// Whether a `contentMediaType` names binary content.
+/// The media type, one ([isMediaType]), without parameters, in lower case.
+String essence(String mediaType) => MediaType.parse(mediaType).mimeType;
+
+/// Whether a `contentMediaType`, a media type ([isMediaType]), names binary
+/// content.
 bool isBinaryMediaType(String mediaType) =>
     mediaKind(mediaType) == MediaKind.binary;

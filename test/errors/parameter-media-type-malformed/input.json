@@ -1,0 +1,20 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "T", "version": "1" },
+  "paths": {
+    "/r": {
+      "get": {
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "content": {
+              "application/json; charset": { "schema": { "type": "object" } }
+            }
+          }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    }
+  }
+}

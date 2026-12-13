@@ -2594,6 +2594,14 @@ final class Analyzer(
     // The bytes as they are: `contentEncoding: binary` (MIME's, in any
     // case), or binary content that no other encoding makes text.
     final contentMediaType = m['contentMediaType'];
+    if (_version.isJsonSchema &&
+        contentMediaType is String &&
+        !isMediaType(contentMediaType)) {
+      throw GenerateError(
+        childAt(node, 'contentMediaType'),
+        'not a media type',
+      );
+    }
     final contentEncoding = m['contentEncoding'];
     if (_version.isJsonSchema &&
         ((contentEncoding is String &&

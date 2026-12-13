@@ -484,7 +484,7 @@ void _toRawRequest(CodeWriter w, Codec codec, OperationIR op) {
       w.line('final headers = <String, String>{};');
       final accept = <String>{
         for (final r in op.responses)
-          for (final m in r.media) m.mediaType.split(';').first.trim(),
+          for (final m in r.media) essence(m.mediaType),
       };
       if (accept.isNotEmpty) {
         w.line("headers['accept'] = ${dartString(accept.join(', '))};");

@@ -1340,6 +1340,7 @@ final class OperationReader(
     if (c == null) throw GenerateError(content.at, 'content must be an object');
     final out = <MediaIR>[];
     for (final mediaType in c.keys) {
+      _checkMediaType(content, mediaType);
       final media = _v32
           ? _deref(content.child(mediaType), 'a media type')
           : content.child(mediaType);
@@ -1360,7 +1361,7 @@ final class OperationReader(
       // A wildcard's body of binary content is sent and read as it is.
       if (kind == MediaKind.json &&
           read != null &&
-          mediaType.split(';').first.contains('*') &&
+          essence(mediaType).contains('*') &&
           lowering.isBinary(read)) {
         kind = MediaKind.binary;
       }
@@ -1486,14 +1487,27 @@ final class OperationReader(
 
   /// The media type an Encoding Object [v]'s `contentType` names, where it
   /// is one, not a range (`image/*`) or a list (`image/png, image/gif`).
-  String? _partType(Node v) => switch (_field<String>(
-    v,
-    'contentType',
-    'a string',
-  )) {
-    final type? when !type.contains(',') && !type.contains('*') => type.trim(),
-    _ => null,
-  };
+  String? _partType(Node v) {
+    final type = _field<String>(v, 'contentType', 'a string');
+    if (type == null) return null;
+    final types = type.split(',');
+    if (!types.every(isMediaType)) {
+      throw GenerateError(
+        v.child('contentType').at,
+        'not a list of media types',
+      );
+    }
+    return types.length == 1 && !essence(type).contains('*')
+        ? type.trim()
+        : null;
+  }
+
+  /// Throws where the key [mediaType] of [content] is not a media type.
+  void _checkMediaType(Node content, String mediaType) {
+    if (!isMediaType(mediaType)) {
+      throw GenerateError(content.child(mediaType).at, 'not a media type');
+    }
+  }
 
   /// The encoding objects of [media], by property.
   Map<String, Node> _encodings(Node media) {
@@ -1693,6 +1707,7 @@ final class OperationReader(
       );
     }
     final mediaType = c.keys.single;
+    _checkMediaType(content, mediaType);
     return (
       null,
       (mediaType, _deref(content.child(mediaType), 'a media type')),
