@@ -1,0 +1,287 @@
+/// Whether a schema admits a value, where its keywords decide it, and the
+/// values a `not` that lists them leaves out.
+library;
+
+import '../../loader/document.dart';
+import '../semantics_ir.dart';
+import '../values.dart';
+import 'keyword_sets.dart';
+import 'schema_keywords.dart';
+
+/// Decides whether schemas admit values.
+final class Acceptance(
+  /// Which keywords apply.
+  final SchemaKeywords keywords,
+) {
+  OasVersion get _version => keywords.version;
+
+  /// Whether the schema [s] admits [x]; `null` where it says what this
+  /// cannot decide. Keywords of other kinds than [x]'s pass it. In 3.0,
+  /// `nullable: true` adds `null` to `type`, or with `looseNullable` to the
+  /// schema.
+  bool? accepts(Map<String, Object?> s, Object? x) {
+    final nullable = !_version.isJsonSchema && s['nullable'] == true;
+    if (x == null && nullable && keywords.looseNullable) return true;
+    for (final MapEntry(key: k, value: y) in s.entries) {
+      if (!keywords.saysIn(s, k) || valueKeywords.contains(k)) continue;
+      if (objectKeywords.contains(k) && x is! Map<String, Object?>) continue;
+      if (arrayKeywords.contains(k) && x is! List<Object?>) continue;
+      // An OpenAPI field, which 3.1 and 3.2 do not have: it asks nothing
+      // there.
+      if (k == 'nullable') continue;
+      if (k == 'type') {
+        final named = y is List<Object?> ? y : [y];
+        final typed = named.any(
+          (n) => n is String && (Kind.named(n) ?? 0) & Kind.of(x) != 0,
+        );
+        if (!typed && !(x == null && nullable)) return false;
+      } else if (k == 'const') {
+        if (!jsonEquals(x, y)) return false;
+      } else if (k == 'enum' && y is List<Object?>) {
+        if (!y.any((w) => jsonEquals(x, w))) return false;
+      } else if (k == 'not' && (y is bool || y is Map<String, Object?>)) {
+        // What the schema of not admits it does not.
+        final a = y is bool ? y : accepts(y as Map<String, Object?>, x);
+        if (a == null) return null;
+        if (a) return false;
+      } else {
+        final counted = passesCounts(k, y, x);
+        if (counted != true) return counted;
+      }
+    }
+    // A pattern Dart cannot read decides nothing.
+    final pattern = s['pattern'];
+    if (x is String &&
+        pattern is String &&
+        patternMatches(pattern, x) == null) {
+      return null;
+    }
+    return admitting(s, _version)(x);
+  }
+
+  /// Whether [x] passes keyword [k] (of value [y]) of the schema [m] at
+  /// [here] where that applies schemas to its keys or items: `properties`,
+  /// `patternProperties`, `additionalProperties`, `propertyNames`,
+  /// `dependentSchemas`, `prefixItems`, `items` and `contains` (with its
+  /// `minContains` and `maxContains`), each read by [acceptsAt]; `null`
+  /// where one cannot be decided, a pattern Dart cannot read among them,
+  /// and for any other keyword. A value of another kind passes them.
+  bool? _acceptsParts(
+    Node here,
+    Map<String, Object?> m,
+    String k,
+    Object? y,
+    Object? x,
+  ) {
+    bool? all(Iterable<bool? Function()> checks) {
+      var undecided = false;
+      for (final check in checks) {
+        final a = check();
+        if (a == false) return false;
+        if (a == null) undecided = true;
+      }
+      return undecided ? null : true;
+    }
+
+    switch (k) {
+      case 'properties' ||
+              'patternProperties' ||
+              'additionalProperties' ||
+              'propertyNames' ||
+              'dependentSchemas'
+          when x is! Map<String, Object?>:
+        return true;
+      case 'prefixItems' || 'items' || 'contains' when x is! List<Object?>:
+        return true;
+      case 'properties' when y is Map<String, Object?>:
+        final holder = here.child('properties');
+        return all([
+          for (final key in y.keys)
+            if ((x as Map<String, Object?>).containsKey(key))
+              () => acceptsAt(holder.child(key), x[key]),
+        ]);
+      case 'patternProperties' when y is Map<String, Object?>:
+        final holder = here.child('patternProperties');
+        final object = x as Map<String, Object?>;
+        return all([
+          for (final pattern in y.keys)
+            for (final key in object.keys)
+              () => switch (patternMatches(pattern, key)) {
+                null => null,
+                false => true,
+                true => acceptsAt(holder.child(pattern), object[key]),
+              },
+        ]);
+      case 'additionalProperties':
+        final object = x as Map<String, Object?>;
+        final declared = m['properties'];
+        final patterns = m['patternProperties'];
+        final others = <String>[];
+        for (final key in object.keys) {
+          if (declared is Map<String, Object?> && declared.containsKey(key)) {
+            continue;
+          }
+          if (patterns is Map<String, Object?>) {
+            final matched = [
+              for (final p in patterns.keys) patternMatches(p, key),
+            ];
+            if (matched.contains(null)) return null;
+            if (matched.contains(true)) continue;
+          }
+          others.add(key);
+        }
+        final at = here.child('additionalProperties');
+        return all([
+          for (final key in others) () => acceptsAt(at, object[key]),
+        ]);
+      case 'propertyNames':
+        final at = here.child('propertyNames');
+        return all([
+          for (final key in (x as Map<String, Object?>).keys)
+            () => acceptsAt(at, key),
+        ]);
+      case 'dependentSchemas' when y is Map<String, Object?>:
+        final holder = here.child('dependentSchemas');
+        return all([
+          for (final key in y.keys)
+            if ((x as Map<String, Object?>).containsKey(key))
+              () => acceptsAt(holder.child(key), x),
+        ]);
+      case 'prefixItems' when y is List<Object?>:
+        final holder = here.child('prefixItems');
+        final items = x as List<Object?>;
+        return all([
+          for (var i = 0; i < y.length && i < items.length; i++)
+            () => acceptsAt(holder.child('$i'), items[i]),
+        ]);
+      case 'items':
+        final items = x as List<Object?>;
+        final prefix = m['prefixItems'];
+        final from = _version.isJsonSchema && prefix is List<Object?>
+            ? prefix.length
+            : 0;
+        final at = here.child('items');
+        return all([
+          for (var i = from; i < items.length; i++)
+            () => acceptsAt(at, items[i]),
+        ]);
+      case 'contains':
+        final at = here.child('contains');
+        var matching = 0;
+        for (final item in x as List<Object?>) {
+          final a = acceptsAt(at, item);
+          if (a == null) return null;
+          if (a) matching++;
+        }
+        final max = countOf(m['maxContains']);
+        return matching >= (countOf(m['minContains']) ?? 1) &&
+            (max == null || matching <= max);
+    }
+    return null;
+  }
+
+  /// Whether the schema at [node] admits [x], where its keywords decide it:
+  /// those [accepts] reads, the schemas its `$ref` and `$dynamicRef` reach,
+  /// its `allOf`, `anyOf` and `oneOf` members (of which two admitting [x]
+  /// make `oneOf` reject it), its `not` and its `if` / `then` / `else`.
+  /// `null` where one of them cannot be decided. None of them reaches the
+  /// schema again: `Analyzer` reports a schema that does.
+  bool? acceptsAt(Node node, Object? x) {
+    final m = node.map;
+    // true, and anything else read as a schema that admits every value.
+    if (m == null) return node.value != false;
+    if (x == null &&
+        keywords.looseNullable &&
+        !_version.isJsonSchema &&
+        m['nullable'] == true) {
+      return true;
+    }
+    final here = keywords.document.enter(node);
+    final verdicts = [
+      for (final target in keywords.targets(here)) acceptsAt(target.node, x),
+    ];
+    if (keywords.readsSiblings(m)) {
+      final own = <String, Object?>{};
+      for (final MapEntry(key: k, value: y) in m.entries) {
+        if (k == r'$ref' || k == r'$dynamicRef' || !keywords.saysIn(m, k)) {
+          continue;
+        }
+        if ((k == 'allOf' || k == 'anyOf' || k == 'oneOf') &&
+            y is List<Object?>) {
+          final holder = here.child(k);
+          final each = [
+            for (var i = 0; i < y.length; i++) acceptsAt(holder.child('$i'), x),
+          ];
+          final admitting = each.where((a) => a == true).length;
+          verdicts.add(switch (k) {
+            'allOf' when each.contains(false) => false,
+            'anyOf' when admitting > 0 => true,
+            'oneOf' when admitting > 1 => false,
+            _ when each.contains(null) => null,
+            'allOf' => true,
+            _ => admitting > 0,
+          });
+        } else if (k == 'not') {
+          final a = acceptsAt(here.child('not'), x);
+          verdicts.add(a == null ? null : !a);
+        } else if (k == 'if') {
+          final a = acceptsAt(here.child('if'), x);
+          final branch = a == null ? null : (a ? 'then' : 'else');
+          verdicts.add(switch (branch) {
+            null => null,
+            _ when m.containsKey(branch) => acceptsAt(here.child(branch), x),
+            _ => true,
+          });
+        } else if (partKeywords.contains(k)) {
+          verdicts.add(_acceptsParts(here, m, k, y, x));
+        } else if (k != 'then' && k != 'else') {
+          own[k] = y;
+        }
+      }
+      verdicts.add(accepts(own, x));
+    }
+    if (verdicts.contains(false)) return false;
+    return verdicts.contains(null) ? null : true;
+  }
+
+  /// X for a schema that has no keyword but `not: X`; `null` for any other.
+  Object? notOnly(Object? s) {
+    if (s is! Map<String, Object?>) return null;
+    final keys = s.keys.where((k) => keywords.saysIn(s, k)).toList();
+    return keys.length == 1 && keys.single == 'not' ? s['not'] : null;
+  }
+
+  /// The values the `not` of the schema at [node] leaves out where it lists
+  /// values (`enum`, `const`), each with where it is: those it lists that
+  /// its other keywords admit, where they decide each ([accepts]; `not: {
+  /// const: a, type: string }`). `not: { not: { not: X } }` is `not: X`.
+  /// `null` for any other `not` (kanagata's `excluded`).
+  List<(Object?, Node)>? notValues(Node node) {
+    var notNode = node.child('not');
+    var n = notNode.value;
+    for (var x = notOnly(notOnly(n)); x != null; x = notOnly(notOnly(n))) {
+      notNode = notNode.child('not').child('not');
+      n = x;
+    }
+    if (n is! Map<String, Object?>) return null;
+    final List<(Object?, Node)> values;
+    final listed = n['enum'];
+    if (_version.isJsonSchema && n.containsKey('const')) {
+      values = [(n['const'], notNode.child('const'))];
+    } else if (listed is List<Object?>) {
+      values = [
+        for (var i = 0; i < listed.length; i++)
+          (listed[i], notNode.child('enum').child('$i')),
+      ];
+    } else {
+      return null;
+    }
+    final out = <(Object?, Node)>[];
+    for (final (x, at) in values) {
+      final accepted = accepts(n, x);
+      if (accepted == null) return null;
+      if (accepted) out.add((x, at));
+    }
+    return out;
+  }
+}

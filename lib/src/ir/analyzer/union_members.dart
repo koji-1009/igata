@@ -145,9 +145,9 @@ final class UnionMembers(
 
   /// Whether keyword [k] of the schema [m] says nothing for [_keysOnly]: an
   /// annotation in kanagata's narrow sense, no keyword of a 3.0 Schema
-  /// Object, or an `if`, `then` or `else` alone ([Refuter.lone]).
+  /// Object, or an `if`, `then` or `else` alone ([lone]).
   bool _saysNothing(Map<String, Object?> m, String k) =>
-      isPlainAnnotation(k) || !refuter.defines(k) || Refuter.lone(m, k);
+      isPlainAnnotation(k) || !refuter.defines(k) || lone(m, k);
 
   /// Whether a property schema of a `oneOf` member asks nothing its
   /// declaration beside the `oneOf` ([declared]) does not: the same

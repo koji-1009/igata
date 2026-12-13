@@ -141,6 +141,42 @@ final class const Keys(
   }
 }
 
+/// The union of [sets]; `null` where no set says it.
+ValueSet? unionOfSets(Iterable<ValueSet> sets) {
+  ValueSet? out = ValueSet.none;
+  for (final s in sets) {
+    out = out!.union(s);
+    if (out == null) return null;
+  }
+  return out;
+}
+
+/// The values of the kinds `type` does not name: none where it names one
+/// JSON Schema does not have, which says nothing.
+ValueSet otherKinds(Object? type) {
+  var kinds = 0;
+  for (final t in type is List<Object?> ? type : [type]) {
+    final named = t is String ? Kind.named(t) : null;
+    if (named == null) return ValueSet.none;
+    kinds |= named;
+  }
+  return ValueSet(kinds: Kind.all & ~kinds);
+}
+
+/// The values a list of them leaves, where they are `null` and booleans:
+/// those of the other kinds, and of these the ones not listed. `null`
+/// where a value is of another kind, which no set leaves out of its kind.
+ValueSet? unlisted(List<Object?> values) {
+  if (!values.every((x) => x == null || x is bool)) return null;
+  return ValueSet(
+    kinds: Kind.all & ~Kind.boolean & ~(values.contains(null) ? Kind.nul : 0),
+    values: [
+      if (!values.contains(true)) true,
+      if (!values.contains(false)) false,
+    ],
+  );
+}
+
 /// A set of JSON values: every value of [kinds], the values [values] lists,
 /// the arrays [arrays] says and the objects [objects] says.
 final class const ValueSet._(
