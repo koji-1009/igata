@@ -12,9 +12,9 @@
 // with that serializer and its other options, into lib/spec/<name>/ without
 // the line that ignores the lints.
 //
-// Where the environment variable IGATA_RUNTIME_COVERAGE names a file, the
-// plain package's tests write the coverage of its lib/ there, as LCOV: the
-// runtime's (tool/coverage.dart).
+// Where the environment variable IGATA_RUNTIME_COVERAGE names a directory,
+// the plain package's tests write their coverage there, as package:coverage's
+// JSON: the runtime's (tool/coverage.dart).
 @Timeout(Duration(minutes: 10))
 library;
 
@@ -154,14 +154,14 @@ void main() {
 }
 
 /// The tests `dart test` runs in the package at [dir], by the path of their
-/// file in it; with the coverage of the package's lib/ written to [coverage]
-/// as LCOV, where given.
+/// file in it; with their coverage written to the directory [coverage] as
+/// package:coverage's JSON, where given.
 Map<String, List<Ran>> runTests(String dir, {String? coverage}) {
   final result = Process.runSync(dartExecutable!, [
     'test',
     '--reporter',
     'json',
-    if (coverage != null) ...['--coverage-path=$coverage', '--branch-coverage'],
+    if (coverage != null) ...['--coverage=$coverage', '--branch-coverage'],
   ], workingDirectory: dir);
   final suites = <int, String>{};
   final started = <int, ({String suite, String name, List<String> errors})>{};
