@@ -103,12 +103,22 @@ final class MediaIR(
   /// For a multipart body: the media type of each property's parts, where
   /// its encoding names one.
   final Map<String, String> partTypes = const {},
+
+  /// For a multipart body that is an array (3.2), whose items are its parts
+  /// by position: the media type of each part its `prefixEncoding` names,
+  /// by position (`null` where it names none). `null` for any other body.
+  final List<String?>? prefixTypes,
+
+  /// For such a body: the media type its `itemEncoding` names for the parts
+  /// past [prefixTypes].
+  final String? itemType,
 }) {
-  /// [encoding] and [partTypes] as one value, by property: media types of
-  /// one kind and type that are encoded alike are one body.
+  /// [encoding], [partTypes], [prefixTypes] and [itemType] as one value:
+  /// media types of one kind and type that are encoded alike are one body.
   String get encodingKey => jsonEncode([
     for (final key in {...encoding.keys, ...partTypes.keys}.toList()..sort())
       [key, '${encoding[key]}', '${partTypes[key]}'],
+    if (prefixTypes != null) [prefixTypes, itemType],
   ]);
 
   /// Whether it is a range (`*/*`, `image/*`).
@@ -1357,6 +1367,8 @@ final class OperationReader(
       final DartType type;
       var encoding = const <String, FieldEncoding>{};
       var partTypes = const <String, String>{};
+      List<String?>? prefixTypes;
+      String? itemType;
       switch (kind) {
         case MediaKind.json:
           type = read == null
@@ -1388,7 +1400,22 @@ final class OperationReader(
             type = const PrimType(Prim.string);
           } else if (read == null) {
             type = const MapType(AnyType());
+          } else if (kind == MediaKind.multipart && _v32 && _isArray(read)) {
+            // In 3.2 a multipart body that is an array is its parts by
+            // position, each of the media type its prefixEncoding or
+            // itemEncoding names.
+            if (essence(mediaType) == 'multipart/form-data') {
+              throw GenerateError(
+                media.at,
+                'a multipart/form-data body that is an array names its parts '
+                'by their Encoding Objects\' headers, which igata does not '
+                'read',
+              );
+            }
+            type = lowering.lowerMultipartArray(read, view, hint);
+            (prefixTypes, itemType) = _positionalTypes(media);
           } else if (kind == MediaKind.multipart) {
+            if (_v32) _positionalTypes(media);
             type = lowering.lowerMultipart(read, view, hint);
             // In 3.1 and 3.2 a multipart/form-data field whose encoding
             // states style, explode or allowReserved is serialized in its
@@ -1413,11 +1440,60 @@ final class OperationReader(
           type,
           encoding: encoding,
           partTypes: partTypes,
+          prefixTypes: prefixTypes,
+          itemType: itemType,
         ),
       );
     }
     return out;
   }
+
+  /// Whether [info] is an array (and maybe `null`), through its `$ref`.
+  bool _isArray(Info info) {
+    final target = info.alias == null ? info : analyzer.analyze(info.alias!);
+    return target.array != null &&
+        target.effectiveKinds & ~Kind.nul == Kind.array;
+  }
+
+  /// The media types a 3.2 multipart [media]'s `prefixEncoding` names by
+  /// position (`null` where an entry names none) and its `itemEncoding`
+  /// names for the parts past them, each where it is one media type, not a
+  /// range or a list ([_partType]); `encoding` beside either is an error,
+  /// as OpenAPI says it must not be present.
+  (List<String?>, String?) _positionalTypes(Node media) {
+    final prefix = media.member('prefixEncoding');
+    final item = media.member('itemEncoding');
+    if (prefix == null && item == null) return (const [], null);
+    if (media.member('encoding') case final encoding?) {
+      throw GenerateError(
+        encoding.at,
+        'encoding must not be beside prefixEncoding or itemEncoding',
+      );
+    }
+    Node object(Node v) => v.map != null
+        ? v
+        : throw GenerateError(v.at, 'an encoding must be an object');
+    final entries = switch (prefix) {
+      null => const <String?>[],
+      Node(:final list?) => [
+        for (var i = 0; i < list.length; i++)
+          _partType(object(prefix.child('$i'))),
+      ],
+      _ => throw GenerateError(prefix.at, 'prefixEncoding must be an array'),
+    };
+    return (entries, item == null ? null : _partType(object(item)));
+  }
+
+  /// The media type an Encoding Object [v]'s `contentType` names, where it
+  /// is one, not a range (`image/*`) or a list (`image/png, image/gif`).
+  String? _partType(Node v) => switch (_field<String>(
+    v,
+    'contentType',
+    'a string',
+  )) {
+    final type? when !type.contains(',') && !type.contains('*') => type.trim(),
+    _ => null,
+  };
 
   /// The encoding objects of [media], by property.
   Map<String, Node> _encodings(Node media) {
@@ -1457,9 +1533,7 @@ final class OperationReader(
   /// names one: not a range (`image/*`) or a list (`image/png, image/gif`).
   Map<String, String> _partTypes(Node media) => {
     for (final MapEntry(:key, value: v) in _encodings(media).entries)
-      if (_field<String>(v, 'contentType', 'a string') case final type?
-          when !type.contains(',') && !type.contains('*'))
-        key: type.trim(),
+      key: ?_partType(v),
   };
 
   /// The `responses` of [op], or `null` where it has none (which 3.0

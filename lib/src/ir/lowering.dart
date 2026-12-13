@@ -392,6 +392,28 @@ final class Lowering {
     return _multipartObject(info, view, hint);
   }
 
+  /// The type of [info], a multipart body that is an array (OpenAPI 3.2),
+  /// in [view]: its items are its parts by position, binary content bytes
+  /// ([_lowerPart]), written out where it has some.
+  DartType lowerMultipartArray(Info info, View view, String hint) {
+    final target = info.alias == null
+        ? info
+        : analyzer.analyze(info.alias!).copyWith(clearAlias: true);
+    final array = target.array!;
+    if (![
+      for (var i = 0; i < array.prefix.length; i++)
+        _item(target, array, array.prefix[i], i),
+      if (array.items.isNotEmpty) _item(target, array, array.items, null),
+    ].any(_isBinary)) {
+      return lower(info, view, hint);
+    }
+    _parts = true;
+    return _nullability(_array(target, view, hint, null), info.admitsNull);
+  }
+
+  /// Whether the next [_array] lowers its items as parts ([_lowerPart]).
+  bool _parts = false;
+
   /// Whether [info], a multipart body or a member of one, is an object with
   /// a part in [view] that has bytes.
   bool _bodyHasBytes(Info info, View view) {
@@ -1058,6 +1080,9 @@ final class Lowering {
   }
 
   DartType _array(Info info, View view, String hint, _Slot? slot) {
+    // A multipart body's items are parts; the items of those are not.
+    final lower = _parts ? _lowerPart : this.lower;
+    _parts = false;
     var facet = info.array;
     if (facet == null) return const ListType(AnyType());
     if (facet.contains.isNotEmpty) {

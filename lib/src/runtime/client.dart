@@ -1102,8 +1102,11 @@ final class MultipartPart {
       contentType =
           content.contentType ?? contentType ?? 'application/octet-stream';
 
-  /// The field name.
-  final String name;
+  /// The field name; `null` for a part by position (an item of a multipart
+  /// body that is an array, OpenAPI 3.2), which has no
+  /// `content-disposition` but a file part's `attachment` one, for its file
+  /// name.
+  final String? name;
 
   /// The text of a text part.
   final String? text;
@@ -1183,6 +1186,31 @@ void igataMultipartStyled(
   }
 }
 
+/// The parts of a multipart body that is an array (OpenAPI 3.2) from its
+/// JSON-like [items], one by position each: binary content a file, a
+/// string, number or boolean a text part, any other value (`null` too) its
+/// JSON text with `content-type: application/json`. Each part has the
+/// media type of its position in [prefix], or past them [rest], where it
+/// names one.
+List<MultipartPart> igataMultipartItems(
+  List<Object?> items, {
+  List<String?> prefix = const [],
+  String? rest,
+}) => [
+  for (final (i, item) in items.indexed)
+    if (i < prefix.length ? prefix[i] : rest case final type)
+      switch (item) {
+        BinaryContent() => MultipartPart.file(null, item, contentType: type),
+        String() => MultipartPart.text(null, item, contentType: type),
+        num() || bool() => MultipartPart.text(null, '$item', contentType: type),
+        _ => MultipartPart.text(
+          null,
+          jsonEncode(item),
+          contentType: type ?? 'application/json',
+        ),
+      },
+];
+
 /// A multipart body and its content-type (with the boundary) for
 /// [mediaType] (`multipart/form-data`, `multipart/mixed`, …): bytes, or,
 /// where a part is a stream, a stream, whose length is known where every
@@ -1198,12 +1226,15 @@ void igataMultipartStyled(
   void line(String text) => out.add(utf8.encode('$text\r\n'));
   for (final part in parts) {
     line('--$b');
-    final name = _quote(part.name);
+    final name = part.name;
     final content = part.content;
     if (content != null) {
+      final filename = 'filename="${_quote(part.filename!)}"';
       line(
-        'content-disposition: form-data; name="$name"; '
-        'filename="${_quote(part.filename!)}"',
+        name == null
+            ? 'content-disposition: attachment; $filename'
+            : 'content-disposition: form-data; name="${_quote(name)}"; '
+                  '$filename',
       );
       line('content-type: ${part.contentType}');
       line('');
@@ -1216,7 +1247,9 @@ void igataMultipartStyled(
       }
       line('');
     } else {
-      line('content-disposition: form-data; name="$name"');
+      if (name != null) {
+        line('content-disposition: form-data; name="${_quote(name)}"');
+      }
       final type = part.contentType;
       if (type != null) line('content-type: $type');
       line('');
@@ -2000,6 +2033,24 @@ T igataRequestDecode<T>(RawRequest request, T Function() decode) {
 /// body does not end with the closing delimiter, or a part has no header
 /// block or no name.
 Map<String, List<BinaryContent>> igataRequestMultipart(RawRequest request) {
+  final parts = <String, List<BinaryContent>>{};
+  for (final (name, part) in _multipart(request)) {
+    if (name == null) {
+      throw RequestBodyException(request, 'body is not multipart');
+    }
+    (parts[name] ??= []).add(part);
+  }
+  return parts;
+}
+
+/// The parts of [request]'s multipart body that is an array (OpenAPI 3.2),
+/// in order, named or not, as [igataRequestMultipart] reads them.
+List<BinaryContent> igataRequestParts(RawRequest request) => [
+  for (final (_, part) in _multipart(request)) part,
+];
+
+/// The parts of [request]'s multipart body, each with its name, if any.
+List<(String?, BinaryContent)> _multipart(RawRequest request) {
   RequestBodyException notMultipart() =>
       RequestBodyException(request, 'body is not multipart');
   final boundary = _boundaryParameter.firstMatch(
@@ -2010,7 +2061,7 @@ Map<String, List<BinaryContent>> igataRequestMultipart(RawRequest request) {
   final text = '\r\n${latin1.decode(igataRequestBytes(request))}';
   final sections = text.split('\r\n--${boundary[1]}');
   if (!sections.last.startsWith('--')) throw notMultipart();
-  final parts = <String, List<BinaryContent>>{};
+  final parts = <(String?, BinaryContent)>[];
   for (final section in sections.sublist(1, sections.length - 1)) {
     final end = section.indexOf('\r\n\r\n');
     if (end < 0) throw notMultipart();
@@ -2019,15 +2070,14 @@ Map<String, List<BinaryContent>> igataRequestMultipart(RawRequest request) {
       allowMalformed: true,
     );
     final disposition = _disposition.firstMatch(head)?[1] ?? '';
-    final name = _partName.firstMatch(disposition)?[1];
-    if (name == null) throw notMultipart();
-    (parts[name] ??= []).add(
+    parts.add((
+      _partName.firstMatch(disposition)?[1],
       BinaryContent(
         latin1.encode(section.substring(end + 4)),
         filename: _partFilename.firstMatch(disposition)?[1],
         contentType: _partType.firstMatch(head)?[1]?.trim(),
       ),
-    );
+    ));
   }
   return parts;
 }

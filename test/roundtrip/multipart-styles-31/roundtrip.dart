@@ -80,6 +80,26 @@ void main() {
     expect(read.plain, const PostUploadRequestPlain(a: 1));
   });
 
+  test('a part without a name is not a field', () {
+    expect(
+      () => PostUploadWebhook.fromRawRequest(
+        RawRequest(
+          method: 'POST',
+          url: Uri.parse('/upload'),
+          headers: const {'content-type': 'multipart/form-data; boundary=B'},
+          body: Uint8List.fromList(utf8.encode('--B\r\n\r\n1\r\n--B--\r\n')),
+        ),
+      ),
+      throwsA(
+        isA<RequestBodyException>().having(
+          (e) => e.message,
+          'message',
+          'body is not multipart',
+        ),
+      ),
+    );
+  });
+
   test('an exploded object takes the parts no field is named as', () {
     final request = const PostUploadOperation(
       body: PostUploadRequest(note: 'n', point: PostUploadRequestPoint(x: 3)),

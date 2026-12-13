@@ -124,6 +124,7 @@ Every rule, with names, unions and their decoding, `$ref` resolution and media t
 - Runtime validation (the decoders check only what the Dart types hold), middleware (wrap `HttpFetch`), response bodies of form and multipart media types as values (they are read as text).
 - An operation's `security` and the document's `securitySchemes`, which are not read: add credentials in `HttpFetch`. A response's `links`.
 - The parts of a `multipart/mixed` body as a stream (its `itemSchema`, 3.2): it is read as other multipart bodies are. A `text/event-stream` request body, which is text.
+- An Encoding Object's `headers`, which are not sent or read; so a `multipart/form-data` body that is an array (3.2), whose parts they name, is an error.
 - Fetching `$ref`s over the network; Swagger 2.0.
 - Pathological inputs: looping `$ref`s outside schemas, nesting thousands of levels deep, or exponential expansion may crash or not finish.
 

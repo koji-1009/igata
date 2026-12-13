@@ -637,6 +637,20 @@ void _encodeBody(
       w
         ..line('body = igataFormBody(pairs);')
         ..line("headers['content-type'] = $contentType;");
+    case MediaKind.multipart when media.prefixTypes != null:
+      String text(String? type) => type == null ? 'null' : dartString(type);
+      final prefix = media.prefixTypes!;
+      w
+        ..line(
+          'final parts = igataMultipartItems(${codec.encode(type, value)}'
+          '${prefix.isEmpty ? '' : ', prefix: const [${prefix.map(text).join(', ')}]'}'
+          '${media.itemType == null ? '' : ', rest: ${text(media.itemType)}'});',
+        )
+        ..line(
+          'final (content, type) = igataMultipartBody($contentType, parts);',
+        )
+        ..line("headers['content-type'] = type;")
+        ..line('(body, bodyStream) = igataBinaryBody(content, headers);');
     case MediaKind.multipart:
       w.line('final parts = <MultipartPart>[];');
       final json = codec.encode(type, value);
@@ -1429,6 +1443,8 @@ String _readRequestMedia(Codec codec, MediaIR media) {
           media.encoding,
         ),
       );
+    case MediaKind.multipart when media.prefixTypes != null:
+      return decode(_partJson(type, 'igataRequestParts(request)'));
     case MediaKind.multipart:
       const parts = 'igataRequestMultipart(request)';
       if (_styledParts(type, media.encoding) case (final styled, final keys)?) {
