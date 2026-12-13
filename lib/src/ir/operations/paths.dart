@@ -19,6 +19,13 @@ const methods = [
 /// The methods HTTP defines as safe.
 const safeMethods = {'GET', 'HEAD', 'OPTIONS', 'TRACE', 'QUERY'};
 
+/// Whether [method] is GET or HEAD, on which a browser cannot send a
+/// request body and OpenAPI 3.0 has consumers ignore one. A body on the
+/// other methods is kept, DELETE's in 3.0 too, although 3.0 has consumers
+/// ignore it where HTTP/1.1 leaves its meaning open: clients send it, and
+/// APIs require it (GitHub's, in its 3.0 description as in its 3.1 one).
+bool getOrHead(String method) => method == 'GET' || method == 'HEAD';
+
 /// A segment that is one template expression (`{id}`).
 final _segmentTemplate = RegExp(r'^\{([^}]*)\}$');
 

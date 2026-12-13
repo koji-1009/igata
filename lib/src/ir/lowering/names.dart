@@ -1,7 +1,10 @@
 /// The words declarations and members are named by: enum values, the
-/// variants of a union, the types in a union's name.
+/// variants of a union, the types in a union's name, schemas in other
+/// files, and the declarations a union's member made renamed after it.
 library;
 
+import '../../loader/document.dart';
+import '../../loader/pointer.dart';
 import '../name_allocator.dart';
 import '../nominal_ir.dart';
 import '../semantics_ir.dart';
@@ -34,6 +37,80 @@ String enumValueName(
     return members.allocate(name);
   }
   return memberName(raw, members, reserved: reservedEnumValues);
+}
+
+/// The values of an enum of [values], each listed once and named by its
+/// title of [titles] where given ([enumValueName]), and the Dart type of
+/// the values.
+(List<EnumValue>, String) enumValues(
+  List<Object?> values,
+  List<String?>? titles,
+) {
+  final members = NameAllocator();
+  final distinct = <Object?>[];
+  final names = <String?>[];
+  for (var i = 0; i < values.length; i++) {
+    final v = values[i];
+    if (distinct.any((w) => jsonEquals(v, w))) continue;
+    distinct.add(v);
+    names.add(titles?[i]);
+  }
+  final enumValues = [
+    for (var i = 0; i < distinct.length; i++)
+      EnumValue(enumValueName(distinct[i], names[i], i, members), distinct[i]),
+  ];
+  final String valueType;
+  if (distinct.every((v) => v is String)) {
+    valueType = 'String';
+  } else if (distinct.every((v) => v is int)) {
+    valueType = 'int';
+  } else if (distinct.every((v) => v is num)) {
+    valueType = 'num';
+  } else if (distinct.every((v) => v is bool)) {
+    valueType = 'bool';
+  } else {
+    valueType = 'Object';
+  }
+  return (enumValues, valueType);
+}
+
+/// The declarations of [made] named after [from], the name a member of a
+/// union was lowered by, named after [to] instead, the union's, in
+/// [types]: of the member the union is left with, the types made inside it
+/// are the schema's (design: 宣言の順序と名前). So are the variants of the
+/// unions among them. ([from] is [to] and a variant's word after it.)
+void renameAfter(NameAllocator types, List<Decl> made, String from, String to) {
+  String renamed(String name) =>
+      types.allocate('$to${name.substring(from.length)}');
+  for (final d in made) {
+    if (d.name.startsWith(from)) d.name = renamed(d.name);
+  }
+  for (final d in made) {
+    if (d is! UnionDecl) continue;
+    for (final v in d.variants) {
+      if (v.direct) {
+        v.name = (v.type as RefType).decl.name;
+      } else if (v.name.startsWith(from)) {
+        v.name = renamed(v.name);
+      }
+    }
+  }
+}
+
+/// The word naming [target], a schema in another file that no component
+/// names: the file's name without its extension (`Order.yaml` is
+/// `Order`), or the last token of the pointer into it (`common.json#/Error`
+/// is `Error`).
+String hoistedWord(Node target) {
+  final pointer = target.pointer;
+  if (pointer == '#') {
+    final segments = target.file.url.pathSegments;
+    return (segments.isEmpty ? '' : segments.last).replaceFirst(
+      RegExp(r'\.(json|ya?ml)$', caseSensitive: false),
+      '',
+    );
+  }
+  return unescapeToken(pointer.substring(pointer.lastIndexOf('/') + 1));
 }
 
 /// A `oneOf` or `anyOf` member's location, with its position.

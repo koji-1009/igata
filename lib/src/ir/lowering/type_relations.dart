@@ -1,9 +1,87 @@
 /// How Dart types relate: one type as another, one admitting every value of
-/// another, and a typedef that refers to itself.
+/// another, a typedef that refers to itself, the declarations types reach,
+/// and a type made nullable or not.
 library;
 
 import '../nominal_ir.dart';
 import '../semantics_ir.dart';
+
+/// The declarations of [decls] that [roots] and the types [used] reach, in
+/// the order of [decls].
+List<Decl> declsReached(
+  Iterable<Decl> roots,
+  Iterable<DartType> used,
+  List<Decl> decls,
+) {
+  final seen = Set<Decl>.identity();
+  final queue = [...roots];
+  void visit(DartType type) {
+    switch (type) {
+      case RefType(:final decl):
+        queue.add(decl);
+      case ListType(:final item):
+        visit(item);
+      case StreamType(item: final item?):
+        visit(item);
+      case MapType(:final value):
+        visit(value);
+      default:
+        break;
+    }
+  }
+
+  used.forEach(visit);
+  while (queue.isNotEmpty) {
+    final decl = queue.removeLast();
+    if (!seen.add(decl)) continue;
+    switch (decl) {
+      case ClassDecl():
+        for (final f in decl.fields) {
+          visit(f.type);
+        }
+        if (decl.additional case final additional?) visit(additional);
+        // The unions it is a variant of are what it implements.
+        queue.addAll(decl.unions);
+      case UnionDecl():
+        for (final v in decl.variants) {
+          visit(v.type);
+        }
+        queue.addAll(decl.unions);
+      case AliasDecl():
+        visit(decl.target);
+      case HolderDecl():
+        visit(decl.value);
+      case TupleDecl():
+        decl.items.forEach(visit);
+      case EnumDecl():
+        queue.addAll(decl.unions);
+    }
+  }
+  return [
+    for (final d in decls)
+      if (seen.contains(d)) d,
+  ];
+}
+
+/// [type], nullable as [nullable] says.
+DartType nullableAs(DartType type, bool nullable) {
+  if (nullable) return type.asNullable;
+  if (!type.nullable) return type;
+  if (type is RefType) {
+    final decl = type.decl;
+    if (decl is AliasDecl) return nullableAs(decl.target, false);
+  }
+  return type.nonNull;
+}
+
+/// The type of the one value [value] a property has.
+DartType constantType(Object? value) => switch (value) {
+  String() => const PrimType(Prim.string),
+  int() => const PrimType(Prim.integer),
+  double() => const PrimType(Prim.number),
+  bool() => const PrimType(Prim.boolean),
+  _ => const AnyType(nullable: false),
+};
 
 /// Whether [a] and [b] are one Dart type: a typedef as the type it names,
 /// declarations alike member for member and variant for variant (their

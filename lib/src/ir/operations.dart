@@ -10,21 +10,16 @@ import 'name_allocator.dart';
 import 'nominal_ir.dart';
 import 'operations/encodings.dart';
 import 'operations/fields.dart';
+import 'operations/names.dart';
 import 'operations/operation_ir.dart';
 import 'operations/paths.dart';
+import 'operations/responses.dart';
 import 'operations/servers.dart';
 import 'semantics_ir.dart';
 import 'values.dart';
 
 export 'operations/operation_ir.dart';
 export 'operations/servers.dart' show serverVariable;
-
-/// Names the extension's methods must not take: the client's members, which
-/// would hide them.
-const _extensionMembers = {
-  'send', 'baseUrl', 'withFetch', 'withHeaders', 'withContext', 'withSend', //
-  'hashCode', 'runtimeType', 'toString', 'noSuchMethod',
-};
 
 /// Names an operation's members take, which its parameters must not.
 const _operationMembers = {
@@ -83,23 +78,21 @@ final class OperationReader(
       if (path.startsWith('x-')) continue;
       final layers = pathItem(_document, paths.child(path));
       for (final (method, op) in operationsOf(layers, v32: _v32)) {
-        _checkId(op, described(paths.child(path), method));
+        _ids.check(op, described(paths.child(path), method));
         found.add((path, method, op, layers));
       }
     }
-    final bases = <String>[];
-    for (final (path, method, op, _) in found) {
-      final base = camelCase(_raw(op, methodPath(method, path)));
-      bases.add(
-        reservedWords.contains(base) || _extensionMembers.contains(base)
-            ? '$base\$'
-            : base,
-      );
-    }
-    final names = _names([
-      for (final (path, method, _, _) in found)
-        (method, path, paths.child(path).child(method).at),
-    ], bases);
+    final names = operationNames(
+      _diagnostics,
+      [
+        for (final (path, method, _, _) in found)
+          (method, path, paths.child(path).child(method).at),
+      ],
+      [
+        for (final (path, method, op, _) in found)
+          operationBase(op, method, path),
+      ],
+    );
     final out = <(OperationIR, Node, List<Node>)>[];
     for (var i = 0; i < found.length; i++) {
       final (path, method, op, layers) = found[i];
@@ -134,78 +127,8 @@ final class OperationReader(
     return out;
   }
 
-  /// Where each `operationId` describes an operation, which OpenAPI requires
-  /// to be unique.
-  final Map<String, Node> _ids = {};
-
-  /// Notes the `operationId` of [op], the operation described at [described]
-  /// (a path's method); one another operation has is an error, also where it
-  /// is the same Operation Object, reached through a Path Item two paths
-  /// share, which describes an operation under each.
-  void _checkId(Node op, Node described) {
-    final id = op.map!['operationId'];
-    if (id != null && id is! String) {
-      throw GenerateError(
-        op.child('operationId').at,
-        'operationId must be a string',
-      );
-    }
-    if (id is String) {
-      final known = _ids[id];
-      if (known != null && known.key != described.key) {
-        throw GenerateError(
-          described.at,
-          'operationId ${_quote(id)} is also ${known.at}\'s; OpenAPI '
-          'requires it to be unique',
-        );
-      }
-      _ids[id] = described;
-    }
-  }
-
-  /// What the operation [op] is named after: its `operationId`, or else
-  /// [otherwise].
-  String _raw(Node op, String otherwise) {
-    final id = op.map!['operationId'];
-    return id is String && words(id).isNotEmpty ? id : otherwise;
-  }
-
-  /// The names of the operations [found] (method; path; where to warn),
-  /// which would be [bases]: a name several would take (as `/user-groups`
-  /// and `/user_groups` do) is the first's by method, then by path, as
-  /// written, and the others are numbered in that order, past every name
-  /// taken, with a warning.
-  List<String> _names(
-    List<(String, String, String)> found,
-    List<String> bases,
-  ) {
-    final byBase = <String, List<int>>{};
-    for (var i = 0; i < bases.length; i++) {
-      (byBase[bases[i]] ??= []).add(i);
-    }
-    for (final group in byBase.values) {
-      group.sort((a, b) {
-        final (methodA, whereA, _) = found[a];
-        final (methodB, whereB, _) = found[b];
-        final byMethod = methodA.compareTo(methodB);
-        return byMethod != 0 ? byMethod : whereA.compareTo(whereB);
-      });
-    }
-    final members = NameAllocator(byBase.keys);
-    final names = List.of(bases);
-    for (final MapEntry(key: base, value: group) in byBase.entries) {
-      final (firstMethod, firstWhere, _) = found[group.first];
-      for (final i in group.skip(1)) {
-        final name = names[i] = members.allocate(base);
-        _diagnostics.warn(
-          found[i].$3,
-          'named $name, as ${displayMethod(firstMethod)} $firstWhere is named '
-          '$base',
-        );
-      }
-    }
-    return names;
-  }
+  /// The `operationId`s met so far.
+  final OperationIds _ids = OperationIds();
 
   /// The result variants' names, claimed after every operation's own.
   void claimResultNames(List<(OperationIR, Node, List<Node>)> ops) {
@@ -221,14 +144,15 @@ final class OperationReader(
         }
         // A response to HEAD has no content whatever its status.
         if (ir.method != 'HEAD') {
-          for (final code in _bodiless) {
+          for (final code in bodiless) {
             if (m.containsKey(code)) continue;
             final taker = [
               for (final s in m.keys)
                 if (s.toUpperCase() == '${code[0]}XX') s,
               if (m.containsKey('default')) 'default',
             ].firstOrNull;
-            if (taker != null && _hasContent(responses!.child(taker))) {
+            if (taker != null &&
+                hasContent(_document, responses!.child(taker))) {
               ir.unexpectedBodiless.add(int.parse(code));
             }
           }
@@ -242,21 +166,7 @@ final class OperationReader(
     }
   }
 
-  /// The codes HTTP sends without content (RFC 9110).
-  static const _bodiless = ['204', '205', '304'];
-
-  /// Whether the response [node] has content: a media type.
-  bool _hasContent(Node node) {
-    final content = deref(_document, node, 'a response').member('content');
-    if (content == null) return false;
-    final m = content.map;
-    if (m == null) throw GenerateError(content.at, 'content must be an object');
-    return m.isNotEmpty;
-  }
-
   final Map<OperationIR, List<(String, String)>> _statuses = {};
-
-  static String _quote(String s) => '"${s.replaceAll('"', r'\"')}"';
 
   /// Lowers [ir]'s parameters, body and responses, and reads its servers.
   void read(OperationIR ir, Node op, List<Node> layers) {
@@ -461,7 +371,7 @@ final class OperationReader(
     final raw = op.member('requestBody');
     if (raw == null) return;
     final body = deref(_document, raw, 'a request body');
-    if (_getOrHead(ir.method)) {
+    if (getOrHead(ir.method)) {
       if (body.map!['required'] == true) {
         _diagnostics.warn(
           raw.at,
@@ -471,7 +381,7 @@ final class OperationReader(
       }
       return;
     }
-    final content = _bodyContent(body);
+    final content = bodyContent(body);
     final description =
         refDescription(_document, raw) ?? body.map!['description'];
     ir.body = _sentBody(
@@ -483,22 +393,6 @@ final class OperationReader(
       union: '${pascalCase(ir.member)}Body',
       at: body.at,
     );
-  }
-
-  /// Whether [method] is GET or HEAD, on which a browser cannot send a
-  /// request body and OpenAPI 3.0 has consumers ignore one. A body on the
-  /// other methods is kept, DELETE's in 3.0 too, although 3.0 has consumers
-  /// ignore it where HTTP/1.1 leaves its meaning open: clients send it, and
-  /// APIs require it (GitHub's, in its 3.0 description as in its 3.1 one).
-  static bool _getOrHead(String method) => method == 'GET' || method == 'HEAD';
-
-  /// The `content` of the Request Body Object [body], which it must have.
-  Node _bodyContent(Node body) {
-    final content = body.member('content');
-    if (content == null) {
-      throw GenerateError(body.at, 'a request body must have content');
-    }
-    return content;
   }
 
   /// The body [content] is, as [side] sends it, or `null` where it has no
@@ -567,18 +461,6 @@ final class OperationReader(
       doc: doc,
       variants: variantNames,
     );
-  }
-
-  /// The one type of [media], the media types of [content], or `Object?`
-  /// where theirs differ, which is noted: the type of [what].
-  DartType _oneType(List<MediaIR> media, Node content, String what) {
-    final first = media.first.type;
-    if (media.every((x) => x.type == first)) return first;
-    _diagnostics.info(
-      content.at,
-      'its media types are of different types, so $what is Object?',
-    );
-    return const AnyType();
   }
 
   /// The media types of a `content`, each with its type, as [side] sends or
@@ -705,33 +587,8 @@ final class OperationReader(
         target.effectiveKinds & ~Kind.nul == Kind.array;
   }
 
-  /// The `responses` of [op], or `null` where it has none (which 3.0
-  /// requires).
-  Node? _responsesOf(Node op) {
-    final rs = op.member('responses');
-    if (rs == null) {
-      if (!_document.version.isJsonSchema) {
-        _diagnostics.warn(
-          op.at,
-          'OpenAPI 3.0 requires responses; none is typed',
-        );
-      }
-      return null;
-    }
-    final m = rs.map;
-    if (m == null) throw GenerateError(rs.at, 'responses must be an object');
-    if (m.keys.every((k) => k.startsWith('x-'))) {
-      _diagnostics.warn(
-        rs.at,
-        'OpenAPI requires at least one response code in responses; none is '
-        'typed',
-      );
-    }
-    return rs;
-  }
-
   void _responses(OperationIR ir, Node op) {
-    final rs = _responsesOf(op);
+    final rs = responsesOf(_document, op);
     if (rs == null) return;
     final names = _statuses[ir] ?? const [];
     // HTTP sends a response to HEAD, and a 204, 205 or 304, without content:
@@ -739,7 +596,7 @@ final class OperationReader(
     final head = ir.method == 'HEAD';
     for (final (status, variant) in names) {
       final r = deref(_document, rs.child(status), 'a response');
-      final content = head || _bodiless.contains(status)
+      final content = head || bodiless.contains(status)
           ? null
           : r.member('content');
       final word = status == 'default' ? 'Default' : status.toUpperCase();
@@ -757,7 +614,9 @@ final class OperationReader(
           status: status,
           variant: variant,
           media: media,
-          dataType: media.isEmpty ? null : _oneType(media, content!, 'data'),
+          dataType: media.isEmpty
+              ? null
+              : oneType(_diagnostics, media, content!, 'data'),
           doc: Doc(description: description is String ? description : null),
           headers: _headers(
             r,

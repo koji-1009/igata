@@ -3,6 +3,7 @@
 /// document alone.
 library;
 
+import '../../diagnostics.dart';
 import '../../loader/document.dart';
 import '../item_counts.dart';
 import '../refutation.dart';
@@ -12,6 +13,41 @@ import '../values.dart';
 import 'conditionals.dart';
 import 'evaluations.dart';
 import 'keywords.dart';
+
+/// Warns of the `contains` of the arrays of [info] no Dart type says, but
+/// those an `unevaluatedItems` around them leaves owed nothing; of a
+/// union, of those of its variants too, which a typedef of it met with
+/// them does not lower.
+void warnUnsaid(Diagnostics diagnostics, Info info) {
+  if (info.union case final union?) {
+    for (final v in union.variants) {
+      warnUnsaid(diagnostics, v.info);
+    }
+  }
+  if (info.array case final array?
+      when array.unsaid.isNotEmpty && info.effectiveKinds & Kind.array != 0) {
+    for (final keyword in array.unsaid) {
+      if (!array.said.contains(keyword.key)) _warnKeyword(diagnostics, keyword);
+    }
+  }
+}
+
+/// The warning of a `contains` or `maxContains` [keyword] no Dart type
+/// says (see [ArrayFacet.unsaid]).
+void _warnKeyword(Diagnostics diagnostics, Node keyword) {
+  if (keyword.pointer.endsWith('/maxContains')) {
+    diagnostics.warn(
+      keyword.at,
+      'maxContains is ignored: a Dart list does not say how many items '
+      'match',
+    );
+  } else {
+    diagnostics.warn(
+      keyword.at,
+      'contains is ignored: a Dart list does not say which items match',
+    );
+  }
+}
 
 /// Reads what `contains` says of arrays.
 final class Contains(

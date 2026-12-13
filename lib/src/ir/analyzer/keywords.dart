@@ -1,13 +1,33 @@
 /// What a schema's keywords are, read from the schema object alone: which
 /// say nothing of the values, which ask of objects, arrays, strings or
-/// numbers, and what they document.
+/// numbers, what they document, and the dialect `$schema` names.
 library;
 
+import '../../diagnostics.dart';
 import '../../loader/document.dart';
 import '../patterns.dart';
 import '../refutation.dart';
 import '../semantics_ir.dart';
 import '../values.dart';
+
+/// Accepts a `$schema` or `jsonSchemaDialect` that names the dialect igata
+/// reads: JSON Schema 2020-12, or the OAS dialect built on it. Another
+/// dialect's keywords mean other things (draft-07's array `items`), so it is
+/// an error.
+void readDialect(String at, Object? id) {
+  final text = '$id';
+  if (text.startsWith('https://spec.openapis.org/oas/3.1/dialect/') ||
+      text.startsWith('https://spec.openapis.org/oas/3.2/dialect/') ||
+      text.replaceFirst(RegExp(r'#$'), '') ==
+          'https://json-schema.org/draft/2020-12/schema') {
+    return;
+  }
+  throw GenerateError(
+    at,
+    '${id is String ? '"$id"' : text} is a dialect igata does not read: it '
+    'reads JSON Schema 2020-12, the OAS dialect',
+  );
+}
 
 /// Whether the schema [m] says nothing of the values: annotations alone.
 bool isEmptySchema(Map<String, Object?> m) => m.keys.every(isAnnotation);

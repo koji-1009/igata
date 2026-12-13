@@ -9,9 +9,10 @@
 /// `if` / `then` / `else` a Dart type says (`conditionals.dart`), what
 /// evaluates the keys and items left to `unevaluatedProperties` /
 /// `unevaluatedItems` (`evaluations.dart`), `contains` (`contains.dart`),
-/// the members of unions (`union_members.dart`) and keywords
-/// (`keywords.dart`); what [Info]s and facets become without reading a
-/// schema is in `infos.dart` and `facets.dart`.
+/// the members of unions (`union_members.dart`), object facets
+/// (`object_facets.dart`) and keywords (`keywords.dart`); what [Info]s and
+/// facets become without reading a schema is in `infos.dart`, `facets.dart`
+/// and `one_of.dart`.
 library;
 
 import '../diagnostics.dart';
@@ -22,9 +23,10 @@ import 'analyzer/evaluations.dart';
 import 'analyzer/facets.dart';
 import 'analyzer/infos.dart';
 import 'analyzer/keywords.dart';
+import 'analyzer/object_facets.dart';
+import 'analyzer/one_of.dart';
 import 'analyzer/references.dart';
 import 'analyzer/union_members.dart';
-import 'patterns.dart';
 import 'refutation.dart';
 import 'semantics_ir.dart';
 import 'value_sets.dart';
@@ -248,23 +250,6 @@ final class Analyzer(
   Node dynamicReach(Node node, String ref) =>
       _references.dynamicReach(document.enter(node), ref).node;
 
-  /// The warning of a `contains` or `maxContains` [keyword] no Dart type
-  /// says (see [ArrayFacet.unsaid]).
-  void warnUnsaid(Node keyword) {
-    if (keyword.pointer.endsWith('/maxContains')) {
-      _diagnostics.warn(
-        keyword.at,
-        'maxContains is ignored: a Dart list does not say how many items '
-        'match',
-      );
-    } else {
-      _diagnostics.warn(
-        keyword.at,
-        'contains is ignored: a Dart list does not say which items match',
-      );
-    }
-  }
-
   // One schema read: its own keywords, its references, `allOf`, `oneOf` and
   // `anyOf` met, and then what its `if` / `then` / `else`, dependent keys
   // and `not` say of that.
@@ -398,7 +383,7 @@ final class Analyzer(
       parts.add(
         unionInfo(
           node,
-          exactlyOne ? _shared(variants) : variants,
+          exactlyOne ? withoutShared(refuter, variants) : variants,
           exactlyOne,
           _unionMembers.discriminator(node, m),
           // No member says its kinds: the others pass where it is met.
@@ -686,7 +671,15 @@ final class Analyzer(
       binary = true;
     }
 
-    final object = objectAsks ? _objectFacet(node, m) : null;
+    final object = objectAsks
+        ? objectFacet(
+            document,
+            _evaluations,
+            node,
+            m,
+            perPart: () => _perPart.contains(cacheKey(node)),
+          )
+        : null;
     final array = arrayAsks ? _arrayFacet(node, m) : null;
     // Values another schema met with it lists pass these too.
     final admits = valueCheck(m, _version);
@@ -717,127 +710,6 @@ final class Analyzer(
     if (m.containsKey('not')) info = _not(node, info);
     _conditionals.warn(node, m);
     return info;
-  }
-
-  ObjectFacet _objectFacet(Node node, Map<String, Object?> m) {
-    final properties = <String, PropertyFacet>{};
-    final props = m['properties'];
-    if (props is Map<String, Object?>) {
-      final propsNode = node.child('properties');
-      for (final name in props.keys) {
-        properties[name] = PropertyFacet([propsNode.child(name)]);
-      }
-    }
-    final required = <String>{};
-    final req = m['required'];
-    if (req is List<Object?>) {
-      for (final r in req) {
-        if (r is String) required.add(r);
-      }
-    }
-    final patterns = <(String, Node)>[];
-    // The keys a pattern of fixed text names ([fixedTexts]) that no
-    // property declares, in the order of the patterns.
-    final named = <String>[];
-    final pp = m['patternProperties'];
-    if (_version.isJsonSchema && pp is Map<String, Object?>) {
-      final ppNode = node.child('patternProperties');
-      for (final key in pp.keys) {
-        patterns.add((key, ppNode.child(key)));
-        for (final text in fixedTexts(key) ?? const <String>[]) {
-          if (!properties.containsKey(text) && !named.contains(text)) {
-            named.add(text);
-          }
-        }
-      }
-    }
-    // A property a pattern matches has its value too; one whose pattern
-    // Dart cannot read gives it none.
-    if (patterns.isNotEmpty) {
-      for (final MapEntry(key: name, value: property) in properties.entries) {
-        final matches = [
-          for (final (pattern, _) in patterns) patternMatches(pattern, name),
-        ];
-        if (matches.contains(null)) continue;
-        for (final (i, (_, s)) in patterns.indexed) {
-          if (matches[i]!) property.schemas.add(s);
-        }
-      }
-    }
-    // A key a pattern names is a property, of the patterns that match it,
-    // and the pattern keys no other.
-    for (final key in named) {
-      properties[key] = PropertyFacet([
-        for (final (pattern, s) in patterns)
-          if (patternMatches(pattern, key) == true) s,
-      ]);
-    }
-    patterns.removeWhere((p) => fixedTexts(p.$1) != null);
-    List<Node>? additional;
-    var closed = false;
-    // unevaluatedProperties is additionalProperties where nothing next to
-    // it evaluates ([Evaluations.unevaluated]).
-    final apKey = m.containsKey('additionalProperties')
-        ? 'additionalProperties'
-        : _evaluations.unevaluated(m, 'unevaluatedProperties') != null
-        ? 'unevaluatedProperties'
-        : null;
-    // A value that is no schema admits every value, as `true` does.
-    final ap = apKey == null ? null : m[apKey];
-    if (ap == false) {
-      if (patterns.isEmpty) closed = true;
-    } else if (ap is Map<String, Object?> && !isEmptySchema(ap)) {
-      additional = [node.child(apKey!)];
-    } else if (apKey != null) {
-      additional = const [];
-    }
-    List<Node>? unevaluated;
-    if (_version.isJsonSchema &&
-        apKey == null &&
-        m.containsKey('unevaluatedProperties')) {
-      // Next to the applicators that evaluate for it, it types the keys
-      // none of them evaluates, once they are met (`ObjectFacet.evaluatedBy`).
-      final unread = asksOfRest(m['unevaluatedProperties'])
-          ? _evaluations.unreadKeys(
-              node,
-              perPart: _perPart.contains(cacheKey(node)),
-            )
-          : null;
-      if (unread != null) {
-        // As if it were not there.
-        _diagnostics.warn(
-          childAt(node, 'unevaluatedProperties'),
-          'unevaluatedProperties is ignored: which keys are left to it '
-          'depends on $unread',
-        );
-      }
-      // One that admits every value keeps the keys left in a map.
-      unevaluated = unread == null
-          ? [node.child('unevaluatedProperties')]
-          : null;
-    }
-    final min = countOf(m['minProperties']);
-    final max = countOf(m['maxProperties']);
-    return keyless(
-      ObjectFacet(
-        properties: properties,
-        required: required,
-        additional: additional,
-        unevaluated: unevaluated,
-        closed: closed,
-        allowed: closed ? properties.keys.toSet() : null,
-        patterns: patterns,
-        closedBeyondPatterns: ap == false && patterns.isNotEmpty,
-        hasPropertiesKeyword: props is Map<String, Object?>,
-        minProperties: min,
-        minPropertiesAt: min == null ? null : node.child('minProperties'),
-        maxProperties: max,
-        maxPropertiesAt: max == null ? null : node.child('maxProperties'),
-        names: asksOfNames(m['propertyNames'], _version)
-            ? [node.child('propertyNames')]
-            : const [],
-      ),
-    );
   }
 
   ArrayFacet _arrayFacet(Node node, Map<String, Object?> m) {
@@ -946,118 +818,7 @@ final class Analyzer(
     return _contains.facet(node, m, own);
   }
 
-  // `oneOf`: the values two members admit left out.
-
-  /// oneOf admits a value only one member admits, so a value a member lists
-  /// (`enum`, `const`) and another lists or admits is in neither: it is
-  /// left out of the members that list it. One that admits it by its kind
-  /// (`string` for `"a"`) keeps it, as a Dart type cannot leave it out;
-  /// `boolean` lists `true` and `false` where another member lists one of
-  /// them, and a member whose one object is `{}` (closed to every key, or
-  /// `maxProperties: 0`) lists it, a member of no object where that is left
-  /// out. A member counts a value only where its keywords decide it admits
-  /// it (`Refuter.acceptsAt`). `null` is left to `Lowering`, which counts
-  /// the members admitting it the same way.
-  List<Variant> _shared(List<Variant> variants) {
-    List<Object?> listedBy(Info info) {
-      final union = info.union;
-      if (union != null) {
-        return [for (final v in union.variants) ...listedBy(v.info)];
-      }
-      return [for (final v in info.literals ?? const <Object?>[]) ?v];
-    }
-
-    final lists = [for (final v in variants) listedBy(v.info)];
-    final expanded = List.filled(variants.length, false);
-    if (lists.any((l) => l.any((v) => v is bool))) {
-      for (var i = 0; i < variants.length; i++) {
-        final info = variants[i].info;
-        if (info.literals == null &&
-            info.union == null &&
-            info.effectiveKinds & ~Kind.nul == Kind.boolean) {
-          lists[i] = const [true, false];
-          expanded[i] = true;
-        }
-      }
-    }
-    // The members whose one object is the empty one.
-    final empty = [
-      for (final v in variants)
-        v.info.literals == null &&
-            v.info.union == null &&
-            v.info.effectiveKinds & ~Kind.nul == Kind.object &&
-            emptyObjectOnly(v.info.object),
-    ];
-    if (empty.contains(true)) {
-      for (var i = 0; i < variants.length; i++) {
-        if (empty[i]) lists[i] = const [<String, Object?>{}];
-      }
-    }
-    // A member counts a value only where its keywords say it admits it: its
-    // type admits more where one of them is ignored (an `if`). One that
-    // lists none counts those it admits by its keywords (`type: string`
-    // for `"a"`).
-    final twice = <Object?>[];
-    for (final list in lists) {
-      for (final value in list) {
-        if (twice.any((w) => jsonEquals(w, value))) continue;
-        var count = 0;
-        for (var i = 0; i < lists.length; i++) {
-          if ((lists[i].isEmpty || lists[i].any((w) => jsonEquals(w, value))) &&
-              refuter.acceptsAt(variants[i].member, value) == true) {
-            count++;
-          }
-        }
-        if (count > 1) twice.add(value);
-      }
-    }
-    if (twice.isEmpty) return variants;
-    bool dropped(Object? value) => twice.any((w) => jsonEquals(w, value));
-    return [
-      for (var i = 0; i < variants.length; i++)
-        if (!lists[i].any(dropped))
-          variants[i]
-        else if (empty[i])
-          // Of no object, null is all it may admit.
-          if (variants[i].info.admitsNull)
-            Variant(
-              variants[i].member,
-              Info(
-                node: variants[i].member,
-                kinds: Kind.nul,
-                said: true,
-                literals: const [null],
-                constraint: true,
-              ),
-              keys: variants[i].keys,
-            )
-          else
-            Variant(
-              variants[i].member,
-              Info(
-                node: variants[i].member,
-                kinds: 0,
-                said: true,
-                constraint: true,
-              ),
-            )
-        else
-          Variant(
-            variants[i].member,
-            expanded[i]
-                ? variants[i].info.copyWith(
-                    literals: [
-                      for (final v in const [true, false])
-                        if (!dropped(v)) v,
-                      if (variants[i].info.admitsNull) null,
-                    ],
-                    clearAlias: true,
-                  )
-                : leaving(variants[i].info, dropped),
-            keys: variants[i].keys,
-          ),
-    ];
-  }
+  // `oneOf`: the values two members admit left out ([withoutShared]).
 
   /// [info], what the schema at [node] admits, without the variants of its
   /// `oneOf` whose every value another member admits, where a Dart type says
@@ -2514,7 +2275,7 @@ final class Analyzer(
         unions.length == 1 &&
         unions.single.union!.exactlyOne) {
       final shared = [
-        for (final v in _shared(met))
+        for (final v in withoutShared(refuter, met))
           if (!v.info.isNever) v,
       ];
       met
@@ -2629,7 +2390,7 @@ final class Analyzer(
     }
     // Counts that say which of the target's keys are there.
     if (bo.minProperties != null || bo.maxProperties != null) {
-      final met = _mergeObjects(to, bo);
+      final met = mergeObjects(to, bo);
       final keys = {...to.properties.keys, ...to.required};
       final before = to.counted(keys, to.required);
       final after = met.counted(keys, met.required);
@@ -2706,7 +2467,7 @@ final class Analyzer(
       }
       final po = p.object;
       if (po != null) {
-        object = object == null ? po : _mergeObjects(object, po);
+        object = object == null ? po : mergeObjects(object, po);
       }
       final pa = p.array;
       if (pa != null) {
@@ -2780,108 +2541,6 @@ final class Analyzer(
       kinds: info.kinds & k,
       literals: kept,
       meets: info.meets,
-    );
-  }
-
-  ObjectFacet _mergeObjects(ObjectFacet a, ObjectFacet b) {
-    final properties = <String, PropertyFacet>{};
-    void add(String key, PropertyFacet facet) {
-      final existing = properties[key];
-      properties[key] = existing == null ? facet : existing.meet(facet);
-    }
-
-    // A key one declares has the value the other gives the keys it does
-    // not ([othersAt]); one whose pattern Dart cannot read gives it none.
-    for (final entry in a.properties.entries) {
-      add(entry.key, entry.value);
-      if (!b.properties.containsKey(entry.key)) {
-        add(entry.key, PropertyFacet(othersAt(b, entry.key) ?? const []));
-      }
-    }
-    for (final entry in b.properties.entries) {
-      add(entry.key, entry.value);
-      if (!a.properties.containsKey(entry.key)) {
-        add(entry.key, PropertyFacet(othersAt(a, entry.key) ?? const []));
-      }
-    }
-    final closed = a.closed || b.closed;
-    Set<String>? allowed;
-    if (a.closed && b.closed) {
-      allowed = a.allowed!.intersection(b.allowed!);
-    } else if (a.closed) {
-      allowed = a.allowed;
-    } else if (b.closed) {
-      allowed = b.allowed;
-    }
-    if (allowed != null) {
-      final keep = allowed;
-      properties.removeWhere((name, _) => !keep.contains(name));
-    }
-    // One closed beyond its patterns admits no key the other declares that
-    // it names in neither.
-    final forbidden = {...a.forbidden, ...b.forbidden};
-    for (final o in [a, b]) {
-      if (!o.closedBeyondPatterns) continue;
-      for (final key in [...properties.keys]) {
-        if (o.properties.containsKey(key) ||
-            o.patterns.any((p) => patternMatches(p.$1, key) != false)) {
-          continue;
-        }
-        properties.remove(key);
-        forbidden.add(key);
-      }
-    }
-    final additional = a.additional == null && b.additional == null
-        ? null
-        : [...?a.additional, ...?b.additional];
-    // A key one's pattern matches has the value the other's
-    // `additionalProperties` gives it where the other has no pattern (one
-    // it has may match the key too, which Dart cannot tell).
-    final patterns = <(String, Node)>[];
-    void addPattern(String pattern, Node s) {
-      if (!patterns.any((e) => e.$1 == pattern && e.$2.key == s.key)) {
-        patterns.add((pattern, s));
-      }
-    }
-
-    for (final (o, other) in [(a, b), (b, a)]) {
-      for (final (pattern, s) in o.patterns) {
-        addPattern(pattern, s);
-        if (other.patterns.isEmpty) {
-          for (final x in other.additional ?? const <Node>[]) {
-            addPattern(pattern, x);
-          }
-        }
-      }
-    }
-    // Of a count both say, the one that admits fewest objects, and where it
-    // is said: the first's where they are alike.
-    final aMin = a.minProperties;
-    final bMin = b.minProperties;
-    final minOfB = bMin != null && (aMin == null || bMin > aMin);
-    final aMax = a.maxProperties;
-    final bMax = b.maxProperties;
-    final maxOfB = bMax != null && (aMax == null || bMax < aMax);
-    return keyless(
-      ObjectFacet(
-        properties: properties,
-        required: {...a.required, ...b.required},
-        additional: closed ? null : additional,
-        // The `unevaluatedProperties` of [a] types the keys [b] evaluates
-        // none of ([b] has its own in [ObjectFacet.additional] already).
-        unevaluated: closed || b.evaluatesAll ? null : a.unevaluated,
-        closed: closed,
-        allowed: allowed,
-        patterns: patterns,
-        closedBeyondPatterns: a.closedBeyondPatterns || b.closedBeyondPatterns,
-        hasPropertiesKeyword: a.hasPropertiesKeyword || b.hasPropertiesKeyword,
-        forbidden: forbidden,
-        minProperties: minOfB ? bMin : aMin,
-        minPropertiesAt: minOfB ? b.minPropertiesAt : a.minPropertiesAt,
-        maxProperties: maxOfB ? bMax : aMax,
-        maxPropertiesAt: maxOfB ? b.maxPropertiesAt : a.maxPropertiesAt,
-        names: [...a.names, ...b.names],
-      ),
     );
   }
 
@@ -3244,25 +2903,6 @@ final class Analyzer(
 
 /// The location of member [token] of [node], as reported.
 String childAt(Node node, String token) => node.child(token).at;
-
-/// Accepts a `$schema` or `jsonSchemaDialect` that names the dialect igata
-/// reads: JSON Schema 2020-12, or the OAS dialect built on it. Another
-/// dialect's keywords mean other things (draft-07's array `items`), so it is
-/// an error.
-void readDialect(String at, Object? id) {
-  final text = '$id';
-  if (text.startsWith('https://spec.openapis.org/oas/3.1/dialect/') ||
-      text.startsWith('https://spec.openapis.org/oas/3.2/dialect/') ||
-      text.replaceFirst(RegExp(r'#$'), '') ==
-          'https://json-schema.org/draft/2020-12/schema') {
-    return;
-  }
-  throw GenerateError(
-    at,
-    '${id is String ? '"$id"' : text} is a dialect igata does not read: it '
-    'reads JSON Schema 2020-12, the OAS dialect',
-  );
-}
 
 /// Whether the schema at [c] is the schema at [node] or in it: not one a
 /// reference reaches, whose own type is another.

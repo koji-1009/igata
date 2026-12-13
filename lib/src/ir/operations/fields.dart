@@ -46,6 +46,15 @@ T? field<T extends Object>(Node owner, String key, String kind) {
   return v;
 }
 
+/// The `content` of the Request Body Object [body], which it must have.
+Node bodyContent(Node body) {
+  final content = body.member('content');
+  if (content == null) {
+    throw GenerateError(body.at, 'a request body must have content');
+  }
+  return content;
+}
+
 /// Throws where the key [mediaType] of [content] is not a media type.
 void checkMediaType(Node content, String mediaType) {
   if (!isMediaType(mediaType)) {
