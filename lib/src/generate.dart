@@ -5,6 +5,7 @@ import 'diagnostics.dart';
 import 'emit/model_emitter.dart';
 import 'emit/operation_emitter.dart';
 import 'ir/analyzer.dart';
+import 'ir/analyzer/keywords.dart';
 import 'ir/lowering.dart';
 import 'ir/name_allocator.dart';
 import 'ir/nominal_ir.dart';
@@ -198,7 +199,7 @@ ApiModel buildModel(
     diagnostics.declaration = i;
     final (_, node) = components[i];
     final target = _onlyRef(
-      analyzer,
+      analyzer.document,
       node,
       looseNullable: options.looseNullable,
     );
@@ -272,8 +273,7 @@ ApiModel buildModel(
 /// `$dynamicRef` (with annotations and definitions at most; in 3.0 anything
 /// next to it, which is ignored, but a `nullable: true` read as "or null"),
 /// or `null`.
-Node? _onlyRef(Analyzer analyzer, Node node, {required bool looseNullable}) {
-  final document = analyzer.document;
+Node? _onlyRef(Document document, Node node, {required bool looseNullable}) {
   final m = node.map;
   if (m == null) return null;
   final ref = m[r'$ref'];
@@ -289,7 +289,9 @@ Node? _onlyRef(Analyzer analyzer, Node node, {required bool looseNullable}) {
     return null;
   }
   if (ref is String) return document.resolve(node, ref);
-  if (dynamicRef is String) return analyzer.dynamicReach(node, dynamicRef);
+  if (dynamicRef is String) {
+    return document.dynamicReach(document.enter(node), dynamicRef).node;
+  }
   return null;
 }
 

@@ -1,8 +1,6 @@
 /// Operations: what each path's methods send and receive, as Dart types.
 library;
 
-import 'dart:convert';
-
 import '../diagnostics.dart';
 import '../loader/document.dart';
 import '../options.dart';
@@ -10,319 +8,17 @@ import 'analyzer.dart';
 import 'lowering.dart';
 import 'name_allocator.dart';
 import 'nominal_ir.dart';
+import 'operations/encodings.dart';
+import 'operations/fields.dart';
+import 'operations/names.dart';
+import 'operations/operation_ir.dart';
+import 'operations/paths.dart';
+import 'operations/responses.dart';
+import 'operations/servers.dart';
 import 'semantics_ir.dart';
 import 'values.dart';
 
-/// Where a parameter is.
-enum ParamIn {
-  /// In the path.
-  path,
-
-  /// In the query.
-  query,
-
-  /// The whole query string (3.2).
-  querystring,
-
-  /// A header.
-  header,
-
-  /// A cookie.
-  cookie,
-}
-
-/// A parameter of an operation.
-final class ParamIR({
-  /// Its name in the request.
-  required final String json,
-
-  /// Its Dart name.
-  required final String name,
-
-  /// Where it is.
-  required final ParamIn location,
-
-  /// Its type (nullable when it is optional).
-  required final DartType type,
-
-  /// Whether the call must pass it.
-  required final bool required,
-
-  /// Its serialization style.
-  required final String style,
-
-  /// Whether arrays and objects explode.
-  required final bool explode,
-
-  /// Whether reserved characters are sent as they are: in a query, and in
-  /// 3.2 in a path and a form-style cookie.
-  required final bool allowReserved,
-
-  /// Its documentation.
-  required final Doc doc,
-
-  /// Whether its text is percent-encoded: a header of OpenAPI 3.0 or 3.1
-  /// defined by `schema`, whose `simple` style is RFC 6570's (3.2 sends
-  /// headers as they are).
-  final bool percentEncoded = false,
-
-  /// Where its `content` is `application/x-www-form-urlencoded`: the
-  /// encoding of its properties that `encoding` names. The call passes the
-  /// object, which is sent as that form: the query string itself (in
-  /// `querystring`), or the value of the parameter.
-  final Map<String, FieldEncoding>? form,
-});
-
-/// How a form's property is sent: its style, whether its arrays and objects
-/// explode, and whether reserved characters are sent as they are.
-typedef FieldEncoding = (String style, bool explode, bool allowReserved);
-
-/// A part of a path: text, or a parameter.
-final class const PathPart(
-  /// The text, when it is text.
-  final String text, {
-
-  /// The parameter, when it is one.
-  final ParamIR? param,
-});
-
-/// One media type of a body.
-final class MediaIR(
-  /// The media type as documented.
-  final String mediaType,
-
-  /// How it is read and written.
-  final MediaKind kind,
-
-  /// The Dart type of its content.
-  final DartType type, {
-
-  /// For a form: the encoding of each property its `encoding` names.
-  final Map<String, FieldEncoding> encoding = const {},
-
-  /// For a multipart body: the media type of each property's parts, where
-  /// its encoding names one.
-  final Map<String, String> partTypes = const {},
-
-  /// For a multipart body that is an array (3.2), whose items are its parts
-  /// by position: the media type of each part its `prefixEncoding` names,
-  /// by position (`null` where it names none). `null` for any other body.
-  final List<String?>? prefixTypes,
-
-  /// For such a body: the media type its `itemEncoding` names for the parts
-  /// past [prefixTypes].
-  final String? itemType,
-}) {
-  /// [encoding], [partTypes], [prefixTypes] and [itemType] as one value:
-  /// media types of one kind and type that are encoded alike are one body.
-  String get encodingKey => jsonEncode([
-    for (final key in {...encoding.keys, ...partTypes.keys}.toList()..sort())
-      [key, '${encoding[key]}', '${partTypes[key]}'],
-    if (prefixTypes != null) [prefixTypes, itemType],
-  ]);
-
-  /// Whether it is a range (`*/*`, `image/*`).
-  bool get isRange => essence(mediaType).contains('*');
-
-  /// The content type to send where the call names none: the media type,
-  /// or for a range the one it stands for (`application/json` for JSON
-  /// under `*/*` or `application/*`, `application/octet-stream` for bytes
-  /// there, `text/plain` for `text/*`, `multipart/form-data` for
-  /// `multipart/*`); `null` for another range (`image/*`).
-  String? get defaultType {
-    if (!isRange) return mediaType;
-    return switch ((essence(mediaType), kind)) {
-      ('*/*' || 'application/*', MediaKind.json) => 'application/json',
-      ('*/*' || 'application/*', MediaKind.binary) =>
-        'application/octet-stream',
-      ('text/*', _) => 'text/plain',
-      ('multipart/*', _) => 'multipart/form-data',
-      _ => null,
-    };
-  }
-}
-
-/// A request body.
-final class BodyIR({
-  /// Whether the call must pass it.
-  required final bool required,
-
-  /// Its media types, in document order.
-  required final List<MediaIR> media,
-
-  /// Its media types by the body, or the variant, each is sent as: those
-  /// of one kind and Dart type together, in document order.
-  required final List<List<MediaIR>> groups,
-
-  /// The type of the operation's `body`.
-  required final DartType type,
-
-  /// Its documentation.
-  required final Doc doc,
-
-  /// When there are several [groups]: the sealed class's variant for each,
-  /// by name.
-  final List<String> variants = const [],
-}) {
-  /// Whether the call names the media type to send (`contentType`): the
-  /// body, or a variant of it, can be sent as more than one.
-  bool get named => groups.any((g) => g.length > 1 || g.first.isRange);
-}
-
-/// A header of a documented response.
-final class HeaderIR({
-  /// Its name, as the document writes it.
-  required final String header,
-
-  /// Its getter's name.
-  required final String name,
-
-  /// The type of its value.
-  required final DartType type,
-
-  /// Whether the response must have it.
-  required final bool required,
-
-  /// Whether an object's text is `key=value` parts.
-  required final bool explode,
-
-  /// Whether its text is JSON: a JSON media type's content.
-  required final bool asJson,
-
-  /// Its documentation.
-  required final Doc doc,
-
-  /// Whether its text is percent-encoded: one of OpenAPI 3.0 or 3.1 defined
-  /// by `schema`, whose `simple` style is RFC 6570's.
-  final bool percentEncoded = false,
-
-  /// The media type of its `content`, where it is defined by one.
-  final String? media,
-});
-
-/// A documented response.
-final class ResponseIR({
-  /// `200`, `2XX` or `default`.
-  required final String status,
-
-  /// The result variant's class name.
-  required final String variant,
-
-  /// Its media types.
-  required final List<MediaIR> media,
-
-  /// The type of `data`, or `null` when it has no content.
-  required final DartType? dataType,
-
-  /// Its description.
-  required final Doc doc,
-
-  /// Its headers, in document order, but `Content-Type`.
-  final List<HeaderIR> headers = const [],
-}) {
-  /// Whether it is a documented success (a 2xx code or `2XX`).
-  bool get isSuccess => status.startsWith('2');
-}
-
-/// An operation.
-final class OperationIR({
-  /// The method, as sent (`GET`, `COPY`).
-  required final String method,
-
-  /// The path template.
-  required final String path,
-
-  /// Where it is.
-  required final String at,
-
-  /// The name of its method in the extension.
-  required final String member,
-
-  /// Its class.
-  required final String className,
-
-  /// Its result's sealed class.
-  required final String resultName,
-
-  /// Whether the method is safe (a `QueryOperation`).
-  required final bool safe,
-
-  /// Its documentation.
-  required final Doc doc,
-
-  /// The class of its [servers]' functions; empty where it has none.
-  final String serversName = '',
-}) {
-  /// The sealed class of every variant but the documented 2xx ones: those
-  /// `dataOrThrow` throws for.
-  String otherName = '';
-
-  /// The variant for undocumented statuses (without `default`), and for
-  /// [unexpectedBodiless]; empty where there is none.
-  String unexpectedName = '';
-
-  /// The codes HTTP sends without content (204, 205, 304) that the document
-  /// does not list, which a range or `default` with content would take.
-  final List<int> unexpectedBodiless = [];
-
-  /// The servers that serve it in place of the document's: its own, or
-  /// else its path item's.
-  final List<ServerIR> servers = [];
-
-  /// The path's parts, before any `?`.
-  final List<PathPart> pathParts = [];
-
-  /// The query its path has after `?`, pair by pair as written (encoded).
-  final List<(String, String)> pathQuery = [];
-
-  /// Its parameters, in the order the constructor takes them.
-  final List<ParamIR> params = [];
-
-  /// Its request body.
-  BodyIR? body;
-
-  /// Its responses, in document order.
-  final List<ResponseIR> responses = [];
-
-  /// Whether a `default` response is documented.
-  bool get hasDefault => responses.any((r) => r.status == 'default');
-}
-
-/// A server of the document.
-final class ServerIR(
-  /// Its member name.
-  final String name,
-
-  /// Its URL template.
-  final String url,
-
-  /// Its description.
-  final String? description,
-
-  /// Its variables: name, Dart name, default (`null` for a name in the URL
-  /// that `variables` does not have), allowed values.
-  final List<(String, String, String?, List<String>?)> variables,
-);
-
-const _methods = [
-  'get',
-  'put',
-  'post',
-  'delete',
-  'options',
-  'head',
-  'patch',
-  'trace',
-];
-
-const _safe = {'GET', 'HEAD', 'OPTIONS', 'TRACE', 'QUERY'};
-
-/// Names the extension's methods must not take: the client's members, which
-/// would hide them.
-const _extensionMembers = {
-  'send', 'baseUrl', 'withFetch', 'withHeaders', 'withContext', 'withSend', //
-  'hashCode', 'runtimeType', 'toString', 'noSuchMethod',
-};
+export 'operations/operation_ir.dart';
 
 /// Names an operation's members take, which its parameters must not.
 const _operationMembers = {
@@ -331,12 +27,8 @@ const _operationMembers = {
   'readsStream', 'hashCode', 'runtimeType', 'toString', 'noSuchMethod', 'send',
 };
 
-/// A template expression in a path (`{id}`), and a segment that is one.
+/// A template expression in a path (`{id}`).
 final _template = RegExp(r'\{([^}]*)\}');
-final _segmentTemplate = RegExp(r'^\{([^}]*)\}$');
-
-/// A variable in a server's URL (`{region}`).
-final serverVariable = RegExp(r'\{([^{}]*)\}');
 
 /// A body: who sends it, and who reads it.
 enum _Side(
@@ -383,25 +75,23 @@ final class OperationReader(
     final found = <(String, String, Node, List<Node>)>[];
     for (final path in pathsMap.keys) {
       if (path.startsWith('x-')) continue;
-      final layers = _pathItem(paths.child(path));
-      for (final (method, op) in _operationsOf(layers)) {
-        _checkId(op, _described(paths.child(path), method));
+      final layers = pathItem(_document, paths.child(path));
+      for (final (method, op) in operationsOf(layers, v32: _v32)) {
+        _ids.check(op, described(paths.child(path), method));
         found.add((path, method, op, layers));
       }
     }
-    final bases = <String>[];
-    for (final (path, method, op, _) in found) {
-      final base = camelCase(_raw(op, _methodPath(method, path)));
-      bases.add(
-        reservedWords.contains(base) || _extensionMembers.contains(base)
-            ? '$base\$'
-            : base,
-      );
-    }
-    final names = _names([
-      for (final (path, method, _, _) in found)
-        (method, path, paths.child(path).child(method).at),
-    ], bases);
+    final names = operationNames(
+      _diagnostics,
+      [
+        for (final (path, method, _, _) in found)
+          (method, path, paths.child(path).child(method).at),
+      ],
+      [
+        for (final (path, method, op, _) in found)
+          operationBase(op, method, path),
+      ],
+    );
     final out = <(OperationIR, Node, List<Node>)>[];
     for (var i = 0; i < found.length; i++) {
       final (path, method, op, layers) = found[i];
@@ -409,25 +99,23 @@ final class OperationReader(
       final m = op.map!;
       final summary = m['summary'];
       final description = m['description'];
-      final fixed = _methods.contains(method) || method == 'query';
+      final fixed = isFixed(method);
       final className = types.allocate('${pascal}Operation');
       final resultName = types.allocate('${pascal}Result');
       final ir = OperationIR(
-        // A fixed field's method is its name in capitals; another is as
-        // written, methods being case-sensitive.
-        method: fixed ? method.toUpperCase() : method,
+        method: displayMethod(method),
         path: path,
         at: op.at,
         member: names[i],
         className: className,
         resultName: resultName,
-        safe: fixed && _safe.contains(method.toUpperCase()),
+        safe: fixed && safeMethods.contains(method.toUpperCase()),
         doc: Doc(
           title: summary is String ? summary : null,
           description: description is String ? description : null,
           deprecated: m['deprecated'] == true,
         ),
-        serversName: _serversOf(op, layers) == null
+        serversName: serversOf(op, layers) == null
             ? ''
             : types.allocate('${pascal}Servers'),
       );
@@ -436,84 +124,8 @@ final class OperationReader(
     return out;
   }
 
-  /// Where each `operationId` describes an operation, which OpenAPI requires
-  /// to be unique.
-  final Map<String, Node> _ids = {};
-
-  /// Notes the `operationId` of [op], the operation described at [described]
-  /// (a path's method); one another operation has is an error, also where it
-  /// is the same Operation Object, reached through a Path Item two paths
-  /// share, which describes an operation under each.
-  void _checkId(Node op, Node described) {
-    final id = op.map!['operationId'];
-    if (id != null && id is! String) {
-      throw GenerateError(
-        op.child('operationId').at,
-        'operationId must be a string',
-      );
-    }
-    if (id is String) {
-      final known = _ids[id];
-      if (known != null && known.key != described.key) {
-        throw GenerateError(
-          described.at,
-          'operationId ${_quote(id)} is also ${known.at}\'s; OpenAPI '
-          'requires it to be unique',
-        );
-      }
-      _ids[id] = described;
-    }
-  }
-
-  /// What the operation [op] is named after: its `operationId`, or else
-  /// [otherwise].
-  String _raw(Node op, String otherwise) {
-    final id = op.map!['operationId'];
-    return id is String && words(id).isNotEmpty ? id : otherwise;
-  }
-
-  /// The names of the operations [found] (method; path; where to warn),
-  /// which would be [bases]: a name several would take (as `/user-groups`
-  /// and `/user_groups` do) is the first's by method, then by path, as
-  /// written, and the others are numbered in that order, past every name
-  /// taken, with a warning.
-  List<String> _names(
-    List<(String, String, String)> found,
-    List<String> bases,
-  ) {
-    final byBase = <String, List<int>>{};
-    for (var i = 0; i < bases.length; i++) {
-      (byBase[bases[i]] ??= []).add(i);
-    }
-    for (final group in byBase.values) {
-      group.sort((a, b) {
-        final (methodA, whereA, _) = found[a];
-        final (methodB, whereB, _) = found[b];
-        final byMethod = methodA.compareTo(methodB);
-        return byMethod != 0 ? byMethod : whereA.compareTo(whereB);
-      });
-    }
-    final members = NameAllocator(byBase.keys);
-    final names = List.of(bases);
-    for (final MapEntry(key: base, value: group) in byBase.entries) {
-      final (firstMethod, firstWhere, _) = found[group.first];
-      for (final i in group.skip(1)) {
-        final name = names[i] = members.allocate(base);
-        _diagnostics.warn(
-          found[i].$3,
-          'named $name, as ${_display(firstMethod)} $firstWhere is named '
-          '$base',
-        );
-      }
-    }
-    return names;
-  }
-
-  /// [method] as an operation's is written: a fixed field's in capitals.
-  static String _display(String method) =>
-      _methods.contains(method) || method == 'query'
-      ? method.toUpperCase()
-      : method;
+  /// The `operationId`s met so far.
+  final OperationIds _ids = OperationIds();
 
   /// The result variants' names, claimed after every operation's own.
   void claimResultNames(List<(OperationIR, Node, List<Node>)> ops) {
@@ -529,14 +141,15 @@ final class OperationReader(
         }
         // A response to HEAD has no content whatever its status.
         if (ir.method != 'HEAD') {
-          for (final code in _bodiless) {
+          for (final code in bodiless) {
             if (m.containsKey(code)) continue;
             final taker = [
               for (final s in m.keys)
                 if (s.toUpperCase() == '${code[0]}XX') s,
               if (m.containsKey('default')) 'default',
             ].firstOrNull;
-            if (taker != null && _hasContent(responses!.child(taker))) {
+            if (taker != null &&
+                hasContent(_document, responses!.child(taker))) {
               ir.unexpectedBodiless.add(int.parse(code));
             }
           }
@@ -550,187 +163,16 @@ final class OperationReader(
     }
   }
 
-  /// The codes HTTP sends without content (RFC 9110).
-  static const _bodiless = ['204', '205', '304'];
-
-  /// Whether the response [node] has content: a media type.
-  bool _hasContent(Node node) {
-    final content = _deref(node, 'a response').member('content');
-    if (content == null) return false;
-    final m = content.map;
-    if (m == null) throw GenerateError(content.at, 'content must be an object');
-    return m.isNotEmpty;
-  }
-
   final Map<OperationIR, List<(String, String)>> _statuses = {};
-
-  static String _quote(String s) => '"${s.replaceAll('"', r'\"')}"';
-
-  static String _methodPath(String method, String path) {
-    final parts = <String>[method.toLowerCase()];
-    for (final segment in path.split('/')) {
-      if (segment.isEmpty) continue;
-      final param = _segmentTemplate.firstMatch(segment);
-      if (param != null) {
-        parts.add('By ${param[1]}');
-      } else {
-        parts.add(segment);
-      }
-    }
-    return parts.join(' ');
-  }
-
-  /// The Path Item at [node], and those its `$ref`s refer to.
-  List<Node> _pathItem(Node node) {
-    final layers = <Node>[];
-    var current = node;
-    final seen = <String>{};
-    while (true) {
-      final m = current.map;
-      if (m == null) {
-        throw GenerateError(current.at, 'a path item must be an object');
-      }
-      layers.add(current);
-      final ref = m[r'$ref'];
-      if (ref is! String) break;
-      if (!seen.add(current.key)) {
-        throw GenerateError(current.at, r'the $ref refers to itself');
-      }
-      current = _document.resolve(current, ref);
-    }
-    // A field in two layers is undefined.
-    for (var i = 0; i < layers.length; i++) {
-      for (var j = i + 1; j < layers.length; j++) {
-        for (final key in layers[i].map!.keys) {
-          if (key == r'$ref' ||
-              key == 'summary' ||
-              key == 'description' ||
-              key.startsWith('x-')) {
-            continue;
-          }
-          if (layers[j].map!.containsKey(key)) {
-            throw GenerateError(
-              layers[i].child(key).at,
-              '$key is both next to \$ref and in the Path Item it refers to; '
-              'OpenAPI leaves which one applies undefined',
-            );
-          }
-        }
-      }
-    }
-    return layers;
-  }
-
-  /// Where the Path Item at [item], as it is written (a `$ref` or not),
-  /// describes its operation of [method] (as [_operationsOf] gives it).
-  Node _described(Node item, String method) =>
-      _methods.contains(method) || method == 'query'
-      ? item.child(method)
-      : item.child('additionalOperations').child(method);
-
-  Iterable<(String, Node)> _operationsOf(List<Node> layers) sync* {
-    for (final method in [..._methods, if (_v32) 'query']) {
-      for (final layer in layers) {
-        final op = layer.member(method);
-        if (op == null) continue;
-        if (op.map == null) {
-          throw GenerateError(op.at, 'an operation must be an object');
-        }
-        yield (method, op);
-      }
-    }
-    if (!_v32) return;
-    for (final layer in layers) {
-      final extra = layer.member('additionalOperations');
-      if (extra == null) continue;
-      final m = extra.map;
-      if (m == null) {
-        throw GenerateError(extra.at, 'additionalOperations must be an object');
-      }
-      for (final method in m.keys) {
-        // The method sent is the key as written, so `Patch` is another
-        // method; `patch` and `PATCH` are the Path Item's field.
-        final field = [
-          ..._methods,
-          'query',
-        ].where((f) => method == f || method == f.toUpperCase()).firstOrNull;
-        if (field != null) {
-          throw GenerateError(
-            extra.child(method).at,
-            '$method is the Path Item\'s $field field, so '
-            'additionalOperations must not have it',
-          );
-        }
-        final op = extra.child(method);
-        if (op.map == null) {
-          throw GenerateError(op.at, 'an operation must be an object');
-        }
-        yield (method, op);
-      }
-    }
-  }
 
   /// Lowers [ir]'s parameters, body and responses, and reads its servers.
   void read(OperationIR ir, Node op, List<Node> layers) {
     _params(ir, op, layers);
     _body(ir, op);
     _responses(ir, op);
-    if (_serversOf(op, layers) case final servers?) {
-      ir.servers.addAll(_serverList(servers));
+    if (serversOf(op, layers) case final servers?) {
+      ir.servers.addAll(serverList(servers));
     }
-  }
-
-  /// The `servers` that serve the operation [op] in place of the
-  /// document's: its own, or else its path item's (in [layers]); an empty
-  /// array is read as absent.
-  Node? _serversOf(Node op, List<Node> layers) {
-    for (final owner in [op, ...layers]) {
-      final servers = owner.member('servers');
-      if (servers == null) continue;
-      final list = servers.list;
-      if (list == null) {
-        throw GenerateError(servers.at, 'servers must be an array');
-      }
-      if (list.isNotEmpty) return servers;
-    }
-    return null;
-  }
-
-  Node _deref(Node node, String what) {
-    var current = node;
-    final seen = <String>{};
-    while (true) {
-      final m = current.map;
-      if (m == null) throw GenerateError(current.at, '$what must be an object');
-      final ref = m[r'$ref'];
-      if (ref is! String) return current;
-      if (!seen.add(current.key)) {
-        throw GenerateError(current.at, r'the $ref refers to itself');
-      }
-      current = _document.resolve(current, ref);
-    }
-  }
-
-  /// The `description` next to a `$ref` (3.1, 3.2), which replaces the
-  /// referenced one's.
-  String? _refDescription(Node node) {
-    if (!_document.version.isJsonSchema) return null;
-    final m = node.map;
-    if (m == null || m[r'$ref'] == null) return null;
-    final d = m['description'];
-    return d is String ? d : null;
-  }
-
-  bool _boolean(Node owner, String key) =>
-      _field<bool>(owner, key, 'a boolean') ?? false;
-
-  /// The value of [key] in [owner] where it is a [T] ([kind]), `null` where
-  /// it is absent; an error where it is of another kind.
-  T? _field<T extends Object>(Node owner, String key, String kind) {
-    final v = owner.map?[key];
-    if (v == null) return null;
-    if (v is! T) throw GenerateError(owner.child(key).at, '$key must be $kind');
-    return v;
   }
 
   void _params(OperationIR ir, Node op, List<Node> layers) {
@@ -797,7 +239,7 @@ final class OperationReader(
       }
       for (var i = 0; i < items.length; i++) {
         final written = list.child('$i');
-        final p = _deref(written, 'a parameter');
+        final p = deref(_document, written, 'a parameter');
         final m = p.map!;
         final name = m['name'];
         final location = m['in'];
@@ -844,19 +286,20 @@ final class OperationReader(
           }.contains(name.toLowerCase())) {
         continue;
       }
-      final required = location == ParamIn.path || _boolean(p, 'required');
+      final required = location == ParamIn.path || boolean(p, 'required');
       var (type, form) = _paramType(p, view, '$hint${pascalCase(name)}');
       if (!required) type = type.asNullable;
       final style =
-          _field<String>(p, 'style', 'a string') ??
+          field<String>(p, 'style', 'a string') ??
           switch (location) {
             ParamIn.query || ParamIn.cookie || ParamIn.querystring => 'form',
             ParamIn.path || ParamIn.header => 'simple',
           };
       final explode =
-          _field<bool>(p, 'explode', 'a boolean') ??
+          field<bool>(p, 'explode', 'a boolean') ??
           (style == 'form' || style == 'cookie');
-      final description = _refDescription(written) ?? m['description'];
+      final description =
+          refDescription(_document, written) ?? m['description'];
       // Its schema's default and constraints are noted too.
       final schema = p.member('schema');
       final noted = schema == null ? Doc.none : analyzer.analyze(schema).noted;
@@ -871,7 +314,7 @@ final class OperationReader(
         // 3.0 and 3.1 apply it to a query; 3.2 where the style
         // percent-encodes, which a header and the cookie style do not.
         allowReserved:
-            _boolean(p, 'allowReserved') &&
+            boolean(p, 'allowReserved') &&
             switch (location) {
               ParamIn.query => true,
               ParamIn.path => _v32,
@@ -905,7 +348,7 @@ final class OperationReader(
     View view,
     String hint,
   ) {
-    final (schema, content) = _schemaOrContent(p, 'a parameter');
+    final (schema, content) = schemaOrContent(_document, p, 'a parameter');
     if (schema != null) {
       return (lowering.lower(analyzer.analyze(schema), view, hint), null);
     }
@@ -915,7 +358,7 @@ final class OperationReader(
     // it ignores are reported.
     final read = s == null ? null : analyzer.analyze(s);
     if (mediaKind(mediaType) == MediaKind.form && read != null) {
-      return (lowering.lower(read, view, hint), _encoding(media));
+      return (lowering.lower(read, view, hint), encodingOf(media));
     }
     // The call passes the serialized text.
     return (const PrimType(Prim.string), null);
@@ -924,8 +367,8 @@ final class OperationReader(
   void _body(OperationIR ir, Node op) {
     final raw = op.member('requestBody');
     if (raw == null) return;
-    final body = _deref(raw, 'a request body');
-    if (_getOrHead(ir.method)) {
+    final body = deref(_document, raw, 'a request body');
+    if (getOrHead(ir.method)) {
       if (body.map!['required'] == true) {
         _diagnostics.warn(
           raw.at,
@@ -935,33 +378,18 @@ final class OperationReader(
       }
       return;
     }
-    final content = _bodyContent(body);
-    final description = _refDescription(raw) ?? body.map!['description'];
+    final content = bodyContent(body);
+    final description =
+        refDescription(_document, raw) ?? body.map!['description'];
     ir.body = _sentBody(
       content,
       _Side.request,
-      required: _boolean(body, 'required'),
+      required: boolean(body, 'required'),
       doc: Doc(description: description is String ? description : null),
       hint: '${pascalCase(ir.member)}Request',
       union: '${pascalCase(ir.member)}Body',
       at: body.at,
     );
-  }
-
-  /// Whether [method] is GET or HEAD, on which a browser cannot send a
-  /// request body and OpenAPI 3.0 has consumers ignore one. A body on the
-  /// other methods is kept, DELETE's in 3.0 too, although 3.0 has consumers
-  /// ignore it where HTTP/1.1 leaves its meaning open: clients send it, and
-  /// APIs require it (GitHub's, in its 3.0 description as in its 3.1 one).
-  static bool _getOrHead(String method) => method == 'GET' || method == 'HEAD';
-
-  /// The `content` of the Request Body Object [body], which it must have.
-  Node _bodyContent(Node body) {
-    final content = body.member('content');
-    if (content == null) {
-      throw GenerateError(body.at, 'a request body must have content');
-    }
-    return content;
   }
 
   /// The body [content] is, as [side] sends it, or `null` where it has no
@@ -1032,18 +460,6 @@ final class OperationReader(
     );
   }
 
-  /// The one type of [media], the media types of [content], or `Object?`
-  /// where theirs differ, which is noted: the type of [what].
-  DartType _oneType(List<MediaIR> media, Node content, String what) {
-    final first = media.first.type;
-    if (media.every((x) => x.type == first)) return first;
-    _diagnostics.info(
-      content.at,
-      'its media types are of different types, so $what is Object?',
-    );
-    return const AnyType();
-  }
-
   /// The media types of a `content`, each with its type, as [side] sends or
   /// reads it.
   List<MediaIR> _content(Node content, _Side side, String hint) {
@@ -1052,9 +468,9 @@ final class OperationReader(
     if (c == null) throw GenerateError(content.at, 'content must be an object');
     final out = <MediaIR>[];
     for (final mediaType in c.keys) {
-      _checkMediaType(content, mediaType);
+      checkMediaType(content, mediaType);
       final media = _v32
-          ? _deref(content.child(mediaType), 'a media type')
+          ? deref(_document, content.child(mediaType), 'a media type')
           : content.child(mediaType);
       if (media.map == null) {
         throw GenerateError(media.at, 'a media type must be an object');
@@ -1126,24 +542,24 @@ final class OperationReader(
               );
             }
             type = lowering.lowerMultipartArray(read, view, hint);
-            (prefixTypes, itemType) = _positionalTypes(media);
+            (prefixTypes, itemType) = positionalTypes(media);
           } else if (kind == MediaKind.multipart) {
-            if (_v32) _positionalTypes(media);
+            if (_v32) positionalTypes(media);
             type = lowering.lowerMultipart(read, view, hint);
             // In 3.1 and 3.2 a multipart/form-data field whose encoding
             // states style, explode or allowReserved is serialized in its
             // style, its contentType ignored.
             if (_document.version.isJsonSchema &&
                 essence(mediaType) == 'multipart/form-data') {
-              encoding = _encoding(media, styledOnly: true);
+              encoding = encodingOf(media, styledOnly: true);
             }
             partTypes = {
-              for (final MapEntry(:key, :value) in _partTypes(media).entries)
+              for (final MapEntry(:key, :value) in partTypesOf(media).entries)
                 if (!encoding.containsKey(key)) key: value,
             };
           } else {
             type = lowering.lower(read, view, hint);
-            encoding = _encoding(media);
+            encoding = encodingOf(media);
           }
       }
       out.add(
@@ -1168,135 +584,16 @@ final class OperationReader(
         target.effectiveKinds & ~Kind.nul == Kind.array;
   }
 
-  /// The media types a 3.2 multipart [media]'s `prefixEncoding` names by
-  /// position (`null` where an entry names none) and its `itemEncoding`
-  /// names for the parts past them, each where it is one media type, not a
-  /// range or a list ([_partType]); `encoding` beside either is an error,
-  /// as OpenAPI says it must not be present.
-  (List<String?>, String?) _positionalTypes(Node media) {
-    final prefix = media.member('prefixEncoding');
-    final item = media.member('itemEncoding');
-    if (prefix == null && item == null) return (const [], null);
-    if (media.member('encoding') case final encoding?) {
-      throw GenerateError(
-        encoding.at,
-        'encoding must not be beside prefixEncoding or itemEncoding',
-      );
-    }
-    Node object(Node v) => v.map != null
-        ? v
-        : throw GenerateError(v.at, 'an encoding must be an object');
-    final entries = switch (prefix) {
-      null => const <String?>[],
-      Node(:final list?) => [
-        for (var i = 0; i < list.length; i++)
-          _partType(object(prefix.child('$i'))),
-      ],
-      _ => throw GenerateError(prefix.at, 'prefixEncoding must be an array'),
-    };
-    return (entries, item == null ? null : _partType(object(item)));
-  }
-
-  /// The media type an Encoding Object [v]'s `contentType` names, where it
-  /// is one, not a range (`image/*`) or a list (`image/png, image/gif`).
-  String? _partType(Node v) {
-    final type = _field<String>(v, 'contentType', 'a string');
-    if (type == null) return null;
-    final types = type.split(',');
-    if (!types.every(isMediaType)) {
-      throw GenerateError(
-        v.child('contentType').at,
-        'not a list of media types',
-      );
-    }
-    return types.length == 1 && !essence(type).contains('*')
-        ? type.trim()
-        : null;
-  }
-
-  /// Throws where the key [mediaType] of [content] is not a media type.
-  void _checkMediaType(Node content, String mediaType) {
-    if (!isMediaType(mediaType)) {
-      throw GenerateError(content.child(mediaType).at, 'not a media type');
-    }
-  }
-
-  /// The encoding objects of [media], by property.
-  Map<String, Node> _encodings(Node media) {
-    final encoding = media.member('encoding');
-    final e = encoding?.map;
-    if (e == null) return const {};
-    return {
-      for (final key in e.keys)
-        key: switch (encoding!.child(key)) {
-          final v when v.map != null => v,
-          final v => throw GenerateError(v.at, 'an encoding must be an object'),
-        },
-    };
-  }
-
-  /// A form's encoding of each property its `encoding` names; where
-  /// [styledOnly], of each whose encoding states `style`, `explode` or
-  /// `allowReserved`.
-  Map<String, FieldEncoding> _encoding(Node media, {bool styledOnly = false}) {
-    final out = <String, FieldEncoding>{};
-    for (final MapEntry(:key, value: v) in _encodings(media).entries) {
-      if (styledOnly &&
-          v.member('style') == null &&
-          v.member('explode') == null &&
-          v.member('allowReserved') == null) {
-        continue;
-      }
-      final style = _field<String>(v, 'style', 'a string') ?? 'form';
-      final explode =
-          _field<bool>(v, 'explode', 'a boolean') ?? style == 'form';
-      out[key] = (style, explode, _boolean(v, 'allowReserved'));
-    }
-    return out;
-  }
-
-  /// The media type of each multipart property's parts, where its encoding
-  /// names one: not a range (`image/*`) or a list (`image/png, image/gif`).
-  Map<String, String> _partTypes(Node media) => {
-    for (final MapEntry(:key, value: v) in _encodings(media).entries)
-      key: ?_partType(v),
-  };
-
-  /// The `responses` of [op], or `null` where it has none (which 3.0
-  /// requires).
-  Node? _responsesOf(Node op) {
-    final rs = op.member('responses');
-    if (rs == null) {
-      if (!_document.version.isJsonSchema) {
-        _diagnostics.warn(
-          op.at,
-          'OpenAPI 3.0 requires responses; none is typed',
-        );
-      }
-      return null;
-    }
-    final m = rs.map;
-    if (m == null) throw GenerateError(rs.at, 'responses must be an object');
-    if (m.keys.every((k) => k.startsWith('x-'))) {
-      _diagnostics.warn(
-        rs.at,
-        'OpenAPI requires at least one response code in responses; none is '
-        'typed',
-      );
-    }
-    return rs;
-  }
-
   void _responses(OperationIR ir, Node op) {
-    final rs = _responsesOf(op);
+    final rs = responsesOf(_document, op);
     if (rs == null) return;
     final names = _statuses[ir] ?? const [];
     // HTTP sends a response to HEAD, and a 204, 205 or 304, without content:
     // what the document gives them is not read.
     final head = ir.method == 'HEAD';
     for (final (status, variant) in names) {
-      final r = _deref(rs.child(status), 'a response');
-      final content = head || _bodiless.contains(status)
+      final r = deref(_document, rs.child(status), 'a response');
+      final content = head || bodiless.contains(status)
           ? null
           : r.member('content');
       final word = status == 'default' ? 'Default' : status.toUpperCase();
@@ -1308,13 +605,15 @@ final class OperationReader(
               '${pascalCase(ir.member)}Response$word',
             );
       final description =
-          _refDescription(rs.child(status)) ?? r.map!['description'];
+          refDescription(_document, rs.child(status)) ?? r.map!['description'];
       ir.responses.add(
         ResponseIR(
           status: status,
           variant: variant,
           media: media,
-          dataType: media.isEmpty ? null : _oneType(media, content!, 'data'),
+          dataType: media.isEmpty
+              ? null
+              : oneType(_diagnostics, media, content!, 'data'),
           doc: Doc(description: description is String ? description : null),
           headers: _headers(
             r,
@@ -1351,8 +650,8 @@ final class OperationReader(
     for (final header in m.keys) {
       if (header.toLowerCase() == 'content-type') continue;
       final written = headers.child(header);
-      final h = _deref(written, 'a header');
-      final (schema, content) = _schemaOrContent(h, 'a header');
+      final h = deref(_document, written, 'a header');
+      final (schema, content) = schemaOrContent(_document, h, 'a header');
       final typeHint = '$hint${pascalCase(header)}';
       final DartType type;
       String? media;
@@ -1374,7 +673,8 @@ final class OperationReader(
             : lowering.lower(read, view, typeHint);
       }
       final hm = h.map!;
-      final description = _refDescription(written) ?? hm['description'];
+      final description =
+          refDescription(_document, written) ?? hm['description'];
       // Its schema's default and constraints are noted too.
       final noted = schema == null ? Doc.none : analyzer.analyze(schema).noted;
       out.add(
@@ -1382,8 +682,8 @@ final class OperationReader(
           header: header,
           name: memberName(header, names),
           type: type,
-          required: _boolean(h, 'required'),
-          explode: _boolean(h, 'explode'),
+          required: boolean(h, 'required'),
+          explode: boolean(h, 'explode'),
           asJson: asJson,
           percentEncoded: content == null && !_v32,
           media: media,
@@ -1400,115 +700,7 @@ final class OperationReader(
     return out;
   }
 
-  /// The `schema` of [owner], a parameter or header ([what]), or else the
-  /// media type and Media Type Object of its `content`, which must have
-  /// exactly one; it must have one of the two.
-  (Node?, (String, Node)?) _schemaOrContent(Node owner, String what) {
-    final schema = owner.member('schema');
-    final content = owner.member('content');
-    if (schema == null && content == null) {
-      throw GenerateError(owner.at, '$what must have schema or content');
-    }
-    if (schema != null) return (schema, null);
-    final c = content!.map;
-    if (c == null) throw GenerateError(content.at, 'content must be an object');
-    if (c.length != 1) {
-      throw GenerateError(
-        content.at,
-        "$what's content must have exactly one media type",
-      );
-    }
-    final mediaType = c.keys.single;
-    _checkMediaType(content, mediaType);
-    return (
-      null,
-      (mediaType, _deref(content.child(mediaType), 'a media type')),
-    );
-  }
-
   /// The document's `servers`: without them, or with none, one whose URL is
   /// `/`, as OpenAPI says.
-  List<ServerIR> servers() {
-    final s = _document.root.member('servers');
-    final list = s == null ? const <ServerIR>[] : _serverList(s);
-    return list.isEmpty ? [ServerIR('server1', '/', null, const [])] : list;
-  }
-
-  /// The servers of the `servers` array [s].
-  List<ServerIR> _serverList(Node s) {
-    final list = s.list;
-    if (list == null) throw GenerateError(s.at, 'servers must be an array');
-    final out = <ServerIR>[];
-    for (var i = 0; i < list.length; i++) {
-      final server = s.child('$i');
-      final m = server.map;
-      if (m == null) {
-        throw GenerateError(server.at, 'a server must be an object');
-      }
-      final url = m['url'];
-      if (url is! String) {
-        throw GenerateError(server.at, 'a server must have a url');
-      }
-      final description = m['description'];
-      final variables = <(String, String, String?, List<String>?)>[];
-      final vars = m['variables'];
-      final varNames = NameAllocator();
-      if (vars is Map<String, Object?>) {
-        final at = server.child('variables');
-        for (final entry in vars.entries) {
-          final v = entry.value;
-          final variable = at.child(entry.key);
-          if (v is! Map<String, Object?>) {
-            throw GenerateError(
-              variable.at,
-              'a server variable must be an object',
-            );
-          }
-          if (!v.containsKey('default')) {
-            throw GenerateError(
-              variable.at,
-              'a server variable must have a default',
-            );
-          }
-          final d = v['default'];
-          if (d is! String) {
-            throw GenerateError(
-              variable.child('default').at,
-              'default must be a string',
-            );
-          }
-          final e = v['enum'];
-          variables.add((
-            entry.key,
-            memberName(entry.key, varNames),
-            d,
-            // Only the strings it lists are values of the variable.
-            e is List<Object?>
-                ? [
-                    for (final x in e)
-                      if (x is String) x,
-                  ]
-                : null,
-          ));
-        }
-      }
-      // A name in braces variables does not have has no default: OpenAPI
-      // does not require it there, so its value is the caller's.
-      for (final match in serverVariable.allMatches(url)) {
-        final raw = match[1]!;
-        if (!variables.any((v) => v.$1 == raw)) {
-          variables.add((raw, memberName(raw, varNames), null, null));
-        }
-      }
-      out.add(
-        ServerIR(
-          'server${i + 1}',
-          url,
-          description is String ? description : null,
-          variables,
-        ),
-      );
-    }
-    return out;
-  }
+  List<ServerIR> servers() => documentServers(_document);
 }

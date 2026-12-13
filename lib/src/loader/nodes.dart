@@ -1,0 +1,157 @@
+/// The values of a document by where they are: its version and where it is
+/// read from, the files read, the nodes in them, and what a reference
+/// reaches.
+library;
+
+import 'pointer.dart';
+
+/// The OpenAPI version of a document.
+enum OasVersion {
+  /// OpenAPI 3.0.x.
+  v30,
+
+  /// OpenAPI 3.1.x.
+  v31,
+
+  /// OpenAPI 3.2.x.
+  v32;
+
+  /// Whether this version's Schema Object is JSON Schema 2020-12.
+  bool get isJsonSchema => this != v30;
+}
+
+/// Where a document is, and how to read the files its `$ref`s point to.
+final class const DocumentSource({
+  /// The document's absolute URL (`file:///…/openapi.yaml`).
+  required final Uri url,
+
+  /// The text of another file, by absolute URL. Without it, `$ref`s to
+  /// other files are errors. Throws to report that a file cannot be read.
+  final String Function(Uri url)? read,
+});
+
+/// A file read for the document: the document itself, or one a `$ref`
+/// points to.
+final class SourceFile(
+  /// Its URL, without fragment.
+  final Uri url,
+
+  /// The base URI of its content: its `$self` (3.2), resolved against
+  /// [url], or [url].
+  final Uri base,
+
+  /// Its parsed value.
+  final Object? root,
+
+  /// How locations in it are written: `''` for the document, its path
+  /// relative to the document for others (`schemas/User.yaml`).
+  final String label,
+
+  /// What tells its locations apart from other files' in [Node.key]: `''`
+  /// for the document, a number for each other file read.
+  final String id,
+);
+
+/// A value of the document at a location.
+final class Node {
+  /// Creates a node.
+  new(this.file, String pointer, this.value, this.base, [this.scope = const []])
+    : _pointer = pointer,
+      _parent = null,
+      _token = '';
+
+  /// The member [_token] of [_parent].
+  new _member(Node parent, this._token, this.value)
+    : file = parent.file,
+      base = parent.base,
+      scope = parent.scope,
+      _parent = parent;
+
+  /// The file it is in.
+  final SourceFile file;
+
+  /// Its JSON Pointer in [file], as a fragment: `#`, `#/paths/~1users`.
+  String get pointer => _pointer ??= childPointer(_parent!.pointer, _token);
+  String? _pointer;
+
+  /// The node it is a member of and its key there, of which [pointer] is
+  /// made when it is first asked for.
+  final Node? _parent;
+  final String _token;
+
+  /// Its value.
+  final Object? value;
+
+  /// The base URI its `$ref`s resolve against (the file, or an `$id`).
+  final Uri base;
+
+  /// The schema resources it is reached through, outermost first, after
+  /// the document's own: JSON Schema's dynamic scope, which `$dynamicRef`
+  /// reads.
+  final List<Uri> scope;
+
+  /// The location to report: `#/a/b`, or `other.yaml#/a/b`.
+  String get at => '${file.label}$pointer';
+
+  /// A key identifying the location (file and pointer).
+  String get key => keyOf(file, pointer);
+
+  /// The [key] of [pointer] in [file].
+  static String keyOf(SourceFile file, String pointer) =>
+      file.id.isEmpty ? pointer : '${file.id}$pointer';
+
+  /// The value as an object, or `null`.
+  Map<String, Object?>? get map {
+    final v = value;
+    return v is Map<String, Object?> ? v : null;
+  }
+
+  /// The value as an array, or `null`.
+  List<Object?>? get list {
+    final v = value;
+    return v is List<Object?> ? v : null;
+  }
+
+  /// The member [token] of an object or array (its value `null` if absent).
+  Node child(String token) {
+    final v = value;
+    Object? childValue;
+    if (v is Map<String, Object?>) {
+      childValue = v[token];
+    } else if (v is List<Object?>) {
+      final i = int.tryParse(token);
+      childValue = i != null && i >= 0 && i < v.length ? v[i] : null;
+    }
+    return Node._member(this, token, childValue);
+  }
+
+  /// [child] for an object member that is present, else `null`.
+  Node? member(String key) {
+    final m = map;
+    if (m == null || !m.containsKey(key)) return null;
+    return child(key);
+  }
+}
+
+/// Whether [x] and [y] are the same schemas, by location, in any order:
+/// both `null`, or as many, each of [x] among [y].
+bool sameNodes(List<Node>? x, List<Node>? y) {
+  if (x == null || y == null) return x == null && y == null;
+  return x.length == y.length && x.every((n) => y.any((o) => o.key == n.key));
+}
+
+/// What a reference reaches: the node, read where it is (its base URI, and
+/// the dynamic scope with the resource it is in), and its URI.
+final class const Located(
+  /// The node.
+  final Node node,
+
+  /// The resource the reference names (an anchor's, for a plain name).
+  final Uri resource,
+
+  /// The fragment the reference has: a JSON Pointer, a plain name, or `''`.
+  final String fragment,
+) {
+  /// Its absolute URI: `https://example.com/tree#node`.
+  String get uri => '$resource#$fragment';
+}

@@ -1,151 +1,16 @@
+/// An OpenAPI document and the files it refers to, and what its references
+/// reach. A node and the files read are `nodes.dart`; a file's text
+/// (`document_text.dart`) and the resources and anchors in it
+/// (`resources.dart`) are read apart.
+library;
+
 import '../diagnostics.dart';
-import 'json_parser.dart';
+import 'document_text.dart';
+import 'nodes.dart';
 import 'pointer.dart';
-import 'yaml_loader.dart';
+import 'resources.dart';
 
-/// The OpenAPI version of a document.
-enum OasVersion {
-  /// OpenAPI 3.0.x.
-  v30,
-
-  /// OpenAPI 3.1.x.
-  v31,
-
-  /// OpenAPI 3.2.x.
-  v32;
-
-  /// Whether this version's Schema Object is JSON Schema 2020-12.
-  bool get isJsonSchema => this != v30;
-}
-
-/// Where a document is, and how to read the files its `$ref`s point to.
-final class const DocumentSource({
-  /// The document's absolute URL (`file:///…/openapi.yaml`).
-  required final Uri url,
-
-  /// The text of another file, by absolute URL. Without it, `$ref`s to
-  /// other files are errors. Throws to report that a file cannot be read.
-  final String Function(Uri url)? read,
-});
-
-/// A file read for the document: the document itself, or one a `$ref`
-/// points to.
-final class SourceFile._(
-  /// Its URL, without fragment.
-  final Uri url,
-
-  /// The base URI of its content: its `$self` (3.2), resolved against
-  /// [url], or [url].
-  final Uri base,
-
-  /// Its parsed value.
-  final Object? root,
-
-  /// How locations in it are written: `''` for the document, its path
-  /// relative to the document for others (`schemas/User.yaml`).
-  final String label,
-
-  /// What tells its locations apart from other files' in [Node.key]: `''`
-  /// for the document, a number for each other file read.
-  final String id,
-);
-
-/// A value of the document at a location.
-final class Node {
-  /// Creates a node.
-  new(this.file, String pointer, this.value, this.base, [this.scope = const []])
-    : _pointer = pointer,
-      _parent = null,
-      _token = '';
-
-  /// The member [_token] of [_parent].
-  new _member(Node parent, this._token, this.value)
-    : file = parent.file,
-      base = parent.base,
-      scope = parent.scope,
-      _parent = parent;
-
-  /// The file it is in.
-  final SourceFile file;
-
-  /// Its JSON Pointer in [file], as a fragment: `#`, `#/paths/~1users`.
-  String get pointer => _pointer ??= childPointer(_parent!.pointer, _token);
-  String? _pointer;
-
-  /// The node it is a member of and its key there, of which [pointer] is
-  /// made when it is first asked for.
-  final Node? _parent;
-  final String _token;
-
-  /// Its value.
-  final Object? value;
-
-  /// The base URI its `$ref`s resolve against (the file, or an `$id`).
-  final Uri base;
-
-  /// The schema resources it is reached through, outermost first, after
-  /// the document's own: JSON Schema's dynamic scope, which `$dynamicRef`
-  /// reads.
-  final List<Uri> scope;
-
-  /// The location to report: `#/a/b`, or `other.yaml#/a/b`.
-  String get at => '${file.label}$pointer';
-
-  /// A key identifying the location (file and pointer).
-  String get key => keyOf(file, pointer);
-
-  /// The [key] of [pointer] in [file].
-  static String keyOf(SourceFile file, String pointer) =>
-      file.id.isEmpty ? pointer : '${file.id}$pointer';
-
-  /// The value as an object, or `null`.
-  Map<String, Object?>? get map {
-    final v = value;
-    return v is Map<String, Object?> ? v : null;
-  }
-
-  /// The value as an array, or `null`.
-  List<Object?>? get list {
-    final v = value;
-    return v is List<Object?> ? v : null;
-  }
-
-  /// The member [token] of an object or array (its value `null` if absent).
-  Node child(String token) {
-    final v = value;
-    Object? childValue;
-    if (v is Map<String, Object?>) {
-      childValue = v[token];
-    } else if (v is List<Object?>) {
-      final i = int.tryParse(token);
-      childValue = i != null && i >= 0 && i < v.length ? v[i] : null;
-    }
-    return Node._member(this, token, childValue);
-  }
-
-  /// [child] for an object member that is present, else `null`.
-  Node? member(String key) {
-    final m = map;
-    if (m == null || !m.containsKey(key)) return null;
-    return child(key);
-  }
-}
-
-/// What a reference reaches: the node, read where it is (its base URI, and
-/// the dynamic scope with the resource it is in), and its URI.
-final class const Located(
-  /// The node.
-  final Node node,
-
-  /// The resource the reference names (an anchor's, for a plain name).
-  final Uri resource,
-
-  /// The fragment the reference has: a JSON Pointer, a plain name, or `''`.
-  final String fragment,
-) {
-  /// Its absolute URI: `https://example.com/tree#node`.
-  String get uri => '$resource#$fragment';
-}
+export 'nodes.dart';
 
 /// An OpenAPI document and the files it refers to.
 final class Document._(
@@ -163,42 +28,25 @@ final class Document._(
   /// and checks its version. Throws [GenerateError].
   factory parse(String text, DocumentSource source, Diagnostics diagnostics) {
     final url = source.url.removeFragment();
-    final root = _parse(text, '', diagnostics);
+    final root = parseDocumentText(text, '', diagnostics);
     final rootMap = root is Map<String, Object?> ? root : null;
     if (rootMap == null) {
       throw const GenerateError('#', 'an OpenAPI document is an object');
     }
-    final version = _version(rootMap);
-    final base = _selfOf(version, root, url, '');
-    final main = SourceFile._(url, base, root, '', '');
+    final version = readVersion(rootMap);
+    final base = selfOf(version, root, url, '');
+    final main = SourceFile(url, base, root, '', '');
     final document = Document._(version, main, source, diagnostics);
     document._files[url] = main;
     document._files[base] = main;
-    document._index(main, document._resources);
+    document._index.index(main, document._resources);
     return document;
   }
 
-  /// The base URI of the file [url] whose value is [root] (labelled [label]
-  /// in locations): its `$self` (3.2), resolved against [url], or [url].
-  /// Throws [GenerateError] for a `$self` that is not a URI reference.
-  static Uri _selfOf(OasVersion version, Object? root, Uri url, String label) {
-    if (version != OasVersion.v32 ||
-        root is! Map<String, Object?> ||
-        !root.containsKey(r'$self')) {
-      return url;
-    }
-    final at = '$label#/\$self';
-    const message = r'$self must be a URI reference';
-    final self = root[r'$self'];
-    if (self is! String) throw GenerateError(at, message);
-    try {
-      return url.resolveUri(_uriReference(self, at, r'$self')).removeFragment();
-    } on GenerateError {
-      throw GenerateError(at, message);
-    }
-  }
-
   final Map<Uri, SourceFile> _files = {};
+
+  /// The resources and anchors of the files read.
+  final Resources _index = Resources(version);
 
   /// The document's schema resources (`$id`), by URI; another file's are
   /// known inside that file alone ([_idsIn]).
@@ -207,20 +55,6 @@ final class Document._(
   /// The schema resources of the file each base URI in another file is in:
   /// its URL, or a resource it declares.
   final Map<Uri, Map<Uri, Node>> _idsIn = {};
-
-  /// `$anchor`s and `$dynamicAnchor`s (both plain-name fragments), by
-  /// `resource#name`.
-  final Map<String, Node> _anchors = {};
-
-  /// The `$dynamicAnchor`s, by `resource#name`.
-  final Set<String> _dynamicAnchors = {};
-
-  /// The resource each schema with an `$id` is, by the schema's identity
-  /// (a YAML alias is the schema it names, wherever it is).
-  final Map<Object, Uri> _own = Map.identity();
-
-  /// Whether a `$dynamicRef` is in the files read.
-  bool _dynamicRefs = false;
 
   /// The names [dynamicNames] found, by node.
   final Map<String, Set<String>> _dynamicNames = {};
@@ -259,7 +93,7 @@ final class Document._(
 
   /// Whether the dynamic scope a schema is read in can change what it
   /// admits: there are `$dynamicAnchor`s and `$dynamicRef`s.
-  bool get readsScope => _dynamicAnchors.isNotEmpty && _dynamicRefs;
+  bool get readsScope => _index.readsScope;
 
   /// The node [ref] (a `$ref` at [at]) points to. Throws [GenerateError].
   Node resolve(Node at, String ref) => locate(at, ref).node;
@@ -282,7 +116,7 @@ final class Document._(
   /// base URI, the resource [ref] names and its fragment. Throws
   /// [GenerateError].
   (Node, Uri, Uri, String) _target(Uri from, Node at, String ref) {
-    final refUri = _uriReference(ref, at.at, r'$ref');
+    final refUri = uriReference(ref, at.at, r'$ref');
     final target = from.resolveUri(refUri);
     final named = target.removeFragment();
     // A reference by the URL the document was read from means the document.
@@ -301,9 +135,11 @@ final class Document._(
       // A plain name is an anchor in the resource: a file whose root has an
       // `$id` is that resource.
       final scope = version.isJsonSchema
-          ? (_ownOf(doc.value) ?? doc.base)
+          ? (_index.ownOf(doc.value) ?? doc.base)
           : doc.base;
-      final anchor = version.isJsonSchema ? _anchors['$scope#$fragment'] : null;
+      final anchor = version.isJsonSchema
+          ? _index.anchor('$scope#$fragment')
+          : null;
       if (anchor == null) {
         throw GenerateError(at.at, '\$ref target not found: $ref');
       }
@@ -313,7 +149,7 @@ final class Document._(
     var base = doc.base;
     for (final token in tokens) {
       // The nearest `$id` on the way is the base of the target.
-      if (version.isJsonSchema) base = _idUri(node.map?[r'$id'], base) ?? base;
+      if (version.isJsonSchema) base = idUri(node.map?[r'$id'], base) ?? base;
       final map = node.map;
       final list = node.list;
       if (map != null && map.containsKey(token)) {
@@ -347,16 +183,12 @@ final class Document._(
     );
   }
 
-  /// The resource the schema [value] is, by its `$id` (3.1, 3.2): resolved
-  /// against the schemas around it, wherever it is reached from.
-  Uri? _ownOf(Object? value) => value == null ? null : _own[value];
-
   /// [node] read in its own resource, where it is one (an `$id`, 3.1 and
   /// 3.2): `$ref`s in it resolve against its URI, which joins the dynamic
   /// scope. Any other node is itself.
   Node enter(Node node) {
     if (!version.isJsonSchema) return node;
-    final own = _ownOf(node.value);
+    final own = _index.ownOf(node.value);
     if (own == null) return node;
     final last = node.scope.isEmpty ? documentBase : node.scope.last;
     if (last == own && node.base == own) return node;
@@ -369,8 +201,39 @@ final class Document._(
     );
   }
 
+  /// The key a schema's reading is kept by: the location of [node], and the
+  /// dynamic scope it is read in where a `$dynamicRef` can read that.
+  String scopedKey(Node node) => readsScope && node.scope.isNotEmpty
+      ? '${node.key} ${node.scope.join(' ')}'
+      : node.key;
+
+  /// What the `$ref` and `$dynamicRef` of the schema at [here] reach (a
+  /// `$dynamicRef` in 3.1 and 3.2, which have it; [dynamicReach]).
+  List<Located> targets(Node here) {
+    final out = <Located>[];
+    final ref = here.child(r'$ref').value;
+    if (ref is String) out.add(locate(here, ref));
+    final dynamicRef = here.child(r'$dynamicRef').value;
+    if (version.isJsonSchema && dynamicRef is String) {
+      out.add(dynamicReach(here, dynamicRef));
+    }
+    return out;
+  }
+
+  /// What the `$dynamicRef` [ref] in the schema at [node] reaches: what a
+  /// `$ref` would, but where that is a `$dynamicAnchor`, the one of that
+  /// name in the outermost resource the value is reached through.
+  Located dynamicReach(Node node, String ref) {
+    var found = locate(node, ref);
+    if (isDynamicAnchor(found.uri)) {
+      final outer = dynamicTarget(found.fragment, node.scope);
+      if (outer != null) found = locate(node, outer);
+    }
+    return found;
+  }
+
   /// Whether [uri] names a `$dynamicAnchor`.
-  bool isDynamicAnchor(String uri) => _dynamicAnchors.contains(uri);
+  bool isDynamicAnchor(String uri) => _index.isDynamicAnchor(uri);
 
   /// The `$dynamicAnchor` named [name] a `$dynamicRef` reaches in [scope]:
   /// the outermost resource's, the document's first; `null` where none has
@@ -378,7 +241,7 @@ final class Document._(
   String? dynamicTarget(String name, List<Uri> scope) {
     for (final resource in [documentBase, ...scope]) {
       final uri = '$resource#$name';
-      if (_dynamicAnchors.contains(uri)) return uri;
+      if (_index.isDynamicAnchor(uri)) return uri;
     }
     return null;
   }
@@ -387,7 +250,7 @@ final class Document._(
   /// references) reaches another `$dynamicAnchor` read from [site] than
   /// read from the document: then it is written out where it is used.
   bool rescoped(Node site, Located target) {
-    if (_dynamicAnchors.isEmpty || site.scope.isEmpty) return false;
+    if (!_index.hasDynamicAnchors || site.scope.isEmpty) return false;
     final base = target.node.base;
     final names = _dynamicNames.putIfAbsent(
       target.node.key,
@@ -428,8 +291,8 @@ final class Document._(
         if (seen.add(found.uri)) walk(found.node);
       }
       for (final key in value.keys) {
-        if (!named && _data.contains(key)) continue;
-        walk(here.child(key), !named && _names.contains(key));
+        if (!named && dataKeywords.contains(key)) continue;
+        walk(here.child(key), !named && nameKeywords.contains(key));
       }
     }
 
@@ -445,223 +308,41 @@ final class Document._(
 
   SourceFile _load(Uri url, Node at) {
     final read = _source.read;
+    final label = relativeName(url, main.url);
     if (url.scheme != 'file') {
       throw GenerateError(
         at.at,
-        'cannot read ${_name(url)}: only local files are read',
+        'cannot read $label: only local files are read',
       );
     }
     if (read == null) {
       throw GenerateError(
         at.at,
-        'cannot read ${_name(url)}: no read function was given',
+        'cannot read $label: no read function was given',
       );
     }
     String text;
     try {
       text = read(url);
     } on Object catch (e) {
-      throw GenerateError(at.at, 'cannot read ${_name(url)}: $e');
+      throw GenerateError(at.at, 'cannot read $label: $e');
     }
-    final label = _name(url);
-    final root = _parse(text, label, diagnostics);
-    final base = _selfOf(version, root, url, label);
-    final file = SourceFile._(url, base, root, label, '${_files.length}');
+    final root = parseDocumentText(text, label, diagnostics);
+    final base = selfOf(version, root, url, label);
+    final file = SourceFile(url, base, root, label, '${_files.length}');
     _files[url] = file;
     // Its `$id`s are known inside it alone, whatever files were read before,
     // and so is its `$self`: it is known by where it is read, not found by
     // its `$self`, which may not be a file.
     final ids = <Uri, Node>{};
-    _index(file, ids);
+    _index.index(file, ids);
     ids.putIfAbsent(base, () => Node(file, '#', root, base));
     for (final uri in [url, ...ids.keys]) {
       _idsIn.putIfAbsent(uri, () => ids);
     }
     return file;
   }
-
-  /// A file's URL as written in locations: relative to the document.
-  String _name(Uri url) {
-    final mainPath = main.url.pathSegments;
-    if (url.scheme == main.url.scheme && url.scheme == 'file') {
-      final segments = url.pathSegments;
-      var common = 0;
-      while (common < segments.length - 1 &&
-          common < mainPath.length - 1 &&
-          segments[common] == mainPath[common]) {
-        common++;
-      }
-      final up = mainPath.length - 1 - common;
-      return [
-        for (var i = 0; i < up; i++) '..',
-        ...segments.skip(common),
-      ].join('/');
-    }
-    return '$url';
-  }
-
-  /// Adds the schema resources (`$id`) in [file] to [ids] and its anchors
-  /// to the index, by absolute URI (3.1, 3.2: a 3.0 Schema Object has none
-  /// of them). Values of `default`, `example`, `examples`, `const` and
-  /// `enum` are data, not schemas, unless the key names a property (in
-  /// `properties`, `$defs`, …).
-  void _index(SourceFile file, Map<Uri, Node> ids) {
-    if (!version.isJsonSchema) return;
-    // The keys and indexes from the root to the value walked.
-    final path = <Object>[];
-    String pointer() =>
-        path.fold('#', (at, token) => childPointer(at, '$token'));
-    void walk(Object? value, Uri base, bool names) {
-      if (value is List<Object?>) {
-        for (var i = 0; i < value.length; i++) {
-          path.add(i);
-          walk(value[i], base, false);
-          path.removeLast();
-        }
-        return;
-      }
-      if (value is! Map<String, Object?>) return;
-      var here = base;
-      // An `$id` that is not a URI reference cannot be referred to.
-      final id = _idUri(value[r'$id'], base);
-      if (id != null) {
-        here = id;
-        ids.putIfAbsent(here, () => Node(file, pointer(), value, here));
-        _own.putIfAbsent(value, () => here);
-      }
-      // A `$dynamicAnchor` is a plain-name fragment too.
-      for (final key in const [r'$anchor', r'$dynamicAnchor']) {
-        final anchor = value[key];
-        if (anchor is String) {
-          _anchors.putIfAbsent(
-            '$here#$anchor',
-            () => Node(file, pointer(), value, here),
-          );
-        }
-      }
-      final dynamic = value[r'$dynamicAnchor'];
-      if (dynamic is String) _dynamicAnchors.add('$here#$dynamic');
-      if (value.containsKey(r'$dynamicRef')) _dynamicRefs = true;
-      for (final entry in value.entries) {
-        final key = entry.key;
-        if (!names && _data.contains(key)) continue;
-        path.add(key);
-        walk(entry.value, here, !names && _names.contains(key));
-        path.removeLast();
-      }
-    }
-
-    walk(file.root, file.base, false);
-  }
-
-  /// The resource the `$id` [id] names, resolved against [base]; `null`
-  /// for one that is not a URI reference.
-  static Uri? _idUri(Object? id, Uri base) {
-    if (id is! String) return null;
-    try {
-      return base.resolveUri(_uriReference(id, '', r'$id')).removeFragment();
-    } on GenerateError {
-      return null;
-    }
-  }
-
-  static Object? _parse(String text, String label, Diagnostics diagnostics) {
-    // A byte order mark before the text is not part of it.
-    final source = text.startsWith('\u{FEFF}') ? text.substring(1) : text;
-    final trimmed = source.trimLeft();
-    final json = trimmed.isEmpty || trimmed.startsWith('{');
-    try {
-      if (json) return parseJson(source);
-      return parseYaml(
-        source,
-        (at, message) => diagnostics.warn('$label$at', message),
-      );
-    } on JsonSyntaxError catch (e) {
-      throw GenerateError(
-        label.isEmpty
-            ? '${e.line}:${e.column}'
-            : '$label:${e.line}:${e.column}',
-        e.message,
-      );
-    }
-  }
-
-  static OasVersion _version(Map<String, Object?> root) {
-    if (root.containsKey('swagger')) {
-      throw const GenerateError(
-        '#/swagger',
-        'Swagger 2.0 is not supported (convert it to OpenAPI 3.x first)',
-      );
-    }
-    final openapi = root['openapi'];
-    if (!root.containsKey('openapi')) {
-      throw const GenerateError('#', 'missing openapi version field');
-    }
-    if (openapi is! String) {
-      throw const GenerateError('#/openapi', 'openapi must be a string');
-    }
-    final match = RegExp(r'^3\.([012])\.\d+(-.+)?$').firstMatch(openapi);
-    if (match == null) {
-      throw GenerateError(
-        '#/openapi',
-        'unsupported OpenAPI version "$openapi" (3.0.x, 3.1.x or 3.2.x required)',
-      );
-    }
-    return switch (match.group(1)) {
-      '0' => OasVersion.v30,
-      '1' => OasVersion.v31,
-      _ => OasVersion.v32,
-    };
-  }
 }
-
-/// Keywords whose values are data, not schemas: their `$id`s name nothing.
-const _data = {'default', 'example', 'examples', 'const', 'enum'};
-
-/// Keywords and fields whose values map names to schemas or other objects,
-/// so their keys are names.
-const _names = {
-  'dependentSchemas',
-  'properties',
-  'patternProperties',
-  r'$defs',
-  'definitions',
-  'schemas',
-  'paths',
-  'webhooks',
-  // The maps of objects that hold schemas: `responses: {default: …}`.
-  'responses',
-  'parameters',
-  'requestBodies',
-  'headers',
-  'callbacks',
-  'pathItems',
-  'mediaTypes',
-  'encoding',
-};
 
 /// A pointer's token that is an index of an array.
 final _arrayIndex = RegExp(r'^(0|[1-9][0-9]*)$');
-
-/// A `%` without two hex digits after it.
-final _lonePercent = RegExp('%(?![0-9A-Fa-f]{2})');
-
-Uri _uriReference(String text, String at, String what) {
-  final Uri uri;
-  try {
-    uri = Uri.parse(text);
-  } on FormatException {
-    throw GenerateError(at, '$what is not a URI reference: $text');
-  }
-  // `Uri.parse` takes a `%` without two hex digits after it for itself.
-  if (_lonePercent.hasMatch(text)) {
-    throw GenerateError(at, '$what has a malformed percent-encoding: $text');
-  }
-  try {
-    Uri.decodeComponent(uri.path);
-    Uri.decodeComponent(uri.fragment);
-  } on FormatException {
-    throw GenerateError(at, '$what has a malformed percent-encoding: $text');
-  }
-  return uri;
-}

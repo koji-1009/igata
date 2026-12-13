@@ -1,0 +1,351 @@
+/// How Dart types relate: one type as another, one admitting every value of
+/// another, a typedef that refers to itself, the declarations types reach,
+/// and a type made nullable or not.
+library;
+
+import '../nominal_ir.dart';
+import '../semantics_ir.dart';
+
+/// The declarations of [decls] that [roots] and the types [used] reach, in
+/// the order of [decls].
+List<Decl> declsReached(
+  Iterable<Decl> roots,
+  Iterable<DartType> used,
+  List<Decl> decls,
+) {
+  final seen = Set<Decl>.identity();
+  final queue = [...roots];
+  void visit(DartType type) {
+    switch (type) {
+      case RefType(:final decl):
+        queue.add(decl);
+      case ListType(:final item):
+        visit(item);
+      case StreamType(item: final item?):
+        visit(item);
+      case MapType(:final value):
+        visit(value);
+      default:
+        break;
+    }
+  }
+
+  used.forEach(visit);
+  while (queue.isNotEmpty) {
+    final decl = queue.removeLast();
+    if (!seen.add(decl)) continue;
+    switch (decl) {
+      case ClassDecl():
+        for (final f in decl.fields) {
+          visit(f.type);
+        }
+        if (decl.additional case final additional?) visit(additional);
+        // The unions it is a variant of are what it implements.
+        queue.addAll(decl.unions);
+      case UnionDecl():
+        for (final v in decl.variants) {
+          visit(v.type);
+        }
+        queue.addAll(decl.unions);
+      case AliasDecl():
+        visit(decl.target);
+      case HolderDecl():
+        visit(decl.value);
+      case TupleDecl():
+        decl.items.forEach(visit);
+      case EnumDecl():
+        queue.addAll(decl.unions);
+    }
+  }
+  return [
+    for (final d in decls)
+      if (seen.contains(d)) d,
+  ];
+}
+
+/// [type], nullable as [nullable] says.
+DartType nullableAs(DartType type, bool nullable) {
+  if (nullable) return type.asNullable;
+  if (!type.nullable) return type;
+  if (type is RefType) {
+    final decl = type.decl;
+    if (decl is AliasDecl) return nullableAs(decl.target, false);
+  }
+  return type.nonNull;
+}
+
+/// The type of the one value [value] a property has.
+DartType constantType(Object? value) => switch (value) {
+  String() => const PrimType(Prim.string),
+  int() => const PrimType(Prim.integer),
+  double() => const PrimType(Prim.number),
+  bool() => const PrimType(Prim.boolean),
+  _ => const AnyType(nullable: false),
+};
+
+/// Whether [a] and [b] are one Dart type: a typedef as the type it names,
+/// declarations alike member for member and variant for variant (their
+/// names aside). [assumed] holds the declarations taken to be alike while
+/// they are compared: compared again inside themselves, they are.
+bool sameType(DartType a, DartType b, Set<(Decl, Decl)> assumed) {
+  final x = unaliased(a);
+  final y = unaliased(b);
+  if (x.nullable != y.nullable) return false;
+  return switch ((x, y)) {
+    (AnyType(), AnyType()) ||
+    (NeverType(), NeverType()) ||
+    (BytesType(), BytesType()) => true,
+    (PrimType(prim: final p), PrimType(prim: final q)) => p == q,
+    (ListType(item: final p), ListType(item: final q)) ||
+    (
+      MapType(value: final p),
+      MapType(value: final q),
+    ) => sameType(p, q, assumed),
+    (RefType(decl: final p), RefType(decl: final q)) => sameDecl(p, q, assumed),
+    _ => false,
+  };
+}
+
+bool _sameTypes(List<DartType> a, List<DartType> b, Set<(Decl, Decl)> assumed) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (!sameType(a[i], b[i], assumed)) return false;
+  }
+  return true;
+}
+
+/// [type], a typedef as the type it names, where that is known.
+DartType unaliased(DartType type) {
+  var t = type;
+  while (true) {
+    if (t case RefType(decl: final AliasDecl alias, :final nullable)
+        when alias.settled) {
+      t = nullable ? alias.target.asNullable : alias.target.nonNull;
+    } else {
+      return t;
+    }
+  }
+}
+
+/// Whether [a] and [b] are alike, as [sameType] says.
+bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
+  if (identical(a, b)) return true;
+  if (!assumed.add((a, b))) return true;
+  switch ((a, b)) {
+    case (final ClassDecl p, final ClassDecl q):
+      if (p.fields.length != q.fields.length || !_sameShape(p.shape, q.shape)) {
+        return false;
+      }
+      final (x, y) = (p.additional, q.additional);
+      if (x == null || y == null ? x != y : !sameType(x, y, assumed)) {
+        return false;
+      }
+      for (var i = 0; i < p.fields.length; i++) {
+        final f = p.fields[i];
+        final g = q.fields[i];
+        if (f.json != g.json ||
+            f.name != g.name ||
+            f.presence != g.presence ||
+            f.hasConstant != g.hasConstant ||
+            !jsonEquals(f.constant, g.constant) ||
+            !sameType(f.type, g.type, assumed)) {
+          return false;
+        }
+      }
+      return true;
+    case (final EnumDecl p, final EnumDecl q):
+      if (p.valueType != q.valueType || p.values.length != q.values.length) {
+        return false;
+      }
+      for (var i = 0; i < p.values.length; i++) {
+        if (p.values[i].name != q.values[i].name ||
+            !jsonEquals(p.values[i].json, q.values[i].json)) {
+          return false;
+        }
+      }
+      return true;
+    case (final UnionDecl p, final UnionDecl q):
+      if (p.exactlyOne != q.exactlyOne ||
+          p.discriminator != q.discriminator ||
+          p.variants.length != q.variants.length) {
+        return false;
+      }
+      for (var i = 0; i < p.variants.length; i++) {
+        final v = p.variants[i];
+        final w = q.variants[i];
+        if (v.direct != w.direct ||
+            !_sameShape(v.shape, w.shape) ||
+            !jsonEquals(v.discriminatorValues, w.discriminatorValues) ||
+            v.discriminatorDefault != w.discriminatorDefault ||
+            !sameType(v.type, w.type, assumed)) {
+          return false;
+        }
+      }
+      return true;
+    case (final TupleDecl p, final TupleDecl q):
+      return _sameTypes(p.items, q.items, assumed);
+    default:
+      return false;
+  }
+}
+
+/// Whether classes [a] and [b], two, are the same but for their names: the
+/// same fields of the same types, other values, and keys decoding checks.
+bool sameClass(ClassDecl a, ClassDecl b) {
+  if (a.fields.length != b.fields.length || a.additional != b.additional) {
+    return false;
+  }
+  for (var i = 0; i < a.fields.length; i++) {
+    final f = a.fields[i];
+    final g = b.fields[i];
+    if (f.json != g.json ||
+        f.name != g.name ||
+        f.type != g.type ||
+        f.presence != g.presence ||
+        f.hasConstant != g.hasConstant ||
+        !jsonEquals(f.constant, g.constant)) {
+      return false;
+    }
+  }
+  return _sameShape(a.shape, b.shape);
+}
+
+/// Whether decoding checks the same of a value by [s] and by [t].
+bool _sameShape(DecodeShape s, DecodeShape t) {
+  return s.kinds == t.kinds &&
+      sameKeys(s.required, t.required) &&
+      sameKeys(s.allowed, t.allowed) &&
+      sameKeys(s.forbidden, t.forbidden) &&
+      jsonEquals(s.fixed, t.fixed) &&
+      (s.literals == null
+          ? t.literals == null
+          : t.literals != null && jsonEquals(s.literals, t.literals));
+}
+
+/// Whether the type [a] admits every value of [b], another: `num` every
+/// `int` and `double`, a list of any items every list and tuple, and the
+/// empty list is a list of any items; so for maps, and a map of any values
+/// every object a class is.
+bool subsumes(DartType a, DartType b) => switch ((a, b)) {
+  (PrimType(prim: Prim.number), PrimType(prim: Prim.integer || Prim.float)) =>
+    true,
+  (
+    ListType(item: AnyType(nullable: true)),
+    ListType() || RefType(decl: TupleDecl(), nullable: false),
+  ) =>
+    true,
+  (MapType(value: AnyType(nullable: true)), MapType()) => true,
+  (
+    MapType(value: AnyType(nullable: true)),
+    RefType(decl: ClassDecl(), nullable: false),
+  ) =>
+    true,
+  (ListType(), ListType()) ||
+  (MapType(), MapType()) => _emptyOnly(b) && !_emptyOnly(a),
+  _ => false,
+};
+
+/// Whether every object the class [b] decodes, the class [a] decodes too,
+/// field for field: the keys [a] requires, fixes, admits and leaves out
+/// are so in [b] ([DecodeShape.within]), [a] has a field for each of
+/// [b]'s, and each key [b] admits has a value [a] admits there
+/// ([admitsAll]).
+bool classAdmitsAll(ClassDecl a, ClassDecl b) {
+  if (!b.shape.within(a.shape)) return false;
+  if (!b.fields.every((g) => a.fields.any((f) => f.json == g.json))) {
+    return false;
+  }
+  final bAllowed = b.shape.allowed;
+  // The values of the keys [b] has no field for, where it admits them.
+  final bOthers = bAllowed == null ? b.additional ?? const AnyType() : null;
+  for (final f in a.fields) {
+    final g = b.fields.where((g) => g.json == f.json).firstOrNull;
+    if (g != null) {
+      if (!admitsAll(f.type, g.type)) return false;
+    } else if (!b.shape.forbidden.contains(f.json) &&
+        (bAllowed == null || bAllowed.contains(f.json)) &&
+        (bOthers == null || !admitsAll(f.type, bOthers))) {
+      return false;
+    }
+  }
+  return bOthers == null || admitsAll(a.additional ?? const AnyType(), bOthers);
+}
+
+/// The members a union lowered has, with their types, by the typedef
+/// made for what refers to it inside it: it admits what they admit.
+final Expando<List<(Variant, DartType)>> loweredSoFar = Expando();
+
+/// Whether [type], as the type of the typedef [own] (made for a union
+/// being lowered, if one is), makes a typedef refer to itself: it refers,
+/// but through a declaration, to [own] or to the typedef of a schema being
+/// lowered, whose type is not known yet. (The typedef of another union
+/// being lowered names its declaration, or its one type where that does
+/// not refer to the union.)
+bool cyclic(DartType type, AliasDecl? own) => switch (type) {
+  ListType(item: final inner) ||
+  MapType(value: final inner) => cyclic(inner, own),
+  RefType(decl: final AliasDecl alias) =>
+    alias.settled
+        ? cyclic(alias.target, own)
+        : identical(alias, own) || loweredSoFar[alias] == null,
+  _ => false,
+};
+
+/// Whether [type] refers to [alias] but through a class or union: through
+/// lists, maps and the typedefs it names alone.
+bool reaches(DartType type, AliasDecl alias) => switch (type) {
+  ListType(item: final inner) ||
+  MapType(value: final inner) => reaches(inner, alias),
+  RefType(decl: final AliasDecl a) =>
+    identical(a, alias) || a.settled && reaches(a.target, alias),
+  _ => false,
+};
+
+/// Whether every value of [b] is one of [a], as their types say: the
+/// same type (a typedef as the type it names), `num` of `int` and
+/// `double`, a primitive type of an enum's values of its kind, a union of
+/// a member's (a typedef made for a union being lowered of a member's
+/// lowered so far: [loweredSoFar]), a list of a list's items.
+bool admitsAll(DartType a, DartType b) {
+  if (a == b) return true;
+  if (b.nullable && !a.nullable) return false;
+  final (x, y) = (unaliased(a).nonNull, unaliased(b).nonNull);
+  if (x == y) return true;
+  return switch ((x, y)) {
+    (AnyType(), _) || (_, NeverType()) => true,
+    (PrimType(prim: Prim.number), PrimType(prim: Prim.integer || Prim.float)) =>
+      true,
+    (PrimType(:final prim), RefType(decl: EnumDecl(:final values))) =>
+      values.every((v) => _ofPrim(prim, v.json)),
+    (ListType(item: final p), ListType(item: final q)) => admitsAll(p, q),
+    (RefType(decl: final UnionDecl u), _) => u.variants.any(
+      (v) => admitsAll(v.type, y),
+    ),
+    (RefType(decl: final AliasDecl a), _) => (loweredSoFar[a] ?? const []).any(
+      (m) => admitsAll(m.$2, y),
+    ),
+    _ => false,
+  };
+}
+
+/// Whether the primitive type [prim] admits every value [literalsInfo]
+/// lists.
+bool primAdmitsAll(PrimType prim, Info literalsInfo) {
+  final values = literalsInfo.literals!;
+  return values.every((v) => v == null || _ofPrim(prim.prim, v));
+}
+
+/// Whether [value] is of the Dart type [prim] says.
+bool _ofPrim(Prim prim, Object? value) => switch (prim) {
+  Prim.string => value is String,
+  Prim.integer => value is int,
+  Prim.number || Prim.float => value is num,
+  Prim.boolean => value is bool,
+};
+
+/// Whether [type] admits only the empty list or the empty map.
+bool _emptyOnly(DartType type) => switch (type) {
+  ListType(item: NeverType(nullable: false)) => true,
+  MapType(value: NeverType(nullable: false)) => true,
+  _ => false,
+};
