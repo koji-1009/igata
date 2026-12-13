@@ -7,6 +7,7 @@ typedef Code = String;
 class Error {
   required Code code;
   Detail? detail;
+  Code? again;
 }
 
 typedef Detail = String;

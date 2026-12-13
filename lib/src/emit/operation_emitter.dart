@@ -20,9 +20,8 @@ String emitOperations({
   required String clientImport,
   required String modelsImport,
   required List<String> header,
-  bool integerByNotation = false,
 }) {
-  final codec = Codec(inModels: false, integerByNotation: integerByNotation);
+  final codec = Codec(inModels: false);
   final body = CodeWriter();
   final schema = '${name}Schema';
   final base = '${name}OperationBase';
@@ -352,6 +351,7 @@ void _pathSegments(CodeWriter w, Codec codec, OperationIR op) {
       final args = <String, Object>{
         if (param.style != 'simple') 'style': param.style,
         if (param.explode) 'explode': 'true',
+        if (param.allowReserved) 'allowReserved': 'true',
       };
       final named = _named(args).replaceAll("'true'", 'true');
       parts.add(
@@ -521,6 +521,7 @@ void _toRawRequest(CodeWriter w, Codec codec, OperationIR op) {
           final how = [
             if (p.style == 'cookie') ", style: 'cookie'",
             if (!p.explode) ', explode: false',
+            if (p.allowReserved) ', allowReserved: true',
           ].join();
           w.line(
             'igataCookieParameter(cookies, ${dartString(p.json)}, $value$how);',
@@ -665,32 +666,32 @@ void _encodeBody(
 }
 
 /// Writes the loop that adds the members of `fields`, a form's object, to
-/// the pairs [into], each with the style and explode [encoding] gives it
-/// (form, exploded, where it names none).
+/// the pairs [into], each with the style, explode and allowReserved
+/// [encoding] gives it (form, exploded, not kept, where it names none).
 void _formFields(
   CodeWriter w,
   String into,
-  Map<String, (String, bool)> encoding,
+  Map<String, FieldEncoding> encoding,
 ) {
   w.block('for (final MapEntry(:key, value: field) in fields.entries) {', () {
     if (encoding.isEmpty) {
       w.line('igataQueryParameter($into, key, field);');
       return;
     }
-    final entries = encoding.entries
-        .map(
-          (e) =>
-              '${dartString(e.key)}: (${dartString(e.value.$1)}, ${e.value.$2})',
-        )
-        .join(', ');
+    final entries = [
+      for (final MapEntry(:key, value: (style, explode, allowReserved))
+          in encoding.entries)
+        '${dartString(key)}: (${dartString(style)}, $explode, $allowReserved)',
+    ].join(', ');
     w
       ..line(
-        'final (style, explode) = const <String, (String, bool)>'
-        "{$entries}[key] ?? ('form', true);",
+        'final (style, explode, allowReserved) = '
+        'const <String, (String, bool, bool)>'
+        "{$entries}[key] ?? ('form', true, false);",
       )
       ..line(
         'igataQueryParameter($into, key, field, style: style, '
-        'explode: explode);',
+        'explode: explode, allowReserved: allowReserved);',
       );
   });
 }
@@ -701,7 +702,7 @@ void _formFields(
 void _formValue(
   CodeWriter w,
   String value,
-  Map<String, (String, bool)> encoding,
+  Map<String, FieldEncoding> encoding,
   void Function(String text) use,
 ) {
   w.block('if ($value case final Map<String, Object?> fields) {', () {
@@ -1013,7 +1014,7 @@ void _result(CodeWriter w, Codec codec, OperationIR op) {
     for (final resp in op.responses)
       if (resp.isSuccess) resp,
   ];
-  final throws = 'throw ApiStatusException<$other>(other, response)';
+  final throws = 'throw ApiStatusException<$other>(other)';
   // The arm of a documented 2xx variant: its data. A pattern variable of
   // `Null` would be `dynamic`, and one of `Never` would make the switch
   // dead code.
@@ -1042,9 +1043,6 @@ void _result(CodeWriter w, Codec codec, OperationIR op) {
         ..line('@override')
         ..line('int get status => response.statusCode;')
         ..line()
-        ..line('@override')
-        ..line('bool get isOk => status >= 200 && status < 300;')
-        ..line()
         ..line('/// The data of a documented 2xx response; throws')
         ..line('/// [ApiStatusException] of [$other] for any other.')
         ..line('@override');
@@ -1072,7 +1070,7 @@ void _result(CodeWriter w, Codec codec, OperationIR op) {
     ..line()
     ..line('/// Every variant of [$r] but the documented 2xx ones: those')
     ..line('/// `dataOrThrow` throws for.')
-    ..block('sealed class $other extends $r {', () {
+    ..block('sealed class $other extends $r implements ApiOtherResult {', () {
       w.line('const $other(super.response);');
     });
   for (final resp in op.responses) {
@@ -1210,7 +1208,11 @@ void _servers(CodeWriter w, List<ServerIR> servers, String className) {
       }
       w.block('static Uri ${s.name}({', () {
         for (final (_, dart, d, _) in s.variables) {
-          w.line('String $dart = ${dartString(d)},');
+          w.line(
+            d == null
+                ? 'required String $dart,'
+                : 'String $dart = ${dartString(d)},',
+          );
         }
       }, '}) {');
       w.indent(() {
@@ -1658,7 +1660,7 @@ String _textMap(String v, List<(String, String)> arms, String otherwise) {
 String _formObject(
   DartType type,
   String pairs,
-  Map<String, (String, bool)> encoding,
+  Map<String, FieldEncoding> encoding,
 ) {
   final (shapes, _) = _merged(
     _objects(type) ?? const [],
@@ -1671,7 +1673,11 @@ String _formObject(
   final properties = [
     for (final (key, shape) in shapes)
       if (shape.isNotEmpty)
-        if (encoding[key] ?? ('form', true) case (final style, final explode))
+        if (encoding[key] ?? ('form', true, false) case (
+          final style,
+          final explode,
+          _,
+        ))
           property(key, shape, style, explode),
   ];
   return 'igataFormObject($pairs, '
@@ -1681,11 +1687,7 @@ String _formObject(
 /// An expression for the JSON value of [v], an expression for the object a
 /// form is ([_formObject]), for [type] to decode: each field read as a
 /// parameter is, by its [encoding] ([_merged]).
-String _formJson(
-  DartType type,
-  String v,
-  Map<String, (String, bool)> encoding,
-) {
+String _formJson(DartType type, String v, Map<String, FieldEncoding> encoding) {
   final (arms, otherwise) = _merged(
     _objects(type) ?? const [],
     (key, type) => _textJson(

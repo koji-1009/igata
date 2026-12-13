@@ -19,9 +19,8 @@ String emitModels(
   required String fileName,
   required String clientImport,
   Serializer serializer = Serializer.plain,
-  bool integerByNotation = false,
 }) {
-  final codec = Codec(inModels: true, integerByNotation: integerByNotation)
+  final codec = Codec(inModels: true)
     ..use('_deepEquals')
     ..use('_deepHash');
   final body = CodeWriter();
@@ -633,11 +632,36 @@ void _enum(CodeWriter w, Codec codec, EnumDecl e) {
   });
 }
 
+/// Whether every variant of [u] is an `Equatable` under equatable: a class
+/// (an object's, a tuple's, a wrapper), or a union whose variants all are;
+/// not an `enum`.
+bool _allEquatable(UnionDecl u) =>
+    u.variants.isNotEmpty &&
+    u.variants.every(
+      (v) =>
+          !v.direct ||
+          switch (v.type) {
+            RefType(decl: EnumDecl()) => false,
+            RefType(decl: final UnionDecl inner) => _allEquatable(inner),
+            _ => true,
+          },
+    );
+
 void _union(CodeWriter w, Codec codec, UnionDecl u, Serializer serializer) {
   w
     ..doc(u.doc)
     ..deprecated(u.doc);
-  w.block('sealed class ${u.name}${_implements(u.unions)} {', () {
+  // Under equatable, a union whose variants are all `Equatable` is one too,
+  // so the union is their one nearest common supertype (`[cat, dog]` is a
+  // `List<Pet>`).
+  final supertypes = [
+    for (final union in u.unions) union.name,
+    if (serializer == Serializer.equatable && _allEquatable(u)) 'Equatable',
+  ];
+  final implements = supertypes.isEmpty
+      ? ''
+      : ' implements ${supertypes.join(', ')}';
+  w.block('sealed class ${u.name}$implements {', () {
     w
       ..line(
         '/// Decodes a [${u.name}] from [json], the JSON at [path]; throws',

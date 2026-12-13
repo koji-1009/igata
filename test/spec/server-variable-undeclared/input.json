@@ -1,0 +1,12 @@
+{
+  "openapi": "3.1.0",
+  "servers": [
+    {
+      "url": "https://{region}.example.com/{version}/{region}/{tenant-id}",
+      "description": "A name in braces that variables does not have is a required argument, after the variables, in the order the URL first names them.",
+      "variables": { "version": { "default": "v1" } }
+    },
+    { "url": "https://{host}", "description": "So with no variables." }
+  ],
+  "paths": {}
+}

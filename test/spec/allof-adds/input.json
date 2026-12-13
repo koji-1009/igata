@@ -36,7 +36,7 @@
         ]
       },
       "Double": { "allOf": [{ "$ref": "#/components/schemas/Amount" }, { "format": "double" }] },
-      "Binary": { "allOf": [{ "$ref": "#/components/schemas/Text" }, { "format": "binary" }] },
+      "Binary": { "allOf": [{ "$ref": "#/components/schemas/Text" }, { "contentEncoding": "binary" }] },
       "NoSecret": {
         "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "not": { "required": ["secret"] } }]
       },

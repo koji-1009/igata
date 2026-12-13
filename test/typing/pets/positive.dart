@@ -55,6 +55,11 @@ ApiResult<Never> gone(GetGoneResult result) => result;
 ApiResult<Null> nothing(GetNullResult result) => result;
 ApiDataResult<Pet> found(GetPetResult result) => result;
 
+/// The others are an [ApiOtherResult], which an exception of any operation
+/// holds.
+ApiOtherResult other(GetPetResultOther result) => result;
+int failed(ApiStatusException e) => e.result.status;
+
 /// The write view has no readOnly id, which is not required; an optional
 /// nullable property is left out, null, or a value. A void result to come
 /// throws or completes.
@@ -104,3 +109,30 @@ final ApiClient configured = client
     .withFetch((next) => (request) => next(request))
     .withOrigin(Uri.parse('http://localhost:8080'))
     .withBaseUrl(null);
+
+/// The cache of doc/recipes.md: keyed by the operation, of the results
+/// dataOrThrow returns for.
+ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
+  final results = <Object, (DateTime, Object?)>{};
+  final pending = <Object, Future<Object?>>{};
+  return api.withSend((next) {
+    Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
+      if (operation is! QueryOperation) return next(operation);
+      if (results[operation] case (final at, final R result)
+          when DateTime.now().difference(at) < ttl) {
+        return result;
+      }
+      final result =
+          await (pending[operation] ??= next(
+                operation,
+              ).whenComplete(() => pending.remove(operation)))
+              as R;
+      if (result is! ApiOtherResult) {
+        results[operation] = (DateTime.now(), result);
+      }
+      return result;
+    }
+
+    return send;
+  });
+}

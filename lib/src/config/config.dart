@@ -41,6 +41,9 @@ final class const Config({
   /// `loose_nullable`.
   final bool? looseNullable,
 
+  /// `binary_format`.
+  final bool? binaryFormat,
+
   /// `omittable`.
   final bool? omittable,
 
@@ -124,6 +127,7 @@ final class const Config({
       name: string('name'),
       client: string('client'),
       looseNullable: boolean('loose_nullable'),
+      binaryFormat: boolean('binary_format'),
       omittable: boolean('omittable'),
       omitVersion: boolean('omit_version'),
     );
@@ -138,6 +142,7 @@ final class const Config({
     'name',
     'client',
     'loose_nullable',
+    'binary_format',
     'omittable',
     'omit_version',
   ];
@@ -155,6 +160,7 @@ output: $output
 # name: Api                  # ApiSchema, ApiServers, ApiOperations
 # client: client.dart        # the runtime's import URI from the output directory
 # loose_nullable: false      # read 3.0 nullable: true as "this schema or null"
+# binary_format: false       # read 3.1 and 3.2 format: binary as bytes, as 3.0 does
 # omittable: true            # Omittable<T?> for optional nullable properties
 # omit_version: false        # leave the version out of each file's first line
 ''';

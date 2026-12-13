@@ -92,7 +92,7 @@
       },
       "Attachment": {
         "type": "object",
-        "properties": { "file": { "type": "string", "format": "binary" } },
+        "properties": { "file": { "type": "string", "contentEncoding": "binary" } },
         "required": ["file"]
       }
     }

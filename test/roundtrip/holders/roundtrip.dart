@@ -131,7 +131,9 @@ void main() {
       }),
       body: Cons(1, Cons(2, null)),
     );
-    final hook = SendShapeWebhook.fromRawRequest(operation.toRawRequest(base));
+    final hook = ReceiveShapeWebhook.fromRawRequest(
+      operation.toRawRequest(base),
+    );
     expect(hook.shape, operation.shape);
     expect(hook.xTree, operation.xTree);
     expect(hook.body, operation.body);

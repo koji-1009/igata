@@ -46,11 +46,11 @@ RawRequest request({
 
 /// The request of the `params` webhook with the parameters it requires,
 /// [query] after them, and [headers] and [cookie] more.
-SendParamsWebhook params({
+PostParamsWebhook params({
   String query = '',
   Map<String, String> headers = const {},
   String cookie = '',
-}) => SendParamsWebhook.fromRawRequest(
+}) => PostParamsWebhook.fromRawRequest(
   request(
     query: 'id=1&$query',
     headers: {'x-name': 'n', 'cookie': 'session=s; $cookie', ...headers},
@@ -87,7 +87,7 @@ Matcher bodyException(String message) => throwsA(
 void main() {
   group('parameters', () {
     test('are read as an operation sends them', () {
-      const operation = SendParamsOperation(
+      const operation = PostParamsOperation(
         id: 7,
         xName: 'Tama',
         session: 's+1 é',
@@ -127,10 +127,10 @@ void main() {
         prefs: ['p', 'q'],
         theme: Color(r: 14, g: 15),
       );
-      final hook = SendParamsWebhook.fromRawRequest(
+      final hook = PostParamsWebhook.fromRawRequest(
         operation.toRawRequest(base),
       );
-      const expected = SendParamsWebhook(
+      const expected = PostParamsWebhook(
         id: 7,
         xName: 'Tama',
         session: 's+1 é',
@@ -174,33 +174,33 @@ void main() {
       expect(hook.hashCode, expected.hashCode);
       expect(
         hook,
-        isNot(const SendParamsWebhook(id: 7, xName: 'Tama', session: 's')),
+        isNot(const PostParamsWebhook(id: 7, xName: 'Tama', session: 's')),
       );
-      expect('$hook', 'SendParamsWebhook(POST params)');
+      expect('$hook', 'PostParamsWebhook(POST params)');
     });
 
     test('a parameter the request does not have is null', () {
       expect(
         params(),
-        const SendParamsWebhook(id: 1, xName: 'n', session: 's'),
+        const PostParamsWebhook(id: 1, xName: 'n', session: 's'),
       );
     });
 
     test('a required parameter the request does not have throws', () {
       expect(
-        () => SendParamsWebhook.fromRawRequest(
+        () => PostParamsWebhook.fromRawRequest(
           request(headers: {'x-name': 'n', 'cookie': 'session=s'}),
         ),
         parameterException('query', 'id', 'missing'),
       );
       expect(
-        () => SendParamsWebhook.fromRawRequest(
+        () => PostParamsWebhook.fromRawRequest(
           request(query: 'id=1', headers: {'cookie': 'session=s'}),
         ),
         parameterException('header', 'X-Name', 'missing'),
       );
       expect(
-        () => SendParamsWebhook.fromRawRequest(
+        () => PostParamsWebhook.fromRawRequest(
           request(query: 'id=1', headers: {'x-name': 'n'}),
         ),
         parameterException('cookie', 'session', 'missing'),
@@ -221,7 +221,7 @@ void main() {
         );
       }
       try {
-        SendParamsWebhook.fromRawRequest(request(query: 'id=1'));
+        PostParamsWebhook.fromRawRequest(request(query: 'id=1'));
         fail('read');
       } on RequestParameterException catch (e) {
         expect(e.cause, isNull);
@@ -269,7 +269,7 @@ void main() {
         );
       }
       expect(
-        () => SendParamsWebhook.fromRawRequest(
+        () => PostParamsWebhook.fromRawRequest(
           request(
             query: 'id=1.5',
             headers: {'x-name': 'n', 'cookie': 'session=s'},
@@ -429,7 +429,7 @@ void main() {
       expect(cookies.flavor, const Color(r: 1, g: 2));
       expect(params(cookie: 'crumbs').crumbs, ['']);
       expect(
-        SendParamsWebhook.fromRawRequest(
+        PostParamsWebhook.fromRawRequest(
           request(
             query: 'id=1',
             headers: {'x-name': 'n', 'cookie': ' session=a+b ;;'},
@@ -461,31 +461,31 @@ void main() {
     });
 
     test('the querystring is the whole query', () {
-      const search = SearchOperation(
+      const search = GetSearchOperation(
         q: Exploded(term: 'a b', color: Color(r: 1, g: 2)),
       );
       expect(
-        SearchWebhook.fromRawRequest(search.toRawRequest(base)),
-        const SearchWebhook(
+        GetSearchWebhook.fromRawRequest(search.toRawRequest(base)),
+        const GetSearchWebhook(
           q: Exploded(term: 'a b', color: Color(r: 1, g: 2)),
         ),
       );
       expect(
-        SearchWebhook.fromRawRequest(
-          const SearchOperation().toRawRequest(base),
+        GetSearchWebhook.fromRawRequest(
+          const GetSearchOperation().toRawRequest(base),
         ),
-        const SearchWebhook(),
+        const GetSearchWebhook(),
       );
-      const raw = RawQueryOperation(q: 'a=1&b=%20');
+      const raw = GetRawQueryOperation(q: 'a=1&b=%20');
       expect(
-        RawQueryWebhook.fromRawRequest(raw.toRawRequest(base)),
-        const RawQueryWebhook(q: 'a=1&b=%20'),
+        GetRawQueryWebhook.fromRawRequest(raw.toRawRequest(base)),
+        const GetRawQueryWebhook(q: 'a=1&b=%20'),
       );
       expect(
-        RawQueryWebhook.fromRawRequest(
-          const RawQueryOperation().toRawRequest(base),
+        GetRawQueryWebhook.fromRawRequest(
+          const GetRawQueryOperation().toRawRequest(base),
         ),
-        const RawQueryWebhook(),
+        const GetRawQueryWebhook(),
       );
     });
   });
@@ -505,26 +505,26 @@ void main() {
         additionalProperties: {'extra': 9},
       );
       expect(
-        SendFormWebhook.fromRawRequest(
-          const SendFormOperation(body: form).toRawRequest(base),
+        PostFormWebhook.fromRawRequest(
+          const PostFormOperation(body: form).toRawRequest(base),
         ),
-        const SendFormWebhook(body: form),
+        const PostFormWebhook(body: form),
       );
     });
 
     test("an exploded object's are the keys of no other property", () {
       const body = Exploded(term: 't', color: Color(r: 1, g: 2));
       expect(
-        SendExplodedWebhook.fromRawRequest(
-          const SendExplodedOperation(body: body).toRawRequest(base),
+        PostFormExplodedWebhook.fromRawRequest(
+          const PostFormExplodedOperation(body: body).toRawRequest(base),
         ),
-        const SendExplodedWebhook(body: body),
+        const PostFormExplodedWebhook(body: body),
       );
     });
 
     test('without properties is each field as its text', () {
-      final hook = SendAnyFormWebhook.fromRawRequest(
-        const SendAnyFormOperation(
+      final hook = PostFormAnyWebhook.fromRawRequest(
+        const PostFormAnyOperation(
           body: {
             'a': 'x y',
             'b': [1, 2],
@@ -538,9 +538,9 @@ void main() {
         'c': 'true',
       });
       expect(
-        SendAnythingWebhook.fromRawRequest(
-          const SendAnythingOperation(
-            body: SendAnythingBodyForm({
+        PostAnythingWebhook.fromRawRequest(
+          const PostAnythingOperation(
+            body: PostAnythingBodyForm({
               'a': 1,
               'b': ['x', 'y'],
             }),
@@ -561,17 +561,17 @@ void main() {
           GuildInvite(guild: 1, notify: true, to: ['a', 'b']),
         ]) {
           expect(
-            SendInviteWebhook.fromRawRequest(
-              SendInviteOperation(body: SendInviteBodyForm(invite))
+            PostInviteWebhook.fromRawRequest(
+              PostInviteOperation(body: PostInviteBodyForm(invite))
                   .toRawRequest(base),
             ),
-            SendInviteWebhook(body: invite),
+            PostInviteWebhook(body: invite),
           );
         }
         expect(
-          () => SendInviteWebhook.fromRawRequest(
-            const SendInviteOperation(
-              body: SendInviteBodyForm(GuildInvite(guild: 1, to: ['a'])),
+          () => PostInviteWebhook.fromRawRequest(
+            const PostInviteOperation(
+              body: PostInviteBodyForm(GuildInvite(guild: 1, to: ['a'])),
             ).toRawRequest(base),
           ),
           bodyException(r'$.to: expected an array, got a string'),
@@ -580,8 +580,8 @@ void main() {
     );
 
     test('a value its type does not admit throws RequestBodyException', () {
-      SendFormWebhook read(String text) =>
-          SendFormWebhook.fromRawRequest(request(body: text));
+      PostFormWebhook read(String text) =>
+          PostFormWebhook.fromRawRequest(request(body: text));
       expect(read('term=a+b&page=2').body, const Form(term: 'a b', page: 2));
       expect(
         () => read('page=x'),
@@ -597,7 +597,7 @@ void main() {
 
   group('a multipart body', () {
     test('is read as an operation sends it', () async {
-      final body = UploadRequest(
+      final body = PostUploadRequest(
         file: BinaryContent(
           bytes('PDF'),
           filename: 'a.pdf',
@@ -630,12 +630,12 @@ void main() {
         ],
         additionalProperties: {'extra': 5},
       );
-      final hook = UploadWebhook.fromRawRequest(
-        await received(UploadOperation(body: body).toRawRequest(base)),
+      final hook = PostUploadWebhook.fromRawRequest(
+        await received(PostUploadOperation(body: body).toRawRequest(base)),
       );
       expect(
         hook.body,
-        UploadWebhookBody(
+        PostUploadWebhookBody(
           file: BinaryContent(
             bytes('PDF'),
             filename: 'a.pdf',
@@ -674,7 +674,7 @@ void main() {
     test(
       "a union's value and Object?'s are a file, JSON or the text, by the part",
       () {
-        final hook = UploadWebhook.fromRawRequest(
+        final hook = PostUploadWebhook.fromRawRequest(
           multipart([
             ('Content-Disposition: form-data; name="either"', '5'),
             (
@@ -707,9 +707,9 @@ void main() {
     );
 
     test('without properties is each field as its text, or a file', () async {
-      final hook = UploadAnyWebhook.fromRawRequest(
+      final hook = PostUploadAnyWebhook.fromRawRequest(
         await received(
-          UploadAnyOperation(
+          PostUploadAnyOperation(
             body: {
               'a': 'x',
               'b': [1, 2],
@@ -730,9 +730,9 @@ void main() {
         ),
       });
       expect(
-        SendAnythingWebhook.fromRawRequest(
-          const SendAnythingOperation(
-            body: SendAnythingBodyMultipart({
+        PostAnythingWebhook.fromRawRequest(
+          const PostAnythingOperation(
+            body: PostAnythingBodyMultipart({
               'a': 1,
               'b': {'k': true},
             }),
@@ -753,23 +753,23 @@ void main() {
           GuildInvite(guild: 1, notify: true, to: ['a', 'b']),
         ]) {
           expect(
-            SendInviteWebhook.fromRawRequest(
-              SendInviteOperation(body: SendInviteBodyMultipart(invite))
+            PostInviteWebhook.fromRawRequest(
+              PostInviteOperation(body: PostInviteBodyMultipart(invite))
                   .toRawRequest(base),
             ),
-            SendInviteWebhook(body: invite),
+            PostInviteWebhook(body: invite),
           );
         }
       },
     );
 
     test('of no parts is an empty object', () {
-      expect(UploadAnyWebhook.fromRawRequest(multipart([])).body, isEmpty);
+      expect(PostUploadAnyWebhook.fromRawRequest(multipart([])).body, isEmpty);
       expect(
-        UploadWebhook.fromRawRequest(
+        PostUploadWebhook.fromRawRequest(
           multipart([], contentType: 'multipart/form-data; BOUNDARY="b"'),
         ).body,
-        const UploadWebhookBody(),
+        const PostUploadWebhookBody(),
       );
     });
 
@@ -788,7 +788,7 @@ void main() {
         multipart([('Content-Type: text/plain', 'x')]),
       ]) {
         expect(
-          () => UploadAnyWebhook.fromRawRequest(raw),
+          () => PostUploadAnyWebhook.fromRawRequest(raw),
           bodyException('body is not multipart'),
         );
       }
@@ -796,13 +796,13 @@ void main() {
 
     test('a part its type does not admit throws RequestBodyException', () {
       expect(
-        () => UploadWebhook.fromRawRequest(
+        () => PostUploadWebhook.fromRawRequest(
           multipart([('Content-Disposition: form-data; name="count"', 'x')]),
         ),
         bodyException(r'$.count: expected an integer, got a string'),
       );
       expect(
-        () => UploadWebhook.fromRawRequest(
+        () => PostUploadWebhook.fromRawRequest(
           multipart([('Content-Disposition: form-data; name="owner"', '{')]),
         ),
         bodyException(r'$: not JSON'),
@@ -814,19 +814,19 @@ void main() {
     test(
       'is read by the media type of its content-type, or else the first',
       () {
-        SendBodyWebhook read(RawRequest request) =>
-            SendBodyWebhook.fromRawRequest(request);
+        PostBodyWebhook read(RawRequest request) =>
+            PostBodyWebhook.fromRawRequest(request);
         expect(
           read(
-            const SendBodyOperation(
-              body: SendBodyBodyJson(Pet(id: 1, name: 'Tama')),
+            const PostBodyOperation(
+              body: PostBodyBodyJson(Pet(id: 1, name: 'Tama')),
             ).toRawRequest(base),
           ).body,
           const Pet(id: 1, name: 'Tama'),
         );
         expect(
           read(
-            const SendBodyOperation(body: SendBodyBodyText('hi'))
+            const PostBodyOperation(body: PostBodyBodyText('hi'))
                 .toRawRequest(base),
           ).body,
           'hi',
@@ -850,14 +850,14 @@ void main() {
           const Pet(id: 2),
         );
         expect(
-          read(const SendBodyOperation().toRawRequest(base)),
-          const SendBodyWebhook(),
+          read(const PostBodyOperation().toRawRequest(base)),
+          const PostBodyWebhook(),
         );
       },
     );
 
     test('a union is the member the discriminator names, else its default', () {
-      Animal read(String body) => SendAnimalWebhook.fromRawRequest(
+      Animal read(String body) => PostAnimalWebhook.fromRawRequest(
         request(headers: {'content-type': 'application/json'}, body: body),
       ).body;
       expect(
@@ -879,7 +879,7 @@ void main() {
     });
 
     test('JSON that does not parse, or is not of its type, throws', () {
-      SendPetWebhook read(Object body) => SendPetWebhook.fromRawRequest(
+      PostPetWebhook read(Object body) => PostPetWebhook.fromRawRequest(
         request(headers: {'content-type': 'application/json'}, body: body),
       );
       expect(read('{"id": 1}').body, const Pet(id: 1));
@@ -890,7 +890,7 @@ void main() {
         bodyException(r'$.id: expected an integer, got a string'),
       );
       expect(
-        () => SendPetWebhook.fromRawRequest(request()),
+        () => PostPetWebhook.fromRawRequest(request()),
         bodyException(r'$: expected an object, got null'),
       );
       try {
@@ -908,14 +908,14 @@ void main() {
 
     test('without a schema is any JSON value, and optional null', () {
       expect(
-        SendJsonWebhook.fromRawRequest(
-          const SendJsonOperation(body: [1, 'a']).toRawRequest(base),
+        PostJsonWebhook.fromRawRequest(
+          const PostJsonOperation(body: [1, 'a']).toRawRequest(base),
         ).body,
         [1, 'a'],
       );
       expect(
-        SendJsonWebhook.fromRawRequest(
-          const SendJsonOperation().toRawRequest(base),
+        PostJsonWebhook.fromRawRequest(
+          const PostJsonOperation().toRawRequest(base),
         ).body,
         isNull,
       );
@@ -923,16 +923,16 @@ void main() {
 
     test('of bytes is its bytes', () async {
       expect(
-        SendBytesWebhook.fromRawRequest(
-          SendBytesOperation(body: BinaryContent(Uint8List.fromList([1, 2])))
+        PostBytesWebhook.fromRawRequest(
+          PostBytesOperation(body: BinaryContent(Uint8List.fromList([1, 2])))
               .toRawRequest(base),
         ).body,
         [1, 2],
       );
       expect(
-        SendBytesWebhook.fromRawRequest(
+        PostBytesWebhook.fromRawRequest(
           await received(
-            SendBytesOperation(
+            PostBytesOperation(
               body: BinaryContent.stream(Stream.value([3]), length: 1),
             ).toRawRequest(base),
           ),
@@ -940,8 +940,8 @@ void main() {
         [3],
       );
       expect(
-        SendBytesWebhook.fromRawRequest(
-          const SendBytesOperation().toRawRequest(base),
+        PostBytesWebhook.fromRawRequest(
+          const PostBytesOperation().toRawRequest(base),
         ).body,
         isNull,
       );
@@ -950,34 +950,34 @@ void main() {
 
   group('a stream body', () {
     test('is its items, from the body stream or the body', () async {
-      final lines = SendLinesWebhook.fromRawRequest(
-        SendLinesOperation(
-          body: SendLinesBodyJsonLines(
+      final lines = PostLinesWebhook.fromRawRequest(
+        PostLinesOperation(
+          body: PostLinesBodyJsonLines(
             Stream.fromIterable(const [Pet(id: 1), Pet(id: 2)]),
           ),
         ).toRawRequest(base),
       );
       expect(await lines.body!.toList(), const [Pet(id: 1), Pet(id: 2)]);
-      final seq = SendLinesWebhook.fromRawRequest(
-        SendLinesOperation(
-          body: SendLinesBodyJsonSeq(Stream.value(const Pet(id: 3))),
+      final seq = PostLinesWebhook.fromRawRequest(
+        PostLinesOperation(
+          body: PostLinesBodyJsonSeq(Stream.value(const Pet(id: 3))),
         ).toRawRequest(base),
       );
       expect(await seq.body!.toList(), const [Pet(id: 3)]);
-      final body = SendLinesWebhook.fromRawRequest(
+      final body = PostLinesWebhook.fromRawRequest(
         request(body: '{"id": 4}\n'),
       );
       expect(await body.body!.toList(), const [Pet(id: 4)]);
       expect(
-        SendLinesWebhook.fromRawRequest(
-          const SendLinesOperation().toRawRequest(base),
+        PostLinesWebhook.fromRawRequest(
+          const PostLinesOperation().toRawRequest(base),
         ).body,
         isNull,
       );
     });
 
     test('ends at an item it cannot read', () async {
-      final hook = SendLinesWebhook.fromRawRequest(
+      final hook = PostLinesWebhook.fromRawRequest(
         request(
           headers: {'content-type': 'application/jsonl'},
           body: '{"id": 1}\n{"id": "2"}\n',
@@ -989,7 +989,7 @@ void main() {
         bodyException(r'$[1].id: expected an integer, got a string'),
       );
       expect(items, const [Pet(id: 1)]);
-      final raw = SendRawLinesWebhook.fromRawRequest(
+      final raw = PostRawLinesWebhook.fromRawRequest(
         request(body: '1\n"a"\nnull\n{\n'),
       );
       final values = <Object?>[];
@@ -999,7 +999,7 @@ void main() {
       );
       expect(values, [1, 'a', null]);
       await expectLater(
-        SendRawLinesWebhook.fromRawRequest(request(body: [0xFF, 0x0A])).body
+        PostRawLinesWebhook.fromRawRequest(request(body: [0xFF, 0x0A])).body
             .toList(),
         bodyException('body is not UTF-8'),
       );
@@ -1008,7 +1008,7 @@ void main() {
 
   group('a response', () {
     test('is written as the operation reads it', () {
-      final raw = const SendParamsWebhookResponse200(
+      final raw = const PostParamsWebhookResponse200(
         body: Pet(id: 1, name: 'Tama'),
         xCount: 2,
         xIds: [1, 2],
@@ -1025,11 +1025,11 @@ void main() {
         'x-note': ['n'],
         'content-type': ['application/json'],
       });
-      final result = const SendParamsOperation(
+      final result = const PostParamsOperation(
         id: 1,
         xName: 'n',
         session: 's',
-      ).decodeResponse(raw) as SendParamsResult200;
+      ).decodeResponse(raw) as PostParamsResult200;
       expect(result.data, const Pet(id: 1, name: 'Tama'));
       expect(result.xCount, 2);
       expect(result.xIds, [1, 2]);
@@ -1039,23 +1039,23 @@ void main() {
     });
 
     test('of a range or default takes its status code', () {
-      const refused = SendParamsWebhookResponse4XX(404, body: 'nope');
+      const refused = PostParamsWebhookResponse4XX(404, body: 'nope');
       final raw = refused.toRawResponse();
       expect(raw.statusCode, 404);
       expect(raw.headers, {
         'content-type': ['text/plain'],
       });
       expect(
-        (const SendParamsOperation(
+        (const PostParamsOperation(
           id: 1,
           xName: 'n',
           session: 's',
-        ).decodeResponse(raw) as SendParamsResult4XX).data,
+        ).decodeResponse(raw) as PostParamsResult4XX).data,
         'nope',
       );
       expect(
         () =>
-            const SendParamsWebhookResponse4XX(500, body: 'x').toRawResponse(),
+            const PostParamsWebhookResponse4XX(500, body: 'x').toRawResponse(),
         throwsA(
           isA<ArgumentError>().having(
             (e) => e.message,
@@ -1064,17 +1064,17 @@ void main() {
           ),
         ),
       );
-      final otherwise = const SendParamsWebhookResponseDefault(503)
+      final otherwise = const PostParamsWebhookResponseDefault(503)
           .toRawResponse();
       expect(otherwise.statusCode, 503);
       expect(otherwise.headers, isEmpty);
       expect(otherwise.body, isEmpty);
       expect(
-        const SendParamsWebhookResponse201().toRawResponse().headers,
+        const PostParamsWebhookResponse201().toRawResponse().headers,
         isEmpty,
       );
       expect(
-        const SendParamsWebhookResponse201(xCount: 3).toRawResponse().headers,
+        const PostParamsWebhookResponse201(xCount: 3).toRawResponse().headers,
         {
           'x-count': ['3'],
         },
@@ -1083,46 +1083,46 @@ void main() {
 
     test('has == by its status and fields, and toString', () {
       expect(
-        const SendParamsWebhookResponse4XX(404, body: 'a'),
-        const SendParamsWebhookResponse4XX(404, body: 'a'),
+        const PostParamsWebhookResponse4XX(404, body: 'a'),
+        const PostParamsWebhookResponse4XX(404, body: 'a'),
       );
       expect(
-        const SendParamsWebhookResponse4XX(404, body: 'a').hashCode,
-        const SendParamsWebhookResponse4XX(404, body: 'a').hashCode,
+        const PostParamsWebhookResponse4XX(404, body: 'a').hashCode,
+        const PostParamsWebhookResponse4XX(404, body: 'a').hashCode,
       );
       expect(
-        const SendParamsWebhookResponse4XX(404, body: 'a'),
-        isNot(const SendParamsWebhookResponse4XX(400, body: 'a')),
+        const PostParamsWebhookResponse4XX(404, body: 'a'),
+        isNot(const PostParamsWebhookResponse4XX(400, body: 'a')),
       );
       expect(
-        '${const SendParamsWebhookResponse4XX(404, body: 'a')}',
-        'SendParamsWebhookResponse4XX(404)',
+        '${const PostParamsWebhookResponse4XX(404, body: 'a')}',
+        'PostParamsWebhookResponse4XX(404)',
       );
       expect(
-        '${const SendParamsWebhookResponse201()}',
-        'SendParamsWebhookResponse201(201)',
+        '${const PostParamsWebhookResponse201()}',
+        'PostParamsWebhookResponse201(201)',
       );
     });
 
     test('of each media type is sent as its own', () async {
-      ReplyResult decode(RawResponse raw) =>
-          const ReplyOperation().decodeResponse(raw);
-      final json = const ReplyWebhookResponse200(
-        body: ReplyWebhookResponse200ContentJson(Pet(id: 1)),
+      PostReplyResult decode(RawResponse raw) =>
+          const PostReplyOperation().decodeResponse(raw);
+      final json = const PostReplyWebhookResponse200(
+        body: PostReplyWebhookResponse200ContentJson(Pet(id: 1)),
       ).toRawResponse();
-      expect((decode(json) as ReplyResult200).data, const Pet(id: 1));
-      final text = const ReplyWebhookResponse200(
-        body: ReplyWebhookResponse200ContentText('hi'),
+      expect((decode(json) as PostReplyResult200).data, const Pet(id: 1));
+      final text = const PostReplyWebhookResponse200(
+        body: PostReplyWebhookResponse200ContentText('hi'),
       ).toRawResponse();
-      expect((decode(text) as ReplyResult200).data, 'hi');
+      expect((decode(text) as PostReplyResult200).data, 'hi');
 
-      final image = ReplyWebhookResponse201(
+      final image = PostReplyWebhookResponse201(
         body: BinaryContent(Uint8List.fromList([1, 2])),
         contentType: 'image/png',
       ).toRawResponse();
       expect(image.headers['content-type'], ['image/png']);
-      expect((decode(image) as ReplyResult201).data, [1, 2]);
-      final streamed = ReplyWebhookResponse201(
+      expect((decode(image) as PostReplyResult201).data, [1, 2]);
+      final streamed = PostReplyWebhookResponse201(
         body: BinaryContent.stream(Stream.value([3]), length: 1),
         contentType: 'image/png',
       ).toRawResponse();
@@ -1132,19 +1132,22 @@ void main() {
       ]);
       expect(
         () =>
-            ReplyWebhookResponse201(body: BinaryContent(Uint8List(0)))
+            PostReplyWebhookResponse201(body: BinaryContent(Uint8List(0)))
                 .toRawResponse(),
         throwsArgumentError,
       );
 
-      final parts = const ReplyWebhookResponse202(
-        body: ReplyWebhookResponse202Body(note: 'n'),
+      final parts = const PostReplyWebhookResponse202(
+        body: PostReplyWebhookResponse202Body(note: 'n'),
       ).toRawResponse();
       final type = parts.headers['content-type']!.single;
       expect(type, startsWith('multipart/form-data; boundary='));
-      expect((decode(parts) as ReplyResult202).data, contains('name="note"'));
       expect(
-        UploadAnyWebhook.fromRawRequest(
+        (decode(parts) as PostReplyResult202).data,
+        contains('name="note"'),
+      );
+      expect(
+        PostUploadAnyWebhook.fromRawRequest(
           RawRequest(
             method: 'POST',
             url: base,
@@ -1155,32 +1158,34 @@ void main() {
         {'note': 'n'},
       );
 
-      final form = const ReplyWebhookResponse203(body: Color(r: 1, g: 2))
+      final form = const PostReplyWebhookResponse203(body: Color(r: 1, g: 2))
           .toRawResponse();
-      expect((decode(form) as ReplyResult203).data, 'R=1&G=2');
+      expect((decode(form) as PostReplyResult203).data, 'R=1&G=2');
 
-      final lines = ReplyWebhookResponse2XX(
+      final lines = PostReplyWebhookResponse2XX(
         206,
         body: Stream.fromIterable([1, 'a', null]),
       ).toRawResponse();
       expect(lines.headers['content-type'], ['application/x-ndjson']);
-      expect(await (decode(lines) as ReplyResult2XX).data.toList(), [
+      expect(await (decode(lines) as PostReplyResult2XX).data.toList(), [
         1,
         'a',
         null,
       ]);
       expect(
-        () =>
-            ReplyWebhookResponse2XX(300, body: Stream.value(1)).toRawResponse(),
+        () => PostReplyWebhookResponse2XX(
+          300,
+          body: Stream.value(1),
+        ).toRawResponse(),
         throwsArgumentError,
       );
 
-      final events = const ReplyWebhookResponseDefault(
+      final events = const PostReplyWebhookResponseDefault(
         500,
         body: 'data: hi\n\n',
       ).toRawResponse();
       expect(events.headers['content-type'], ['text/event-stream']);
-      expect(await (decode(events) as ReplyResultDefault).data.toList(), [
+      expect(await (decode(events) as PostReplyResultDefault).data.toList(), [
         ServerSentEvent('hi'),
       ]);
     });
@@ -1188,29 +1193,34 @@ void main() {
 
   group('a callback', () {
     test('reads the request its operation sends, and writes its response', () {
-      const operation = DeliverOperation(
+      const operation = PostEventOperation(
         xSignature: 'sig',
         body: Pet(id: 1, name: 'a'),
       );
-      final hook = DeliverCallback.fromRawRequest(operation.toRawRequest(base));
+      final hook = PostSubscribeOnEventCallback.fromRawRequest(
+        operation.toRawRequest(base),
+      );
       expect(
         hook,
-        const DeliverCallback(
+        const PostSubscribeOnEventCallback(
           xSignature: 'sig',
           body: Pet(id: 1, name: 'a'),
         ),
       );
-      expect('$hook', r'DeliverCallback(POST {$request.body#/url})');
+      expect(
+        '$hook',
+        r'PostSubscribeOnEventCallback(POST {$request.body#/url})',
+      );
       final result = operation.decodeResponse(
-        const DeliverCallbackResponse200(
+        const PostSubscribeOnEventCallbackResponse200(
           body: Color(r: 1, g: 2),
           xAck: true,
         ).toRawResponse(),
-      ) as DeliverResult200;
+      ) as PostEventResult200;
       expect(result.data, const Color(r: 1, g: 2));
       expect(result.xAck, isTrue);
       expect(
-        () => DeliverCallback.fromRawRequest(
+        () => PostSubscribeOnEventCallback.fromRawRequest(
           request(
             headers: {'content-type': 'application/json'},
             body: '{"id": 1}',

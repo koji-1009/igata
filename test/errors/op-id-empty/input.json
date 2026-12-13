@@ -1,0 +1,7 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/a": { "get": { "operationId": "", "responses": { "200": { "description": "ok" } } } },
+    "/b": { "get": { "operationId": "", "responses": { "200": { "description": "ok" } } } }
+  }
+}

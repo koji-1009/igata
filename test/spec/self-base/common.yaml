@@ -1,7 +1,8 @@
 openapi: 3.2.0
-# Another file is known by where it is read, not by its $self: igata reads files, so
-# detail.yaml is the file next to this one, not https://example.com/detail.yaml.
-$self: https://example.com/common.yaml
+# Another 3.2 document's $self is its base URI, as OpenAPI 3.2 says: shared/common.yaml next to
+# this file, so detail.yaml is shared/detail.yaml, and #/… (its $self with a fragment) this file.
+# The file is known by where it is read, not found by its $self.
+$self: shared/common.yaml
 components:
   schemas:
     Error:
@@ -10,4 +11,5 @@ components:
       properties:
         code: { $ref: "#/components/schemas/Code" }
         detail: { $ref: "detail.yaml" }
+        again: { $ref: "common.yaml#/components/schemas/Code" }
     Code: { type: string }

@@ -24,6 +24,7 @@ igata init -o lib/api -a http --config               # client.dart, http_fetch.d
 | `--name <Name>` | `name` | the prefix of the names the API itself gets: `<Name>Schema`, `<Name>Client`, `<Name>OperationBase`, `<Name>Operations`, `<Name>Servers` (default `Api`); a Dart type name in PascalCase (`[A-Z][A-Za-z0-9]*`) |
 | `--client <uri>` | `client` | the runtime's import URI from the output directory (default `client.dart`); see below |
 | `--[no-]loose-nullable` | `loose_nullable` | in 3.0, read `nullable: true` as "this schema or null" (default: off); see [types](types.md#nullable-30) |
+| `--[no-]binary-format` | `binary_format` | in 3.1 and 3.2, read `format: binary` as bytes, as 3.0 does (default: off: a string, as OpenAPI 3.1 says); see [types](types.md#media-types) |
 | `--[no-]omittable` | `omittable` | type an optional property that admits `null` as `Omittable<T?>` (default: on) or `T?`; see [types](types.md#properties) |
 | `--[no-]omit-version` | `omit_version` | leave igata's version out of the first line of each file (default: off); see [output files](#output-files) |
 
@@ -66,6 +67,7 @@ naming: operation-id         # operation-id | method-path
 name: Api                    # ApiSchema, ApiClient, ApiServers, ApiOperations
 client: client.dart          # the runtime's import URI from the output directory
 loose_nullable: false        # read 3.0 nullable: true as "this schema or null"
+binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 does
 omittable: true              # Omittable<T?> for optional nullable properties
 omit_version: false          # leave the version out of each file's first line
 ```
@@ -114,7 +116,7 @@ omit_version: false          # leave the version out of each file's first line
 - JSON is read keeping the order of keys; a key repeated in one object is an error, as are the other syntax errors, at their line and column.
 - YAML is YAML 1.2 (core schema), read by `package:yaml`. Keys are text (`200:` is `"200"`), a key repeated in one mapping is an error (also two that are one text, `200:` and `'200':`), and a number keeps its notation (`1.50`); `.inf`, `-.inf` and `.nan`, which no JSON number is, are an error (`7:16: .inf is not a JSON number`). An alias is the node it names, so a path item shared by an alias is one path item; an alias inside the node it names is an error. The merge key `<<` is YAML 1.1, so it is an ordinary key, with a warning.
 - The `openapi` field must be a string `3.0.x`, `3.1.x` or `3.2.x`; a `swagger` field (Swagger 2.0) is an error.
-- A `$ref` to another file resolves against the base URI where it is (the file it is in, an `$id` around it, or the document's `$self`; see [types](types.md#ref)), and the file is read from disk once. A URL of another scheme (`https:`) is an error, as nothing is fetched. Each file is JSON or YAML by its own text.
+- A `$ref` to another file resolves against the base URI where it is (the file it is in, an `$id` around it, or the `$self` of the document or of the file it is in; see [types](types.md#ref)), and the file is read from disk once. A URL of another scheme (`https:`) is an error, as nothing is fetched. Each file is JSON or YAML by its own text.
 
 ## JSON output
 
@@ -160,5 +162,5 @@ void main() {
 
 - `generate(text, url:, read:, options:)` returns a `GenerateResult`: `files` (`api.dart`, `models.igata.dart` and `operations.igata.dart` by name, `barrelFile`, `modelsFile` and `operationsFile`), `warnings` and `infos` (`Diagnostic`s with `at` and `message`, as the CLI prints them). It throws `GenerateError` (`at`, `message`) for a document it cannot generate from. Both print as `<at>: <message>`. It does not write the runtime: the CLI does, or `init`.
 - `url` is where the document was read, against which `$ref`s to other files resolve; `read(url)` returns the text of such a file, which is always a `file:` URL; what it throws is reported as text (`cannot read common.json: Exception: gone`). Without `read`, a `$ref` to another file is an error (`cannot read common.json: no read function was given`).
-- `GenerateOptions` has the CLI's options as fields: `serializer` (`Serializer.plain`, `.freezed`, `.equatable`), `naming` (`Naming.operationId`, `.methodPath`), `name`, `client`, `looseNullable`, `omittable`, `version`, the version the first line of each file names (default: this package's, `packageVersion`), and `omitVersion`, which leaves it out.
+- `GenerateOptions` has the CLI's options as fields: `serializer` (`Serializer.plain`, `.freezed`, `.equatable`), `naming` (`Naming.operationId`, `.methodPath`), `name`, `client`, `looseNullable`, `binaryFormat`, `omittable`, `version`, the version the first line of each file names (default: this package's, `packageVersion`), and `omitVersion`, which leaves it out.
 - `runIgataCli(args, io:)` runs the CLI and returns its exit code; `io` is a `CliIo` (stdout, stderr, stdin, the working directory, and reading and writing files), the real system by default. igata's own tests run the CLI in memory through it.

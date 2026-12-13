@@ -1,0 +1,28 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/files/{path}": {
+      "get": {
+        "operationId": "getFile",
+        "description": "In 3.0 and 3.1, allowReserved applies to query parameters alone.",
+        "parameters": [
+          { "name": "path", "in": "path", "required": true, "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "q", "in": "query", "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "x-q", "in": "header", "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "trail", "in": "cookie", "allowReserved": true, "schema": { "type": "string" } },
+          {
+            "name": "window",
+            "in": "query",
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": { "type": "object", "properties": { "from": { "type": "string" } } },
+                "encoding": { "from": { "allowReserved": true } }
+              }
+            }
+          }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    }
+  }
+}

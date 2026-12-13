@@ -64,6 +64,10 @@ final class const GenerateOptions({
   /// Read 3.0 `nullable: true` as "this schema or null".
   final bool looseNullable = false,
 
+  /// In 3.1 and 3.2, read `format: binary` as bytes, as 3.0 does (else it
+  /// is a string, as OpenAPI 3.1 says).
+  final bool binaryFormat = false,
+
   /// Type optional nullable properties as `Omittable<T?>` (else `T?`).
   final bool omittable = true,
 

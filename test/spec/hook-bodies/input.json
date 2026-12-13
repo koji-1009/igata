@@ -27,7 +27,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "file": { "type": "string", "format": "binary" },
+                  "file": { "type": "string", "contentEncoding": "binary" },
                   "name": { "type": "string" },
                   "id": { "type": "integer", "readOnly": true },
                   "secret": { "type": "string", "writeOnly": true },
@@ -82,7 +82,7 @@
               "multipart/form-data": {
                 "schema": {
                   "type": "object",
-                  "properties": { "file": { "type": "string", "format": "binary" }, "note": { "type": "string", "readOnly": true } }
+                  "properties": { "file": { "type": "string", "contentEncoding": "binary" }, "note": { "type": "string", "readOnly": true } }
                 }
               }
             }

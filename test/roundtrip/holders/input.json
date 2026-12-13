@@ -51,7 +51,17 @@
     }
   },
   "webhooks": {
-    "shape": { "$ref": "#/paths/~1shape" }
+    "shape": {
+      "post": {
+        "operationId": "receiveShape",
+        "parameters": [
+          { "name": "shape", "in": "query", "schema": { "$ref": "#/components/schemas/Even" } },
+          { "name": "x-tree", "in": "header", "schema": { "$ref": "#/components/schemas/Tree" } }
+        ],
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Cons" } } } },
+        "responses": { "204": { "description": "Received." } }
+      }
+    }
   },
   "components": {
     "schemas": {

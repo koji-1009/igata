@@ -1,0 +1,18 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/r": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "type": "object", "properties": { "a": { "type": "object" } } },
+              "encoding": { "a": { "style": true } }
+            }
+          }
+        },
+        "responses": { "200": { "description": "ok" } }
+      }
+    }
+  }
+}

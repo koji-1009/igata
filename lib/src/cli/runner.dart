@@ -197,6 +197,12 @@ abstract base class _GenerateBase(final _Runner app) extends Command<int> {
             'OpenAPI 3.0.3 gives it no effect.',
       )
       ..addFlag(
+        'binary-format',
+        help:
+            'In 3.1 and 3.2, read format: binary as bytes, as 3.0 does, where '
+            'OpenAPI 3.1 makes it a string.',
+      )
+      ..addFlag(
         'omittable',
         defaultsTo: true,
         help:
@@ -296,6 +302,7 @@ abstract base class _GenerateBase(final _Runner app) extends Command<int> {
       name: pick('name', (s) => s, config.name, 'Api'),
       client: pick('client', (s) => s, config.client, 'client.dart'),
       looseNullable: flag('loose-nullable', config.looseNullable, false),
+      binaryFormat: flag('binary-format', config.binaryFormat, false),
       omittable: flag('omittable', config.omittable, true),
       version: packageVersion,
       omitVersion: flag('omit-version', config.omitVersion, false),

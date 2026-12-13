@@ -1,0 +1,19 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/files/{path}": {
+      "get": {
+        "operationId": "getFile",
+        "description": "In 3.2, allowReserved applies where a style percent-encodes: a path, a query, a form-style cookie; not a header or a cookie-style cookie.",
+        "parameters": [
+          { "name": "path", "in": "path", "required": true, "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "q", "in": "query", "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "x-q", "in": "header", "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "trail", "in": "cookie", "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "crumb", "in": "cookie", "style": "cookie", "allowReserved": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    }
+  }
+}

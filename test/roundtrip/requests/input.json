@@ -166,7 +166,7 @@
           "required": true,
           "content": {
             "application/json": { "schema": { "$ref": "#/components/schemas/Point" } },
-            "image/*": { "schema": { "type": "string", "format": "binary" } }
+            "image/*": { "schema": { "type": "string", "contentEncoding": "binary" } }
           }
         },
         "responses": { "204": { "description": "Stored." } }
@@ -233,7 +233,7 @@
                 "required": ["file"],
                 "properties": {
                   "title": { "type": "string" },
-                  "file": { "type": "string", "format": "binary" },
+                  "file": { "type": "string", "contentEncoding": "binary" },
                   "point": { "$ref": "#/components/schemas/Point" },
                   "count": { "type": "integer" },
                   "labels": { "type": "array", "items": { "type": "string" } },
@@ -276,11 +276,11 @@
                 "type": "object",
                 "properties": {
                   "sdp": { "type": "string" },
-                  "scan": { "type": "string", "format": "binary" },
-                  "photos": { "type": "array", "items": { "type": "string", "format": "binary" } },
+                  "scan": { "type": "string", "contentEncoding": "binary" },
+                  "photos": { "type": "array", "items": { "type": "string", "contentEncoding": "binary" } },
                   "meta": { "$ref": "#/components/schemas/Point" },
                   "notes": { "type": "string" },
-                  "raw": { "type": "string", "format": "binary" }
+                  "raw": { "type": "string", "contentEncoding": "binary" }
                 }
               },
               "encoding": {

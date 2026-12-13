@@ -571,8 +571,8 @@ void main() {
       expect(
         io.stderr,
         'igata.yaml:2:1: unknown option foo (options: input, output, '
-        'serializer, naming, name, client, loose_nullable, omittable, '
-        'omit_version)\n',
+        'serializer, naming, name, client, loose_nullable, binary_format, '
+        'omittable, omit_version)\n',
       );
     });
 

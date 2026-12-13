@@ -18,6 +18,9 @@ final class Analyzer(
 
   /// Read 3.0 `nullable: true` as "this schema or null".
   required final bool looseNullable,
+
+  /// In 3.1 and 3.2, read `format: binary` as bytes, as 3.0 does.
+  final bool binaryFormat = false,
 }) {
   /// What schemas do not admit, as their keywords say it.
   late final Refuter refuter = Refuter(document, looseNullable: looseNullable);
@@ -402,6 +405,21 @@ final class Analyzer(
   /// `null` where the `if` / `then` / `else` is not read so.
   Info? _readSchema(Node node) {
     final value = node.value;
+    if (!_version.isJsonSchema) {
+      // A 3.0 Schema Object is an object, whose `type` is a string.
+      if (value is! Map<String, Object?>) {
+        throw GenerateError(
+          node.at,
+          'a schema must be an object in OpenAPI 3.0',
+        );
+      }
+      if (value['type'] case final type? when type is! String) {
+        throw GenerateError(
+          childAt(node, 'type'),
+          'type must be a string in OpenAPI 3.0',
+        );
+      }
+    }
     if (value == true) return Info(node: node);
     if (value == false) {
       return Info(node: node, kinds: 0, said: true, constraint: true);
@@ -2570,7 +2588,9 @@ final class Analyzer(
 
     final format = m['format'];
     final doubleFormat = format == 'float' || format == 'double';
-    var binary = format == 'binary';
+    // 3.0 says bytes with `format: binary`; 3.1 says `format` has no effect
+    // on how content is encoded, unless asked to read it as 3.0 does.
+    var binary = format == 'binary' && (!_version.isJsonSchema || binaryFormat);
     // The bytes as they are: `contentEncoding: binary` (MIME's, in any
     // case), or binary content that no other encoding makes text.
     final contentMediaType = m['contentMediaType'];

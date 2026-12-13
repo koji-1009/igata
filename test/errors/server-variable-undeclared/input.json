@@ -1,5 +1,0 @@
-{
-  "openapi": "3.1.0",
-  "servers": [{ "url": "https://{region}.example.com/{version}", "variables": { "version": { "default": "v1" } } }],
-  "paths": {}
-}

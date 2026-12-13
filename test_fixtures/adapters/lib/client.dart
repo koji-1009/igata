@@ -405,9 +405,6 @@ abstract interface class ApiResult<T> {
   /// The status code.
   int get status;
 
-  /// Whether the status is 2xx.
-  bool get isOk;
-
   /// The data of a documented 2xx response; throws [ApiStatusException]
   /// for any other.
   T get dataOrThrow;
@@ -432,15 +429,27 @@ extension ApiDataResultFutureX<T> on Future<ApiDataResult<T>> {
   Future<T?> get dataOrNull async => (await this).dataOrNull;
 }
 
+/// A result [ApiResult.dataOrThrow] throws for: each generated
+/// `<Op>ResultOther` implements it, every variant but the documented 2xx
+/// ones. So `result is! ApiOtherResult` is whether `dataOrThrow` returns,
+/// whatever the operation.
+abstract interface class ApiOtherResult {
+  /// The response.
+  RawResponse get response;
+
+  /// The status code.
+  int get status;
+}
+
 /// A result whose status [ApiStatusException.result] does not give the data
 /// asked for (`dataOrThrow`).
-final class const ApiStatusException<R>(
-  /// The result, one of the operation's variants.
+final class const ApiStatusException<R extends ApiOtherResult>(
+  /// The result, one of the operation's others.
   final R result,
-
-  /// The response.
-  final RawResponse response,
 ) implements Exception {
+  /// The response.
+  RawResponse get response => result.response;
+
   /// The status code.
   int get statusCode => response.statusCode;
 
@@ -573,12 +582,12 @@ Uri joinApiUri(Uri? baseUri, List<String> pathSegments, [String query = '']) {
 }
 
 /// Percent-encodes a value for a URL as RFC 6570 does: every character but
-/// the unreserved ones (`-._~`, letters and digits); with [allowReserved],
-/// RFC 3986 reserved characters are kept, but `+`, which a query reads as a
-/// space (OpenAPI 3.2, 4.12.4), and so are percent-encoded triples (`%2F`),
-/// as RFC 6570's reserved expansion keeps them.
-String igataEncode(String text, {bool allowReserved = false}) {
-  if (!allowReserved) {
+/// the unreserved ones (`-._~`, letters and digits). Where [kept] has RFC
+/// 3986 reserved characters, which a parameter's `allowReserved` sends as
+/// they are, those are kept, and so are percent-encoded triples (`%2F`), as
+/// RFC 6570's reserved expansion keeps them.
+String igataEncode(String text, {Set<String> kept = const {}}) {
+  if (kept.isEmpty) {
     // encodeURIComponent keeps `!*'()` too, which RFC 6570 encodes.
     return Uri.encodeComponent(text).replaceAllMapped(
       _subDelims,
@@ -590,8 +599,7 @@ String igataEncode(String text, {bool allowReserved = false}) {
     onMatch: (m) => m[0]!,
     onNonMatch: (part) => [
       for (final rune in part.runes)
-        if (String.fromCharCode(rune) case final char
-            when _reserved.contains(char))
+        if (String.fromCharCode(rune) case final char when kept.contains(char))
           char
         else
           Uri.encodeComponent(String.fromCharCode(rune)),
@@ -603,9 +611,24 @@ final RegExp _triple = RegExp('%[0-9A-Fa-f]{2}');
 
 final RegExp _subDelims = RegExp("[!*'()]");
 
-const _reserved = {
-  ':', '/', '?', '#', '[', ']', '@', //
-  '!', r'$', '&', "'", '(', ')', '*', ',', ';', '=',
+/// The reserved characters `allowReserved` keeps in a query or a form: not
+/// `#`, which ends a query, `[` and `]`, which it may not hold, nor `&`, `=`
+/// and `+`, which a form reads, as OpenAPI says applications still encode.
+const igataQueryReserved = {
+  ':', '/', '?', '@', '!', r'$', "'", '(', ')', '*', ',', ';', //
+};
+
+/// The reserved characters `allowReserved` keeps in a path (OpenAPI 3.2):
+/// not `?` and `#`, which end it, nor `[` and `]`, which it may not hold.
+const igataPathReserved = {
+  ':', '/', '@', '!', r'$', '&', "'", '(', ')', '*', '+', ',', ';', '=', //
+};
+
+/// The reserved characters `allowReserved` keeps in a form-style cookie
+/// (OpenAPI 3.2): not `&` and `=`, which delimit its pairs, nor `;` and `,`,
+/// which RFC 6265 does not allow in a cookie's value.
+const igataCookieReserved = {
+  ':', '/', '?', '#', '[', ']', '@', '!', r'$', "'", '(', ')', '*', '+', //
 };
 
 /// A path segment from fixed text and encoded parameter values; `""`, `.` and
@@ -628,14 +651,19 @@ String igataScalar(Object? value) => switch (value) {
 /// Serializes a path parameter in `style` (`simple`, `label`, `matrix`), as
 /// RFC 6570 expands it: `null`, and an array or object with no item or
 /// field that is not `null`, are undefined, which expands to nothing. The
-/// segment it is in is checked whole ([igataPathSegment]).
+/// segment it is in is checked whole ([igataPathSegment]). With
+/// [allowReserved], values keep [igataPathReserved].
 String igataPathParameter(
   String name,
   Object? value, {
   String style = 'simple',
   bool explode = false,
+  bool allowReserved = false,
 }) {
-  String enc(Object? v) => igataEncode(igataScalar(v));
+  String enc(Object? v) => igataEncode(
+    igataScalar(v),
+    kept: allowReserved ? igataPathReserved : const {},
+  );
   final key = igataEncode(name);
   return switch (value) {
     null => '',
@@ -714,7 +742,8 @@ String _joinObject(
 
 /// Adds a query parameter's encoded pairs to [query] in `style` (`form`,
 /// `spaceDelimited`, `pipeDelimited`, `deepObject`). `null` adds none, and so
-/// does an empty array.
+/// does an empty array. With [allowReserved], values keep
+/// [igataQueryReserved].
 void igataQueryParameter(
   List<(String, String)> query,
   String name,
@@ -724,8 +753,10 @@ void igataQueryParameter(
   bool allowReserved = false,
 }) {
   if (value == null) return;
-  String enc(Object? v) =>
-      igataEncode(igataScalar(v), allowReserved: allowReserved);
+  String enc(Object? v) => igataEncode(
+    igataScalar(v),
+    kept: allowReserved ? igataQueryReserved : const {},
+  );
   final key = igataEncode(name);
   final joiner = switch (style) {
     'spaceDelimited' => '%20',
@@ -854,17 +885,24 @@ String? igataHeaderParameter(
 /// Adds a cookie parameter to [cookies], which the `cookie` header joins
 /// with `; `: in the `form` style as RFC 6570 serializes it (percent-encoded,
 /// an exploded array's or object's pairs joined with `&`), in the `cookie`
-/// style as RFC 6265 does (as given, each pair a cookie of its own).
+/// style as RFC 6265 does (as given, each pair a cookie of its own). With
+/// [allowReserved], `form` values keep [igataCookieReserved].
 void igataCookieParameter(
   List<String> cookies,
   String name,
   Object? value, {
   String style = 'form',
   bool explode = true,
+  bool allowReserved = false,
 }) {
   if (value == null) return;
   final form = style == 'form';
-  String enc(Object? v) => form ? igataEncode(igataScalar(v)) : igataScalar(v);
+  String enc(Object? v) => form
+      ? igataEncode(
+          igataScalar(v),
+          kept: allowReserved ? igataCookieReserved : const {},
+        )
+      : igataScalar(v);
   String key(String k) => form ? igataEncode(k) : k;
   void add(List<String> pairs) {
     if (form) {

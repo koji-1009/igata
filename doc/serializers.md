@@ -93,7 +93,7 @@ final class Pet with Equatable {
 
 - The classes are plain's, with the same constructor, fields, `fromJson`, `toJson` and `copyWith`, but for `==`, `hashCode` and `toString`: each mixes in `Equatable` and lists in `props` the fields plain compares, `additionalProperties` last; a wrapper variant and a class that holds a value list `value`, and a tuple's class its items. `Equatable` compares and hashes them, lists, maps and sets by content, and writes them in `toString` where `stringify` (`EquatableConfig.stringify`, `true` in debug mode) says so: `Pet(1, Tama, Omitted())`.
 - No build step: the models import `package:equatable/equatable.dart` where they have such a class.
-- A class that is a union's member is `final class Cat with Equatable implements Pet`, so two members have two types in common, the union and `Equatable`, and Dart infers neither for a list or conditional of both (`[cat, dog]` is a `List<Object>`): give the type (`<Pet>[cat, dog]`).
+- A class that is a union's member is `final class Cat with Equatable implements Pet`. A union whose variants are all `Equatable` (classes, wrappers, and unions whose variants all are) implements `Equatable` too, `sealed class Pet implements Equatable`, so the union is its members' one nearest common supertype, which Dart infers for a list or conditional of them (`[cat, dog]` is a `List<Pet>`). A union with an `enum` among its variants, which is no `Equatable`, does not, and there `[cat, dog]` of its two classes is a `List<Object>`: give the type (`<Pet>[cat, dog]`).
 
 ## Names
 

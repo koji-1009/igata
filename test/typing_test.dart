@@ -82,6 +82,7 @@ void main() {
           name: options.name,
           client: '../../client.dart',
           looseNullable: options.looseNullable,
+          binaryFormat: options.binaryFormat,
           omittable: options.omittable,
           version: options.version,
         ),

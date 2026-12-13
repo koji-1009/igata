@@ -108,7 +108,11 @@ const reservedTypes = {
   'Stream',
   // The runtime's (client.dart).
   'IgataClient', 'IgataSend', 'ApiOperation', 'QueryOperation',
-  'MutationOperation', 'ApiResult', 'ApiDataResult', 'ApiStatusException',
+  'MutationOperation',
+  'ApiResult',
+  'ApiDataResult',
+  'ApiOtherResult',
+  'ApiStatusException',
   'ResponseBodyException', 'ResponseHeaderException', 'PathParameterError',
   'RawRequest', 'RawResponse', 'HttpFetch', 'MultipartPart', 'BinaryContent',
   'ServerSentEvent', 'RequestParameterException', 'RequestBodyException',

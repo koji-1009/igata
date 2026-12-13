@@ -34,6 +34,10 @@ final class SourceFile._(
   /// Its URL, without fragment.
   final Uri url,
 
+  /// The base URI of its content: its `$self` (3.2), resolved against
+  /// [url], or [url].
+  final Uri base,
+
   /// Its parsed value.
   final Object? root,
 
@@ -160,29 +164,38 @@ final class Document._(
   factory parse(String text, DocumentSource source, Diagnostics diagnostics) {
     final url = source.url.removeFragment();
     final root = _parse(text, '', diagnostics);
-    final main = SourceFile._(url, root, '', '');
     final rootMap = root is Map<String, Object?> ? root : null;
     if (rootMap == null) {
       throw const GenerateError('#', 'an OpenAPI document is an object');
     }
     final version = _version(rootMap);
+    final base = _selfOf(version, root, url, '');
+    final main = SourceFile._(url, base, root, '', '');
     final document = Document._(version, main, source, diagnostics);
     document._files[url] = main;
-    final self = rootMap[r'$self'];
-    if (version == OasVersion.v32 && rootMap.containsKey(r'$self')) {
-      const message = r'$self must be a URI reference';
-      if (self is! String) throw const GenerateError(r'#/$self', message);
-      final Uri selfUri;
-      try {
-        selfUri = _uriReference(self, r'#/$self', r'$self');
-      } on GenerateError {
-        throw const GenerateError(r'#/$self', message);
-      }
-      document._selfBase = url.resolveUri(selfUri).removeFragment();
-      document._files[document._selfBase!] = main;
-    }
+    document._files[base] = main;
     document._index(main, document._resources);
     return document;
+  }
+
+  /// The base URI of the file [url] whose value is [root] (labelled [label]
+  /// in locations): its `$self` (3.2), resolved against [url], or [url].
+  /// Throws [GenerateError] for a `$self` that is not a URI reference.
+  static Uri _selfOf(OasVersion version, Object? root, Uri url, String label) {
+    if (version != OasVersion.v32 ||
+        root is! Map<String, Object?> ||
+        !root.containsKey(r'$self')) {
+      return url;
+    }
+    final at = '$label#/\$self';
+    const message = r'$self must be a URI reference';
+    final self = root[r'$self'];
+    if (self is! String) throw GenerateError(at, message);
+    try {
+      return url.resolveUri(_uriReference(self, at, r'$self')).removeFragment();
+    } on GenerateError {
+      throw GenerateError(at, message);
+    }
   }
 
   final Map<Uri, SourceFile> _files = {};
@@ -212,11 +225,9 @@ final class Document._(
   /// The names [dynamicNames] found, by node.
   final Map<String, Set<String>> _dynamicNames = {};
 
-  Uri? _selfBase;
-
   /// The base URI of the document: its `$self` (3.2), resolved against its
   /// URL, or the URL.
-  Uri get documentBase => _selfBase ?? main.url;
+  Uri get documentBase => main.base;
 
   /// The document's root.
   Node get root => Node(main, '#', main.root, documentBase);
@@ -284,14 +295,14 @@ final class Document._(
         : _idsIn[from]?[resource] ??
               _resources[resource] ??
               _fileRoot(resource, at);
-    if (fragment.isEmpty) return (doc, resource, resource, '');
+    if (fragment.isEmpty) return (doc, doc.base, resource, '');
     final tokens = pointerTokens(fragment);
     if (tokens == null) {
       // A plain name is an anchor in the resource: a file whose root has an
       // `$id` is that resource.
       final scope = version.isJsonSchema
-          ? (_ownOf(doc.value) ?? resource)
-          : resource;
+          ? (_ownOf(doc.value) ?? doc.base)
+          : doc.base;
       final anchor = version.isJsonSchema ? _anchors['$scope#$fragment'] : null;
       if (anchor == null) {
         throw GenerateError(at.at, '\$ref target not found: $ref');
@@ -299,7 +310,7 @@ final class Document._(
       return (anchor, scope, scope, fragment);
     }
     var node = doc;
-    var base = resource;
+    var base = doc.base;
     for (final token in tokens) {
       // The nearest `$id` on the way is the base of the target.
       if (version.isJsonSchema) base = _idUri(node.map?[r'$id'], base) ?? base;
@@ -429,7 +440,7 @@ final class Document._(
   /// The root of the file [url], read once.
   Node _fileRoot(Uri url, Node at) {
     final file = _files[url] ?? _load(url, at);
-    return Node(file, '#', file.root, file.url);
+    return Node(file, '#', file.root, file.base);
   }
 
   SourceFile _load(Uri url, Node at) {
@@ -454,11 +465,15 @@ final class Document._(
     }
     final label = _name(url);
     final root = _parse(text, label, diagnostics);
-    final file = SourceFile._(url, root, label, '${_files.length}');
+    final base = _selfOf(version, root, url, label);
+    final file = SourceFile._(url, base, root, label, '${_files.length}');
     _files[url] = file;
-    // Its `$id`s are known inside it alone, whatever files were read before.
+    // Its `$id`s are known inside it alone, whatever files were read before,
+    // and so is its `$self`: it is known by where it is read, not found by
+    // its `$self`, which may not be a file.
     final ids = <Uri, Node>{};
     _index(file, ids);
+    ids.putIfAbsent(base, () => Node(file, '#', root, base));
     for (final uri in [url, ...ids.keys]) {
       _idsIn.putIfAbsent(uri, () => ids);
     }
@@ -536,7 +551,7 @@ final class Document._(
       }
     }
 
-    walk(file.root, file == main ? documentBase : file.url, false);
+    walk(file.root, file.base, false);
   }
 
   /// The resource the `$id` [id] names, resolved against [base]; `null`

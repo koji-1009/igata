@@ -12,7 +12,7 @@
       "Odd": { "type": "string", "enum": ["a b", "a_b"] },
       "Wide": { "type": "string", "enum": ["a_b", "a b", "c"] },
       "OddBoth": { "allOf": [{ "$ref": "#/components/schemas/Wide" }, { "$ref": "#/components/schemas/Odd" }] },
-      "OddBytes": { "allOf": [{ "$ref": "#/components/schemas/Wide" }, { "$ref": "#/components/schemas/Odd" }], "format": "binary" }
+      "OddBytes": { "allOf": [{ "$ref": "#/components/schemas/Wide" }, { "$ref": "#/components/schemas/Odd" }], "contentEncoding": "binary" }
     }
   }
 }

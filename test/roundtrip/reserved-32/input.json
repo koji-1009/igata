@@ -1,0 +1,44 @@
+{
+  "openapi": "3.2.0",
+  "info": { "title": "Reserved", "version": "1" },
+  "paths": {
+    "/files/{path}": {
+      "get": {
+        "parameters": [
+          { "name": "path", "in": "path", "required": true, "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "q", "in": "query", "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "trail", "in": "cookie", "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "crumb", "in": "cookie", "style": "cookie", "allowReserved": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/search": {
+      "post": {
+        "parameters": [
+          { "name": "q", "in": "query", "allowReserved": true, "schema": { "type": "string" } },
+          { "name": "trail", "in": "cookie", "allowReserved": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "next": { "type": "string" },
+                  "other": { "type": "string" },
+                  "tags": { "type": "array", "items": { "type": "string" } }
+                }
+              },
+              "encoding": { "next": { "allowReserved": true }, "tags": { "explode": false, "allowReserved": true } }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Done." } }
+      }
+    }
+  },
+  "webhooks": {
+    "search": { "$ref": "#/paths/~1search" }
+  }
+}

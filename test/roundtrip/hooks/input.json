@@ -4,7 +4,6 @@
   "paths": {
     "/params": {
       "post": {
-        "operationId": "sendParams",
         "parameters": [
           { "name": "id", "in": "query", "required": true, "schema": { "type": "integer" } },
           { "name": "name", "in": "query", "schema": { "type": "string" } },
@@ -60,7 +59,6 @@
     },
     "/search": {
       "get": {
-        "operationId": "search",
         "parameters": [
           { "name": "q", "in": "querystring", "content": { "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/Exploded" } } } }
         ],
@@ -69,14 +67,12 @@
     },
     "/raw-query": {
       "get": {
-        "operationId": "rawQuery",
         "parameters": [{ "name": "q", "in": "querystring", "content": { "text/plain": { "schema": { "type": "string" } } } }],
         "responses": { "204": { "description": "Received." } }
       }
     },
     "/form": {
       "post": {
-        "operationId": "sendForm",
         "requestBody": {
           "required": true,
           "content": {
@@ -91,7 +87,6 @@
     },
     "/form-exploded": {
       "post": {
-        "operationId": "sendExploded",
         "requestBody": {
           "required": true,
           "content": { "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/Exploded" } } }
@@ -101,14 +96,12 @@
     },
     "/form-any": {
       "post": {
-        "operationId": "sendAnyForm",
         "requestBody": { "required": true, "content": { "application/x-www-form-urlencoded": {} } },
         "responses": { "204": { "description": "Received." } }
       }
     },
     "/upload": {
       "post": {
-        "operationId": "upload",
         "requestBody": {
           "required": true,
           "content": { "multipart/form-data": { "schema": { "$ref": "#/components/schemas/Upload" } } }
@@ -118,7 +111,6 @@
     },
     "/invite": {
       "post": {
-        "operationId": "sendInvite",
         "requestBody": {
           "required": true,
           "content": {
@@ -131,7 +123,6 @@
     },
     "/anything": {
       "post": {
-        "operationId": "sendAnything",
         "requestBody": {
           "required": true,
           "content": { "application/x-www-form-urlencoded": { "schema": {} }, "multipart/form-data": { "schema": {} } }
@@ -141,14 +132,12 @@
     },
     "/upload-any": {
       "post": {
-        "operationId": "uploadAny",
         "requestBody": { "required": true, "content": { "multipart/form-data": {} } },
         "responses": { "204": { "description": "Received." } }
       }
     },
     "/body": {
       "post": {
-        "operationId": "sendBody",
         "requestBody": {
           "content": {
             "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } },
@@ -160,35 +149,30 @@
     },
     "/pet": {
       "post": {
-        "operationId": "sendPet",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } },
         "responses": { "204": { "description": "Received." } }
       }
     },
     "/animal": {
       "post": {
-        "operationId": "sendAnimal",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Animal" } } } },
         "responses": { "204": { "description": "Received." } }
       }
     },
     "/json": {
       "post": {
-        "operationId": "sendJson",
         "requestBody": { "content": { "application/json": {} } },
         "responses": { "204": { "description": "Received." } }
       }
     },
     "/bytes": {
       "post": {
-        "operationId": "sendBytes",
         "requestBody": { "content": { "application/octet-stream": {} } },
         "responses": { "204": { "description": "Received." } }
       }
     },
     "/lines": {
       "post": {
-        "operationId": "sendLines",
         "requestBody": {
           "content": {
             "application/jsonl": { "itemSchema": { "$ref": "#/components/schemas/Pet" } },
@@ -200,14 +184,12 @@
     },
     "/raw-lines": {
       "post": {
-        "operationId": "sendRawLines",
         "requestBody": { "required": true, "content": { "application/x-ndjson": {} } },
         "responses": { "204": { "description": "Received." } }
       }
     },
     "/reply": {
       "post": {
-        "operationId": "reply",
         "responses": {
           "200": {
             "description": "JSON or text.",
@@ -239,7 +221,6 @@
     },
     "/event": {
       "post": {
-        "operationId": "deliver",
         "parameters": [{ "name": "X-Signature", "in": "header", "required": true, "schema": { "type": "string" } }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } },
         "responses": {
@@ -320,8 +301,8 @@
       "Upload": {
         "type": "object",
         "properties": {
-          "file": { "type": "string", "format": "binary" },
-          "files": { "type": "array", "items": { "type": "string", "format": "binary" } },
+          "file": { "type": "string", "contentEncoding": "binary" },
+          "files": { "type": "array", "items": { "type": "string", "contentEncoding": "binary" } },
           "name": { "type": "string" },
           "count": { "type": "integer" },
           "flags": { "type": "array", "items": { "type": "boolean" } },
@@ -333,7 +314,7 @@
         },
         "additionalProperties": { "type": "integer" }
       },
-      "Note": { "type": "object", "properties": { "file": { "type": "string", "format": "binary" }, "note": { "type": "string" } } },
+      "Note": { "type": "object", "properties": { "file": { "type": "string", "contentEncoding": "binary" }, "note": { "type": "string" } } },
       "Labels": { "type": "object", "properties": { "name": { "type": "string" } }, "additionalProperties": { "type": "integer" } },
       "GroupInvite": {
         "type": "object",

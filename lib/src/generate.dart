@@ -61,10 +61,8 @@ GenerateResult generate(
     fileName: modelsFile,
     clientImport: options.client,
     serializer: options.serializer,
-    integerByNotation: model.integerByNotation,
   );
   final ops = emitOperations(
-    integerByNotation: model.integerByNotation,
     operations: model.operations,
     hooks: model.hooks,
     servers: model.servers,
@@ -111,11 +109,6 @@ final class const ApiModel(
   /// The declarations of named schemas that admit `null` too, which their
   /// uses say (`Pet?`): the declaration itself is of the other values.
   final Set<Decl> nullable = const {},
-
-  /// Whether an integer is a JSON number written without a fraction or an
-  /// exponent, as OpenAPI 3.0 defines it, rather than one whose value is
-  /// an integer (`1.0`), as JSON Schema 2020-12 does.
-  final bool integerByNotation = false,
 });
 
 /// Reads the document [text] (see [generate]) into its Dart declarations.
@@ -137,7 +130,11 @@ ApiModel buildModel(
       rootMap.containsKey('jsonSchemaDialect')) {
     readDialect('#/jsonSchemaDialect', rootMap['jsonSchemaDialect']);
   }
-  final analyzer = Analyzer(document, looseNullable: options.looseNullable);
+  final analyzer = Analyzer(
+    document,
+    looseNullable: options.looseNullable,
+    binaryFormat: options.binaryFormat,
+  );
   final name = options.name;
   // What the serializer's code declares beside each type and reads.
   final (
@@ -188,9 +185,21 @@ ApiModel buildModel(
     diagnostics.declaration = i;
     analyzer.analyze(components[i].$2);
   }
-  final names = types.allocateAll([
-    for (final (key, _) in components) pascalCase(key),
-  ]);
+  final bases = [for (final (key, _) in components) pascalCase(key)];
+  final names = types.allocateAll(bases);
+  // A component numbered because another component has its name: adding a
+  // schema before it would rename it silently otherwise.
+  for (var i = 0; i < components.length; i++) {
+    if (names[i] == bases[i]) continue;
+    final first = names.indexOf(bases[i]);
+    if (first < 0) continue;
+    diagnostics
+      ..declaration = i
+      ..warn(
+        components[i].$2.at,
+        'named ${names[i]}, as ${components[first].$1} is named ${bases[i]}',
+      );
+  }
   // A component that is only a $ref (or $dynamicRef) to a schema in another
   // file (or not a component) gives that schema its name.
   final declared = <(String, Node)>[];
@@ -285,7 +294,6 @@ ApiModel buildModel(
     diagnostics,
     hooks: [for (final (ir, _, _) in hooks) ir],
     nullable: lowering.nullableNamed,
-    integerByNotation: !document.version.isJsonSchema,
   );
 }
 

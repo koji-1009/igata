@@ -156,7 +156,9 @@ void _servers(CodeWriter w, String header, List<ServerIR> servers) {
       final params = [
         for (final (raw, dart, d, values) in s.variables)
           [
-            'String $dart = ${dartString(d)}',
+            d == null
+                ? 'required String $dart'
+                : 'String $dart = ${dartString(d)}',
             if (raw != dart) ' /* ${dartString(raw)} */',
             if (values != null) ' /* ${values.map(dartString).join(' | ')} */',
           ].join(),
@@ -345,9 +347,13 @@ void _param(CodeWriter w, Codec codec, ParamIR p) {
     if (_explodeSaid(p)) p.explode ? 'explode' : 'no explode',
     if (p.allowReserved) 'allowReserved',
     if (p.form != null) 'form',
-    for (final MapEntry(:key, value: (style, explode))
-        in (p.form ?? const <String, (String, bool)>{}).entries)
-      '${dartString(key)}: $style${explode ? ' explode' : ''}',
+    for (final MapEntry(:key, value: (style, explode, allowReserved))
+        in (p.form ?? const <String, FieldEncoding>{}).entries)
+      [
+        '${dartString(key)}: $style',
+        if (explode) ' explode',
+        if (allowReserved) ' allowReserved',
+      ].join(),
   ].join(' ');
   w
     ..doc(p.doc)

@@ -28,9 +28,11 @@ String failure(ApiSchema operation, RawResponse raw) {
 }
 
 /// Matches the [ApiStatusException] of [result].
-Matcher statusException<R>(R result, int status) => isA<ApiStatusException<R>>()
-    .having((e) => e.result, 'result', same(result))
-    .having((e) => e.statusCode, 'statusCode', status);
+Matcher statusException(ApiResult<Object?> result, int status) =>
+    isA<ApiStatusException>()
+        .having((e) => e.result, 'result', same(result))
+        .having((e) => e.response, 'response', same(result.response))
+        .having((e) => e.statusCode, 'statusCode', status);
 
 void main() {
   test('a document without servers is served at /', () {
@@ -64,14 +66,12 @@ void main() {
           ),
         );
         expect(result.status, 200);
-        expect(result.isOk, isTrue);
         expect(result.response.statusCode, 200);
       });
 
       test('a code without content', () {
         final result = getThing.decodeResponse(response(204));
         expect(result, isA<GetThingResult204>());
-        expect(result.isOk, isTrue);
       });
 
       test('a range', () {
@@ -112,7 +112,6 @@ void main() {
             const Problem(title: 'oops'),
           ),
         );
-        expect(result.isOk, isFalse);
         final any = listThings.decodeResponse(response(200, '[{"id": 1}]'));
         expect(
           any,
@@ -120,7 +119,6 @@ void main() {
             {'id': 1},
           ]),
         );
-        expect(any.isOk, isTrue);
       });
 
       test('Unexpected, without default', () {
@@ -128,9 +126,10 @@ void main() {
           deleteThing.decodeResponse(response(500)),
           isA<DeleteThingResultUnexpected>(),
         );
-        final ok = deleteThing.decodeResponse(response(200));
-        expect(ok, isA<DeleteThingResultUnexpected>());
-        expect(ok.isOk, isTrue);
+        expect(
+          deleteThing.decodeResponse(response(200)),
+          isA<DeleteThingResultUnexpected>(),
+        );
       });
     },
   );
@@ -278,13 +277,28 @@ void main() {
     });
 
     test('include default and Unexpected of a 2xx status', () {
-      final any = listThings.decodeResponse(response(200, '[]'));
-      expect(any, isA<ListThingsResultOther>());
-      expect(any.isOk, isTrue);
-      final undocumented = deleteThing.decodeResponse(response(200));
-      expect(undocumented, isA<DeleteThingResultOther>());
-      expect(undocumented.isOk, isTrue);
+      expect(
+        listThings.decodeResponse(response(200, '[]')),
+        isA<ListThingsResultOther>(),
+      );
+      expect(
+        deleteThing.decodeResponse(response(200)),
+        isA<DeleteThingResultOther>(),
+      );
     });
+  });
+
+  test('the others, and they alone, are ApiOtherResult', () {
+    // Whether dataOrThrow returns, told without the operation's types.
+    bool returns(ApiResult<Object?> result) => result is! ApiOtherResult;
+    expect(returns(getThing.decodeResponse(response(200, '{"id": 1}'))), true);
+    expect(returns(deleteThing.decodeResponse(response(204))), true);
+    expect(returns(deleteThing.decodeResponse(response(200))), false);
+    expect(returns(listThings.decodeResponse(response(200, '[]'))), false);
+    expect(
+      returns(getThing.decodeResponse(response(404, '{"title": "x"}'))),
+      false,
+    );
   });
 
   group('every result is an ApiResult', () {
@@ -296,7 +310,7 @@ void main() {
       final ApiResult<void> deleted = deleteThing.decodeResponse(response(204));
       expect(deleted.status, 204);
       final ApiResult<Never> any = listThings.decodeResponse(response(500));
-      expect(any.isOk, isFalse);
+      expect(any.status, 500);
     });
   });
 
@@ -632,7 +646,7 @@ void main() {
     expect(
       () => error.dataOrThrow,
       throwsA(
-        isA<ApiStatusException<Object?>>().having(
+        isA<ApiStatusException>().having(
           (e) => '$e',
           'toString',
           'ApiStatusException: status 404',

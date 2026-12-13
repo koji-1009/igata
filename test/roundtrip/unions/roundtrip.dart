@@ -85,6 +85,22 @@ void main() {
       expect(decode('{"pet": {"bark": false}}').pet, const Dog(bark: false));
     });
 
+    test(
+      'a list of members is a list of the union, under every serializer',
+      () {
+        // Under equatable the union implements Equatable too, so the members'
+        // types have the union as their one nearest supertype.
+        final pets = [const Cat(meow: true), const Dog(bark: false)];
+        final List<Pet> typed = pets;
+        expect(typed, hasLength(2));
+        final pet = typed.length > 1
+            ? const Cat(meow: true)
+            : const Dog(bark: true);
+        final Pet one = pet;
+        expect(one, const Cat(meow: true));
+      },
+    );
+
     test('by trying the members in order', () {
       expect(decode('{"value": {"v": 1}}').value, const ValueObject1(v: 1));
       expect(decode('{"value": {"v": "x"}}').value, const ValueObject2(v: 'x'));

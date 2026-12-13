@@ -184,14 +184,16 @@ void main() {
         color: color,
         point: Point(x: 1, y: 2),
         flat: Point(x: 3, y: 4),
-        // A percent-encoded triple passes as it is; a lone % is encoded.
-        path: '/a/b?c+d%2F%zz',
+        // A percent-encoded triple passes as it is; a lone % is encoded, and
+        // so are `#`, `[` and `]`, which a query may not hold, and `&`, `=`
+        // and `+`, which a form reads.
+        path: '/a/b?c+d%2F%zz#[e]&f=g',
         exact: true,
       );
       const query =
           'q=a%20b%26c%28%21%2A%27%29~&tags=x&tags=y&ids=1,2,3&spaced=a%20b&piped=a%7Cb'
           '&color%5BR%5D=100&color%5BG%5D=200&color%5BB%5D=150&x=1&y=2'
-          '&flat=x,3,y,4&path=/a/b?c%2Bd%2F%25zz&exact=true';
+          '&flat=x,3,y,4&path=/a/b?c%2Bd%2F%25zz%23%5Be%5D%26f%3Dg&exact=true';
       expect(
         search.toRawRequest(base).url.toString(),
         'https://api.example.com/base/search?$query',
@@ -209,7 +211,7 @@ void main() {
         'x': ['1'],
         'y': ['2'],
         'flat': ['x,3,y,4'],
-        'path': ['/a/b?c+d/%zz'],
+        'path': ['/a/b?c+d/%zz#[e]&f=g'],
         'exact': ['true'],
       });
     });
@@ -476,6 +478,23 @@ void main() {
     expect(mirrored.bodyStream, isNull);
     final stream = Stream.value([1]);
     expect(request.copyWith(bodyStream: stream).bodyStream, same(stream));
+  });
+
+  test('operations that differ in a header, a cookie or the body are not '
+      'equal, though their canonicalKey is', () {
+    const a = SendHeadersOperation(xRequestId: 'a', session: 's');
+    const b = SendHeadersOperation(xRequestId: 'b', session: 's');
+    const c = SendHeadersOperation(xRequestId: 'a', session: 't');
+    expect(a.canonicalKey, b.canonicalKey);
+    expect(a.canonicalKey, c.canonicalKey);
+    expect(a, isNot(b));
+    expect(a, isNot(c));
+    expect(a, const SendHeadersOperation(xRequestId: 'a', session: 's'));
+    const note = PutNoteOperation(body: 'x');
+    expect(note.canonicalKey, const PutNoteOperation(body: 'y').canonicalKey);
+    expect(note, isNot(const PutNoteOperation(body: 'y')));
+    final cache = {note: 1};
+    expect(cache[const PutNoteOperation(body: 'x')], 1);
   });
 
   test('header and cookie parameters', () {

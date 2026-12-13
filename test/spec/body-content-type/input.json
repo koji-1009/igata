@@ -51,7 +51,7 @@
           "required": true,
           "content": {
             "application/json": { "schema": { "$ref": "#/components/schemas/Note" } },
-            "image/*": { "schema": { "type": "string", "format": "binary" } }
+            "image/*": { "schema": { "type": "string", "contentEncoding": "binary" } }
           }
         },
         "responses": { "204": { "description": "stored" } }
@@ -65,7 +65,7 @@
       },
       "post": {
         "operationId": "postAny",
-        "requestBody": { "required": true, "content": { "application/*": { "schema": { "type": "string", "format": "binary" } } } },
+        "requestBody": { "required": true, "content": { "application/*": { "schema": { "type": "string", "contentEncoding": "binary" } } } },
         "responses": { "204": { "description": "stored" } }
       }
     },

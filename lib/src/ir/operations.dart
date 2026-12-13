@@ -54,7 +54,8 @@ final class ParamIR({
   /// Whether arrays and objects explode.
   required final bool explode,
 
-  /// Whether reserved characters are sent as they are (query).
+  /// Whether reserved characters are sent as they are: in a query, and in
+  /// 3.2 in a path and a form-style cookie.
   required final bool allowReserved,
 
   /// Its documentation.
@@ -65,12 +66,16 @@ final class ParamIR({
   /// headers as they are).
   final bool percentEncoded = false,
 
-  /// Where its `content` is `application/x-www-form-urlencoded`: the style
-  /// and explode of its properties that `encoding` names. The call passes
-  /// the object, which is sent as that form: the query string itself (in
+  /// Where its `content` is `application/x-www-form-urlencoded`: the
+  /// encoding of its properties that `encoding` names. The call passes the
+  /// object, which is sent as that form: the query string itself (in
   /// `querystring`), or the value of the parameter.
-  final Map<String, (String, bool)>? form,
+  final Map<String, FieldEncoding>? form,
 });
+
+/// How a form's property is sent: its style, whether its arrays and objects
+/// explode, and whether reserved characters are sent as they are.
+typedef FieldEncoding = (String style, bool explode, bool allowReserved);
 
 /// A part of a path: text, or a parameter.
 final class const PathPart(
@@ -92,8 +97,8 @@ final class MediaIR(
   /// The Dart type of its content.
   final DartType type, {
 
-  /// For a form: the style and explode of each property.
-  final Map<String, (String, bool)> encoding = const {},
+  /// For a form: the encoding of each property its `encoding` names.
+  final Map<String, FieldEncoding> encoding = const {},
 
   /// For a multipart body: the media type of each property's parts, where
   /// its encoding names one.
@@ -358,8 +363,9 @@ final class ServerIR(
   /// Its description.
   final String? description,
 
-  /// Its variables: name, Dart name, default, allowed values.
-  final List<(String, String, String, List<String>?)> variables,
+  /// Its variables: name, Dart name, default (`null` for a name in the URL
+  /// that `variables` does not have), allowed values.
+  final List<(String, String, String?, List<String>?)> variables,
 );
 
 const _methods = [
@@ -450,7 +456,7 @@ final class OperationReader(
       if (path.startsWith('x-')) continue;
       final layers = _pathItem(paths.child(path));
       for (final (method, op) in _operationsOf(layers)) {
-        _checkId(op);
+        _checkId(op, _described(paths.child(path), method));
         found.add((path, method, op, layers));
       }
     }
@@ -501,13 +507,16 @@ final class OperationReader(
     return out;
   }
 
-  /// The operations by `operationId`, which OpenAPI requires to be unique
-  /// among those of paths, webhooks and callbacks.
+  /// Where each `operationId` describes an operation, which OpenAPI requires
+  /// to be unique among those of paths, webhooks and callbacks.
   final Map<String, Node> _ids = {};
 
-  /// Notes the `operationId` of [op]; one another Operation Object has is
-  /// an error.
-  void _checkId(Node op) {
+  /// Notes the `operationId` of [op], the operation described at [described]
+  /// (a path's, webhook's or callback's method); one another operation has
+  /// is an error, also where it is the same Operation Object, reached through
+  /// a Path Item or Callback Object two of them share, which describes an
+  /// operation under each.
+  void _checkId(Node op, Node described) {
     final id = op.map!['operationId'];
     if (id != null && id is! String) {
       throw GenerateError(
@@ -515,16 +524,16 @@ final class OperationReader(
         'operationId must be a string',
       );
     }
-    if (id is String && id.isNotEmpty) {
+    if (id is String) {
       final known = _ids[id];
-      if (known != null && known.key != op.key) {
+      if (known != null && known.key != described.key) {
         throw GenerateError(
-          op.at,
+          described.at,
           'operationId ${_quote(id)} is also ${known.at}\'s; OpenAPI '
           'requires it to be unique',
         );
       }
-      _ids[id] = op;
+      _ids[id] = described;
     }
   }
 
@@ -601,7 +610,10 @@ final class OperationReader(
           if (expression.startsWith('x-')) continue;
           final layers = _pathItem(callback.child(expression));
           for (final (method, hook) in _operationsOf(layers)) {
-            _checkId(hook);
+            _checkId(
+              hook,
+              _described(node.child(name).child(expression), method),
+            );
             callbacks.add((method, expression, hook, layers, (name, owner)));
           }
         }
@@ -620,7 +632,7 @@ final class OperationReader(
       for (final name in m.keys) {
         final layers = _pathItem(node.child(name));
         for (final (method, hook) in _operationsOf(layers)) {
-          _checkId(hook);
+          _checkId(hook, _described(node.child(name), method));
           webhooks.add((method, name, hook, layers, null));
         }
       }
@@ -886,6 +898,13 @@ final class OperationReader(
     return layers;
   }
 
+  /// Where the Path Item at [item], as it is written (a `$ref` or not),
+  /// describes its operation of [method] (as [_operationsOf] gives it).
+  Node _described(Node item, String method) =>
+      _methods.contains(method) || method == 'query'
+      ? item.child(method)
+      : item.child('additionalOperations').child(method);
+
   Iterable<(String, Node)> _operationsOf(List<Node> layers) sync* {
     for (final method in [..._methods, if (_v32) 'query']) {
       for (final layer in layers) {
@@ -979,12 +998,15 @@ final class OperationReader(
     return d is String ? d : null;
   }
 
-  bool _boolean(Node owner, String key) {
+  bool _boolean(Node owner, String key) =>
+      _field<bool>(owner, key, 'a boolean') ?? false;
+
+  /// The value of [key] in [owner] where it is a [T] ([kind]), `null` where
+  /// it is absent; an error where it is of another kind.
+  T? _field<T extends Object>(Node owner, String key, String kind) {
     final v = owner.map?[key];
-    if (v == null) return false;
-    if (v is! bool) {
-      throw GenerateError(owner.child(key).at, '$key must be a boolean');
-    }
+    if (v == null) return null;
+    if (v is! T) throw GenerateError(owner.child(key).at, '$key must be $kind');
     return v;
   }
 
@@ -1103,15 +1125,15 @@ final class OperationReader(
       final required = location == ParamIn.path || _boolean(p, 'required');
       var (type, form) = _paramType(p, view, '$hint${pascalCase(name)}');
       if (!required) type = type.asNullable;
-      final style = m['style'] is String
-          ? m['style'] as String
-          : switch (location) {
-              ParamIn.query || ParamIn.cookie || ParamIn.querystring => 'form',
-              ParamIn.path || ParamIn.header => 'simple',
-            };
-      final explode = m['explode'] is bool
-          ? m['explode'] as bool
-          : style == 'form' || style == 'cookie';
+      final style =
+          _field<String>(p, 'style', 'a string') ??
+          switch (location) {
+            ParamIn.query || ParamIn.cookie || ParamIn.querystring => 'form',
+            ParamIn.path || ParamIn.header => 'simple',
+          };
+      final explode =
+          _field<bool>(p, 'explode', 'a boolean') ??
+          (style == 'form' || style == 'cookie');
       final description = _refDescription(written) ?? m['description'];
       // Its schema's default and constraints are noted too.
       final schema = p.member('schema');
@@ -1124,7 +1146,16 @@ final class OperationReader(
         required: required,
         style: style,
         explode: explode,
-        allowReserved: m['allowReserved'] == true,
+        // 3.0 and 3.1 apply it to a query; 3.2 where the style
+        // percent-encodes, which a header and the cookie style do not.
+        allowReserved:
+            _boolean(p, 'allowReserved') &&
+            switch (location) {
+              ParamIn.query => true,
+              ParamIn.path => _v32,
+              ParamIn.cookie => _v32 && style == 'form',
+              ParamIn.header || ParamIn.querystring => false,
+            },
         percentEncoded:
             location == ParamIn.header && !_v32 && p.member('schema') != null,
         doc: Doc(
@@ -1147,7 +1178,7 @@ final class OperationReader(
 
   /// A parameter's type in [view]: its schema, or its `content`'s (form,
   /// with its encoding) or text.
-  (DartType, Map<String, (String, bool)>?) _paramType(
+  (DartType, Map<String, FieldEncoding>?) _paramType(
     Node p,
     View view,
     String hint,
@@ -1324,7 +1355,7 @@ final class OperationReader(
         kind = MediaKind.binary;
       }
       final DartType type;
-      var encoding = const <String, (String, bool)>{};
+      var encoding = const <String, FieldEncoding>{};
       var partTypes = const <String, String>{};
       switch (kind) {
         case MediaKind.json:
@@ -1379,31 +1410,27 @@ final class OperationReader(
   }
 
   /// The encoding objects of [media], by property.
-  Map<String, Map<String, Object?>> _encodings(Node media) {
+  Map<String, Node> _encodings(Node media) {
     final encoding = media.member('encoding');
     final e = encoding?.map;
     if (e == null) return const {};
     return {
-      for (final MapEntry(:key, :value) in e.entries)
-        key: switch (value) {
-          final Map<String, Object?> v => v,
-          _ => throw GenerateError(
-            encoding!.child(key).at,
-            'an encoding must be an object',
-          ),
+      for (final key in e.keys)
+        key: switch (encoding!.child(key)) {
+          final v when v.map != null => v,
+          final v => throw GenerateError(v.at, 'an encoding must be an object'),
         },
     };
   }
 
-  /// A form's style and explode of each property its encoding names.
-  Map<String, (String, bool)> _encoding(Node media) {
-    final out = <String, (String, bool)>{};
+  /// A form's encoding of each property its `encoding` names.
+  Map<String, FieldEncoding> _encoding(Node media) {
+    final out = <String, FieldEncoding>{};
     for (final MapEntry(:key, value: v) in _encodings(media).entries) {
-      final style = v['style'] is String ? v['style'] as String : 'form';
-      final explode = v['explode'] is bool
-          ? v['explode'] as bool
-          : style == 'form';
-      out[key] = (style, explode);
+      final style = _field<String>(v, 'style', 'a string') ?? 'form';
+      final explode =
+          _field<bool>(v, 'explode', 'a boolean') ?? style == 'form';
+      out[key] = (style, explode, _boolean(v, 'allowReserved'));
     }
     return out;
   }
@@ -1412,7 +1439,7 @@ final class OperationReader(
   /// names one: not a range (`image/*`) or a list (`image/png, image/gif`).
   Map<String, String> _partTypes(Node media) => {
     for (final MapEntry(:key, value: v) in _encodings(media).entries)
-      if (v['contentType'] case final String type
+      if (_field<String>(v, 'contentType', 'a string') case final type?
           when !type.contains(',') && !type.contains('*'))
         key: type.trim(),
   };
@@ -1485,7 +1512,7 @@ final class OperationReader(
   /// Names a response header's getter must not take: its variant's
   /// members.
   static const _variantMembers = {
-    'status', 'response', 'isOk', 'data', 'dataOrThrow', 'dataOrNull', //
+    'status', 'response', 'data', 'dataOrThrow', 'dataOrNull', //
   };
 
   /// The headers of the response [r] (but `Content-Type`, which OpenAPI
@@ -1538,7 +1565,7 @@ final class OperationReader(
           name: memberName(header, names),
           type: type,
           required: _boolean(h, 'required'),
-          explode: hm['explode'] == true,
+          explode: _boolean(h, 'explode'),
           asJson: asJson,
           percentEncoded: content == null && !_v32,
           media: media,
@@ -1604,7 +1631,7 @@ final class OperationReader(
         throw GenerateError(server.at, 'a server must have a url');
       }
       final description = m['description'];
-      final variables = <(String, String, String, List<String>?)>[];
+      final variables = <(String, String, String?, List<String>?)>[];
       final vars = m['variables'];
       final varNames = NameAllocator();
       if (vars is Map<String, Object?>) {
@@ -1646,12 +1673,12 @@ final class OperationReader(
           ));
         }
       }
+      // A name in braces variables does not have has no default: OpenAPI
+      // does not require it there, so its value is the caller's.
       for (final match in serverVariable.allMatches(url)) {
-        if (!variables.any((v) => v.$1 == match[1])) {
-          throw GenerateError(
-            server.child('url').at,
-            '${match[0]} is not in variables',
-          );
+        final raw = match[1]!;
+        if (!variables.any((v) => v.$1 == raw)) {
+          variables.add((raw, memberName(raw, varNames), null, null));
         }
       }
       out.add(

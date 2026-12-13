@@ -23,9 +23,9 @@
   },
   "components": {
     "schemas": {
-      "Upload": { "type": "string", "format": "binary" },
+      "Upload": { "type": "string", "contentEncoding": "binary" },
       "Alias": { "description": "Its $dynamicRef reaches bytes: a part with it is bytes.", "$dynamicRef": "#/components/schemas/Upload" },
-      "UploadInner": { "$id": "https://example.com/upload-inner", "type": "string", "format": "binary" },
+      "UploadInner": { "$id": "https://example.com/upload-inner", "type": "string", "contentEncoding": "binary" },
       "UploadHolder": {
         "description": "Its $ref resolves against its own $id and reaches bytes.",
         "$id": "https://example.com/upload-holder",
