@@ -18,6 +18,9 @@ import '../templates/templates.dart';
 import '../version.dart';
 import 'io.dart';
 
+/// Exit code: `generate --check` found a file that differs.
+const outOfDate = 1;
+
 /// Runs the CLI with [args] and returns the exit code. Errors go to [io]'s
 /// `err`; nothing calls `exit`.
 Future<int> runIgataCli(List<String> args, {CliIo? io}) async {
@@ -78,9 +81,10 @@ final class _Runner(final CliIo io) extends CommandRunner<int> {
 
   @override
   String? get usageFooter =>
-      '\nExit codes: 0 success, 64 usage error, 65 an error in the document, '
-      '70 a bug in igata, 73 init would overwrite a file, 74 a file cannot '
-      'be written, 78 a config or input file cannot be read.';
+      '\nExit codes: 0 success, 1 generate --check found a difference, '
+      '64 usage error, 65 an error in the document, 70 a bug in igata, '
+      '73 init would overwrite a file, 74 a file cannot be written, 78 a '
+      'config or input file cannot be read.';
 
   @override
   void printUsage() => io.out.writeln(usage);
@@ -145,6 +149,13 @@ final class _GenerateCommand(final _Runner app) extends Command<int> {
         help:
             'In 3.1 and 3.2, read format: binary as bytes, as 3.0 does, where '
             'OpenAPI 3.1 makes it a string.',
+      )
+      ..addFlag(
+        'check',
+        negatable: false,
+        help:
+            'Write nothing; exit with 1 where a generated file differs from '
+            'what generate would write (CI).',
       );
   }
 
@@ -167,11 +178,14 @@ final class _GenerateCommand(final _Runner app) extends Command<int> {
 
   @override
   Future<int> run() async {
-    return _write(io, generateFiles());
+    final check = argResults!.flag('check');
+    final files = generateFiles(runtime: !check);
+    return check ? _compare(io, files) : _write(io, files);
   }
 
-  /// The files to write for the arguments: path → content.
-  Map<String, String> generateFiles() {
+  /// The files to write for the arguments: path → content; the runtime
+  /// too, where [runtime] and it is missing.
+  Map<String, String> generateFiles({required bool runtime}) {
     final results = argResults!;
     final cwd = io.currentDirectory;
     // The config file: named, or igata.yaml when there is one.
@@ -279,7 +293,7 @@ final class _GenerateCommand(final _Runner app) extends Command<int> {
     // The runtime, where the client import names a file next to the output
     // and there is none yet.
     final client = options.client;
-    if (!client.contains(':') && client.endsWith('.dart')) {
+    if (runtime && !client.contains(':') && client.endsWith('.dart')) {
       final clientPath = p.normalize(p.join(outputDir, p.fromUri(client)));
       if (!io.exists(clientPath)) files[clientPath] = _owned(clientTemplate);
     }
@@ -401,4 +415,26 @@ int _write(CliIo io, Map<String, String> files) {
     io.out.writeln('wrote $path');
   }
   return ExitCode.success.code;
+}
+
+/// Compares [files] (path → content) with the files there, writing none:
+/// prints `<path>: out of date; run igata generate` on stderr for each that
+/// differs, is missing or is not UTF-8, and then returns [outOfDate].
+int _compare(CliIo io, Map<String, String> files) {
+  var differs = false;
+  for (final MapEntry(:key, :value) in files.entries) {
+    String? current;
+    try {
+      current = _utf8(io.read(key));
+    } on CliIoException {
+      current = null;
+    }
+    if (current == value) continue;
+    differs = true;
+    io.err.writeln(
+      '${p.relative(key, from: io.currentDirectory)}: out of date; '
+      'run igata generate',
+    );
+  }
+  return differs ? outOfDate : ExitCode.success.code;
 }

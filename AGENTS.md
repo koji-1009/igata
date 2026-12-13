@@ -39,7 +39,7 @@ The two coverage commands and `dart analyze --fatal-infos` must pass before a ch
 | Path | Role |
 | --- | --- |
 | `lib/igata.dart` | public API: `runIgataCli`, `generate`, options, diagnostics, `CliIo` |
-| `lib/src/cli/` | `CommandRunner<int>` with `generate`, `init`, over an injected `CliIo`; exit codes; `--verbose` |
+| `lib/src/cli/` | `CommandRunner<int>` with `generate` (and `--check`), `init`, over an injected `CliIo`; exit codes; `--verbose` |
 | `lib/src/config/` | `igata.yaml` (flat) |
 | `lib/src/generate.dart` | `generate`: load, read the schemas, lower, emit |
 | `lib/src/loader/` | JSON parser keeping key order and rejecting repeated keys; YAML; versions; `$ref`, `$id`, `$anchor`, `$dynamicRef`, other files |

@@ -494,6 +494,118 @@ void main() {
     });
   });
 
+  group('generate --check', () {
+    /// The files `generate` writes for [document], by path relative to the
+    /// working directory.
+    Future<Map<String, String>> generatedFiles() async {
+      final io = MemoryIo(files: {'openapi.json': document});
+      await io.run(['generate', 'openapi.json', '-o', 'out']);
+      return io.writtenByCommand;
+    }
+
+    test('passes where generate has written the output', () async {
+      final io = MemoryIo(
+        files: {'openapi.json': document, ...await generatedFiles()},
+      );
+      expect(
+        await io.run(['generate', 'openapi.json', '-o', 'out', '--check']),
+        0,
+      );
+      expect(io.stdout, '');
+      expect(io.stderr, '');
+    });
+
+    test('exits 1 for each file generate would change, writing none', () async {
+      final io = MemoryIo(
+        files: {
+          'openapi.json': document,
+          ...await generatedFiles(),
+          'out/models.igata.dart': '// old\n',
+        },
+      );
+      expect(
+        await io.run(['generate', 'openapi.json', '-o', 'out', '--check']),
+        1,
+      );
+      expect(
+        io.stderr,
+        'out/models.igata.dart: out of date; run igata generate\n',
+      );
+      expect(io.stdout, '');
+      expect(io.written['/work/out/models.igata.dart'], '// old\n');
+    });
+
+    test('a file that is not there, or not UTF-8, is out of date', () async {
+      final files = await generatedFiles()
+        ..remove('out/api.dart')
+        ..remove('out/models.igata.dart');
+      final io = MemoryIo(
+        files: {'openapi.json': document, ...files},
+        bytes: {
+          'out/models.igata.dart': [0xFF],
+        },
+      );
+      expect(
+        await io.run(['generate', 'openapi.json', '-o', 'out', '--check']),
+        1,
+      );
+      expect(
+        io.stderr,
+        'out/api.dart: out of date; run igata generate\n'
+        'out/models.igata.dart: out of date; run igata generate\n',
+      );
+      expect(io.writtenByCommand, isEmpty);
+    });
+
+    test('the runtime is not compared, there or not', () async {
+      final files = await generatedFiles()
+        ..remove('out/client.dart');
+      final missing = MemoryIo(files: {'openapi.json': document, ...files});
+      expect(
+        await missing.run(['generate', 'openapi.json', '-o', 'out', '--check']),
+        0,
+      );
+      expect(missing.writtenByCommand, isEmpty);
+      final edited = MemoryIo(
+        files: {
+          'openapi.json': document,
+          ...files,
+          'out/client.dart': '// mine\n',
+        },
+      );
+      expect(
+        await edited.run(['generate', 'openapi.json', '-o', 'out', '--check']),
+        0,
+      );
+    });
+
+    test('prints warnings and notes on stderr, as generate does', () async {
+      final io = MemoryIo(files: {'openapi.json': warned});
+      expect(
+        await io.run(['generate', 'openapi.json', '-o', 'out', '--check']),
+        1,
+      );
+      expect(
+        io.stderr,
+        startsWith(
+          '#/components/schemas/Name/not: warning: not is ignored: Dart has '
+          'no type for what it leaves out\n',
+        ),
+      );
+    });
+
+    test('reads input and output from igata.yaml', () async {
+      final io = MemoryIo(
+        files: {
+          'igata.yaml': 'input: openapi.json\noutput: out\n',
+          'openapi.json': document,
+          ...await generatedFiles(),
+        },
+      );
+      expect(await io.run(['generate', '--check']), 0);
+    });
+  });
+
   group('init', () {
     test('writes the runtime to lib/api', () async {
       final io = MemoryIo();
