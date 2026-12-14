@@ -1,4 +1,4 @@
-## Unreleased
+## 0.1.0
 
 - An example, `example/igata_example.dart`: a client generated with `generate`, the library function.
 
