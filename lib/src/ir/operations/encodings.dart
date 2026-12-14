@@ -37,6 +37,29 @@ import 'operation_ir.dart';
   return (entries, item == null ? null : _partType(object(item)));
 }
 
+/// The `name` of [disposition], a `Content-Disposition` value of the type
+/// `form-data` (`form-data; name="a"`, a quoted string's `\"` a `"`); `null`
+/// where it is of another type or names none.
+String? formDataName(String disposition) {
+  final semicolon = disposition.indexOf(';');
+  final type = semicolon < 0
+      ? disposition
+      : disposition.substring(0, semicolon);
+  if (type.trim().toLowerCase() != 'form-data') return null;
+  final match = _nameParameter.firstMatch(disposition);
+  if (match == null) return null;
+  return match[1]?.replaceAllMapped(_quotedPair, (m) => m[1]!) ?? match[2];
+}
+
+/// A `name` parameter: a quoted string, or a token.
+final _nameParameter = RegExp(
+  r';\s*name\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;\s]+))',
+  caseSensitive: false,
+);
+
+/// A quoted string's escaped character.
+final _quotedPair = RegExp(r'\\(.)');
+
 /// The media type an Encoding Object [v]'s `contentType` names, where it
 /// is one, not a range (`image/*`) or a list (`image/png, image/gif`).
 String? _partType(Node v) {
@@ -50,7 +73,7 @@ String? _partType(Node v) {
 }
 
 /// The encoding objects of [media], by property.
-Map<String, Node> _encodings(Node media) {
+Map<String, Node> encodingsOf(Node media) {
   final encoding = media.member('encoding');
   final e = encoding?.map;
   if (e == null) return const {};
@@ -68,7 +91,7 @@ Map<String, Node> _encodings(Node media) {
 /// `allowReserved`.
 Map<String, FieldEncoding> encodingOf(Node media, {bool styledOnly = false}) {
   final out = <String, FieldEncoding>{};
-  for (final MapEntry(:key, value: v) in _encodings(media).entries) {
+  for (final MapEntry(:key, value: v) in encodingsOf(media).entries) {
     if (styledOnly &&
         v.member('style') == null &&
         v.member('explode') == null &&
@@ -85,6 +108,6 @@ Map<String, FieldEncoding> encodingOf(Node media, {bool styledOnly = false}) {
 /// The media type of each multipart property's parts, where its encoding
 /// names one: not a range (`image/*`) or a list (`image/png, image/gif`).
 Map<String, String> partTypesOf(Node media) => {
-  for (final MapEntry(:key, value: v) in _encodings(media).entries)
+  for (final MapEntry(:key, value: v) in encodingsOf(media).entries)
     key: ?_partType(v),
 };

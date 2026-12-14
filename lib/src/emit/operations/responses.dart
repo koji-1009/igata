@@ -7,6 +7,7 @@ import '../../ir/operations/operation_ir.dart';
 import '../../ir/values.dart';
 import '../code_writer.dart';
 import '../codec.dart';
+import 'shapes.dart';
 import 'types.dart';
 
 /// A status code (`200`) and a range of them (`2XX`).
@@ -38,13 +39,76 @@ String _readMedia(Codec codec, MediaIR media) {
         'igataEvents(response).map((event) => event.toJson())',
       );
     case MediaKind.text:
-    case MediaKind.form:
-    case MediaKind.multipart:
       return 'igataReadText(response)';
+    case MediaKind.multipart when media.type is StreamType:
+      final item = (media.type as StreamType).item!;
+      final shape = _constant(Shape.of(item, codec));
+      if (media.partHeaders.isEmpty) {
+        return _readItems(
+          codec,
+          item,
+          'igataPartStream(response, item: $shape)',
+        );
+      }
+      // Each item a record of its value and its headers.
+      final fields = [
+        'value: ${codec.decode(item, 'part.value', r'$path')}',
+        for (final p in media.partHeaders)
+          '${p.name}: ${p.header.required ? 'igataRequiredItemHeader' : 'igataItemHeader'}(response, part.headers, ${dartString(p.header.header)}, path, (text) => ${readHeader(codec, p.header)})',
+      ];
+      return 'igataItems(response, igataParts(response, item: $shape), '
+          '(part, path) => (${fields.join(', ')}))';
+    case MediaKind.form || MediaKind.multipart:
+      return 'igataDecodeBody(response, () => '
+          '${codec.decode(media.type, _readFields(codec, media), r'\$')})';
     case MediaKind.binary:
       return 'response.body';
   }
 }
+
+/// An expression for the JSON-like value of a form or multipart response
+/// of [media]: a multipart array's items by position (3.2), else its fields
+/// by name, each read by the shape of its field or position, in the style
+/// its encoding states.
+String _readFields(Codec codec, MediaIR media) {
+  final shape = Shape.of(media.type, codec);
+  if (media.prefixTypes != null) {
+    // A list, or a tuple's class.
+    final array = shape as ArrayShape;
+    final arguments = [
+      'response',
+      if (array.prefix.isNotEmpty)
+        'prefix: const [${array.prefix.map((s) => s.code).join(', ')}]',
+      'rest: ${_constant(array.rest)}',
+    ];
+    return 'igataPartItems(${arguments.join(', ')})';
+  }
+  // `Object?`, or a union of an object and other values, is its fields as
+  // any value is.
+  final object = switch (shape) {
+    final ObjectShape object => object,
+    _ => ObjectShape(const {}, shape),
+  };
+  final arguments = [
+    'response',
+    if (object.fields.isNotEmpty)
+      'fields: const {${[for (final MapEntry(:key, :value) in object.fields.entries) '${dartString(key)}: ${value.code}'].join(', ')}}',
+    'other: ${_constant(object.other)}',
+    if (media.encoding.isNotEmpty)
+      'styles: const {${[for (final MapEntry(key: name, value: (style, explode, _)) in media.encoding.entries) '${dartString(name)}: (${dartString(style)}, $explode)'].join(', ')}}',
+  ];
+  final reader = media.kind == MediaKind.form
+      ? 'igataFormFields'
+      : 'igataPartFields';
+  return '$reader(${arguments.join(', ')})';
+}
+
+/// [shape]'s expression as a constant: an object's or array's record
+/// `const`.
+String _constant(Shape shape) => switch (shape) {
+  ObjectShape() || ArrayShape() => 'const ${shape.code}',
+  _ => shape.code,
+};
 
 /// An expression for [items], an expression for a stream of JSON values of
 /// `response`, each decoded as [item].

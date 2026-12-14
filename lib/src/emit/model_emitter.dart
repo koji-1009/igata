@@ -65,7 +65,11 @@ String emitModels(
   final imports = [
     if (serializer == Serializer.equatable && classes)
       ('package:equatable/equatable.dart', ''),
-    if (codec.usesBinaryContent) (clientImport, ' show BinaryContent'),
+    if (codec.runtimeTypes.isNotEmpty)
+      (
+        clientImport,
+        ' show ${(codec.runtimeTypes.toList()..sort()).join(', ')}',
+      ),
   ];
   int rank(String uri) => uri.startsWith('package:') ? 0 : 1;
   imports.sort(
@@ -73,6 +77,12 @@ String emitModels(
         ? rank(a.$1) - rank(b.$1)
         : a.$1.compareTo(b.$1),
   );
+  // A multipart response's bytes.
+  if (codec.usesBytes) {
+    out
+      ..line()
+      ..line("import 'dart:typed_data';");
+  }
   if (imports.isNotEmpty) out.line();
   for (final (uri, show) in imports) {
     out.line('import ${dartString(uri)}$show;');

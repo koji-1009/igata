@@ -277,19 +277,27 @@ final class Lowering {
     return RefType(decl);
   }
 
+  /// The type of [info], an item of a multipart body with an `itemSchema`
+  /// (OpenAPI 3.2), one part, in [view] ([_lowerPart]).
+  DartType lowerPart(Info info, View view, String hint) =>
+      _lowerPart(info, view, hint);
+
   /// Whether [info] is binary content (`format: binary` strings).
   bool isBinary(Info info) => _multipart.isBinary(info);
 
   /// The type of [p] as a part of a multipart body: bytes where it is binary
-  /// content, a list of bytes for a list of it; a union with a member that
-  /// has bytes is written out here with them. Any other part (an object
-  /// part is JSON text) is as elsewhere.
+  /// content (what is sent in [View.write], what is received in
+  /// [View.read]), a list of bytes for a list of it; a union with a member
+  /// that has bytes is written out here with them. Any other part (an
+  /// object part is JSON text) is as elsewhere.
   DartType _lowerPart(Info p, View view, String hint) {
-    if (_multipart.isBinary(p)) {
-      return p.admitsNull ? const BytesType(nullable: true) : const BytesType();
-    }
+    final bytes = BytesType(
+      nullable: p.admitsNull,
+      received: view == View.read,
+    );
+    if (_multipart.isBinary(p)) return bytes;
     if (_multipart.isBinaryList(p)) {
-      return ListType(const BytesType(), nullable: p.admitsNull);
+      return ListType(bytes.nonNull, nullable: p.admitsNull);
     }
     final target = p.alias == null
         ? p

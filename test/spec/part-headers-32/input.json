@@ -1,0 +1,165 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/uploads": {
+      "post": {
+        "operationId": "upload",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["files"],
+                "properties": {
+                  "files": { "type": "array", "items": { "type": "string", "contentMediaType": "application/octet-stream" } },
+                  "meta": { "type": "object", "properties": { "title": { "type": "string" } } }
+                }
+              },
+              "encoding": {
+                "files": {
+                  "headers": {
+                    "X-Checksum": { "description": "Each file's checksum.", "required": true, "schema": { "type": "string" } },
+                    "Content-Type": { "schema": { "type": "integer" } },
+                    "content-disposition": { "schema": { "type": "integer" } }
+                  }
+                },
+                "meta": {
+                  "headers": {
+                    "X-Version": { "schema": { "type": "integer" } },
+                    "X-Tags": { "explode": true, "schema": { "type": "object", "properties": { "a": { "type": "string" } } } }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The parts' headers are getters.",
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "files": { "type": "array", "items": { "type": "string", "contentMediaType": "application/octet-stream" } },
+                    "meta": { "type": "object" }
+                  }
+                },
+                "encoding": {
+                  "files": { "headers": { "X-Checksum": { "required": true, "schema": { "type": "string" } } } },
+                  "meta": { "headers": { "X-Version": { "schema": { "type": "integer" } } } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pages": {
+      "put": {
+        "operationId": "putPage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/related; type=\"text/html\"": {
+              "schema": {
+                "type": "array",
+                "prefixItems": [{ "type": "string" }],
+                "items": { "anyOf": [{ "type": "string" }, { "contentMediaType": "image/png" }] }
+              },
+              "prefixEncoding": [
+                {
+                  "contentType": "text/html",
+                  "headers": {
+                    "Content-ID": { "$ref": "#/components/headers/NoContentId" },
+                    "Content-Location": { "$ref": "#/components/headers/ContentLocation" }
+                  }
+                }
+              ],
+              "itemEncoding": {
+                "headers": {
+                  "Content-ID": { "$ref": "#/components/headers/NoContentId" },
+                  "Content-Location": { "$ref": "#/components/headers/ContentLocation" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "By position, and past them.",
+            "content": {
+              "multipart/related": {
+                "schema": { "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "string" } },
+                "prefixEncoding": [{ "headers": { "Content-Location": { "$ref": "#/components/headers/ContentLocation" } } }],
+                "itemEncoding": { "headers": { "Content-Location": { "required": false, "schema": { "type": "string" } } } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/videos/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": {
+        "operationId": "getRanges",
+        "responses": {
+          "206": {
+            "description": "Each range a record of its bytes and its headers.",
+            "content": {
+              "multipart/byteranges": {
+                "itemSchema": { "type": "string", "contentMediaType": "video/mp4" },
+                "itemEncoding": {
+                  "contentType": "video/mp4",
+                  "headers": {
+                    "Content-Range": { "required": true, "content": { "text/plain": { "schema": { "type": "string" } } } },
+                    "X-Part": { "schema": { "type": "integer" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putRanges",
+        "requestBody": {
+          "content": {
+            "multipart/byteranges": {
+              "itemSchema": { "type": "string", "contentMediaType": "video/mp4" },
+              "prefixEncoding": [{ "headers": { "Content-Range": { "required": true, "content": { "text/plain": {} } } } }],
+              "itemEncoding": {
+                "contentType": "video/mp4",
+                "headers": { "Content-Range": { "required": true, "content": { "text/plain": {} } } }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "A stream's headers are each item's, required where every part's Encoding Object requires them." } }
+      }
+    },
+    "/notes": {
+      "post": {
+        "operationId": "sendNote",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/mixed": {
+              "schema": { "type": "object", "properties": { "text": { "type": "string" } } },
+              "encoding": { "text": { "headers": { "X-Lang": { "required": true, "schema": { "type": "string" } } } } }
+            },
+            "application/json": { "schema": { "type": "object" } }
+          }
+        },
+        "responses": { "204": { "description": "A required header of one of several bodies is not required of the call." } }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "NoContentId": { "description": "Use Content-Location instead of Content-ID", "schema": false },
+      "ContentLocation": { "required": true, "content": { "text/plain": { "schema": { "type": "string", "format": "uri" } } } }
+    }
+  }
+}

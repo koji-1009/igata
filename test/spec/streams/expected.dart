@@ -12,6 +12,11 @@ sealed class SendLinesBody { // oneOf
   SendLinesBodyJsonSeq(Stream<Object?>),
 }
 
+sealed class PutNoteBody { // oneOf
+  PutNoteBodyEvents(Stream<ServerSentEvent>),
+  PutNoteBodyText(String),
+}
+
 // POST /chat
 mutation createChat: CreateChatOperation -> CreateChatResult {
   required CreateChatRequest body; // application/json
@@ -80,8 +85,8 @@ query listPlaces: ListPlacesOperation -> ListPlacesResult {
 
 // PUT /notes
 mutation putNote: PutNoteOperation -> PutNoteResult {
-  required String body; // text/event-stream
-  /// A request's event stream is text.
+  required PutNoteBody body; // text/event-stream, text/plain
+  /// A request's event stream is its events, text its string.
   204 PutNoteResult204;
   unexpected PutNoteResultUnexpected;
   other PutNoteResultOther;

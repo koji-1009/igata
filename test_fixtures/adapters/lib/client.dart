@@ -1007,22 +1007,45 @@ final class BinaryContent {
 /// A part of a multipart body.
 final class MultipartPart {
   /// A text part.
-  const new text(this.name, String this.text, {this.contentType})
-    : content = null,
-      filename = null;
+  const new text(
+    this.name,
+    String this.text, {
+    this.contentType,
+    this.headers = const [],
+  }) : content = null,
+       filename = null;
 
   /// A file part of [content]: its file name, or `blob`, and its media
   /// type, or else [contentType], or else `application/octet-stream`.
-  new file(this.name, BinaryContent this.content, {String? contentType})
-    : text = null,
-      filename = content.filename ?? 'blob',
-      contentType =
-          content.contentType ?? contentType ?? 'application/octet-stream';
+  new file(
+    this.name,
+    BinaryContent this.content, {
+    String? contentType,
+    this.headers = const [],
+  }) : text = null,
+       filename = content.filename ?? 'blob',
+       contentType =
+           content.contentType ?? contentType ?? 'application/octet-stream';
 
-  /// The field name; `null` for a part by position (an item of a multipart
-  /// body that is an array, OpenAPI 3.2), which has no
-  /// `content-disposition` but a file part's `attachment` one, for its file
-  /// name.
+  /// [part] with [headers].
+  new _headed(MultipartPart part, this.headers)
+    : name = part.name,
+      text = part.text,
+      content = part.content,
+      filename = part.filename,
+      contentType = part.contentType;
+
+  /// Its other headers, as written: names and values, after its
+  /// `content-type`. A `content-disposition` takes the place of the one
+  /// the part has (`attachment`, a file's), and a
+  /// `content-transfer-encoding` (`base64`, `quoted-printable`; `7bit`,
+  /// `8bit` and `binary` as they are) encodes its content.
+  final List<(String, String)> headers;
+
+  /// The field name; `null` for a part by position without one (an item of
+  /// a multipart body that is an array, OpenAPI 3.2, but
+  /// `multipart/form-data`'s), which has no `content-disposition` but a
+  /// file part's `attachment` one, for its file name.
   final String? name;
 
   /// The text of a text part.
@@ -1108,25 +1131,95 @@ void igataMultipartStyled(
 /// string, number or boolean a text part, any other value (`null` too) its
 /// JSON text with `content-type: application/json`. Each part has the
 /// media type of its position in [prefix], or past them [rest], where it
-/// names one.
+/// names one, and the name of its position in [names], or past them
+/// [restName], where it is given (a `multipart/form-data` body's, which
+/// its Encoding Objects' `Content-Disposition` headers state).
 List<MultipartPart> igataMultipartItems(
   List<Object?> items, {
   List<String?> prefix = const [],
   String? rest,
+  List<String?> names = const [],
+  String? restName,
 }) => [
   for (final (i, item) in items.indexed)
-    if (i < prefix.length ? prefix[i] : rest case final type)
+    if ((
+          i < prefix.length ? prefix[i] : rest,
+          i < names.length ? names[i] : restName,
+        )
+        case (final type, final name))
       switch (item) {
-        BinaryContent() => MultipartPart.file(null, item, contentType: type),
-        String() => MultipartPart.text(null, item, contentType: type),
-        num() || bool() => MultipartPart.text(null, '$item', contentType: type),
+        BinaryContent() => MultipartPart.file(name, item, contentType: type),
+        String() => MultipartPart.text(name, item, contentType: type),
+        num() || bool() => MultipartPart.text(name, '$item', contentType: type),
         _ => MultipartPart.text(
-          null,
+          name,
           jsonEncode(item),
           contentType: type ?? 'application/json',
         ),
       },
 ];
+
+/// A header an Encoding Object states for parts of a multipart body: its
+/// [name], its [text] for each part it applies to, by the part's index among
+/// them (`null` for none), and whether a part must have it ([required]).
+final class const PartHeader(
+  /// Its name.
+  final String name,
+
+  /// Its text for the part of an index.
+  final String? Function(int index) text, {
+
+  /// Whether each part it applies to must have it.
+  final bool required = false,
+});
+
+/// [parts] with the headers the Encoding Objects state for them: [named]
+/// those of each name, each part's by its index among those of its name;
+/// else [prefix] those of each position, and [rest] those past them, each
+/// part's by its index among those. Throws [ArgumentError] where a part has
+/// no text of a header it must have.
+List<MultipartPart> igataPartHeaders(
+  List<MultipartPart> parts, {
+  Map<String, List<PartHeader>> named = const {},
+  List<List<PartHeader>> prefix = const [],
+  List<PartHeader> rest = const [],
+}) {
+  final counts = <String, int>{};
+  return [
+    for (final (i, part) in parts.indexed)
+      if (named.isNotEmpty
+              ? (
+                  named[part.name] ?? const <PartHeader>[],
+                  counts.update(
+                    part.name ?? '',
+                    (n) => n + 1,
+                    ifAbsent: () => 0,
+                  ),
+                )
+              : i < prefix.length
+              ? (prefix[i], 0)
+              : (rest, i - prefix.length)
+          case (final headers, final index))
+        headers.isEmpty
+            ? part
+            : MultipartPart._headed(part, [
+                ...part.headers,
+                ..._partHeaderTexts(headers, index),
+              ]),
+  ];
+}
+
+/// The names and texts of [headers] for the part of [index] among those
+/// they apply to. Throws [ArgumentError] where it has no text of one it must
+/// have.
+List<(String, String)> _partHeaderTexts(List<PartHeader> headers, int index) =>
+    [
+      for (final h in headers)
+        if (h.text(index) case final text?)
+          (h.name, text)
+        else if (h.required)
+          throw ArgumentError.notNull(h.name),
+    ];
 
 /// A multipart body and its content-type (with the boundary) for
 /// [mediaType] (`multipart/form-data`, `multipart/mixed`, …): bytes, or,
@@ -1140,41 +1233,10 @@ List<MultipartPart> igataMultipartItems(
   final b = boundary ?? _boundary();
   final segments = <BinaryContent>[];
   final out = BytesBuilder(copy: false);
-  void line(String text) => out.add(utf8.encode('$text\r\n'));
   for (final part in parts) {
-    line('--$b');
-    final name = part.name;
-    final content = part.content;
-    if (content != null) {
-      final filename = 'filename="${_quote(part.filename!)}"';
-      line(
-        name == null
-            ? 'content-disposition: attachment; $filename'
-            : 'content-disposition: form-data; name="${_quote(name)}"; '
-                  '$filename',
-      );
-      line('content-type: ${part.contentType}');
-      line('');
-      if (content.bytes case final bytes?) {
-        out.add(bytes);
-      } else {
-        segments
-          ..add(BinaryContent(out.takeBytes()))
-          ..add(content);
-      }
-      line('');
-    } else {
-      if (name != null) {
-        line('content-disposition: form-data; name="${_quote(name)}"');
-      }
-      final type = part.contentType;
-      if (type != null) line('content-type: $type');
-      line('');
-      out.add(utf8.encode(part.text!));
-      line('');
-    }
+    _writePart(out, segments, b, part);
   }
-  line('--$b--');
+  out.add(utf8.encode('--$b--\r\n'));
   final type = '$mediaType; boundary=$b';
   final last = BinaryContent(out.takeBytes());
   if (segments.isEmpty) return (last, type);
@@ -1187,6 +1249,210 @@ List<MultipartPart> igataMultipartItems(
     ),
     type,
   );
+}
+
+/// A multipart body of [items] as they come, and its content-type (with the
+/// boundary) for [mediaType]: a multipart body with an `itemSchema`
+/// (OpenAPI 3.2), each item, a JSON-like value and the headers its Encoding
+/// Objects state (see [igataPartHeaders]), one part as
+/// [igataMultipartItems] makes it, by its position.
+(BinaryContent, String) igataMultipartStream(
+  String mediaType,
+  Stream<(Object?, List<PartHeader>)> items, {
+  List<String?> prefix = const [],
+  String? rest,
+  List<String?> names = const [],
+  String? restName,
+  String? boundary,
+}) {
+  final b = boundary ?? _boundary();
+  Stream<List<int>> body() async* {
+    var i = 0;
+    await for (final (item, headers) in items) {
+      final segments = <BinaryContent>[];
+      final out = BytesBuilder(copy: false);
+      final part = igataPartHeaders(
+        igataMultipartItems(
+          [item],
+          prefix: [i < prefix.length ? prefix[i] : rest],
+          names: [i < names.length ? names[i] : restName],
+        ),
+        rest: headers,
+      ).single;
+      i++;
+      _writePart(out, segments, b, part);
+      segments.add(BinaryContent(out.takeBytes()));
+      yield* _concat(segments);
+    }
+    yield utf8.encode('--$b--\r\n');
+  }
+
+  return (BinaryContent.stream(body()), '$mediaType; boundary=$b');
+}
+
+/// Writes [part] of a multipart body of the boundary [b] to [out]: its
+/// delimiter, headers and content, where it is bytes; where it is a stream,
+/// [out]'s bytes so far, then the stream, are added to [segments].
+void _writePart(
+  BytesBuilder out,
+  List<BinaryContent> segments,
+  String b,
+  MultipartPart part,
+) {
+  void line(String text) => out.add(utf8.encode('$text\r\n'));
+  line('--$b');
+  final name = part.name;
+  final content = part.content;
+  // Its own headers: a content-disposition in place of the part's, a
+  // content-transfer-encoding its content's.
+  var disposition = true;
+  var transfer = 'binary';
+  for (final (header, value) in part.headers) {
+    if (_lineBreaks.hasMatch(value)) {
+      throw ArgumentError.value(value, header, 'a line break in a header');
+    }
+    switch (header.toLowerCase()) {
+      case 'content-disposition':
+        disposition = false;
+      case 'content-transfer-encoding':
+        transfer = value.trim().toLowerCase();
+        if (!_transferEncodings.contains(transfer)) {
+          throw ArgumentError.value(
+            value,
+            header,
+            'not a content-transfer-encoding this client writes',
+          );
+        }
+    }
+  }
+  void headers() {
+    for (final (header, value) in part.headers) {
+      line('$header: $value');
+    }
+    line('');
+  }
+
+  if (content != null) {
+    final filename = 'filename="${_quote(part.filename!)}"';
+    if (disposition) {
+      line(
+        name == null
+            ? 'content-disposition: attachment; $filename'
+            : 'content-disposition: form-data; name="${_quote(name)}"; '
+                  '$filename',
+      );
+    }
+    line('content-type: ${part.contentType}');
+    headers();
+    if (content.bytes case final bytes?) {
+      out.add(_TransferEncoder(transfer).all(bytes));
+    } else {
+      segments
+        ..add(BinaryContent(out.takeBytes()))
+        ..add(
+          transfer == 'binary'
+              ? content
+              : BinaryContent.stream(
+                  _TransferEncoder(transfer).bind(content.stream!),
+                ),
+        );
+    }
+    line('');
+  } else {
+    if (name != null && disposition) {
+      line('content-disposition: form-data; name="${_quote(name)}"');
+    }
+    final type = part.contentType;
+    if (type != null) line('content-type: $type');
+    headers();
+    out.add(_TransferEncoder(transfer).all(utf8.encode(part.text!)));
+    line('');
+  }
+}
+
+/// A CR or LF, which a header's value may not hold.
+final RegExp _lineBreaks = RegExp('[\r\n]');
+
+/// The content-transfer-encodings a part is written in (RFC 2045).
+const Set<String> _transferEncodings = {
+  'base64',
+  'quoted-printable',
+  '7bit',
+  '8bit',
+  'binary',
+};
+
+/// Bytes encoded in a content-transfer-encoding (RFC 2045), chunk by chunk:
+/// `base64` in lines of 76 characters, `quoted-printable` (every byte but
+/// the printable ones but `=` as `=XX`, in lines of 76 characters with
+/// soft line breaks), others as they are.
+final class _TransferEncoder(final String encoding) {
+  /// The bytes of a base64 line not yet whole.
+  final List<int> _pending = [];
+
+  /// The characters of the quoted-printable line written so far.
+  int _column = 0;
+
+  /// Whether a line has been written: the next one follows a line break.
+  bool _lines = false;
+
+  /// [bytes] encoded whole.
+  List<int> all(List<int> bytes) => [...add(bytes), ...close()];
+
+  /// [stream]'s bytes encoded as they come.
+  Stream<List<int>> bind(Stream<List<int>> stream) async* {
+    await for (final chunk in stream) {
+      yield add(chunk);
+    }
+    yield close();
+  }
+
+  /// The encoding of [bytes], after those before them.
+  List<int> add(List<int> bytes) {
+    switch (encoding) {
+      case 'base64':
+        _pending.addAll(bytes);
+        final out = <int>[];
+        // 57 bytes are a line of 76 characters.
+        var at = 0;
+        for (; at + 57 <= _pending.length; at += 57) {
+          out.addAll(_base64Line(_pending.sublist(at, at + 57)));
+        }
+        _pending.removeRange(0, at);
+        return out;
+      case 'quoted-printable':
+        final out = <int>[];
+        for (final byte in bytes) {
+          final text = byte >= 33 && byte <= 126 && byte != 0x3D
+              ? String.fromCharCode(byte)
+              : '=${byte.toRadixString(16).toUpperCase().padLeft(2, '0')}';
+          if (_column + text.length > 75) {
+            out.addAll(const [0x3D, 0x0D, 0x0A]);
+            _column = 0;
+          }
+          out.addAll(latin1.encode(text));
+          _column += text.length;
+        }
+        return out;
+      default:
+        return bytes;
+    }
+  }
+
+  /// What is left: the last base64 line.
+  List<int> close() => encoding == 'base64' && _pending.isNotEmpty
+      ? _base64Line(_pending)
+      : const [];
+
+  List<int> _base64Line(List<int> bytes) {
+    final line = latin1.encode(base64.encode(bytes));
+    final out = [
+      if (_lines) ...const [0x0D, 0x0A],
+      ...line,
+    ];
+    _lines = true;
+    return out;
+  }
 }
 
 Stream<List<int>> _concat(List<BinaryContent> segments) async* {
@@ -1240,6 +1506,655 @@ T igataDecodeBody<T>(RawResponse response, T Function() decode) {
     throw ResponseBodyException(response, e.message, e);
   }
 }
+
+// A multipart response's parts, and a form response's fields, are read by
+// the shape of the value they make, which the generated code gives: a
+// String, how one value is read (`text`, `json`, `bytes`, `any`; see
+// [_Reader.value]); an object, `(fields: {name: shape}, other: shape)`, the
+// shapes of its fields and of other keys; an array, `(prefix: [shape],
+// rest: shape)`, the shapes of its items by position and past them; or a
+// function that returns a shape, for a type that reaches itself.
+
+/// The fields of [response]'s body, a multipart body, as a JSON-like
+/// object: each part by the `name` of its `content-disposition`, read as
+/// the shape of its field in [fields], or [other], says; several parts of a
+/// name, or those of an array, a list. A field [styles] names (`(style,
+/// explode)`, OpenAPI 3.2) is read from the parts its style writes (see
+/// [igataMultipartStyled]). `null` where the body is empty. Throws
+/// [ResponseBodyException] where the body is not multipart, a part has no
+/// name, or a value is not what it is read as.
+Map<String, Object?>? igataPartFields(
+  RawResponse response, {
+  Map<String, Object?> fields = const {},
+  Object? other = 'any',
+  Map<String, (String, bool)> styles = const {},
+}) {
+  final parts = _parts(response);
+  if (parts == null) return null;
+  return _Reader(response, form: false).fields(
+    [
+      for (final part in parts)
+        (
+          name:
+              part.name ??
+              (throw ResponseBodyException(response, 'a part without a name')),
+          part: part,
+          raw: null,
+        ),
+    ],
+    (fields: fields, other: other),
+    styles,
+  );
+}
+
+/// The items of [response]'s body, a multipart body that is an array
+/// (OpenAPI 3.2), as a JSON-like list: its parts by position, each read as
+/// the shape of its position in [prefix], or past them [rest], says.
+/// `null` where the body is empty. Throws [ResponseBodyException] where the
+/// body is not multipart, or a value is not what it is read as.
+List<Object?>? igataPartItems(
+  RawResponse response, {
+  List<Object?> prefix = const [],
+  Object? rest = 'any',
+}) {
+  final parts = _parts(response);
+  if (parts == null) return null;
+  final reader = _Reader(response, form: false);
+  return [
+    for (final (i, part) in parts.indexed)
+      reader.entry(
+        (name: '', part: part, raw: null),
+        i < prefix.length ? prefix[i] : rest,
+        '\$[$i]',
+      ),
+  ];
+}
+
+/// The fields of [response]'s body, an `application/x-www-form-urlencoded`
+/// body, as a JSON-like object: its pairs (`+` a space, percent-encoded
+/// UTF-8) read as the shape of their field in [fields], or [other], says,
+/// each field in its style in [styles] (`(style, explode)`), or else
+/// `form`, exploded, as [igataQueryParameter] writes it. Throws
+/// [ResponseBodyException] where a pair is not percent-encoded, or a value
+/// is not what it is read as.
+Map<String, Object?> igataFormFields(
+  RawResponse response, {
+  Map<String, Object?> fields = const {},
+  Object? other = 'any',
+  Map<String, (String, bool)> styles = const {},
+}) {
+  final reader = _Reader(response, form: true);
+  final text = utf8.decode(response.body, allowMalformed: true);
+  return reader.fields(
+    [
+      for (final pair in text.split('&'))
+        if (pair.isNotEmpty)
+          switch (pair.indexOf('=')) {
+            -1 => (name: reader.decode(pair), part: null, raw: ''),
+            final i => (
+              name: reader.decode(pair.substring(0, i)),
+              part: null,
+              raw: pair.substring(i + 1),
+            ),
+          },
+    ],
+    (fields: fields, other: other),
+    styles,
+  );
+}
+
+/// A part of a multipart response: its name, media type, headers (by
+/// lower-case name) and bytes (as its `content-transfer-encoding` decodes
+/// them).
+typedef _Part = ({
+  String? name,
+  String? contentType,
+  Map<String, String> headers,
+  Uint8List body,
+});
+
+/// A named value of a body: a multipart `part`, or a form's `raw` value,
+/// still percent-encoded.
+typedef _Entry = ({String name, _Part? part, String? raw});
+
+/// The JSON-like values of a multipart or [form] response's entries, read
+/// by their shapes.
+final class _Reader(final RawResponse response, {required final bool form}) {
+  /// [raw], a form's text, percent-decoded (`+` a space; UTF-8, malformed
+  /// bytes replaced); a multipart part's text as it is.
+  String decode(String raw) {
+    if (!form) return raw;
+    if (_malformedPercent.hasMatch(raw)) {
+      throw ResponseBodyException(
+        response,
+        'a form body with a malformed percent-encoding',
+      );
+    }
+    return utf8.decode([
+      for (final m in _formToken.allMatches(raw))
+        ...switch (m[1]) {
+          final hex? => [int.parse(hex, radix: 16)],
+          _ when m[0] == '+' => const [0x20],
+          _ => utf8.encode(m[0]!),
+        },
+    ], allowMalformed: true);
+  }
+
+  /// The object of [entries], of the object [shape], each field in its
+  /// style in [styles], or else unstyled (a multipart part each) or, in a
+  /// form, `form`, exploded.
+  Map<String, Object?> fields(
+    List<_Entry> entries,
+    ({Map<String, Object?> fields, Object? other}) shape,
+    Map<String, (String, bool)> styles,
+  ) {
+    final byName = <String, List<_Entry>>{};
+    for (final e in entries) {
+      (byName[e.name] ??= []).add(e);
+    }
+    final claimed = <String>{};
+    final out = <String, Object?>{};
+    for (final MapEntry(key: name, value: field) in shape.fields.entries) {
+      final style = styles[name] ?? (form ? ('form', true) : null);
+      final value = style == null
+          ? _unstyled(byName, claimed, name, field)
+          : _styled(byName, claimed, name, field, style, shape.fields.keys);
+      if (value != _absent) out[name] = value;
+    }
+    for (final MapEntry(key: name, value: es) in byName.entries) {
+      if (claimed.contains(name)) continue;
+      out[name] = many(es, shape.other, '\$.$name');
+    }
+    return out;
+  }
+
+  /// The value of the field [name] where it is unstyled: its entries.
+  Object? _unstyled(
+    Map<String, List<_Entry>> byName,
+    Set<String> claimed,
+    String name,
+    Object? shape,
+  ) {
+    final es = byName[name];
+    if (es == null) return _absent;
+    claimed.add(name);
+    return many(es, shape, '\$.$name');
+  }
+
+  /// The value of the field [name] in [style]: an array's items, each an
+  /// entry where exploded, else split from its one entry; an object's
+  /// fields, `name[key]` entries (`deepObject`), each an entry of its own
+  /// name where exploded (the object's own fields, but those of [own], the
+  /// body's), else pairs split from its one entry; any other value its
+  /// entry. Bytes are their entries whatever the style.
+  Object? _styled(
+    Map<String, List<_Entry>> byName,
+    Set<String> claimed,
+    String name,
+    Object? shape,
+    (String, bool) style,
+    Iterable<String> own,
+  ) {
+    final (kind, explode) = style;
+    final path = '\$.$name';
+    final s = _resolve(shape);
+    switch (s) {
+      case (fields: Map<String, Object?>(), other: _) when kind == 'deepObject':
+        final tree = <String, Object>{};
+        for (final MapEntry(key: n, value: es) in byName.entries) {
+          // `name[a][b]`, whose keys are a and b.
+          if (!n.startsWith(name) ||
+              !_deepKeys.hasMatch(n.substring(name.length))) {
+            continue;
+          }
+          claimed.add(n);
+          final keys = [
+            for (final m in _deepKey.allMatches(n.substring(name.length)))
+              m[1]!,
+          ];
+          var node = tree;
+          for (final key in keys.sublist(0, keys.length - 1)) {
+            node = switch (node[key] ??= <String, Object>{}) {
+              final Map<String, Object> inner => inner,
+              _ => throw ResponseBodyException(
+                response,
+                '$path: $key has both a value and keys',
+              ),
+            };
+          }
+          if (node.containsKey(keys.last)) {
+            throw ResponseBodyException(
+              response,
+              '$path: ${keys.last} has both a value and keys',
+            );
+          }
+          node[keys.last] = es;
+        }
+        if (tree.isEmpty) return _absent;
+        return _deep(tree, s, path);
+      // Keys it does not name cannot be told from the body's.
+      case (fields: final Map<String, Object?> fields, other: _) when explode:
+        final keys = [
+          for (final key in fields.keys)
+            if (!own.contains(key) &&
+                !claimed.contains(key) &&
+                byName.containsKey(key))
+              key,
+        ];
+        if (keys.isEmpty) return _absent;
+        claimed.addAll(keys);
+        return {
+          for (final key in keys)
+            key: many(byName[key]!, fields[key], '$path.$key'),
+        };
+      case (fields: final Map<String, Object?> fields, other: final other):
+        final es = byName[name];
+        if (es == null) return _absent;
+        claimed.add(name);
+        final pieces = [for (final e in es) ..._split(e, kind)];
+        return {
+          for (var i = 0; i + 1 < pieces.length; i += 2)
+            decode(pieces[i]): value(
+              decode(pieces[i + 1]),
+              fields[decode(pieces[i])] ?? other,
+              '$path.${decode(pieces[i])}',
+            ),
+        };
+      case (prefix: final List<Object?> prefix, rest: final rest)
+          when !explode && _kind(rest) != 'bytes':
+        final es = byName[name];
+        if (es == null) return _absent;
+        claimed.add(name);
+        final pieces = [for (final e in es) ..._split(e, kind)];
+        return [
+          for (final (i, piece) in pieces.indexed)
+            value(
+              decode(piece),
+              i < prefix.length ? prefix[i] : rest,
+              '$path[$i]',
+            ),
+        ];
+      default:
+        return _unstyled(byName, claimed, name, s);
+    }
+  }
+
+  /// The object of a `deepObject` field's entries, by their keys: a key
+  /// with keys of its own an object, else its entries.
+  Map<String, Object?> _deep(
+    Map<String, Object> tree,
+    Object? shape,
+    String path,
+  ) => {
+    for (final MapEntry(:key, value: node) in tree.entries)
+      key: node is Map<String, Object>
+          ? _deep(node, _fieldShape(shape, key), '$path.$key')
+          : many(node as List<_Entry>, _fieldShape(shape, key), '$path.$key'),
+  };
+
+  /// The pieces of [e]'s text between the delimiters of [style]: `,`
+  /// (`form`), a space (`spaceDelimited`), `|` (`pipeDelimited`); in a
+  /// form, as they are written (`%20` or `+`, `%7C`), before it is decoded.
+  List<String> _split(_Entry e, String style) {
+    final text = e.raw ?? _partText(response, e.part!, '\$.${e.name}');
+    return text.split(switch ((style, form)) {
+      ('spaceDelimited', true) => _formSpace,
+      ('spaceDelimited', false) => ' ',
+      ('pipeDelimited', true) => _formPipe,
+      ('pipeDelimited', false) => '|',
+      _ => ',',
+    });
+  }
+
+  /// The value of [es], the entries of a field of [shape]: an array's items,
+  /// or, where there are several, a list of them, else the one.
+  Object? many(List<_Entry> es, Object? shape, String path) {
+    final s = _resolve(shape);
+    if (s case (prefix: final List<Object?> prefix, rest: final rest)) {
+      return [
+        for (final (i, e) in es.indexed)
+          entry(e, i < prefix.length ? prefix[i] : rest, '$path[$i]'),
+      ];
+    }
+    if (es.length == 1) return entry(es.single, s, path);
+    return [for (final (i, e) in es.indexed) entry(e, s, '$path[$i]')];
+  }
+
+  /// The value of [e], read as [shape] says: a part as [_partValue] reads
+  /// it, a form's value decoded as [value] reads it.
+  Object? entry(_Entry e, Object? shape, String path) => switch (e.part) {
+    final part? => _partValue(response, part, _kind(shape), path),
+    null => value(decode(e.raw!), shape, path),
+  };
+
+  /// [text] read as [shape] says: as JSON where it is `json`, an object or
+  /// an array; else as it is.
+  Object? value(String text, Object? shape, String path) =>
+      _kind(shape) == 'json' ? _json(response, text, path) : text;
+}
+
+/// A field [_Reader.fields] does not find.
+const Object _absent = Object();
+
+/// The shape of the field [key] of a value of [shape]: an object's field's
+/// or other keys'; `any` where it is not an object.
+Object? _fieldShape(Object? shape, String key) => switch (_resolve(shape)) {
+  (fields: final Map<String, Object?> fields, other: final other) =>
+    fields[key] ?? other,
+  _ => 'any',
+};
+
+/// [shape], or what it returns where it is a function.
+Object? _resolve(Object? shape) =>
+    shape is Object? Function() ? shape() : shape;
+
+/// How a value of [shape] is read whole: as it says where it is a String,
+/// else (an object, an array) as JSON.
+String _kind(Object? shape) => switch (_resolve(shape)) {
+  final String kind => kind,
+  _ => 'json',
+};
+
+/// A `%` not followed by two hex digits.
+final RegExp _malformedPercent = RegExp('%(?![0-9A-Fa-f]{2})');
+
+/// A percent-encoded byte, a `+`, or other characters.
+final RegExp _formToken = RegExp('%([0-9A-Fa-f]{2})|\\+|[^%+]+');
+
+/// A `deepObject` key: `[key]`.
+final RegExp _deepKey = RegExp(r'\[([^\]]*)\]');
+
+/// One or more `deepObject` keys: `[a][b]`.
+final RegExp _deepKeys = RegExp(r'^(?:\[[^\]]*\])+$');
+
+/// A space and `|` between items in a form, as written.
+final RegExp _formSpace = RegExp(r'%20|\+');
+final RegExp _formPipe = RegExp('%7C', caseSensitive: false);
+
+/// [text] as JSON. Throws [ResponseBodyException] where it is not.
+Object? _json(RawResponse response, String text, String path) {
+  try {
+    return jsonDecode(text);
+  } on FormatException catch (e) {
+    throw ResponseBodyException(response, '$path: not valid JSON', e);
+  }
+}
+
+/// The text of [part], in the `charset` of its `content-type` (UTF-8 where
+/// it names none, malformed bytes replaced). Throws [ResponseBodyException]
+/// where it names a charset Dart does not know or the bytes are not in it.
+String _partText(RawResponse response, _Part part, String path) {
+  final charset = _parameter(part.contentType ?? '', 'charset');
+  final encoding = charset == null ? utf8 : Encoding.getByName(charset);
+  if (encoding == null) {
+    throw ResponseBodyException(
+      response,
+      '$path: an unknown charset, $charset',
+    );
+  }
+  if (encoding is Utf8Codec) {
+    return utf8.decode(part.body, allowMalformed: true);
+  }
+  try {
+    return encoding.decode(part.body);
+  } on FormatException catch (e) {
+    throw ResponseBodyException(response, '$path: not $charset', e);
+  }
+}
+
+/// The value of [part] read as [kind] says: `bytes` its bytes; `text` its
+/// text ([_partText]); `json` its text as JSON; `any` its text as JSON
+/// where its media type is JSON, its text where it is text or it has none,
+/// and else its bytes. [path] is the part's, for messages.
+Object? _partValue(RawResponse response, _Part part, String kind, String path) {
+  final type = part.contentType;
+  final essence = type == null ? null : igataEssence(type);
+  final read = switch (kind) {
+    'any' => switch (essence) {
+      null => 'text',
+      'application/json' => 'json',
+      _ when essence.endsWith('+json') => 'json',
+      'application/xml' => 'text',
+      _ when essence.endsWith('+xml') || essence.startsWith('text/') => 'text',
+      _ => 'bytes',
+    },
+    _ => kind,
+  };
+  if (read == 'bytes') return part.body;
+  final text = _partText(response, part, path);
+  if (read == 'text') return text;
+  return _json(response, text, path);
+}
+
+/// The parts of [response]'s body, a multipart body, split at the boundary
+/// its `content-type` names; `null` where the body is empty. Throws
+/// [ResponseBodyException] where it is not a multipart body.
+List<_Part>? _parts(RawResponse response) {
+  final body = response.body;
+  if (body.isEmpty) return null;
+  final delimiter = _delimiter(response);
+  // Each byte one character, so that indexes in it are the body's.
+  final text = latin1.decode(body);
+  final parts = <_Part>[];
+  var start = _firstDelimiter(text, delimiter);
+  while (start != null) {
+    final found = _partAt(response, text, start, delimiter);
+    if (found == null) break;
+    final (:part, :next) = found;
+    if (part == null) return parts;
+    parts.add(part);
+    start = next;
+  }
+  throw ResponseBodyException(
+    response,
+    'a multipart body without its closing delimiter',
+  );
+}
+
+/// The parts of [response]'s body, a multipart body, as they arrive, each
+/// read as [item], its shape, says (see [igataPartFields]), at `$[i]`: a
+/// multipart body with an `itemSchema` (OpenAPI 3.2). An empty body has
+/// none. A body without a boundary or its closing delimiter, or a part not
+/// what it is read as, ends the stream with a [ResponseBodyException].
+Stream<Object?> igataPartStream(RawResponse response, {Object? item = 'any'}) =>
+    igataParts(response, item: item).map((part) => part.value);
+
+/// As [igataPartStream], each part's value with its headers, by lower-case
+/// name.
+Stream<({Object? value, Map<String, String> headers})> igataParts(
+  RawResponse response, {
+  Object? item = 'any',
+}) async* {
+  final delimiter = _delimiter(response);
+  final reader = _Reader(response, form: false);
+  // The bytes not read yet, each one character.
+  var text = '';
+  var received = false;
+  int? start;
+  var i = 0;
+  await for (final chunk in _bodyBytes(response)) {
+    if (chunk.isEmpty) continue;
+    received = true;
+    text += latin1.decode(chunk);
+    start ??= _firstDelimiter(text, delimiter);
+    while (start != null) {
+      final found = _partAt(response, text, start, delimiter);
+      if (found == null) {
+        // Its end has not arrived: what is before it is read.
+        text = text.substring(start);
+        start = 0;
+        break;
+      }
+      final (:part, :next) = found;
+      if (part == null) return;
+      yield (
+        value: reader.entry(
+          (name: part.name ?? '', part: part, raw: null),
+          item,
+          '\$[${i++}]',
+        ),
+        headers: part.headers,
+      );
+      start = next;
+    }
+  }
+  if (!received) return;
+  throw ResponseBodyException(
+    response,
+    'a multipart body without its closing delimiter',
+  );
+}
+
+/// The delimiter of [response]'s multipart body: `--` and the boundary its
+/// `content-type` names. Throws [ResponseBodyException] where it names none.
+String _delimiter(RawResponse response) {
+  final boundary = _parameter(response.contentType ?? '', 'boundary');
+  if (boundary == null) {
+    throw ResponseBodyException(
+      response,
+      'a multipart body without a boundary',
+    );
+  }
+  return '--$boundary';
+}
+
+/// Where the first [delimiter] of [text] starts: at its start, or past a
+/// preamble; `null` where it has none.
+int? _firstDelimiter(String text, String delimiter) =>
+    text.startsWith(delimiter)
+    ? 0
+    : switch (text.indexOf('\r\n$delimiter')) {
+        -1 => null,
+        final i => i + 2,
+      };
+
+/// The part of [text], a multipart body each of whose bytes is a
+/// character, whose [delimiter] starts at [start], and where the next
+/// starts; no part where the delimiter is the closing one; `null` where
+/// [text] does not hold it whole.
+({_Part? part, int next})? _partAt(
+  RawResponse response,
+  String text,
+  int start,
+  String delimiter,
+) {
+  final after = start + delimiter.length;
+  if (text.length < after + 2) return null;
+  if (text.startsWith('--', after)) return (part: null, next: after + 2);
+  // The delimiter's line, the header lines up to an empty one (none where
+  // the part has none), the body up to the next delimiter.
+  final line = text.indexOf('\r\n', after);
+  final split = line < 0 ? -1 : text.indexOf('\r\n\r\n', line);
+  final end = split < 0 ? -1 : text.indexOf('\r\n$delimiter', split + 4);
+  if (end < 0) return null;
+  String? name;
+  String? contentType;
+  var transfer = 'binary';
+  final headers = <String, String>{};
+  for (final header in _headerLine.allMatches(text.substring(line, split))) {
+    final key = header[1]!.trim().toLowerCase();
+    final value = utf8.decode(
+      latin1.encode(header[2]!.trim()),
+      allowMalformed: true,
+    );
+    headers[key] = value;
+    switch (key) {
+      case 'content-type':
+        contentType = value;
+      case 'content-disposition':
+        // As a browser writes `"`, CR and LF in a name.
+        name = _parameter(value, 'name')
+            ?.replaceAll('%0D', '\r')
+            .replaceAll('%0A', '\n')
+            .replaceAll('%22', '"');
+      case 'content-transfer-encoding':
+        transfer = value.toLowerCase();
+    }
+  }
+  return (
+    part: (
+      name: name,
+      contentType: contentType,
+      headers: headers,
+      body: _transferDecode(
+        response,
+        latin1.encode(text.substring(split + 4, end)),
+        transfer,
+      ),
+    ),
+    next: end + 2,
+  );
+}
+
+/// A header's line: its name and value.
+final RegExp _headerLine = RegExp(r'^([^:\r\n]*):(.*)$', multiLine: true);
+
+/// [bytes], a part's body, decoded from its `content-transfer-encoding`
+/// [encoding] (RFC 2045): `base64`, `quoted-printable`, or as they are
+/// (`7bit`, `8bit`, `binary`). Throws [ResponseBodyException] for another
+/// encoding, or bytes not in theirs.
+Uint8List _transferDecode(
+  RawResponse response,
+  Uint8List bytes,
+  String encoding,
+) {
+  final text = latin1.decode(bytes);
+  switch (encoding) {
+    case '7bit' || '8bit' || 'binary':
+      return bytes;
+    case 'base64':
+      try {
+        return base64.decode(text.replaceAll(_space, ''));
+      } on FormatException catch (e) {
+        throw ResponseBodyException(response, 'a part not in base64', e);
+      }
+    case 'quoted-printable':
+      // Soft line breaks out; then `=XX` is a byte.
+      final unbroken = text.replaceAll(_softBreak, '');
+      if (_malformedQuoted.hasMatch(unbroken)) {
+        throw ResponseBodyException(response, 'a part not in quoted-printable');
+      }
+      return Uint8List.fromList([
+        for (final m in _quotedToken.allMatches(unbroken))
+          ...switch (m[1]) {
+            final hex? => [int.parse(hex, radix: 16)],
+            _ => latin1.encode(m[0]!),
+          },
+      ]);
+    default:
+      throw ResponseBodyException(
+        response,
+        'a part of an unknown content-transfer-encoding, $encoding',
+      );
+  }
+}
+
+/// White space, which base64 text may break lines with.
+final RegExp _space = RegExp(r'\s');
+
+/// A quoted-printable soft line break: `=` at a line's end.
+final RegExp _softBreak = RegExp(r'=[ \t]*\r\n');
+
+/// A `=` not followed by two hex digits.
+final RegExp _malformedQuoted = RegExp('=(?![0-9A-Fa-f]{2})');
+
+/// A quoted-printable byte (`=XX`), or other characters.
+final RegExp _quotedToken = RegExp('=([0-9A-Fa-f]{2})|[^=]+');
+
+/// The value of the parameter [name] of a header's [value]
+/// (`form-data; name="a"`), a quoted string unquoted (`\"` a `"`); `null`
+/// where it has none.
+String? _parameter(String value, String name) {
+  final match = RegExp(
+    '(?:^|;)\\s*$name\\s*=\\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^;\\s]*))',
+    caseSensitive: false,
+  ).firstMatch(value);
+  if (match == null) return null;
+  return match[1]?.replaceAllMapped(_quotedPair, (m) => m[1]!) ?? match[2];
+}
+
+/// A quoted string's escaped character: `\"`.
+final RegExp _quotedPair = RegExp(r'\\(.)');
 
 // ---------------------------------------------------------------------------
 // Streams
@@ -1400,10 +2315,10 @@ final RegExp _digits = RegExp(r'^[0-9]+$');
 /// [items], the JSON values of [response]'s body, decoded with [decode],
 /// each at `$[i]`; a [FormatException] of [decode] ends the stream with a
 /// [ResponseBodyException].
-Stream<T> igataItems<T>(
+Stream<T> igataItems<T, J>(
   RawResponse response,
-  Stream<Object?> items,
-  T Function(Object? json, String path) decode,
+  Stream<J> items,
+  T Function(J json, String path) decode,
 ) async* {
   var i = 0;
   await for (final item in items) {
@@ -1440,6 +2355,36 @@ Stream<List<int>> igataJsonItemsBody<T>(
       utf8.encode('${records ? '\u001E' : ''}${jsonEncode(encode(item))}\n'),
 );
 
+/// A `text/event-stream` body of [events], each as the object [encode]
+/// gives it (as [ServerSentEvent.toJson] does): its `event`, `id` and
+/// `retry` lines where it has them, a `data` line for each line of its
+/// `data` (its JSON text where it is not a string), and an empty line.
+Stream<List<int>> igataEventsBody<T>(
+  Stream<T> events,
+  Object? Function(T event) encode,
+) => events.map((event) {
+  final json = encode(event) as Map<String, Object?>;
+  final out = StringBuffer();
+  for (final field in const ['event', 'id', 'retry']) {
+    if (json[field] case final value?) out.write('$field: $value\n');
+  }
+  switch (json['data']) {
+    case null:
+      break;
+    case final String data:
+      for (final line in data.split(_lineBreak)) {
+        out.write('data: $line\n');
+      }
+    case final data:
+      out.write('data: ${jsonEncode(data)}\n');
+  }
+  out.write('\n');
+  return utf8.encode('$out');
+});
+
+/// A line break: CRLF, LF or CR.
+final RegExp _lineBreak = RegExp('\r\n|\r|\n');
+
 // ---------------------------------------------------------------------------
 // Response headers
 // ---------------------------------------------------------------------------
@@ -1473,14 +2418,137 @@ T _readHeader<T>(
   RawResponse response,
   String name,
   String text,
-  T Function(String text) decode,
-) {
+  T Function(String text) decode, [
+  String? path,
+]) {
   try {
     return decode(text);
   } on FormatException catch (e) {
-    throw ResponseHeaderException(response, name, e.message, e);
+    throw ResponseHeaderException(
+      response,
+      name,
+      path == null ? e.message : '${e.message}, in the part $path',
+      e,
+    );
   }
 }
+
+/// The header [name] an Encoding Object states of a part of [response]'s
+/// body, a multipart body (OpenAPI 3.2), with [headers] (by lower-case
+/// name), at [path], read from its text with [decode]; `null` where the
+/// part does not have it. A [FormatException] of [decode] is a
+/// [ResponseHeaderException].
+T? igataItemHeader<T>(
+  RawResponse response,
+  Map<String, String> headers,
+  String name,
+  String path,
+  T Function(String text) decode,
+) {
+  final text = headers[name.toLowerCase()];
+  if (text == null) return null;
+  return _readHeader(response, name, text, decode, path);
+}
+
+/// As [igataItemHeader], for a header each part must have: a part without
+/// it throws [ResponseHeaderException].
+T igataRequiredItemHeader<T>(
+  RawResponse response,
+  Map<String, String> headers,
+  String name,
+  String path,
+  T Function(String text) decode,
+) {
+  final text = headers[name.toLowerCase()];
+  if (text == null) {
+    throw ResponseHeaderException(response, name, 'missing in the part $path');
+  }
+  return _readHeader(response, name, text, decode, path);
+}
+
+/// The parts of [response]'s body that a header an Encoding Object states
+/// applies to, each with its path, where its content-type is [media]:
+/// those named [part], or else those from the position [from] (OpenAPI
+/// 3.2). None where the body is empty, or of another media type.
+List<(Map<String, String>, String)> _headedParts(
+  RawResponse response,
+  String media, {
+  String? part,
+  int from = 0,
+}) {
+  if (!igataMediaMatches(media, response.contentType ?? '')) return const [];
+  final parts = _parts(response) ?? const [];
+  if (part == null) {
+    return [
+      for (var i = from; i < parts.length; i++) (parts[i].headers, '\$[$i]'),
+    ];
+  }
+  final named = parts.where((p) => p.name == part).toList();
+  return [
+    for (final (i, p) in named.indexed)
+      (p.headers, named.length == 1 ? '\$.$part' : '\$.$part[$i]'),
+  ];
+}
+
+/// The header [name] an Encoding Object of [response]'s body, a multipart
+/// body of [media], states for the first part named [part], or the part at
+/// [position], read from its text with [decode]; `null` where there is no
+/// such part, or it does not have it, which, where [required], throws
+/// [ResponseHeaderException]. A [FormatException] of [decode] is one too.
+T? igataPartHeader<T>(
+  RawResponse response,
+  String media,
+  String name,
+  T Function(String text) decode, {
+  String? part,
+  int position = 0,
+  bool required = false,
+}) {
+  final parts = _headedParts(response, media, part: part, from: position);
+  if (parts.isEmpty) return null;
+  final (headers, path) = parts.first;
+  return required
+      ? igataRequiredItemHeader(response, headers, name, path, decode)
+      : igataItemHeader(response, headers, name, path, decode);
+}
+
+/// As [igataPartHeader], the header of each part named [part], or else of
+/// each from the position [from]: `null` where it does not have it.
+List<T?> igataPartHeaderList<T>(
+  RawResponse response,
+  String media,
+  String name,
+  T Function(String text) decode, {
+  String? part,
+  int from = 0,
+}) => [
+  for (final (headers, path) in _headedParts(
+    response,
+    media,
+    part: part,
+    from: from,
+  ))
+    igataItemHeader(response, headers, name, path, decode),
+];
+
+/// As [igataPartHeaderList], for a header each part must have: a part
+/// without it throws [ResponseHeaderException].
+List<T> igataRequiredPartHeaderList<T>(
+  RawResponse response,
+  String media,
+  String name,
+  T Function(String text) decode, {
+  String? part,
+  int from = 0,
+}) => [
+  for (final (headers, path) in _headedParts(
+    response,
+    media,
+    part: part,
+    from: from,
+  ))
+    igataRequiredItemHeader(response, headers, name, path, decode),
+];
 
 /// The parts of a header's text between commas, each trimmed: `1, 2` is
 /// `1` and `2`. A comma inside the JSON text of an array or object does not

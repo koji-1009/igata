@@ -15,7 +15,10 @@ bool usesModels(List<OperationIR> operations) {
     MapType(:final value) => declared(value),
     _ => false,
   };
-  bool media(List<MediaIR> media) => media.any((m) => declared(m.type));
+  bool media(List<MediaIR> media) => media.any(
+    (m) =>
+        declared(m.type) || m.partHeaders.any((h) => declared(h.header.type)),
+  );
   bool body(BodyIR? body) =>
       body != null && (declared(body.type) || media(body.media));
   return operations.any(
@@ -38,6 +41,8 @@ bool unmakeable(List<OperationIR> operations) => [
     for (final p in op.params)
       if (p.required) p.type,
     if (op.body case final body? when body.required) body.type,
+    for (final h in op.body?.partHeaders ?? const <PartHeaderIR>[])
+      if (h.required) h.fieldType,
   ],
 ].any((type) => type.isNever);
 

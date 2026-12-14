@@ -107,13 +107,28 @@ final class MediaIR(
   /// For such a body: the media type its `itemEncoding` names for the parts
   /// past [prefixTypes].
   final String? itemType,
+
+  /// For such a body of `multipart/form-data` that is sent: the name of
+  /// each part its `prefixEncoding` names, by position.
+  final List<String?> prefixNames = const [],
+
+  /// For such a body: the name its `itemEncoding` names for the parts past
+  /// [prefixNames].
+  final String? itemName,
+
+  /// For a multipart body: the headers its Encoding Objects state for its
+  /// parts, in document order (by property or position, then by header);
+  /// for one with an `itemSchema`, those of each item (see [StreamType]).
+  final List<PartHeaderIR> partHeaders = const [],
 }) {
-  /// [encoding], [partTypes], [prefixTypes] and [itemType] as one value:
-  /// media types of one kind and type that are encoded alike are one body.
+  /// [encoding], [partTypes], [prefixTypes], [itemType], [prefixNames],
+  /// [itemName] and [partHeaders] as one value: media types of one kind and
+  /// type that are encoded alike are one body.
   String get encodingKey => jsonEncode([
     for (final key in {...encoding.keys, ...partTypes.keys}.toList()..sort())
       [key, '${encoding[key]}', '${partTypes[key]}'],
-    if (prefixTypes != null) [prefixTypes, itemType],
+    if (prefixTypes != null) [prefixTypes, itemType, prefixNames, itemName],
+    for (final h in partHeaders) h.key,
   ]);
 
   /// Whether it is a range (`*/*`, `image/*`).
@@ -162,6 +177,13 @@ final class BodyIR({
   /// Whether the call names the media type to send (`contentType`): the
   /// body, or a variant of it, can be sent as more than one.
   bool get named => groups.any((g) => g.length > 1 || g.first.isRange);
+
+  /// The headers of the parts its multipart bodies are sent with, which the
+  /// call passes: but a stream's, which are each item's.
+  List<PartHeaderIR> get partHeaders => [
+    for (final g in groups)
+      if (g.first.type is! StreamType) ...g.first.partHeaders,
+  ];
 }
 
 /// A header of a documented response.
@@ -194,6 +216,56 @@ final class HeaderIR({
   /// The media type of its `content`, where it is defined by one.
   final String? media,
 });
+
+/// A header an Encoding Object states for parts of a multipart body: those
+/// of its [property] (by their name), of its [position], or, where it names
+/// neither, those past its `prefixEncoding` (`itemEncoding`'s); of a body
+/// with an `itemSchema`, each item's.
+final class PartHeaderIR(
+  /// The header: its name, type, style and documentation.
+  final HeaderIR header,
+
+  /// Where its Header Object is.
+  final String at, {
+
+  /// The property whose parts have it.
+  final String? property,
+
+  /// The position of the part that has it.
+  final int? position,
+
+  /// Whether it has a value for each part, by its index among those it
+  /// applies to (a `List`); else one, for each of them.
+  final bool each = false,
+}) {
+  /// Its Dart name: the operation's field, the result's getter, or the
+  /// item's record field.
+  String name = '';
+
+  /// Whether the call must pass it: a required header of the one body a
+  /// required body is sent as.
+  bool required = false;
+
+  /// Its value's type for a part: `null` where the header is not
+  /// required.
+  DartType get valueType =>
+      header.required ? header.type : header.type.asNullable;
+
+  /// The type of the operation's field: its value, or a `List` of one for
+  /// each part; `null` where the call need not pass it.
+  DartType get fieldType {
+    final type = each ? ListType(valueType) : valueType;
+    return required ? type : type.asNullable;
+  }
+
+  /// The type of the result's getter: its value for each part, or for the
+  /// one, which the response may not have.
+  DartType get getterType =>
+      each ? ListType(valueType) : header.type.asNullable;
+
+  /// What makes two of them alike, for [MediaIR.encodingKey].
+  List<Object?> get key => [property, position, each, header.header, at];
+}
 
 /// A documented response.
 final class ResponseIR({

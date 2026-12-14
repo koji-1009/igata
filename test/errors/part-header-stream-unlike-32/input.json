@@ -1,0 +1,21 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/r": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "multipart/mixed": {
+                "itemSchema": { "type": "string" },
+                "prefixEncoding": [{ "headers": { "X-Part": { "schema": { "type": "integer" } } } }],
+                "itemEncoding": { "headers": { "x-part": { "schema": { "type": "string" } } } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

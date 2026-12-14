@@ -1,0 +1,23 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/form": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "encoding": {
+                "meta": {
+                  "headers": {
+                    "X-Meta": { "schema": { "type": "object", "properties": { "a": { "type": "string" } } } }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "A body without a schema has the headers of its parts too; one of them alone may be declared in the models." } }
+      }
+    }
+  }
+}

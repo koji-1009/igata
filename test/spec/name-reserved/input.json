@@ -14,6 +14,7 @@
       "BinaryContent": { "type": "string" },
       "Stream": { "type": "string" },
       "ServerSentEvent": { "type": "string" },
+      "PartHeader": { "type": "string" },
       "record": { "type": "object", "properties": { "file": { "type": "string", "format": "binary" }, "rest": { "type": "object" } } },
       "paths": { "type": "string" },
       "schemas": { "type": "string" },

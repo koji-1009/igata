@@ -32,6 +32,13 @@ import 'responses.dart';
   return (type, codec.typeName(first.asNullable), false);
 }
 
+/// The parts [p] is a header of, for its documentation.
+String _partOf(PartHeaderIR p) => switch ((p.property, p.position)) {
+  (final property?, _) => 'the parts named `$property`',
+  (_, final position?) => 'the part at $position',
+  _ => 'each part past `prefixEncoding`',
+};
+
 /// Writes [op]'s result: the sealed class, the others' class, a variant
 /// per documented status, and the unexpected one.
 void writeResult(CodeWriter w, Codec codec, OperationIR op) {
@@ -131,6 +138,43 @@ void writeResult(CodeWriter w, Codec codec, OperationIR op) {
               '$read<${codec.typeName(h.type)}>(response, '
               '${dartString(h.header)}, (text) => ${readHeader(codec, h)});',
             );
+        }
+        // The headers of its multipart body's parts, but a stream's.
+        for (final m in resp.media) {
+          if (m.type is StreamType) continue;
+          for (final p in m.partHeaders) {
+            final h = p.header;
+            final value = codec.typeName(h.type);
+            final String read;
+            final String where;
+            if (p.each) {
+              read = h.required
+                  ? 'igataRequiredPartHeaderList'
+                  : 'igataPartHeaderList';
+              where = p.property != null
+                  ? ', part: ${dartString(p.property!)}'
+                  : ', from: ${m.prefixTypes!.length}';
+            } else {
+              read = 'igataPartHeader';
+              where = [
+                if (p.property case final property?)
+                  ', part: ${dartString(property)}'
+                else
+                  ', position: ${p.position}',
+                if (h.required) ', required: true',
+              ].join();
+            }
+            w
+              ..line()
+              ..doc(h.doc, ['`${h.header}` of ${_partOf(p)}'])
+              ..deprecated(h.doc)
+              ..line(
+                '${codec.typeName(p.getterType)} get ${p.name} => '
+                '$read<$value>(response, ${dartString(m.mediaType)}, '
+                '${dartString(h.header)}, (text) => ${readHeader(codec, h)}'
+                '$where);',
+              );
+          }
         }
         w
           ..line()

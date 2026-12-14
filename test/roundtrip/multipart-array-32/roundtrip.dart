@@ -61,6 +61,43 @@ void main() {
     );
   });
 
+  test('a multipart/form-data body that is an array names each part as the '
+      'Content-Disposition header of its Encoding Object states', () {
+    final request = PostFormTupleOperation(
+      body: PostFormTupleRequest(png, 'hi', 3),
+    ).toRawRequest(null);
+    expect(
+      request.headers['content-type'],
+      startsWith('multipart/form-data; '),
+    );
+    expect(
+      text(request),
+      '--B\r\n'
+      'content-disposition: form-data; name="image"; filename="a.png"\r\n'
+      'content-type: image/png\r\n'
+      '\r\n'
+      '\x01\x02\r\n'
+      '--B\r\n'
+      'content-disposition: form-data; name="caption"\r\n'
+      '\r\n'
+      'hi\r\n'
+      '--B\r\n'
+      'content-disposition: form-data; name="a%22b"\r\n'
+      '\r\n'
+      '3\r\n'
+      '--B--\r\n',
+    );
+    final list = const PostFormListOperation(body: ['a', 'b', 'c'])
+        .toRawRequest(null);
+    expect(
+      text(list),
+      '--B\r\ncontent-disposition: form-data; name="first"\r\n\r\na\r\n'
+      '--B\r\ncontent-disposition: form-data; name="tags"\r\n\r\nb\r\n'
+      '--B\r\ncontent-disposition: form-data; name="tags"\r\n\r\nc\r\n'
+      '--B--\r\n',
+    );
+  });
+
   test('a part of no type is JSON where it is not a string, number, boolean '
       'or bytes', () {
     final request = const PostOpenOperation(

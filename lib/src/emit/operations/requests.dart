@@ -195,7 +195,7 @@ void writeToRawRequest(CodeWriter w, Codec codec, OperationIR op) {
       ];
       final body = op.body;
       // Whether the body may be sent as a stream: binary content or a
-      // multipart body may be one, and a JSON sequence is one.
+      // multipart body may be one, and a JSON sequence or events are one.
       final streams =
           body != null &&
           body.groups.any(
@@ -203,7 +203,8 @@ void writeToRawRequest(CodeWriter w, Codec codec, OperationIR op) {
               MediaKind.binary ||
               MediaKind.multipart ||
               MediaKind.jsonLines ||
-              MediaKind.jsonSeq => true,
+              MediaKind.jsonSeq ||
+              MediaKind.events => true,
               _ => false,
             },
           );
@@ -363,9 +364,14 @@ void _encodeBody(
         '$records);',
       );
       w.line("headers['content-type'] = $contentType;");
-    // A request's events are text.
-    case MediaKind.text || MediaKind.events:
+    case MediaKind.text:
       w.line('body = igataTextBody($value);');
+      w.line("headers['content-type'] = $contentType;");
+    // Events as the HTML standard reads them, from their objects.
+    case MediaKind.events:
+      final item = (type as StreamType).item;
+      final json = item == null ? 'item.toJson()' : codec.encode(item, 'item');
+      w.line('bodyStream = igataEventsBody($value, (item) => $json);');
       w.line("headers['content-type'] = $contentType;");
     case MediaKind.binary:
       w.line("headers['content-type'] = $contentType;");
@@ -382,15 +388,38 @@ void _encodeBody(
     case MediaKind.multipart when media.prefixTypes != null:
       String text(String? type) => type == null ? 'null' : dartString(type);
       final prefix = media.prefixTypes!;
-      w
-        ..line(
-          'final parts = igataMultipartItems(${codec.encode(type, value)}'
+      final positions =
           '${prefix.isEmpty ? '' : ', prefix: const [${prefix.map(text).join(', ')}]'}'
-          '${media.itemType == null ? '' : ', rest: ${text(media.itemType)}'});',
-        )
-        ..line(
-          'final (content, type) = igataMultipartBody($contentType, parts);',
-        )
+          '${media.itemType == null ? '' : ', rest: ${text(media.itemType)}'}'
+          '${media.prefixNames.isEmpty ? '' : ', names: const [${media.prefixNames.map(text).join(', ')}]'}'
+          '${media.itemName == null ? '' : ', restName: ${text(media.itemName)}'}';
+      if (media.type case StreamType(:final item?)) {
+        // An itemSchema's: its items as they come, each with its headers.
+        final headers = media.partHeaders.isEmpty
+            ? 'const <PartHeader>[]'
+            : _partHeaderList(codec, media.partHeaders, item: true);
+        final json = codec.encode(
+          item,
+          media.partHeaders.isEmpty ? 'item' : 'item.value',
+        );
+        w.line(
+          'final (content, type) = igataMultipartStream($contentType, '
+          '$value.map((item) => ($json, $headers))$positions);',
+        );
+      } else {
+        final headers = _partHeaderArguments(codec, media);
+        final items =
+            'igataMultipartItems(${codec.encode(type, value)}$positions)';
+        w
+          ..line(
+            'final parts = '
+            '${headers.isEmpty ? items : 'igataPartHeaders($items$headers)'};',
+          )
+          ..line(
+            'final (content, type) = igataMultipartBody($contentType, parts);',
+          );
+      }
+      w
         ..line("headers['content-type'] = type;")
         ..line('(body, bodyStream) = igataBinaryBody(content, headers);');
     case MediaKind.multipart:
@@ -428,13 +457,90 @@ void _encodeBody(
           },
         );
       });
+      final headers = _partHeaderArguments(codec, media);
       w
         ..line(
-          'final (content, type) = igataMultipartBody($contentType, parts);',
+          'final (content, type) = igataMultipartBody($contentType, '
+          '${headers.isEmpty ? 'parts' : 'igataPartHeaders(parts$headers)'});',
         )
         ..line("headers['content-type'] = type;")
         ..line('(body, bodyStream) = igataBinaryBody(content, headers);');
   }
+}
+
+/// An expression for the text of [h], a part's header, whose value is
+/// [value], of [type]: its `content`'s as the call passes it, else its
+/// value in the `simple` style.
+String _partHeaderText(Codec codec, HeaderIR h, String value, DartType type) {
+  if (h.media != null) return value;
+  final how = [
+    if (h.explode) ', explode: true',
+    if (h.percentEncoded) ', encode: true',
+  ].join();
+  return 'igataHeaderParameter(${codec.encode(type, value)}$how)';
+}
+
+/// What `toRawRequest` declares where a body is encoded, which a field of
+/// the operation's name is read past.
+const _bodyLocals = {
+  'baseUrl', 'headers', 'cookies', 'body', 'bodyStream', 'pairs', 'parts', //
+  'content', 'type', 'value', 'fields', 'key', 'field', 'item', 'i',
+};
+
+/// An expression for the list of [headers] as the runtime's `PartHeader`s:
+/// fields of the operation, a value for every part or one for each; or,
+/// where [item], fields of a stream's item, its record.
+String _partHeaderList(
+  Codec codec,
+  List<PartHeaderIR> headers, {
+  bool item = false,
+}) {
+  String text(PartHeaderIR p) {
+    if (item) {
+      return '(_) => '
+          '${_partHeaderText(codec, p.header, 'item.${p.name}', p.valueType)}';
+    }
+    final field = qualified(p.name, _bodyLocals);
+    if (!p.each) {
+      return '(_) => '
+          '${_partHeaderText(codec, p.header, field, p.fieldType)}';
+    }
+    final list = '$field${p.fieldType.nullable ? '?' : ''}';
+    return '(i) => ${_partHeaderText(codec, p.header, '$list.elementAtOrNull(i)', p.valueType.asNullable)}';
+  }
+
+  final entries = [
+    for (final p in headers)
+      'PartHeader(${dartString(p.header.header)}, ${text(p)}${p.header.required ? ', required: true' : ''})',
+  ];
+  return '[${entries.join(', ')}]';
+}
+
+/// The arguments of `igataPartHeaders` for the headers of [media]'s parts,
+/// fields of the operation: by name, or by position and past them.
+String _partHeaderArguments(Codec codec, MediaIR media) {
+  final named = <String, List<PartHeaderIR>>{};
+  final prefix = <int, List<PartHeaderIR>>{};
+  final rest = <PartHeaderIR>[];
+  for (final p in media.partHeaders) {
+    switch ((p.property, p.position)) {
+      case (final property?, _):
+        (named[property] ??= []).add(p);
+      case (_, final position?):
+        (prefix[position] ??= []).add(p);
+      default:
+        rest.add(p);
+    }
+  }
+  final positions = media.prefixTypes?.length ?? 0;
+  return [
+    if (named.isNotEmpty)
+      ', named: {${named.entries.map((e) => '${dartString(e.key)}: ${_partHeaderList(codec, e.value)}').join(', ')}}',
+    // The rest's start where there are headers past the prefix too.
+    if (positions > 0 && (prefix.isNotEmpty || rest.isNotEmpty))
+      ', prefix: [${[for (var i = 0; i < positions; i++) _partHeaderList(codec, prefix[i] ?? const [])].join(', ')}]',
+    if (rest.isNotEmpty) ', rest: ${_partHeaderList(codec, rest)}',
+  ].join();
 }
 
 /// Writes the loop that adds the members of `fields`, a form's object, to

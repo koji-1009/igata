@@ -29,6 +29,8 @@ void writeExtension(
           if (op.body case final body?) ...[
             ('body', codec.typeName(body.type), body.required),
             if (body.named) ('contentType', 'String?', false),
+            for (final h in body.partHeaders)
+              (h.name, codec.typeName(h.fieldType), h.required),
           ],
         ];
         if (fields.isEmpty) {

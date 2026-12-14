@@ -389,8 +389,21 @@ final class OperationReader(
       hint: '${pascalCase(ir.member)}Request',
       union: '${pascalCase(ir.member)}Body',
       at: body.at,
+      members: NameAllocator({
+        ..._operationMembers,
+        for (final p in ir.params) p.name,
+      }),
     );
   }
+
+  /// The Dart name of [h], a part's header, after its part: its property,
+  /// `part<position>`, or `items`.
+  static String _partHeaderName(PartHeaderIR h, NameAllocator names) =>
+      memberName(
+        '${h.property ?? (h.position != null ? 'part${h.position}' : 'items')}'
+        ' ${h.header.header}',
+        names,
+      );
 
   /// The body [content] is, as [side] sends it, or `null` where it has no
   /// media type: media types of one kind and type, encoded alike, are one
@@ -404,6 +417,7 @@ final class OperationReader(
     required String hint,
     required String union,
     required String at,
+    required NameAllocator members,
   }) {
     final media = _content(content, side, hint);
     // No representation: no body can be passed.
@@ -413,6 +427,16 @@ final class OperationReader(
       (byKind[(m.kind, m.type, m.encodingKey)] ??= []).add(m);
     }
     final groups = byKind.values.toList();
+    // The headers of the parts each body is sent with are the call's, but
+    // a stream's, which are each item's.
+    for (final group in groups) {
+      if (group.first.type is StreamType) continue;
+      for (final h in group.first.partHeaders) {
+        h
+          ..name = _partHeaderName(h, members)
+          ..required = h.header.required && required && groups.length == 1;
+      }
+    }
     if (groups.length == 1) {
       return BodyIR(
         required: required,
@@ -435,8 +459,8 @@ final class OperationReader(
         MediaKind.form => 'Form',
         MediaKind.multipart => 'Multipart',
         MediaKind.binary => 'Bytes',
-        // What is sent of events is text.
-        MediaKind.text || MediaKind.events => 'Text',
+        MediaKind.text => 'Text',
+        MediaKind.events => 'Events',
       };
       final name = types.allocate('${decl.name}${used.allocate(word)}');
       variantNames.add(name);
@@ -476,10 +500,6 @@ final class OperationReader(
         throw GenerateError(media.at, 'a media type must be an object');
       }
       var kind = mediaKind(mediaType);
-      // Servers send events to clients: elsewhere they are text.
-      if (side != _Side.response && kind == MediaKind.events) {
-        kind = MediaKind.text;
-      }
       // Read where they are not the type too, so that their errors and the
       // keywords they ignore are reported.
       final schema = media.member('schema');
@@ -493,11 +513,13 @@ final class OperationReader(
           lowering.isBinary(read)) {
         kind = MediaKind.binary;
       }
-      final DartType type;
+      DartType type;
       var encoding = const <String, FieldEncoding>{};
       var partTypes = const <String, String>{};
       List<String?>? prefixTypes;
       String? itemType;
+      var prefixNames = const <String?>[];
+      String? itemName;
       switch (kind) {
         case MediaKind.json:
           type = read == null
@@ -521,28 +543,50 @@ final class OperationReader(
         // What is read is bytes; what is sent, content.
         case MediaKind.binary:
           type = BytesType(received: view == View.read);
-        // A form or multipart body is its schema, but an operation's
-        // response, which is text.
+        // A form or multipart body is its schema. A response's is read in
+        // the style its encoding states: 3.0 and 3.1 apply Encoding Objects
+        // to requests only.
         case MediaKind.form:
         case MediaKind.multipart:
-          if (side == _Side.response) {
-            type = const PrimType(Prim.string);
+          if (kind == MediaKind.multipart && item != null) {
+            // In 3.2 a multipart body with an itemSchema is a stream of its
+            // parts, each an item, of the media type its prefixEncoding or
+            // itemEncoding names; a multipart/form-data request's named as
+            // an array's are.
+            type = StreamType(lowering.lowerPart(item, view, '${hint}Item'));
+            (prefixTypes, itemType) = positionalTypes(media);
+            if (side == _Side.request &&
+                essence(mediaType) == 'multipart/form-data') {
+              (prefixNames, itemName) = _positionalNames(media, type);
+            }
           } else if (read == null) {
             type = const MapType(AnyType());
           } else if (kind == MediaKind.multipart && _v32 && _isArray(read)) {
             // In 3.2 a multipart body that is an array is its parts by
             // position, each of the media type its prefixEncoding or
-            // itemEncoding names.
-            if (essence(mediaType) == 'multipart/form-data') {
-              throw GenerateError(
-                media.at,
-                'a multipart/form-data body that is an array names its parts '
-                'by their Encoding Objects\' headers, which igata does not '
-                'read',
-              );
-            }
+            // itemEncoding names. A multipart/form-data request's are named
+            // by the Content-Disposition header those Encoding Objects
+            // state, as OpenAPI says they must be; a response's are read by
+            // position, and need no names.
             type = lowering.lowerMultipartArray(read, view, hint);
             (prefixTypes, itemType) = positionalTypes(media);
+            if (side == _Side.request &&
+                essence(mediaType) == 'multipart/form-data') {
+              (prefixNames, itemName) = _positionalNames(media, type);
+            }
+          } else if (kind == MediaKind.multipart && side == _Side.response) {
+            // A response's parts are read by their own headers, but a
+            // multipart/form-data field's in a style (3.2).
+            type = lowering.lowerMultipart(read, view, hint);
+            if (_v32) {
+              positionalTypes(media);
+              if (essence(mediaType) == 'multipart/form-data') {
+                encoding = encodingOf(media, styledOnly: true);
+              }
+            }
+          } else if (kind == MediaKind.form && side == _Side.response) {
+            type = lowering.lower(read, view, hint);
+            if (_v32) encoding = encodingOf(media);
           } else if (kind == MediaKind.multipart) {
             if (_v32) positionalTypes(media);
             type = lowering.lowerMultipart(read, view, hint);
@@ -562,6 +606,35 @@ final class OperationReader(
             encoding = encodingOf(media);
           }
       }
+      var partHeaders = const <PartHeaderIR>[];
+      if (kind == MediaKind.multipart) {
+        partHeaders = _partHeaders(
+          media,
+          mediaType,
+          side,
+          type,
+          hint: hint,
+          stream: type is StreamType,
+          positional: prefixTypes != null,
+        );
+        // A stream's item is a record of its value and its headers.
+        if (type case StreamType(:final item) when partHeaders.isNotEmpty) {
+          final names = NameAllocator(const {'value'});
+          for (final h in partHeaders) {
+            h.name = memberName(h.header.header, names);
+          }
+          type = StreamType(
+            item,
+            headers: [
+              for (final h in partHeaders)
+                (
+                  h.name,
+                  h.header.required ? h.header.type : h.header.type.asNullable,
+                ),
+            ],
+          );
+        }
+      }
       out.add(
         MediaIR(
           mediaType,
@@ -571,10 +644,74 @@ final class OperationReader(
           partTypes: partTypes,
           prefixTypes: prefixTypes,
           itemType: itemType,
+          prefixNames: prefixNames,
+          itemName: itemName,
+          partHeaders: partHeaders,
         ),
       );
     }
     return out;
+  }
+
+  /// The names of the parts of [media], a 3.2 `multipart/form-data` body
+  /// that is an array of [type]: those its `prefixEncoding` names by
+  /// position, and its `itemEncoding` past them. Every part the type admits
+  /// must have one.
+  (List<String?>, String?) _positionalNames(Node media, DartType type) {
+    final prefix = media.member('prefixEncoding')?.list?.length ?? 0;
+    final names = [
+      for (var i = 0; i < prefix; i++)
+        _partName(media.child('prefixEncoding').child('$i')),
+    ];
+    final item = media.member('itemEncoding');
+    final itemName = item == null ? null : _partName(item);
+    // A tuple has its items; another array any number.
+    final count = switch (type.throughAliases) {
+      RefType(decl: TupleDecl(:final items)) => items.length,
+      _ => null,
+    };
+    for (var i = 0; count == null ? i <= names.length : i < count; i++) {
+      if ((i < names.length ? names[i] : itemName) == null) {
+        throw GenerateError(
+          media.at,
+          'its part $i has no name: a multipart/form-data body that is an '
+          'array names its parts in the Content-Disposition headers of its '
+          'prefixEncoding and itemEncoding',
+        );
+      }
+    }
+    return (names, itemName);
+  }
+
+  /// The name the Encoding Object [encoding] gives its part: its
+  /// `Content-Disposition` header's (by any case), whose schema must admit
+  /// one value, `form-data` with a `name`; `null` where it states none.
+  String? _partName(Node encoding) {
+    final headers = encoding.member('headers');
+    final m = headers?.map;
+    if (m == null) return null;
+    final key = m.keys
+        .where((k) => k.toLowerCase() == 'content-disposition')
+        .firstOrNull;
+    if (key == null) return null;
+    final header = deref(_document, headers!.child(key), 'a header');
+    final (schema, content) = schemaOrContent(_document, header, 'a header');
+    final s = schema ?? content!.$2.member('schema');
+    final at = (s ?? header).at;
+    final literals = s == null ? null : analyzer.analyze(s).literals;
+    if (literals case [final String value]) {
+      return formDataName(value) ??
+          (throw GenerateError(
+            at,
+            "a multipart/form-data part's Content-Disposition must be "
+            'form-data with a name',
+          ));
+    }
+    throw GenerateError(
+      at,
+      "a part's Content-Disposition must be one string (const) for its name "
+      'to be known',
+    );
   }
 
   /// Whether [info] is an array (and maybe `null`), through its `$ref`.
@@ -606,6 +743,21 @@ final class OperationReader(
             );
       final description =
           refDescription(_document, rs.child(status)) ?? r.map!['description'];
+      final names = NameAllocator(_variantMembers);
+      final headers = _headers(
+        r,
+        '${pascalCase(ir.member)}Response$word',
+        view: View.read,
+        names: names,
+      );
+      // The headers of its parts are getters too, but a stream's, which are
+      // each item's.
+      for (final m in media) {
+        if (m.type is StreamType) continue;
+        for (final h in m.partHeaders) {
+          h.name = _partHeaderName(h, names);
+        }
+      }
       ir.responses.add(
         ResponseIR(
           status: status,
@@ -615,12 +767,7 @@ final class OperationReader(
               ? null
               : oneType(_diagnostics, media, content!, 'data'),
           doc: Doc(description: description is String ? description : null),
-          headers: _headers(
-            r,
-            '${pascalCase(ir.member)}Response$word',
-            view: View.read,
-            reserved: _variantMembers,
-          ),
+          headers: headers,
         ),
       );
     }
@@ -633,72 +780,224 @@ final class OperationReader(
   };
 
   /// The headers of the response [r] (but `Content-Type`, which OpenAPI
-  /// ignores) in [view], named past [reserved], their inline types named
-  /// after [hint].
+  /// ignores) in [view], named by [names], their inline types named after
+  /// [hint].
   List<HeaderIR> _headers(
     Node r,
     String hint, {
     required View view,
-    required Set<String> reserved,
+    required NameAllocator names,
   }) {
     final headers = r.member('headers');
     if (headers == null) return const [];
     final m = headers.map;
     if (m == null) throw GenerateError(headers.at, 'headers must be an object');
-    final names = NameAllocator(reserved);
-    final out = <HeaderIR>[];
-    for (final header in m.keys) {
-      if (header.toLowerCase() == 'content-type') continue;
-      final written = headers.child(header);
-      final h = deref(_document, written, 'a header');
-      final (schema, content) = schemaOrContent(_document, h, 'a header');
-      final typeHint = '$hint${pascalCase(header)}';
-      final DartType type;
-      String? media;
-      var asJson = false;
-      if (content == null) {
-        type = lowering.lower(analyzer.analyze(schema!), view, typeHint);
-      } else {
-        final (mediaType, mediaNode) = content;
-        media = mediaType;
-        final s = mediaNode.member('schema');
-        // Read where it is not the type too, so that its errors and the
-        // keywords it ignores are reported.
-        final read = s == null ? null : analyzer.analyze(s);
-        asJson = mediaKind(mediaType) == MediaKind.json;
-        type = !asJson
-            ? const PrimType(Prim.string)
-            : read == null
-            ? const AnyType()
-            : lowering.lower(read, view, typeHint);
-      }
-      final hm = h.map!;
-      final description =
-          refDescription(_document, written) ?? hm['description'];
-      // Its schema's default and constraints are noted too.
-      final noted = schema == null ? Doc.none : analyzer.analyze(schema).noted;
-      out.add(
-        HeaderIR(
-          header: header,
-          name: memberName(header, names),
-          type: type,
-          required: boolean(h, 'required'),
-          explode: boolean(h, 'explode'),
-          asJson: asJson,
-          percentEncoded: content == null && !_v32,
-          media: media,
-          doc: Doc(
-            description: description is String ? description : null,
-            deprecated: hm['deprecated'] == true,
-            hasDefault: noted.hasDefault,
-            defaultValue: noted.defaultValue,
-            constraints: noted.constraints,
+    return [
+      for (final header in m.keys)
+        if (header.toLowerCase() != 'content-type')
+          _header(
+            headers,
+            header,
+            hint,
+            view,
+            (raw) => memberName(raw, names),
+          ).$1,
+    ];
+  }
+
+  /// The header [header] of [headers], a `headers` map, in [view], named by
+  /// [name], its inline types named after [hint]; and where its Header
+  /// Object is. One of `content` that is [sent] is the text the call
+  /// serializes, as a parameter's is.
+  (HeaderIR, String) _header(
+    Node headers,
+    String header,
+    String hint,
+    View view,
+    String Function(String raw) name, {
+    bool sent = false,
+  }) {
+    final written = headers.child(header);
+    final h = deref(_document, written, 'a header');
+    final (schema, content) = schemaOrContent(_document, h, 'a header');
+    final typeHint = '$hint${pascalCase(header)}';
+    final DartType type;
+    String? media;
+    var asJson = false;
+    if (content == null) {
+      type = lowering.lower(analyzer.analyze(schema!), view, typeHint);
+    } else {
+      final (mediaType, mediaNode) = content;
+      media = mediaType;
+      final s = mediaNode.member('schema');
+      // Read where it is not the type too, so that its errors and the
+      // keywords it ignores are reported.
+      final read = s == null ? null : analyzer.analyze(s);
+      asJson = !sent && mediaKind(mediaType) == MediaKind.json;
+      type = !asJson
+          ? const PrimType(Prim.string)
+          : read == null
+          ? const AnyType()
+          : lowering.lower(read, view, typeHint);
+    }
+    final hm = h.map!;
+    final description = refDescription(_document, written) ?? hm['description'];
+    // Its schema's default and constraints are noted too.
+    final noted = schema == null ? Doc.none : analyzer.analyze(schema).noted;
+    return (
+      HeaderIR(
+        header: header,
+        name: name(header),
+        type: type,
+        required: boolean(h, 'required'),
+        explode: boolean(h, 'explode'),
+        asJson: asJson,
+        percentEncoded: content == null && !_v32,
+        media: media,
+        doc: Doc(
+          description: description is String ? description : null,
+          deprecated: hm['deprecated'] == true,
+          hasDefault: noted.hasDefault,
+          defaultValue: noted.defaultValue,
+          constraints: noted.constraints,
+        ),
+      ),
+      h.at,
+    );
+  }
+
+  /// The headers the Encoding Objects of [media], a multipart body of
+  /// [mediaType] of [type] that [side] sends or reads, state for its parts
+  /// (none in a response before 3.2, which applies Encoding Objects to
+  /// requests only): those of `encoding` by property, else those of
+  /// `prefixEncoding` by position and `itemEncoding`'s; but `Content-Type`,
+  /// which OpenAPI ignores, and a `multipart/form-data` part's
+  /// `Content-Disposition`, which names it. Their inline types are named
+  /// after [hint]. A stream's ([stream]) are each item's: those of every
+  /// Encoding Object as one, by name.
+  List<PartHeaderIR> _partHeaders(
+    Node media,
+    String mediaType,
+    _Side side,
+    DartType type, {
+    required String hint,
+    required bool stream,
+    required bool positional,
+  }) {
+    if (side == _Side.response && !_v32) return const [];
+    final formData = essence(mediaType) == 'multipart/form-data';
+    final view = side.view;
+    List<(HeaderIR, String)> of(Node encoding, String hint) {
+      final headers = encoding.member('headers');
+      final m = headers?.map;
+      if (m == null) return const [];
+      return [
+        for (final header in m.keys)
+          if (header.toLowerCase() != 'content-type' &&
+              !(formData && header.toLowerCase() == 'content-disposition'))
+            _header(
+              headers!,
+              header,
+              hint,
+              view,
+              (_) => '',
+              sent: side == _Side.request,
+            ),
+      ];
+    }
+
+    final out = <PartHeaderIR>[];
+    for (final MapEntry(key: property, value: encoding)
+        in (stream ? const <String, Node>{} : encodingsOf(media)).entries) {
+      for (final (h, at) in of(encoding, '$hint${pascalCase(property)}')) {
+        out.add(
+          PartHeaderIR(
+            h,
+            at,
+            property: property,
+            each: _listField(type, property),
           ),
+        );
+      }
+    }
+    if (!positional) return out;
+    final prefix = media.member('prefixEncoding');
+    final count = prefix?.list?.length ?? 0;
+    final item = media.member('itemEncoding');
+    final positions = [
+      for (var i = 0; i < count; i++) of(prefix!.child('$i'), '${hint}Part$i'),
+    ];
+    final items = item == null ? null : of(item, '${hint}Items');
+    if (!stream) {
+      for (final (i, headers) in positions.indexed) {
+        for (final (h, at) in headers) {
+          out.add(PartHeaderIR(h, at, position: i));
+        }
+      }
+      for (final (h, at) in items ?? const <(HeaderIR, String)>[]) {
+        out.add(PartHeaderIR(h, at, each: true));
+      }
+      return out;
+    }
+    // Each item's: a header is required where every part must have it.
+    final byName = <String, List<(HeaderIR, String)>>{};
+    for (final (h, at) in [...positions.expand((p) => p), ...?items]) {
+      (byName[h.header.toLowerCase()] ??= []).add((h, at));
+    }
+    final governing = [...positions, ?items];
+    for (final same in byName.values) {
+      final (h, at) = same.first;
+      for (final (other, otherAt) in same.skip(1)) {
+        if (other.type != h.type ||
+            other.explode != h.explode ||
+            other.asJson != h.asJson ||
+            other.percentEncoded != h.percentEncoded ||
+            other.media != h.media) {
+          throw GenerateError(
+            otherAt,
+            'the header ${other.header} of the parts of a stream must be '
+            'read alike in each Encoding Object that states it',
+          );
+        }
+      }
+      final required =
+          items != null &&
+          governing.every(
+            (headers) => headers.any(
+              (e) =>
+                  e.$1.header.toLowerCase() == h.header.toLowerCase() &&
+                  e.$1.required,
+            ),
+          );
+      out.add(
+        PartHeaderIR(
+          HeaderIR(
+            header: h.header,
+            name: '',
+            type: h.type,
+            required: required,
+            explode: h.explode,
+            asJson: h.asJson,
+            percentEncoded: h.percentEncoded,
+            media: h.media,
+            doc: h.doc,
+          ),
+          at,
         ),
       );
     }
     return out;
   }
+
+  /// Whether the property [property] of [type], a multipart body, is a
+  /// list, whose items are its parts.
+  static bool _listField(DartType type, String property) =>
+      switch (type.throughAliases) {
+        RefType(decl: ClassDecl(:final fields)) => fields.any(
+          (f) => f.json == property && f.type.throughAliases is ListType,
+        ),
+        _ => false,
+      };
 
   /// The document's `servers`: without them, or with none, one whose URL is
   /// `/`, as OpenAPI says.

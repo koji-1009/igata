@@ -249,11 +249,17 @@ ApiModel buildModel(
       for (final p in ir.params) p.type,
       if (ir.body case final body?) ...[
         body.type,
-        for (final m in body.media) m.type,
+        for (final m in body.media) ...[
+          m.type,
+          for (final h in m.partHeaders) h.header.type,
+        ],
       ],
       for (final r in ir.responses) ...[
         ?r.dataType,
-        for (final m in r.media) m.type,
+        for (final m in r.media) ...[
+          m.type,
+          for (final h in m.partHeaders) h.header.type,
+        ],
         for (final h in r.headers) h.type,
       ],
     ],

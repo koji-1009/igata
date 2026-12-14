@@ -72,7 +72,7 @@ binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 
 | File | Content |
 | --- | --- |
 | `api.dart` | exports the runtime (`--client`), `models.igata.dart` and `operations.igata.dart` |
-| `models.igata.dart` | the schemas' declarations and their JSON codec; imports nothing but the runtime's `BinaryContent` (`show BinaryContent`), where a type is one (and `freezed_annotation` under freezed, `equatable` under equatable) |
+| `models.igata.dart` | the schemas' declarations and their JSON codec; imports nothing but the runtime's `BinaryContent` and `ServerSentEvent` (`show BinaryContent, ServerSentEvent`), each where a type names it (and `freezed_annotation` under freezed, `equatable` under equatable) |
 | `operations.igata.dart` | the operations, their results, the client's name (`typedef ApiClient = IgataClient<ApiSchema>;`, written for a document without operations too), the extension of methods and the servers; imports `dart:typed_data` where a type is `Uint8List`, the runtime, and the models where an operation names one |
 | `client.dart` | the runtime, where `generate` writes it (above); yours from then on |
 

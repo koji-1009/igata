@@ -134,6 +134,8 @@ void _operation(
           false,
           Doc(description: contentTypeDoc(body)),
         ),
+      for (final h in body.partHeaders)
+        (h.name, h.fieldType, h.required, h.header.doc),
     ],
   ];
   w.block(

@@ -18,11 +18,15 @@ final class Codec({
   /// Whether `dart:typed_data` is needed.
   bool usesBytes = false;
 
-  /// Whether the runtime's `BinaryContent` is named.
-  bool usesBinaryContent = false;
+  /// The runtime's types named: `BinaryContent`, `ServerSentEvent`.
+  final Set<String> runtimeTypes = {};
 
   /// Notes that [helper] is called.
   void use(String helper) => _used.add(helper);
+
+  /// Private functions the expressions call that are written for them, by
+  /// name: the shapes a multipart or form response is read by.
+  final Map<String, String> functions = {};
 
   String _name(String base) => '$base${++_fresh}';
 
@@ -41,12 +45,21 @@ final class Codec({
           usesBytes = true;
           return 'Uint8List$q';
         }
-        usesBinaryContent = true;
+        runtimeTypes.add('BinaryContent');
         return 'BinaryContent$q';
       case ListType(:final item):
         return 'List<${typeName(item)}>$q';
-      case StreamType(:final item):
-        return 'Stream<${item == null ? 'ServerSentEvent' : typeName(item)}>$q';
+      case StreamType(:final item, :final headers):
+        if (item == null) {
+          runtimeTypes.add('ServerSentEvent');
+          return 'Stream<ServerSentEvent>$q';
+        }
+        if (headers.isEmpty) return 'Stream<${typeName(item)}>$q';
+        final fields = [
+          '${typeName(item)} value',
+          for (final (name, type) in headers) '${typeName(type)} $name',
+        ];
+        return 'Stream<({${fields.join(', ')}})>$q';
       case MapType(:final value):
         return 'Map<String, ${typeName(value)}>$q';
       case RefType(:final decl):
@@ -91,11 +104,13 @@ final class Codec({
         };
         use(helper);
         return '$helper($json, $path)';
-      // A response's bytes are its body, never decoded: these are a
-      // request's, which `fromJson` takes as they are.
-      case BytesType():
-        use('_binary');
-        return '_binary($json, $path)';
+      // A request's (`BinaryContent`), which `fromJson` takes as they are,
+      // or a multipart response's part's (`Uint8List`): a response's bytes
+      // body is never decoded.
+      case BytesType(:final received):
+        final helper = received ? '_bytes' : '_binary';
+        use(helper);
+        return '$helper($json, $path)';
       // No JSON is a stream: a union decodes one where it has tested the
       // type, which promotes it.
       case StreamType():
@@ -233,7 +248,8 @@ final class Codec({
     final used = {..._used};
     // Helpers call others.
     for (final h in [
-      '_string', '_int', '_num', '_double', '_bool', '_binary', '_never', //
+      '_string', '_int', '_num', '_double', '_bool', '_binary', '_bytes', //
+      '_never',
       '_null', '_notNull', '_object', '_array', '_isInt',
     ]) {
       if (used.contains(h) && h != '_isInt') used.add('_fail');
@@ -249,6 +265,11 @@ final class Codec({
       if (!used.contains(name)) continue;
       w.line();
       lines.forEach(w.line);
+    }
+    for (final function in functions.values) {
+      w
+        ..line()
+        ..line(function);
     }
   }
 }
@@ -334,6 +355,13 @@ const _helpers = <(String, List<String>)>[
     [
       'BinaryContent _binary(Object? json, String path) =>',
       "    json is BinaryContent ? json : throw _fail(json, path, 'binary content');",
+    ],
+  ),
+  (
+    '_bytes',
+    [
+      'Uint8List _bytes(Object? json, String path) =>',
+      "    json is Uint8List ? json : throw _fail(json, path, 'bytes');",
     ],
   ),
   (

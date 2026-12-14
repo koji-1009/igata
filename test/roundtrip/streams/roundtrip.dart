@@ -46,6 +46,43 @@ Matcher bodyException(String message) => throwsA(
 );
 
 void main() {
+  group("a request's event stream", () {
+    test('sends its events as they come, as the HTML standard reads '
+        'them', () async {
+      final request = SendEventsOperation(
+        body: Stream.fromIterable(const [
+          ServerSentEvent('a\nb\r\nc', event: 'x', id: '1', retry: 5),
+          ServerSentEvent(''),
+        ]),
+      ).toRawRequest(null);
+      expect(request.headers['content-type'], 'text/event-stream');
+      final text = await sent(request);
+      expect(
+        text,
+        'event: x\nid: 1\nretry: 5\ndata: a\ndata: b\ndata: c\n\n'
+        'data: \n\n',
+      );
+      expect(await events(text), const [
+        ServerSentEvent('a\nb\nc', event: 'x', id: '1', retry: 5),
+        ServerSentEvent('', id: '1'),
+      ]);
+    });
+
+    test("of an itemSchema, each item's data its JSON text where it is "
+        'not a string, and no data line where it has none', () async {
+      final request = SendTypedEventsOperation(
+        body: Stream.fromIterable(const [
+          SendTypedEventsRequestItem(
+            data: SendTypedEventsRequestItemData(n: 1),
+            event: 'e',
+          ),
+          SendTypedEventsRequestItem(id: '2'),
+        ]),
+      ).toRawRequest(null);
+      expect(await sent(request), 'event: e\ndata: {"n":1}\n\nid: 2\n\n');
+    });
+  });
+
   group('an event stream', () {
     test('is its events, as the HTML standard reads them', () async {
       expect(await events('data: a\n\ndata: b\ndata:c\n\n'), [
