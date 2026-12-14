@@ -137,19 +137,29 @@ final class const StreamType(
   /// The items' type; `null` for the runtime's `ServerSentEvent`.
   final DartType? item, {
   super.nullable = false,
+
+  /// The headers of each item, a multipart part, by name: where it has
+  /// some, an item is a record of its value (`value`) and them.
+  final List<(String, DartType)> headers = const [],
 }) extends DartType {
   @override
-  DartType get asNullable => StreamType(item, nullable: true);
+  DartType get asNullable => StreamType(item, nullable: true, headers: headers);
 
   @override
-  DartType get nonNull => StreamType(item);
+  DartType get nonNull => StreamType(item, headers: headers);
 
   @override
   bool operator ==(Object other) =>
-      other is StreamType && other.item == item && other.nullable == nullable;
+      other is StreamType &&
+      other.item == item &&
+      other.nullable == nullable &&
+      other.headers.length == headers.length &&
+      [for (var i = 0; i < headers.length; i++) other.headers[i] == headers[i]]
+          .every((same) => same);
 
   @override
-  int get hashCode => Object.hash(StreamType, item, nullable);
+  int get hashCode =>
+      Object.hash(StreamType, item, nullable, Object.hashAll(headers));
 }
 
 /// `List<T>`.

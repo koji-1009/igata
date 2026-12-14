@@ -73,7 +73,7 @@ String? _partType(Node v) {
 }
 
 /// The encoding objects of [media], by property.
-Map<String, Node> _encodings(Node media) {
+Map<String, Node> encodingsOf(Node media) {
   final encoding = media.member('encoding');
   final e = encoding?.map;
   if (e == null) return const {};
@@ -91,7 +91,7 @@ Map<String, Node> _encodings(Node media) {
 /// `allowReserved`.
 Map<String, FieldEncoding> encodingOf(Node media, {bool styledOnly = false}) {
   final out = <String, FieldEncoding>{};
-  for (final MapEntry(:key, value: v) in _encodings(media).entries) {
+  for (final MapEntry(:key, value: v) in encodingsOf(media).entries) {
     if (styledOnly &&
         v.member('style') == null &&
         v.member('explode') == null &&
@@ -108,6 +108,6 @@ Map<String, FieldEncoding> encodingOf(Node media, {bool styledOnly = false}) {
 /// The media type of each multipart property's parts, where its encoding
 /// names one: not a range (`image/*`) or a list (`image/png, image/gif`).
 Map<String, String> partTypesOf(Node media) => {
-  for (final MapEntry(:key, value: v) in _encodings(media).entries)
+  for (final MapEntry(:key, value: v) in encodingsOf(media).entries)
     key: ?_partType(v),
 };

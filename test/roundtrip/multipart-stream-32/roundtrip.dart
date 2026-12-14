@@ -88,9 +88,7 @@ void main() {
         bodyException('a multipart body without its closing delimiter'),
       );
       await expectLater(
-        images(
-          multipart([part('{"id":1}')], contentType: 'multipart/mixed'),
-        ),
+        images(multipart([part('{"id":1}')], contentType: 'multipart/mixed')),
         bodyException('a multipart body without a boundary'),
       );
       await expectLater(

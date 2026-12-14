@@ -102,6 +102,7 @@ Future<void> rename(ApiClient api, String key) async {
 - `ApiServers` has a function per server in the document, with its variables as named arguments.
 - A response body the document's type does not admit throws `ResponseBodyException`, which says where: `$.items[1].id: expected an integer, got a string`.
 - A `text/event-stream`, JSON Lines or JSON text sequence body, or a multipart one with an `itemSchema` (3.2), is a `Stream` of its items, read as they arrive or sent as they come: `ServerSentEvent`s, JSON values, parts, or the type of its `itemSchema` (3.2).
+- The headers an Encoding Object states for the parts of a multipart body are fields of the operation, getters of the result (3.2), or, in a stream of parts, fields of each item.
 - `igata init` writes the runtime as source you own, its first line naming the igata that wrote it: edit it as you like, and refresh it with `igata init --force` after upgrading igata.
 
 Requests (URLs, parameter styles, bodies), responses, results, servers, exceptions, adapters and testing: [doc/client.md](doc/client.md). Authentication with a refresh, timeouts, cancellation, retries, logging and caching with `dart:io`, `package:http` and `package:dio`: [doc/recipes.md](doc/recipes.md).

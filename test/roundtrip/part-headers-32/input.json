@@ -1,0 +1,187 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/uploads": {
+      "post": {
+        "operationId": "upload",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["files"],
+                "properties": {
+                  "files": { "type": "array", "items": { "type": "string", "contentMediaType": "application/octet-stream" } },
+                  "meta": { "type": "object", "properties": { "title": { "type": "string" } } }
+                }
+              },
+              "encoding": {
+                "files": { "headers": { "X-Checksum": { "required": true, "schema": { "type": "string" } } } },
+                "meta": {
+                  "headers": {
+                    "X-Version": { "schema": { "type": "integer" } },
+                    "X-Tags": { "explode": true, "schema": { "type": "object", "properties": { "a": { "type": "string" } } } }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "files": { "type": "array", "items": { "type": "string", "contentMediaType": "application/octet-stream" } },
+                    "meta": { "type": "object" }
+                  }
+                },
+                "encoding": {
+                  "files": { "headers": { "X-Checksum": { "required": true, "schema": { "type": "string" } } } },
+                  "meta": { "headers": { "X-Version": { "schema": { "type": "integer" } } } }
+                }
+              },
+              "application/json": { "schema": { "type": "object" } }
+            }
+          }
+        }
+      }
+    },
+    "/pages": {
+      "put": {
+        "operationId": "putPage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/related": {
+              "schema": { "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "string" } },
+              "prefixEncoding": [
+                {
+                  "contentType": "text/html",
+                  "headers": {
+                    "Content-ID": { "$ref": "#/components/headers/NoContentId" },
+                    "Content-Location": { "$ref": "#/components/headers/ContentLocation" }
+                  }
+                }
+              ],
+              "itemEncoding": {
+                "headers": {
+                  "Content-ID": { "$ref": "#/components/headers/NoContentId" },
+                  "Content-Location": { "$ref": "#/components/headers/ContentLocation" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "multipart/related": {
+                "schema": { "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "string" } },
+                "prefixEncoding": [{ "headers": { "Content-Location": { "$ref": "#/components/headers/ContentLocation" } } }],
+                "itemEncoding": { "headers": { "Content-Location": { "schema": { "type": "string" } } } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/videos": {
+      "get": {
+        "operationId": "getRanges",
+        "responses": {
+          "206": {
+            "description": "ok",
+            "content": {
+              "multipart/byteranges": {
+                "itemSchema": { "type": "string", "contentMediaType": "video/mp4" },
+                "itemEncoding": {
+                  "contentType": "video/mp4",
+                  "headers": {
+                    "Content-Range": { "required": true, "content": { "text/plain": { "schema": { "type": "string" } } } },
+                    "X-Part": { "schema": { "type": "integer" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putRanges",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/byteranges": {
+              "itemSchema": { "type": "string", "contentMediaType": "video/mp4" },
+              "itemEncoding": {
+                "contentType": "video/mp4",
+                "headers": {
+                  "Content-Range": { "required": true, "content": { "text/plain": {} } },
+                  "X-Part": { "schema": { "type": "integer" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "sent" } }
+      }
+    },
+    "/notes": {
+      "post": {
+        "operationId": "sendNote",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/mixed": {
+              "schema": { "type": "object", "properties": { "text": { "type": "string" } } },
+              "encoding": { "text": { "headers": { "X-Lang": { "required": true, "schema": { "type": "string" } } } } }
+            },
+            "application/json": { "schema": { "type": "object" } }
+          }
+        },
+        "responses": { "204": { "description": "sent" } }
+      }
+    },
+    "/encoded": {
+      "post": {
+        "operationId": "sendEncoded",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/mixed": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": { "type": "string", "contentMediaType": "application/octet-stream" },
+                  "text": { "type": "string" }
+                }
+              },
+              "encoding": {
+                "file": {
+                  "headers": {
+                    "Content-Transfer-Encoding": { "schema": { "type": "string" } },
+                    "Content-Disposition": { "schema": { "type": "string" } }
+                  }
+                },
+                "text": { "headers": { "Content-Transfer-Encoding": { "schema": { "type": "string" } } } }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "sent" } }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "NoContentId": { "schema": false },
+      "ContentLocation": { "required": true, "content": { "text/plain": { "schema": { "type": "string" } } } }
+    }
+  }
+}

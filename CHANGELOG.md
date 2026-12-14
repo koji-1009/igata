@@ -5,6 +5,8 @@
 - A `multipart/form-data` request body that is an array (3.2) is sent, each part named by the `Content-Disposition` header of its `prefixEncoding` or `itemEncoding`. It was an error.
 - **Breaking**: a multipart body with an `itemSchema` (3.2) is a `Stream` of its parts, read as they arrive or sent as they come. It was read as other multipart bodies are.
 - **Breaking**: a `text/event-stream` request body is a `Stream` of events (`ServerSentEvent`, or its `itemSchema`'s type), sent as the HTML standard reads them. It was a `String`.
+- The headers an Encoding Object states for the parts of a multipart body (`headers`) are sent and read: fields of the operation sent with the parts they apply to (`Content-Disposition` in place of the part's, `Content-Transfer-Encoding` encoding its content), getters of the result in 3.2, and in a body with an `itemSchema` fields of each item's record. They were ignored.
+- **Breaking**: `PartHeader` is a type the runtime declares: a schema named so is `PartHeader2`.
 - The package no longer declares a pub workspace, whose member `test_fixtures/roundtrip_e2e` the published archive leaves out: `dart pub global activate igata` and `dart pub unpack igata` failed with "No workspace packages matching".
 
 ## 0.1.0

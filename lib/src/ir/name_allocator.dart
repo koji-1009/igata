@@ -115,7 +115,7 @@ const reservedTypes = {
   'ApiStatusException',
   'ResponseBodyException', 'ResponseHeaderException', 'PathParameterError',
   'RawRequest', 'RawResponse', 'HttpFetch', 'MultipartPart', 'BinaryContent',
-  'ServerSentEvent',
+  'ServerSentEvent', 'PartHeader',
   // The models'.
   'Omittable', 'Omitted', 'Present',
 };

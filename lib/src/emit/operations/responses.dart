@@ -42,11 +42,22 @@ String _readMedia(Codec codec, MediaIR media) {
       return 'igataReadText(response)';
     case MediaKind.multipart when media.type is StreamType:
       final item = (media.type as StreamType).item!;
-      return _readItems(
-        codec,
-        item,
-        'igataPartStream(response, item: ${_constant(Shape.of(item, codec))})',
-      );
+      final shape = _constant(Shape.of(item, codec));
+      if (media.partHeaders.isEmpty) {
+        return _readItems(
+          codec,
+          item,
+          'igataPartStream(response, item: $shape)',
+        );
+      }
+      // Each item a record of its value and its headers.
+      final fields = [
+        'value: ${codec.decode(item, 'part.value', r'$path')}',
+        for (final p in media.partHeaders)
+          '${p.name}: ${p.header.required ? 'igataRequiredItemHeader' : 'igataItemHeader'}(response, part.headers, ${dartString(p.header.header)}, path, (text) => ${readHeader(codec, p.header)})',
+      ];
+      return 'igataItems(response, igataParts(response, item: $shape), '
+          '(part, path) => (${fields.join(', ')}))';
     case MediaKind.form || MediaKind.multipart:
       return 'igataDecodeBody(response, () => '
           '${codec.decode(media.type, _readFields(codec, media), r'\$')})';

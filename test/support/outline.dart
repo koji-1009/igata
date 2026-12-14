@@ -252,6 +252,9 @@ void _operation(CodeWriter w, Codec codec, OperationIR op) {
           '${codec.typeName(body.type)} body; // ${_media(body.media)}',
         );
       if (body.named) _contentType(w, body);
+      for (final p in body.partHeaders) {
+        _partHeader(w, codec, p, p.fieldType, required: p.required);
+      }
     }
     for (final r in op.responses) {
       final data = r.dataType;
@@ -260,13 +263,20 @@ void _operation(CodeWriter w, Codec codec, OperationIR op) {
           '${r.status} ${r.variant}'
           '${data == null ? '' : ': ${codec.typeName(data)}'}$media';
       w.doc(r.doc);
-      if (r.headers.isEmpty) {
+      final parts = [
+        for (final m in r.media)
+          if (m.type is! StreamType) ...m.partHeaders,
+      ];
+      if (r.headers.isEmpty && parts.isEmpty) {
         w.line('$line;');
         continue;
       }
       w.block('$line {', () {
         for (final h in r.headers) {
           _header(w, codec, h);
+        }
+        for (final p in parts) {
+          _partHeader(w, codec, p, p.getterType, required: false);
         }
       });
     }
@@ -333,6 +343,39 @@ void _header(CodeWriter w, Codec codec, HeaderIR h) {
     ..line(
       '${h.required ? 'required ' : ''}$type ${h.name};'
       '${how.isEmpty ? '' : ' // $how'}',
+    );
+}
+
+/// The line of [p], a header of parts: the operation's field, or the
+/// result's getter, of [type]; what it is of (a property, a position or
+/// the items past them), `each` where it has a value for each part, and
+/// `required` where each part must have it.
+void _partHeader(
+  CodeWriter w,
+  Codec codec,
+  PartHeaderIR p,
+  DartType type, {
+  required bool required,
+}) {
+  final h = p.header;
+  final of = switch ((p.property, p.position)) {
+    (final property?, _) => dartString(property),
+    (_, final position?) => '[$position]',
+    _ => 'items',
+  };
+  final how = [
+    dartString(h.header),
+    'of $of',
+    if (p.each) 'each',
+    if (h.required) 'required',
+    if (h.explode) 'explode',
+    ?h.media,
+  ].join(' ');
+  w
+    ..doc(h.doc)
+    ..deprecated(h.doc)
+    ..line(
+      '${required ? 'required ' : ''}${codec.typeName(type)} ${p.name}; // $how',
     );
 }
 

@@ -6,6 +6,8 @@ typedef Stream2 = String;
 
 typedef ServerSentEvent2 = String;
 
+typedef PartHeader2 = String;
+
 class Record2 {
   String? file;
   Map<String, Object?>? rest;

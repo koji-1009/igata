@@ -49,12 +49,17 @@ final class Codec({
         return 'BinaryContent$q';
       case ListType(:final item):
         return 'List<${typeName(item)}>$q';
-      case StreamType(:final item):
+      case StreamType(:final item, :final headers):
         if (item == null) {
           runtimeTypes.add('ServerSentEvent');
           return 'Stream<ServerSentEvent>$q';
         }
-        return 'Stream<${typeName(item)}>$q';
+        if (headers.isEmpty) return 'Stream<${typeName(item)}>$q';
+        final fields = [
+          '${typeName(item)} value',
+          for (final (name, type) in headers) '${typeName(type)} $name',
+        ];
+        return 'Stream<({${fields.join(', ')}})>$q';
       case MapType(:final value):
         return 'Map<String, ${typeName(value)}>$q';
       case RefType(:final decl):

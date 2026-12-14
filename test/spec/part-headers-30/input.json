@@ -1,0 +1,43 @@
+{
+  "openapi": "3.0.3",
+  "paths": {
+    "/files": {
+      "post": {
+        "operationId": "sendFile",
+        "requestBody": {
+          "content": {
+            "multipart/mixed": {
+              "schema": {
+                "type": "object",
+                "properties": { "file": { "type": "string", "format": "binary" } }
+              },
+              "encoding": {
+                "file": {
+                  "headers": {
+                    "X-Names": { "schema": { "type": "array", "items": { "type": "string" } } },
+                    "Content-Disposition": { "schema": { "type": "string" } }
+                  }
+                }
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": { "type": "object", "properties": { "a": { "type": "string" } } },
+              "encoding": { "a": { "headers": { "X-Ignored": { "schema": { "type": "string" } } } } }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "3.0 applies Encoding Objects to requests only; a form's headers are ignored, and a Content-Disposition of a multipart type but form-data is a header.",
+            "content": {
+              "multipart/mixed": {
+                "schema": { "type": "object", "properties": { "file": { "type": "string" } } },
+                "encoding": { "file": { "headers": { "X-Names": { "schema": { "type": "string" } } } } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
