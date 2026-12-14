@@ -1,0 +1,14 @@
+# A .pubignore makes pub skip the .gitignore in its folder, so its entries are copied here
+/tmp/
+.dart_tool/
+/build/
+/coverage/
+/.real-specs/
+.DS_Store
+
+# Not used by the package (AGENTS.md "Layout")
+/test/
+/test_fixtures/
+/tool/
+/dart_test.yaml
+/AGENTS.md
