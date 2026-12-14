@@ -6,5 +6,5 @@ dependencies:
   igata:
     path: ../..
 dev_dependencies:
-  lints: any
-  test: any
+  lints: ^6.1.0
+  test: ^1.33.0
