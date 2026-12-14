@@ -29,7 +29,7 @@ query getEvents: GetEventsOperation -> GetEventsResult {
 
 // PUT /events
 mutation putEvents: PutEventsOperation -> PutEventsResult {
-  Map<String, Object?>? body; // multipart/mixed
+  Stream<String>? body; // multipart/mixed
   /// itemSchema types no other media type.
   200 PutEventsResult200: Object? (application/json);
   unexpected PutEventsResultUnexpected;

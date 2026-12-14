@@ -11,6 +11,33 @@
         }
       }
     },
+    "/sent-events": {
+      "post": {
+        "operationId": "sendEvents",
+        "requestBody": { "required": true, "content": { "text/event-stream": {} } },
+        "responses": { "204": { "description": "Sent." } }
+      },
+      "put": {
+        "operationId": "sendTypedEvents",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/event-stream": {
+              "itemSchema": {
+                "type": "object",
+                "properties": {
+                  "data": { "type": "object", "properties": { "n": { "type": "integer" } } },
+                  "event": { "type": "string" },
+                  "id": { "type": "string" },
+                  "retry": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Sent." } }
+      }
+    },
     "/typed-events": {
       "get": {
         "operationId": "watchTypedEvents",

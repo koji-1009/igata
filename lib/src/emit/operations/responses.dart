@@ -40,6 +40,13 @@ String _readMedia(Codec codec, MediaIR media) {
       );
     case MediaKind.text:
       return 'igataReadText(response)';
+    case MediaKind.multipart when media.type is StreamType:
+      final item = (media.type as StreamType).item!;
+      return _readItems(
+        codec,
+        item,
+        'igataPartStream(response, item: ${_constant(Shape.of(item, codec))})',
+      );
     case MediaKind.form || MediaKind.multipart:
       return 'igataDecodeBody(response, () => '
           '${codec.decode(media.type, _readFields(codec, media), r'\$')})';

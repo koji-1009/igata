@@ -435,8 +435,8 @@ final class OperationReader(
         MediaKind.form => 'Form',
         MediaKind.multipart => 'Multipart',
         MediaKind.binary => 'Bytes',
-        // What is sent of events is text.
-        MediaKind.text || MediaKind.events => 'Text',
+        MediaKind.text => 'Text',
+        MediaKind.events => 'Events',
       };
       final name = types.allocate('${decl.name}${used.allocate(word)}');
       variantNames.add(name);
@@ -476,10 +476,6 @@ final class OperationReader(
         throw GenerateError(media.at, 'a media type must be an object');
       }
       var kind = mediaKind(mediaType);
-      // Servers send events to clients: elsewhere they are text.
-      if (side != _Side.response && kind == MediaKind.events) {
-        kind = MediaKind.text;
-      }
       // Read where they are not the type too, so that their errors and the
       // keywords they ignore are reported.
       final schema = media.member('schema');
@@ -528,7 +524,18 @@ final class OperationReader(
         // to requests only.
         case MediaKind.form:
         case MediaKind.multipart:
-          if (read == null) {
+          if (kind == MediaKind.multipart && item != null) {
+            // In 3.2 a multipart body with an itemSchema is a stream of its
+            // parts, each an item, of the media type its prefixEncoding or
+            // itemEncoding names; a multipart/form-data request's named as
+            // an array's are.
+            type = StreamType(lowering.lowerPart(item, view, '${hint}Item'));
+            (prefixTypes, itemType) = positionalTypes(media);
+            if (side == _Side.request &&
+                essence(mediaType) == 'multipart/form-data') {
+              (prefixNames, itemName) = _positionalNames(media, type);
+            }
+          } else if (read == null) {
             type = const MapType(AnyType());
           } else if (kind == MediaKind.multipart && _v32 && _isArray(read)) {
             // In 3.2 a multipart body that is an array is its parts by

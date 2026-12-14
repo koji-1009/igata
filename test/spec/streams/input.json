@@ -60,8 +60,8 @@
     "/notes": {
       "put": {
         "operationId": "putNote",
-        "requestBody": { "required": true, "content": { "text/event-stream": {} } },
-        "responses": { "204": { "description": "A request's event stream is text." } }
+        "requestBody": { "required": true, "content": { "text/event-stream": {}, "text/plain": {} } },
+        "responses": { "204": { "description": "A request's event stream is its events, text its string." } }
       }
     }
   },

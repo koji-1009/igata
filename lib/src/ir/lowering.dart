@@ -277,6 +277,11 @@ final class Lowering {
     return RefType(decl);
   }
 
+  /// The type of [info], an item of a multipart body with an `itemSchema`
+  /// (OpenAPI 3.2), one part, in [view] ([_lowerPart]).
+  DartType lowerPart(Info info, View view, String hint) =>
+      _lowerPart(info, view, hint);
+
   /// Whether [info] is binary content (`format: binary` strings).
   bool isBinary(Info info) => _multipart.isBinary(info);
 

@@ -65,7 +65,11 @@ String emitModels(
   final imports = [
     if (serializer == Serializer.equatable && classes)
       ('package:equatable/equatable.dart', ''),
-    if (codec.usesBinaryContent) (clientImport, ' show BinaryContent'),
+    if (codec.runtimeTypes.isNotEmpty)
+      (
+        clientImport,
+        ' show ${(codec.runtimeTypes.toList()..sort()).join(', ')}',
+      ),
   ];
   int rank(String uri) => uri.startsWith('package:') ? 0 : 1;
   imports.sort(

@@ -18,8 +18,8 @@ final class Codec({
   /// Whether `dart:typed_data` is needed.
   bool usesBytes = false;
 
-  /// Whether the runtime's `BinaryContent` is named.
-  bool usesBinaryContent = false;
+  /// The runtime's types named: `BinaryContent`, `ServerSentEvent`.
+  final Set<String> runtimeTypes = {};
 
   /// Notes that [helper] is called.
   void use(String helper) => _used.add(helper);
@@ -45,12 +45,16 @@ final class Codec({
           usesBytes = true;
           return 'Uint8List$q';
         }
-        usesBinaryContent = true;
+        runtimeTypes.add('BinaryContent');
         return 'BinaryContent$q';
       case ListType(:final item):
         return 'List<${typeName(item)}>$q';
       case StreamType(:final item):
-        return 'Stream<${item == null ? 'ServerSentEvent' : typeName(item)}>$q';
+        if (item == null) {
+          runtimeTypes.add('ServerSentEvent');
+          return 'Stream<ServerSentEvent>$q';
+        }
+        return 'Stream<${typeName(item)}>$q';
       case MapType(:final value):
         return 'Map<String, ${typeName(value)}>$q';
       case RefType(:final decl):

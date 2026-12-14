@@ -1148,41 +1148,10 @@ List<MultipartPart> igataMultipartItems(
   final b = boundary ?? _boundary();
   final segments = <BinaryContent>[];
   final out = BytesBuilder(copy: false);
-  void line(String text) => out.add(utf8.encode('$text\r\n'));
   for (final part in parts) {
-    line('--$b');
-    final name = part.name;
-    final content = part.content;
-    if (content != null) {
-      final filename = 'filename="${_quote(part.filename!)}"';
-      line(
-        name == null
-            ? 'content-disposition: attachment; $filename'
-            : 'content-disposition: form-data; name="${_quote(name)}"; '
-                  '$filename',
-      );
-      line('content-type: ${part.contentType}');
-      line('');
-      if (content.bytes case final bytes?) {
-        out.add(bytes);
-      } else {
-        segments
-          ..add(BinaryContent(out.takeBytes()))
-          ..add(content);
-      }
-      line('');
-    } else {
-      if (name != null) {
-        line('content-disposition: form-data; name="${_quote(name)}"');
-      }
-      final type = part.contentType;
-      if (type != null) line('content-type: $type');
-      line('');
-      out.add(utf8.encode(part.text!));
-      line('');
-    }
+    _writePart(out, segments, b, part);
   }
-  line('--$b--');
+  out.add(utf8.encode('--$b--\r\n'));
   final type = '$mediaType; boundary=$b';
   final last = BinaryContent(out.takeBytes());
   if (segments.isEmpty) return (last, type);
@@ -1195,6 +1164,84 @@ List<MultipartPart> igataMultipartItems(
     ),
     type,
   );
+}
+
+/// A multipart body of [items] as they come, and its content-type (with the
+/// boundary) for [mediaType]: a multipart body with an `itemSchema`
+/// (OpenAPI 3.2), each item one part as [igataMultipartItems] makes it, by
+/// its position.
+(BinaryContent, String) igataMultipartStream(
+  String mediaType,
+  Stream<Object?> items, {
+  List<String?> prefix = const [],
+  String? rest,
+  List<String?> names = const [],
+  String? restName,
+  String? boundary,
+}) {
+  final b = boundary ?? _boundary();
+  Stream<List<int>> body() async* {
+    var i = 0;
+    await for (final item in items) {
+      final segments = <BinaryContent>[];
+      final out = BytesBuilder(copy: false);
+      final part = igataMultipartItems(
+        [item],
+        prefix: [i < prefix.length ? prefix[i] : rest],
+        names: [i < names.length ? names[i] : restName],
+      ).single;
+      i++;
+      _writePart(out, segments, b, part);
+      segments.add(BinaryContent(out.takeBytes()));
+      yield* _concat(segments);
+    }
+    yield utf8.encode('--$b--\r\n');
+  }
+
+  return (BinaryContent.stream(body()), '$mediaType; boundary=$b');
+}
+
+/// Writes [part] of a multipart body of the boundary [b] to [out]: its
+/// delimiter, headers and content, where it is bytes; where it is a stream,
+/// [out]'s bytes so far, then the stream, are added to [segments].
+void _writePart(
+  BytesBuilder out,
+  List<BinaryContent> segments,
+  String b,
+  MultipartPart part,
+) {
+  void line(String text) => out.add(utf8.encode('$text\r\n'));
+  line('--$b');
+  final name = part.name;
+  final content = part.content;
+  if (content != null) {
+    final filename = 'filename="${_quote(part.filename!)}"';
+    line(
+      name == null
+          ? 'content-disposition: attachment; $filename'
+          : 'content-disposition: form-data; name="${_quote(name)}"; '
+                '$filename',
+    );
+    line('content-type: ${part.contentType}');
+    line('');
+    if (content.bytes case final bytes?) {
+      out.add(bytes);
+    } else {
+      segments
+        ..add(BinaryContent(out.takeBytes()))
+        ..add(content);
+    }
+    line('');
+  } else {
+    if (name != null) {
+      line('content-disposition: form-data; name="${_quote(name)}"');
+    }
+    final type = part.contentType;
+    if (type != null) line('content-type: $type');
+    line('');
+    out.add(utf8.encode(part.text!));
+    line('');
+  }
 }
 
 Stream<List<int>> _concat(List<BinaryContent> segments) async* {
@@ -1345,9 +1392,15 @@ Map<String, Object?> igataFormFields(
   );
 }
 
-/// A part of a multipart response: its name, media type and bytes (as its
-/// `content-transfer-encoding` decodes them).
-typedef _Part = ({String? name, String? contentType, Uint8List body});
+/// A part of a multipart response: its name, media type, headers (by
+/// lower-case name) and bytes (as its `content-transfer-encoding` decodes
+/// them).
+typedef _Part = ({
+  String? name,
+  String? contentType,
+  Map<String, String> headers,
+  Uint8List body,
+});
 
 /// A named value of a body: a multipart `part`, or a form's `raw` value,
 /// still percent-encoded.
@@ -1668,6 +1721,74 @@ Object? _partValue(RawResponse response, _Part part, String kind, String path) {
 List<_Part>? _parts(RawResponse response) {
   final body = response.body;
   if (body.isEmpty) return null;
+  final delimiter = _delimiter(response);
+  // Each byte one character, so that indexes in it are the body's.
+  final text = latin1.decode(body);
+  final parts = <_Part>[];
+  var start = _firstDelimiter(text, delimiter);
+  while (start != null) {
+    final found = _partAt(response, text, start, delimiter);
+    if (found == null) break;
+    final (:part, :next) = found;
+    if (part == null) return parts;
+    parts.add(part);
+    start = next;
+  }
+  throw ResponseBodyException(
+    response,
+    'a multipart body without its closing delimiter',
+  );
+}
+
+/// The parts of [response]'s body, a multipart body, as they arrive, each
+/// read as [item], its shape, says (see [igataPartFields]), at `$[i]`: a
+/// multipart body with an `itemSchema` (OpenAPI 3.2). An empty body has
+/// none. A body without a boundary or its closing delimiter, or a part not
+/// what it is read as, ends the stream with a [ResponseBodyException].
+Stream<Object?> igataPartStream(
+  RawResponse response, {
+  Object? item = 'any',
+}) async* {
+  final delimiter = _delimiter(response);
+  final reader = _Reader(response, form: false);
+  // The bytes not read yet, each one character.
+  var text = '';
+  var received = false;
+  int? start;
+  var i = 0;
+  await for (final chunk in _bodyBytes(response)) {
+    if (chunk.isEmpty) continue;
+    received = true;
+    text += latin1.decode(chunk);
+    start ??= _firstDelimiter(text, delimiter);
+    while (start != null) {
+      final found = _partAt(response, text, start, delimiter);
+      if (found == null) {
+        // Its end has not arrived: what is before it is read.
+        text = text.substring(start);
+        start = 0;
+        break;
+      }
+      final (:part, :next) = found;
+      if (part == null) return;
+      yield reader.entry(
+        (name: part.name ?? '', part: part, raw: null),
+        item,
+        '\$[${i++}]',
+      );
+      start = next;
+    }
+  }
+  if (!received) return;
+  throw ResponseBodyException(
+    response,
+    'a multipart body without its closing delimiter',
+  );
+}
+
+/// The delimiter of [response]'s multipart body: `--` and the boundary its
+/// `content-type` names. Throws [ResponseBodyException] where it names none.
+String _delimiter(RawResponse response) {
   final boundary = _parameter(response.contentType ?? '', 'boundary');
   if (boundary == null) {
     throw ResponseBodyException(
@@ -1675,62 +1796,74 @@ List<_Part>? _parts(RawResponse response) {
       'a multipart body without a boundary',
     );
   }
-  // Each byte one character, so that indexes in it are the body's.
-  final text = latin1.decode(body);
-  final delimiter = '--$boundary';
-  final parts = <_Part>[];
-  // Where the next delimiter starts: the body's start, or past a preamble.
-  var start = text.startsWith(delimiter)
-      ? 0
-      : switch (text.indexOf('\r\n$delimiter')) {
-          -1 => null,
-          final i => i + 2,
-        };
-  while (start != null) {
-    final after = start + delimiter.length;
-    if (text.startsWith('--', after)) return parts;
-    // The delimiter's line, the header lines up to an empty one (none
-    // where the part has none), the body up to the next delimiter.
-    final line = text.indexOf('\r\n', after);
-    final split = line < 0 ? -1 : text.indexOf('\r\n\r\n', line);
-    final end = split < 0 ? -1 : text.indexOf('\r\n$delimiter', split + 4);
-    if (end < 0) break;
-    String? name;
-    String? contentType;
-    var transfer = 'binary';
-    final headers = text.substring(line, split);
-    for (final header in _headerLine.allMatches(headers)) {
-      final value = utf8.decode(
-        latin1.encode(header[2]!.trim()),
-        allowMalformed: true,
-      );
-      switch (header[1]!.trim().toLowerCase()) {
-        case 'content-type':
-          contentType = value;
-        case 'content-disposition':
-          // As a browser writes `"`, CR and LF in a name.
-          name = _parameter(value, 'name')
-              ?.replaceAll('%0D', '\r')
-              .replaceAll('%0A', '\n')
-              .replaceAll('%22', '"');
-        case 'content-transfer-encoding':
-          transfer = value.toLowerCase();
-      }
+  return '--$boundary';
+}
+
+/// Where the first [delimiter] of [text] starts: at its start, or past a
+/// preamble; `null` where it has none.
+int? _firstDelimiter(String text, String delimiter) =>
+    text.startsWith(delimiter)
+    ? 0
+    : switch (text.indexOf('\r\n$delimiter')) {
+        -1 => null,
+        final i => i + 2,
+      };
+
+/// The part of [text], a multipart body each of whose bytes is a
+/// character, whose [delimiter] starts at [start], and where the next
+/// starts; no part where the delimiter is the closing one; `null` where
+/// [text] does not hold it whole.
+({_Part? part, int next})? _partAt(
+  RawResponse response,
+  String text,
+  int start,
+  String delimiter,
+) {
+  final after = start + delimiter.length;
+  if (text.length < after + 2) return null;
+  if (text.startsWith('--', after)) return (part: null, next: after + 2);
+  // The delimiter's line, the header lines up to an empty one (none where
+  // the part has none), the body up to the next delimiter.
+  final line = text.indexOf('\r\n', after);
+  final split = line < 0 ? -1 : text.indexOf('\r\n\r\n', line);
+  final end = split < 0 ? -1 : text.indexOf('\r\n$delimiter', split + 4);
+  if (end < 0) return null;
+  String? name;
+  String? contentType;
+  var transfer = 'binary';
+  final headers = <String, String>{};
+  for (final header in _headerLine.allMatches(text.substring(line, split))) {
+    final key = header[1]!.trim().toLowerCase();
+    final value = utf8.decode(
+      latin1.encode(header[2]!.trim()),
+      allowMalformed: true,
+    );
+    headers[key] = value;
+    switch (key) {
+      case 'content-type':
+        contentType = value;
+      case 'content-disposition':
+        // As a browser writes `"`, CR and LF in a name.
+        name = _parameter(value, 'name')
+            ?.replaceAll('%0D', '\r')
+            .replaceAll('%0A', '\n')
+            .replaceAll('%22', '"');
+      case 'content-transfer-encoding':
+        transfer = value.toLowerCase();
     }
-    parts.add((
+  }
+  return (
+    part: (
       name: name,
       contentType: contentType,
+      headers: headers,
       body: _transferDecode(
         response,
-        Uint8List.sublistView(body, split + 4, end),
+        latin1.encode(text.substring(split + 4, end)),
         transfer,
       ),
-    ));
-    start = end + 2;
-  }
-  throw ResponseBodyException(
-    response,
-    'a multipart body without its closing delimiter',
+    ),
+    next: end + 2,
   );
 }
 
@@ -2002,6 +2135,36 @@ Stream<List<int>> igataJsonItemsBody<T>(
   (item) =>
       utf8.encode('${records ? '\u001E' : ''}${jsonEncode(encode(item))}\n'),
 );
+
+/// A `text/event-stream` body of [events], each as the object [encode]
+/// gives it (as [ServerSentEvent.toJson] does): its `event`, `id` and
+/// `retry` lines where it has them, a `data` line for each line of its
+/// `data` (its JSON text where it is not a string), and an empty line.
+Stream<List<int>> igataEventsBody<T>(
+  Stream<T> events,
+  Object? Function(T event) encode,
+) => events.map((event) {
+  final json = encode(event) as Map<String, Object?>;
+  final out = StringBuffer();
+  for (final field in const ['event', 'id', 'retry']) {
+    if (json[field] case final value?) out.write('$field: $value\n');
+  }
+  switch (json['data']) {
+    case null:
+      break;
+    case final String data:
+      for (final line in data.split(_lineBreak)) {
+        out.write('data: $line\n');
+      }
+    case final data:
+      out.write('data: ${jsonEncode(data)}\n');
+  }
+  out.write('\n');
+  return utf8.encode('$out');
+});
+
+/// A line break: CRLF, LF or CR.
+final RegExp _lineBreak = RegExp('\r\n|\r|\n');
 
 // ---------------------------------------------------------------------------
 // Response headers

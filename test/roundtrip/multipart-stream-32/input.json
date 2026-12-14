@@ -1,0 +1,66 @@
+{
+  "openapi": "3.2.0",
+  "info": { "title": "Multipart streams", "version": "1" },
+  "paths": {
+    "/images": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/mixed": {
+              "itemSchema": { "type": "string", "contentEncoding": "binary" },
+              "prefixEncoding": [{ "contentType": "image/jpeg" }],
+              "itemEncoding": { "contentType": "image/png" }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Done." } }
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Its parts as they arrive.",
+            "content": {
+              "multipart/mixed": {
+                "itemSchema": {
+                  "type": "object",
+                  "properties": { "id": { "type": "integer" }, "tags": { "type": "array", "items": { "type": "string" } } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Bytes, or text.",
+            "content": {
+              "multipart/related": {
+                "itemSchema": { "anyOf": [{ "type": "string", "contentEncoding": "binary" }, { "type": "string" }] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notes": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "itemSchema": { "type": "string" },
+              "itemEncoding": {
+                "headers": { "Content-Disposition": { "schema": { "const": "form-data; name=\"note\"" } } }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Done." } }
+      }
+    }
+  }
+}

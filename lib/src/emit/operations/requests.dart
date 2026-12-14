@@ -195,7 +195,7 @@ void writeToRawRequest(CodeWriter w, Codec codec, OperationIR op) {
       ];
       final body = op.body;
       // Whether the body may be sent as a stream: binary content or a
-      // multipart body may be one, and a JSON sequence is one.
+      // multipart body may be one, and a JSON sequence or events are one.
       final streams =
           body != null &&
           body.groups.any(
@@ -203,7 +203,8 @@ void writeToRawRequest(CodeWriter w, Codec codec, OperationIR op) {
               MediaKind.binary ||
               MediaKind.multipart ||
               MediaKind.jsonLines ||
-              MediaKind.jsonSeq => true,
+              MediaKind.jsonSeq ||
+              MediaKind.events => true,
               _ => false,
             },
           );
@@ -363,9 +364,14 @@ void _encodeBody(
         '$records);',
       );
       w.line("headers['content-type'] = $contentType;");
-    // A request's events are text.
-    case MediaKind.text || MediaKind.events:
+    case MediaKind.text:
       w.line('body = igataTextBody($value);');
+      w.line("headers['content-type'] = $contentType;");
+    // Events as the HTML standard reads them, from their objects.
+    case MediaKind.events:
+      final item = (type as StreamType).item;
+      final json = item == null ? 'item.toJson()' : codec.encode(item, 'item');
+      w.line('bodyStream = igataEventsBody($value, (item) => $json);');
       w.line("headers['content-type'] = $contentType;");
     case MediaKind.binary:
       w.line("headers['content-type'] = $contentType;");
@@ -382,17 +388,28 @@ void _encodeBody(
     case MediaKind.multipart when media.prefixTypes != null:
       String text(String? type) => type == null ? 'null' : dartString(type);
       final prefix = media.prefixTypes!;
-      w
-        ..line(
-          'final parts = igataMultipartItems(${codec.encode(type, value)}'
+      final positions =
           '${prefix.isEmpty ? '' : ', prefix: const [${prefix.map(text).join(', ')}]'}'
           '${media.itemType == null ? '' : ', rest: ${text(media.itemType)}'}'
           '${media.prefixNames.isEmpty ? '' : ', names: const [${media.prefixNames.map(text).join(', ')}]'}'
-          '${media.itemName == null ? '' : ', restName: ${text(media.itemName)}'});',
-        )
-        ..line(
-          'final (content, type) = igataMultipartBody($contentType, parts);',
-        )
+          '${media.itemName == null ? '' : ', restName: ${text(media.itemName)}'}';
+      if (type case StreamType(:final item?)) {
+        // An itemSchema's: its items as they come.
+        w.line(
+          'final (content, type) = igataMultipartStream($contentType, '
+          '$value.map((item) => ${codec.encode(item, 'item')})$positions);',
+        );
+      } else {
+        w
+          ..line(
+            'final parts = igataMultipartItems('
+            '${codec.encode(type, value)}$positions);',
+          )
+          ..line(
+            'final (content, type) = igataMultipartBody($contentType, parts);',
+          );
+      }
+      w
         ..line("headers['content-type'] = type;")
         ..line('(body, bodyStream) = igataBinaryBody(content, headers);');
     case MediaKind.multipart:
