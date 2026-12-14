@@ -1,0 +1,126 @@
+{
+  "openapi": "3.2.0",
+  "info": { "title": "Multipart responses", "version": "1" },
+  "paths": {
+    "/form": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Fields by name.",
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "required": ["name"],
+                  "properties": {
+                    "name": { "type": "string" },
+                    "count": { "type": "integer" },
+                    "active": { "type": "boolean" },
+                    "meta": { "type": "object", "properties": { "a": { "type": "integer" } } },
+                    "file": { "type": "string", "contentEncoding": "binary" },
+                    "pages": { "type": "array", "items": { "type": "string", "contentEncoding": "binary" } },
+                    "tags": { "type": "array", "items": { "type": "string" } },
+                    "kind": { "enum": ["a", "b"] },
+                    "id": { "type": ["string", "integer"] },
+                    "note": { "type": ["string", "null"] }
+                  },
+                  "additionalProperties": { "type": "integer" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tuple": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Items by position.",
+            "content": {
+              "multipart/mixed": {
+                "schema": {
+                  "type": "array",
+                  "prefixItems": [
+                    { "type": "object", "properties": { "a": { "type": "integer" } } },
+                    { "type": "string", "contentEncoding": "binary" },
+                    { "type": "string" }
+                  ],
+                  "items": false,
+                  "minItems": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/list": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Items of one type.",
+            "content": {
+              "multipart/mixed": { "schema": { "type": "array", "items": { "type": "integer" } } }
+            }
+          }
+        }
+      }
+    },
+    "/any": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Any value: each part by its media type.",
+            "content": { "multipart/mixed": { "schema": {} } }
+          }
+        }
+      }
+    },
+    "/union": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A field as any member reads it.",
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": ["a"],
+                      "properties": {
+                        "a": { "type": "string" },
+                        "x": { "type": "string" },
+                        "l": { "type": "array", "items": { "type": "string" } }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": ["b"],
+                      "properties": {
+                        "b": { "type": "integer" },
+                        "x": { "type": "integer" },
+                        "l": { "type": "array", "items": { "type": "integer" } }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fields": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "No schema: any fields.",
+            "content": { "multipart/form-data": {} }
+          }
+        }
+      }
+    }
+  }
+}

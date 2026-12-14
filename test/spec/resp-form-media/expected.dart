@@ -6,9 +6,9 @@ class PostTokenRequest {
 mutation postToken: PostTokenOperation -> PostTokenResult {
   required PostTokenRequest body; // application/x-www-form-urlencoded
   /// ok
-  200 PostTokenResult200: String (application/x-www-form-urlencoded, multipart/mixed);
+  200 PostTokenResult200: Object? (application/x-www-form-urlencoded, multipart/mixed);
   unexpected PostTokenResultUnexpected;
   other PostTokenResultOther;
-  dataOrThrow: String;
-  dataOrNull: String?;
+  dataOrThrow: Object?;
+  dataOrNull: Object?;
 }

@@ -521,11 +521,11 @@ final class OperationReader(
         // What is read is bytes; what is sent, content.
         case MediaKind.binary:
           type = BytesType(received: view == View.read);
-        // A form or multipart body is its schema, but an operation's
-        // response, which is text.
+        // A form or multipart body is its schema, but a form response,
+        // which is text.
         case MediaKind.form:
         case MediaKind.multipart:
-          if (side == _Side.response) {
+          if (side == _Side.response && kind == MediaKind.form) {
             type = const PrimType(Prim.string);
           } else if (read == null) {
             type = const MapType(AnyType());
@@ -543,6 +543,23 @@ final class OperationReader(
             }
             type = lowering.lowerMultipartArray(read, view, hint);
             (prefixTypes, itemType) = positionalTypes(media);
+          } else if (kind == MediaKind.multipart && side == _Side.response) {
+            // A response's parts are read by their own headers: its
+            // Encoding Objects (which 3.0 and 3.1 apply to requests only)
+            // say nothing more, but a style (3.2), which is not read.
+            type = lowering.lowerMultipart(read, view, hint);
+            if (_v32) {
+              positionalTypes(media);
+              if (essence(mediaType) == 'multipart/form-data') {
+                for (final key in encodingOf(media, styledOnly: true).keys) {
+                  _diagnostics.warn(
+                    media.child('encoding').child(key).at,
+                    'a response\'s part in a style is not read in it: its '
+                    'parts are read as others are',
+                  );
+                }
+              }
+            }
           } else if (kind == MediaKind.multipart) {
             if (_v32) positionalTypes(media);
             type = lowering.lowerMultipart(read, view, hint);

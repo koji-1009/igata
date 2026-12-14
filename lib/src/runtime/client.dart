@@ -1241,6 +1241,172 @@ T igataDecodeBody<T>(RawResponse response, T Function() decode) {
   }
 }
 
+/// The fields of [response]'s body, a multipart body, as a JSON-like
+/// object: each part by the `name` of its `content-disposition`, read as
+/// [fields] says of its name, or [other] says (see [_partValue]); several
+/// parts of a name, or one of a name read as a list (`text[]`), are a
+/// list. `null` where the body is empty. Throws [ResponseBodyException]
+/// where the body is not multipart, a part has no name, or one read as
+/// JSON is not.
+Map<String, Object?>? igataPartFields(
+  RawResponse response, {
+  Map<String, String> fields = const {},
+  String other = 'any',
+}) {
+  final parts = _parts(response);
+  if (parts == null) return null;
+  final values = <String, List<Object?>>{};
+  for (final part in parts) {
+    final name =
+        part.name ??
+        (throw ResponseBodyException(response, 'a part without a name'));
+    final reading = fields[name] ?? other;
+    final list = values[name] ??= [];
+    final kind = reading.endsWith('[]')
+        ? reading.substring(0, reading.length - 2)
+        : reading;
+    list.add(_partValue(response, part, kind, '\$.$name[${list.length}]'));
+  }
+  return {
+    for (final MapEntry(:key, value: list) in values.entries)
+      key: list.length == 1 && !(fields[key] ?? other).endsWith('[]')
+          ? list.single
+          : list,
+  };
+}
+
+/// The items of [response]'s body, a multipart body that is an array
+/// (OpenAPI 3.2), as a JSON-like list: its parts by position, each read as
+/// its position in [prefix], or past them [rest], says (see
+/// [_partValue]). `null` where the body is empty. Throws
+/// [ResponseBodyException] where the body is not multipart, or a part read
+/// as JSON is not.
+List<Object?>? igataPartItems(
+  RawResponse response, {
+  List<String> prefix = const [],
+  String rest = 'any',
+}) {
+  final parts = _parts(response);
+  if (parts == null) return null;
+  return [
+    for (final (i, part) in parts.indexed)
+      _partValue(
+        response,
+        part,
+        i < prefix.length ? prefix[i] : rest,
+        '\$[$i]',
+      ),
+  ];
+}
+
+/// A part of a multipart response: its name, media type and bytes.
+typedef _Part = ({String? name, String? contentType, Uint8List body});
+
+/// The value of [part] read as [kind] says: `bytes` its bytes; `text` its
+/// text (UTF-8, malformed bytes replaced); `json` its text as JSON; `any`
+/// its text as JSON where its media type is JSON, its text where it is text
+/// or it has none, and else its bytes. [path] is the part's, for messages.
+Object? _partValue(RawResponse response, _Part part, String kind, String path) {
+  final type = part.contentType;
+  final essence = type == null ? null : igataEssence(type);
+  final read = switch (kind) {
+    'any' => switch (essence) {
+      null => 'text',
+      'application/json' => 'json',
+      _ when essence.endsWith('+json') => 'json',
+      'application/xml' => 'text',
+      _ when essence.endsWith('+xml') || essence.startsWith('text/') => 'text',
+      _ => 'bytes',
+    },
+    _ => kind,
+  };
+  if (read == 'bytes') return part.body;
+  final text = utf8.decode(part.body, allowMalformed: true);
+  if (read == 'text') return text;
+  try {
+    return jsonDecode(text);
+  } on FormatException catch (e) {
+    throw ResponseBodyException(response, '$path: not valid JSON', e);
+  }
+}
+
+/// The parts of [response]'s body, a multipart body, split at the boundary
+/// its `content-type` names; `null` where the body is empty. Throws
+/// [ResponseBodyException] where it is not a multipart body.
+List<_Part>? _parts(RawResponse response) {
+  final body = response.body;
+  if (body.isEmpty) return null;
+  final boundary = _parameter(response.contentType ?? '', 'boundary');
+  if (boundary == null) {
+    throw ResponseBodyException(
+      response,
+      'a multipart body without a boundary',
+    );
+  }
+  // Each byte one character, so that indexes in it are the body's.
+  final text = latin1.decode(body);
+  final delimiter = '--$boundary';
+  final parts = <_Part>[];
+  // Where the next delimiter starts: the body's start, or past a preamble.
+  var start = text.startsWith(delimiter)
+      ? 0
+      : switch (text.indexOf('\r\n$delimiter')) {
+          -1 => null,
+          final i => i + 2,
+        };
+  while (start != null) {
+    final after = start + delimiter.length;
+    if (text.startsWith('--', after)) return parts;
+    // The delimiter's line, the header lines up to an empty one (none
+    // where the part has none), the body up to the next delimiter.
+    final line = text.indexOf('\r\n', after);
+    final split = line < 0 ? -1 : text.indexOf('\r\n\r\n', line);
+    final end = split < 0 ? -1 : text.indexOf('\r\n$delimiter', split + 4);
+    if (end < 0) break;
+    String? name;
+    String? contentType;
+    final headers = text.substring(line, split);
+    for (final header in _headerLine.allMatches(headers)) {
+      final value = utf8.decode(
+        latin1.encode(header[2]!.trim()),
+        allowMalformed: true,
+      );
+      switch (header[1]!.trim().toLowerCase()) {
+        case 'content-type':
+          contentType = value;
+        case 'content-disposition':
+          name = _parameter(value, 'name')
+              ?.replaceAll('%0D', '\r')
+              .replaceAll('%0A', '\n')
+              .replaceAll('%22', '"');
+      }
+    }
+    parts.add((
+      name: name,
+      contentType: contentType,
+      body: Uint8List.sublistView(body, split + 4, end),
+    ));
+    start = end + 2;
+  }
+  throw ResponseBodyException(
+    response,
+    'a multipart body without its closing delimiter',
+  );
+}
+
+/// A header's line: its name and value.
+final RegExp _headerLine = RegExp(r'^([^:\r\n]*):(.*)$', multiLine: true);
+
+/// The value of the parameter [name] of a header's [value]
+/// (`form-data; name="a"`), unquoted; `null` where it has none.
+String? _parameter(String value, String name) {
+  final match = RegExp(
+    '(?:^|;)\\s*$name\\s*=\\s*(?:"([^"]*)"|([^;\\s]*))',
+    caseSensitive: false,
+  ).firstMatch(value);
+  return match == null ? null : match[1] ?? match[2];
+}
+
 // ---------------------------------------------------------------------------
 // Streams
 // ---------------------------------------------------------------------------

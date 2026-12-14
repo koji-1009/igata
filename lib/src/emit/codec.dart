@@ -91,11 +91,13 @@ final class Codec({
         };
         use(helper);
         return '$helper($json, $path)';
-      // A response's bytes are its body, never decoded: these are a
-      // request's, which `fromJson` takes as they are.
-      case BytesType():
-        use('_binary');
-        return '_binary($json, $path)';
+      // A request's (`BinaryContent`), which `fromJson` takes as they are,
+      // or a multipart response's part's (`Uint8List`): a response's bytes
+      // body is never decoded.
+      case BytesType(:final received):
+        final helper = received ? '_bytes' : '_binary';
+        use(helper);
+        return '$helper($json, $path)';
       // No JSON is a stream: a union decodes one where it has tested the
       // type, which promotes it.
       case StreamType():
@@ -233,7 +235,8 @@ final class Codec({
     final used = {..._used};
     // Helpers call others.
     for (final h in [
-      '_string', '_int', '_num', '_double', '_bool', '_binary', '_never', //
+      '_string', '_int', '_num', '_double', '_bool', '_binary', '_bytes', //
+      '_never',
       '_null', '_notNull', '_object', '_array', '_isInt',
     ]) {
       if (used.contains(h) && h != '_isInt') used.add('_fail');
@@ -334,6 +337,13 @@ const _helpers = <(String, List<String>)>[
     [
       'BinaryContent _binary(Object? json, String path) =>',
       "    json is BinaryContent ? json : throw _fail(json, path, 'binary content');",
+    ],
+  ),
+  (
+    '_bytes',
+    [
+      'Uint8List _bytes(Object? json, String path) =>',
+      "    json is Uint8List ? json : throw _fail(json, path, 'bytes');",
     ],
   ),
   (

@@ -73,6 +73,12 @@ String emitModels(
         ? rank(a.$1) - rank(b.$1)
         : a.$1.compareTo(b.$1),
   );
+  // A multipart response's bytes.
+  if (codec.usesBytes) {
+    out
+      ..line()
+      ..line("import 'dart:typed_data';");
+  }
   if (imports.isNotEmpty) out.line();
   for (final (uri, show) in imports) {
     out.line('import ${dartString(uri)}$show;');
