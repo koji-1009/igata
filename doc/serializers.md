@@ -3,8 +3,14 @@
 `-s` / `serializer:` chooses how the models' classes are written: `plain` (the default), `freezed` or `equatable`.
 
 - The JSON codec is igata's under every serializer: `fromJson(Object? json, [String path = r'$'])` and `toJson()` decode and encode as [types](types.md) says, with the same failures. `Omittable`, enums, unions (sealed classes), typedefs, the decoding helpers and the operations are the same too.
-- What the serializer changes is the classes, of objects, the wrapper variants of unions and the classes that hold a value where a `typedef` would refer to itself: their `==`, `hashCode`, `copyWith` and `toString` are freezed's under `freezed`, and their `==`, `hashCode` and `toString` equatable's under `equatable`. Equality is by field, lists and maps by content, under each.
-- An array of one length whose items differ (`prefixItems`, [types](types.md#arrays)), a class of its items, is a freezed class under `freezed`: its fields are the items by position, `item1`, `item2`, …, the factory's positional arguments (`const factory Pair(String item1, int item2) = _Pair;`), and `fromJson` and `toJson` read and write the array. As a member of a union, it implements the union, with no wrapper, as a class of an object does.
+- What the serializer changes is the classes: of objects, the wrapper variants of unions, and the classes that hold a value where a `typedef` would refer to itself.
+  - Under `freezed`, their `==`, `hashCode`, `copyWith` and `toString` are freezed's.
+  - Under `equatable`, their `==`, `hashCode` and `toString` are equatable's.
+  - Equality is by field, lists and maps by content, under each.
+- An array of one length whose items differ (`prefixItems`, [types](types.md#arrays)), a class of its items, is a freezed class under `freezed`.
+  - Its fields are the items by position, `item1`, `item2`, …, the factory's positional arguments (`const factory Pair(String item1, int item2) = _Pair;`).
+  - `fromJson` and `toJson` read and write the array.
+  - As a member of a union, it implements the union, with no wrapper, as a class of an object does.
 - freezed's import and `part` are written only where the models have such a class; without one, `build_runner` makes no part file.
 
 ## plain
@@ -30,7 +36,7 @@ final class Pet {
 }
 ```
 
-The models import nothing but the runtime's `BinaryContent` (where a multipart part is binary), and need no build step.
+The models import nothing but the runtime's `BinaryContent` and `ServerSentEvent`, each where a type names it (see [CLI](cli.md#output-files)), and need no build step.
 
 ## freezed
 
@@ -85,9 +91,13 @@ final class Pet with Equatable {
 }
 ```
 
-- The classes are plain's, with the same constructor, fields, `fromJson`, `toJson` and `copyWith`, but for `==`, `hashCode` and `toString`: each mixes in `Equatable` and lists in `props` the fields plain compares, `additionalProperties` last; a wrapper variant and a class that holds a value list `value`, and a tuple's class its items. `Equatable` compares and hashes them, lists, maps and sets by content, and writes them in `toString` where `stringify` (`EquatableConfig.stringify`, `true` in debug mode) says so: `Pet(1, Tama, Omitted())`.
+- The classes are plain's, with the same constructor, fields, `fromJson`, `toJson` and `copyWith`, but for `==`, `hashCode` and `toString`.
+  - Each mixes in `Equatable` and lists in `props` the fields plain compares, `additionalProperties` last. A wrapper variant and a class that holds a value list `value`, and a tuple's class its items.
+  - `Equatable` compares and hashes them, lists, maps and sets by content. It writes them in `toString` where `stringify` (`EquatableConfig.stringify`, `true` in debug mode) says so: `Pet(1, Tama, Omitted())`.
 - No build step: the models import `package:equatable/equatable.dart` where they have such a class. They are written for equatable 3, whose `Equatable` is a mixin.
-- A class that is a union's member is `final class Cat with Equatable implements Pet`. A union whose variants are all `Equatable` (classes, wrappers, and unions whose variants all are) implements `Equatable` too, `sealed class Pet implements Equatable`, so the union is its members' one nearest common supertype, which Dart infers for a list or conditional of them (`[cat, dog]` is a `List<Pet>`). A union with an `enum` among its variants, which is no `Equatable`, does not, and there `[cat, dog]` of its two classes is a `List<Object>`: give the type (`<Pet>[cat, dog]`).
+- A class that is a union's member is `final class Cat with Equatable implements Pet`.
+- A union whose variants are all `Equatable` (classes, wrappers, and unions whose variants all are) implements `Equatable` too: `sealed class Pet implements Equatable`. So the union is its members' one nearest common supertype, which Dart infers for a list or conditional of them (`[cat, dog]` is a `List<Pet>`).
+- A union with an `enum` among its variants, which is no `Equatable`, does not. There `[cat, dog]` of its two classes is a `List<Object>`: give the type (`<Pet>[cat, dog]`).
 
 ## Names
 
