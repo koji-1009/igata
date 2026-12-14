@@ -2,6 +2,10 @@
 
 ![kanagata: types, not generated clients](doc/header.svg)
 
+[![pub package](https://img.shields.io/pub/v/igata.svg)](https://pub.dev/packages/igata)
+[![GitHub license](https://img.shields.io/github/license/koji-1009/igata)](https://github.com/koji-1009/igata/blob/main/LICENSE)
+[![CI](https://github.com/koji-1009/igata/actions/workflows/ci.yml/badge.svg)](https://github.com/koji-1009/igata/actions/workflows/ci.yml)
+
 Typed Dart API clients from an OpenAPI 3.0 / 3.1 / 3.2 document (JSON or YAML).
 
 - `igata generate` writes the schemas as Dart types with their JSON codec (`models.igata.dart`), one class per operation with a sealed result of one variant per status (`operations.igata.dart`), and a barrel (`api.dart`).
