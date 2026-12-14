@@ -107,13 +107,22 @@ final class MediaIR(
   /// For such a body: the media type its `itemEncoding` names for the parts
   /// past [prefixTypes].
   final String? itemType,
+
+  /// For such a body of `multipart/form-data` that is sent: the name of
+  /// each part its `prefixEncoding` names, by position.
+  final List<String?> prefixNames = const [],
+
+  /// For such a body: the name its `itemEncoding` names for the parts past
+  /// [prefixNames].
+  final String? itemName,
 }) {
-  /// [encoding], [partTypes], [prefixTypes] and [itemType] as one value:
-  /// media types of one kind and type that are encoded alike are one body.
+  /// [encoding], [partTypes], [prefixTypes], [itemType], [prefixNames] and
+  /// [itemName] as one value: media types of one kind and type that are
+  /// encoded alike are one body.
   String get encodingKey => jsonEncode([
     for (final key in {...encoding.keys, ...partTypes.keys}.toList()..sort())
       [key, '${encoding[key]}', '${partTypes[key]}'],
-    if (prefixTypes != null) [prefixTypes, itemType],
+    if (prefixTypes != null) [prefixTypes, itemType, prefixNames, itemName],
   ]);
 
   /// Whether it is a range (`*/*`, `image/*`).

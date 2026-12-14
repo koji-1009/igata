@@ -1019,10 +1019,10 @@ final class MultipartPart {
       contentType =
           content.contentType ?? contentType ?? 'application/octet-stream';
 
-  /// The field name; `null` for a part by position (an item of a multipart
-  /// body that is an array, OpenAPI 3.2), which has no
-  /// `content-disposition` but a file part's `attachment` one, for its file
-  /// name.
+  /// The field name; `null` for a part by position without one (an item of
+  /// a multipart body that is an array, OpenAPI 3.2, but
+  /// `multipart/form-data`'s), which has no `content-disposition` but a
+  /// file part's `attachment` one, for its file name.
   final String? name;
 
   /// The text of a text part.
@@ -1108,20 +1108,28 @@ void igataMultipartStyled(
 /// string, number or boolean a text part, any other value (`null` too) its
 /// JSON text with `content-type: application/json`. Each part has the
 /// media type of its position in [prefix], or past them [rest], where it
-/// names one.
+/// names one, and the name of its position in [names], or past them
+/// [restName], where it is given (a `multipart/form-data` body's, which
+/// its Encoding Objects' `Content-Disposition` headers state).
 List<MultipartPart> igataMultipartItems(
   List<Object?> items, {
   List<String?> prefix = const [],
   String? rest,
+  List<String?> names = const [],
+  String? restName,
 }) => [
   for (final (i, item) in items.indexed)
-    if (i < prefix.length ? prefix[i] : rest case final type)
+    if ((
+          i < prefix.length ? prefix[i] : rest,
+          i < names.length ? names[i] : restName,
+        )
+        case (final type, final name))
       switch (item) {
-        BinaryContent() => MultipartPart.file(null, item, contentType: type),
-        String() => MultipartPart.text(null, item, contentType: type),
-        num() || bool() => MultipartPart.text(null, '$item', contentType: type),
+        BinaryContent() => MultipartPart.file(name, item, contentType: type),
+        String() => MultipartPart.text(name, item, contentType: type),
+        num() || bool() => MultipartPart.text(name, '$item', contentType: type),
         _ => MultipartPart.text(
-          null,
+          name,
           jsonEncode(item),
           contentType: type ?? 'application/json',
         ),

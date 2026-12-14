@@ -37,6 +37,29 @@ import 'operation_ir.dart';
   return (entries, item == null ? null : _partType(object(item)));
 }
 
+/// The `name` of [disposition], a `Content-Disposition` value of the type
+/// `form-data` (`form-data; name="a"`, a quoted string's `\"` a `"`); `null`
+/// where it is of another type or names none.
+String? formDataName(String disposition) {
+  final semicolon = disposition.indexOf(';');
+  final type = semicolon < 0
+      ? disposition
+      : disposition.substring(0, semicolon);
+  if (type.trim().toLowerCase() != 'form-data') return null;
+  final match = _nameParameter.firstMatch(disposition);
+  if (match == null) return null;
+  return match[1]?.replaceAllMapped(_quotedPair, (m) => m[1]!) ?? match[2];
+}
+
+/// A `name` parameter: a quoted string, or a token.
+final _nameParameter = RegExp(
+  r';\s*name\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;\s]+))',
+  caseSensitive: false,
+);
+
+/// A quoted string's escaped character.
+final _quotedPair = RegExp(r'\\(.)');
+
 /// The media type an Encoding Object [v]'s `contentType` names, where it
 /// is one, not a range (`image/*`) or a list (`image/png, image/gif`).
 String? _partType(Node v) {

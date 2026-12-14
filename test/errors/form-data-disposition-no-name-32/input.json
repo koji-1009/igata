@@ -1,0 +1,19 @@
+{
+  "openapi": "3.2.0",
+  "info": { "title": "T", "version": "1" },
+  "paths": {
+    "/r": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": { "type": "array", "items": { "type": "string" } },
+              "itemEncoding": { "headers": { "Content-Disposition": { "schema": { "const": "form-data; filename=\"a\"" } } } }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Done." } }
+      }
+    }
+  }
+}

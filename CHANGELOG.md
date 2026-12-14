@@ -2,6 +2,7 @@
 
 - **Breaking**: a multipart response is read as its parts, into its schema's type: each part by the type of its field or position, its binary parts `Uint8List`, its text in its `charset`, its bytes decoded from its `content-transfer-encoding`; in 3.2, a `multipart/form-data` field in the `style` its Encoding Object states, and a `multipart/form-data` array by position. It was the body's text.
 - **Breaking**: an `application/x-www-form-urlencoded` response is read as its fields, into its schema's type, in `form` style or, in 3.2, the style its Encoding Object states. It was the body's text.
+- A `multipart/form-data` request body that is an array (3.2) is sent, each part named by the `Content-Disposition` header of its `prefixEncoding` or `itemEncoding`. It was an error.
 - The package no longer declares a pub workspace, whose member `test_fixtures/roundtrip_e2e` the published archive leaves out: `dart pub global activate igata` and `dart pub unpack igata` failed with "No workspace packages matching".
 
 ## 0.1.0

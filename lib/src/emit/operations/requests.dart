@@ -386,7 +386,9 @@ void _encodeBody(
         ..line(
           'final parts = igataMultipartItems(${codec.encode(type, value)}'
           '${prefix.isEmpty ? '' : ', prefix: const [${prefix.map(text).join(', ')}]'}'
-          '${media.itemType == null ? '' : ', rest: ${text(media.itemType)}'});',
+          '${media.itemType == null ? '' : ', rest: ${text(media.itemType)}'}'
+          '${media.prefixNames.isEmpty ? '' : ', names: const [${media.prefixNames.map(text).join(', ')}]'}'
+          '${media.itemName == null ? '' : ', restName: ${text(media.itemName)}'});',
         )
         ..line(
           'final (content, type) = igataMultipartBody($contentType, parts);',

@@ -40,6 +40,59 @@
         "responses": { "204": { "description": "Done." } }
       }
     },
+    "/form-tuple": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "array",
+                "prefixItems": [
+                  { "type": "string", "contentEncoding": "binary" },
+                  { "type": "string" },
+                  { "type": "integer" }
+                ],
+                "items": false,
+                "minItems": 3
+              },
+              "prefixEncoding": [
+                {
+                  "contentType": "image/png",
+                  "headers": { "Content-Disposition": { "schema": { "const": "form-data; name=\"image\"" } } }
+                },
+                { "headers": { "content-disposition": { "$ref": "#/components/headers/Caption" } } },
+                {
+                  "headers": {
+                    "Content-Disposition": { "content": { "text/plain": { "schema": { "const": "FORM-DATA; filename=\"x\"; name=\"a\\\"b\"" } } } }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/form-list": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": { "type": "array", "items": { "type": "string" } },
+              "prefixEncoding": [
+                { "headers": { "Content-Disposition": { "schema": { "enum": ["form-data;name=first"] } } } }
+              ],
+              "itemEncoding": {
+                "headers": { "Content-Disposition": { "schema": { "type": "string", "const": "form-data; name=\"tags\"" } } }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
     "/open": {
       "post": {
         "requestBody": {
@@ -59,6 +112,9 @@
     }
   },
   "components": {
+    "headers": {
+      "Caption": { "schema": { "const": "form-data; name=\"caption\"" } }
+    },
     "schemas": {
       "Images": { "type": "array", "items": { "type": "string", "contentEncoding": "binary" } }
     }

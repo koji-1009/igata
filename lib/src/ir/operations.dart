@@ -498,6 +498,8 @@ final class OperationReader(
       var partTypes = const <String, String>{};
       List<String?>? prefixTypes;
       String? itemType;
+      var prefixNames = const <String?>[];
+      String? itemName;
       switch (kind) {
         case MediaKind.json:
           type = read == null
@@ -531,19 +533,16 @@ final class OperationReader(
           } else if (kind == MediaKind.multipart && _v32 && _isArray(read)) {
             // In 3.2 a multipart body that is an array is its parts by
             // position, each of the media type its prefixEncoding or
-            // itemEncoding names. A response's are read by position, and
-            // need no names.
-            if (side == _Side.request &&
-                essence(mediaType) == 'multipart/form-data') {
-              throw GenerateError(
-                media.at,
-                'a multipart/form-data body that is an array names its parts '
-                'by their Encoding Objects\' headers, which igata does not '
-                'read',
-              );
-            }
+            // itemEncoding names. A multipart/form-data request's are named
+            // by the Content-Disposition header those Encoding Objects
+            // state, as OpenAPI says they must be; a response's are read by
+            // position, and need no names.
             type = lowering.lowerMultipartArray(read, view, hint);
             (prefixTypes, itemType) = positionalTypes(media);
+            if (side == _Side.request &&
+                essence(mediaType) == 'multipart/form-data') {
+              (prefixNames, itemName) = _positionalNames(media, type);
+            }
           } else if (kind == MediaKind.multipart && side == _Side.response) {
             // A response's parts are read by their own headers, but a
             // multipart/form-data field's in a style (3.2).
@@ -585,10 +584,73 @@ final class OperationReader(
           partTypes: partTypes,
           prefixTypes: prefixTypes,
           itemType: itemType,
+          prefixNames: prefixNames,
+          itemName: itemName,
         ),
       );
     }
     return out;
+  }
+
+  /// The names of the parts of [media], a 3.2 `multipart/form-data` body
+  /// that is an array of [type]: those its `prefixEncoding` names by
+  /// position, and its `itemEncoding` past them. Every part the type admits
+  /// must have one.
+  (List<String?>, String?) _positionalNames(Node media, DartType type) {
+    final prefix = media.member('prefixEncoding')?.list?.length ?? 0;
+    final names = [
+      for (var i = 0; i < prefix; i++)
+        _partName(media.child('prefixEncoding').child('$i')),
+    ];
+    final item = media.member('itemEncoding');
+    final itemName = item == null ? null : _partName(item);
+    // A tuple has its items; another array any number.
+    final count = switch (type.throughAliases) {
+      RefType(decl: TupleDecl(:final items)) => items.length,
+      _ => null,
+    };
+    for (var i = 0; count == null ? i <= names.length : i < count; i++) {
+      if ((i < names.length ? names[i] : itemName) == null) {
+        throw GenerateError(
+          media.at,
+          'its part $i has no name: a multipart/form-data body that is an '
+          'array names its parts in the Content-Disposition headers of its '
+          'prefixEncoding and itemEncoding',
+        );
+      }
+    }
+    return (names, itemName);
+  }
+
+  /// The name the Encoding Object [encoding] gives its part: its
+  /// `Content-Disposition` header's (by any case), whose schema must admit
+  /// one value, `form-data` with a `name`; `null` where it states none.
+  String? _partName(Node encoding) {
+    final headers = encoding.member('headers');
+    final m = headers?.map;
+    if (m == null) return null;
+    final key = m.keys
+        .where((k) => k.toLowerCase() == 'content-disposition')
+        .firstOrNull;
+    if (key == null) return null;
+    final header = deref(_document, headers!.child(key), 'a header');
+    final (schema, content) = schemaOrContent(_document, header, 'a header');
+    final s = schema ?? content!.$2.member('schema');
+    final at = (s ?? header).at;
+    final literals = s == null ? null : analyzer.analyze(s).literals;
+    if (literals case [final String value]) {
+      return formDataName(value) ??
+          (throw GenerateError(
+            at,
+            "a multipart/form-data part's Content-Disposition must be "
+            'form-data with a name',
+          ));
+    }
+    throw GenerateError(
+      at,
+      "a part's Content-Disposition must be one string (const) for its name "
+      'to be known',
+    );
   }
 
   /// Whether [info] is an array (and maybe `null`), through its `$ref`.
