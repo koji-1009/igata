@@ -5,10 +5,12 @@
 // which `dart test` runs there: every test passes, and the package has no
 // diagnostics. The runtime is the package's lib/client.dart.
 //
-// plain: test_fixtures/roundtrip_e2e, a member of igata's workspace with the
-// recommended lints and strict analysis, whose lib/client.dart exports the
-// runtime itself; its tests write their line and branch coverage of igata to
-// coverage/runtime, the runtime's. freezed: a copy of
+// plain: test_fixtures/roundtrip_e2e, a package that depends on igata by its
+// path, with the recommended lints and strict analysis, whose lib/client.dart
+// exports the runtime itself; its tests write their line and branch coverage
+// of igata to coverage/runtime, the runtime's. (Not a member of a workspace
+// of igata's: pub then requires the member in igata's published package,
+// which leaves test_fixtures/ out.) freezed: a copy of
 // test_fixtures/freezed_e2e, where build_runner builds the library's code
 // before. equatable: a copy of test_fixtures/equatable_e2e. In both, the
 // runtime is its copy, and test/spec/<name>/ is generated too, with that
@@ -109,7 +111,7 @@ void main() {
             );
           }
         }
-        if (serializer != Serializer.plain) run(['pub', 'get'], package.path);
+        run(['pub', 'get'], package.path);
         if (serializer == Serializer.freezed) {
           run(['run', 'build_runner', 'build'], package.path);
         }
