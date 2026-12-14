@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="title">
+	<title id="title">igata: operations as values</title>
+	<style>
+		.bg { fill: #f6f8fa; }
+		.mold-a { fill: #6b7480; }
+		.mold-b { fill: #9aa3ae; }
+		.part { fill: #007d96; }
+		.glyph { fill: #ffffff; }
+		.name { fill: #1f2328; }
+		.muted { fill: #59636e; }
+		.faint { fill: #818b98; }
+		.type { fill: #007d96; }
+		.rule { stroke: #d1d9e0; }
+		@media (prefers-color-scheme: dark) {
+			.bg { fill: #161b22; }
+			.mold-a { fill: #8b949e; }
+			.mold-b { fill: #5d6570; }
+			.part { fill: #2bc4e3; }
+			.glyph { fill: #0d1117; }
+			.name { fill: #e6edf3; }
+			.muted { fill: #9198a1; }
+			.faint { fill: #6e7681; }
+			.type { fill: #2bc4e3; }
+			.rule { stroke: #30363d; }
+		}
+		text { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+		.mono, .mono text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+	</style>
+
+	<rect class="bg" width="1280" height="320" rx="24"/>
+
+	<!-- the mold: upper cope and lower drag closing around the part -->
+	<path class="mold-a" d="M96 152 V90 Q96 80 106 80 H246 Q256 80 256 90 V152 H234 V102 H118 V152 Z"/>
+	<path class="mold-b" d="M96 168 H118 V218 H234 V168 H256 V230 Q256 240 246 240 H106 Q96 240 96 230 Z"/>
+	<rect class="part" x="128" y="112" width="96" height="96" rx="12"/>
+	<text class="glyph mono" x="176" y="171" font-size="40" font-weight="700" text-anchor="middle">( )</text>
+
+	<text class="name" x="304" y="168" font-size="84" font-weight="700" letter-spacing="-1">igata</text>
+	<text class="muted" x="306" y="222" font-size="28">Operations as values.</text>
+
+	<line class="rule" x1="600" x2="600" y1="88" y2="232" stroke-width="2"/>
+
+	<!-- an operation and the exhaustive switch its result becomes -->
+	<g class="mono" font-size="17">
+		<text class="faint" x="628" y="94">operationId: getPet</text>
+		<text class="faint" x="628" y="122">responses:</text>
+		<text class="faint" x="648" y="150">&apos;200&apos;:</text>
+		<text class="faint" x="668" y="178">$ref: pet.yaml</text>
+		<text class="faint" x="648" y="206">&apos;404&apos;:</text>
+		<text class="faint" x="668" y="234">$ref: error.yaml</text>
+
+		<text class="muted" x="852" y="166" font-size="22">→</text>
+
+		<text class="name" x="886" y="94">switch (await api.getPet(id: 1)) {</text>
+		<text class="name" x="906" y="122"><tspan class="type">GetPetResult200</tspan>(:final data) =&gt;</text>
+		<text class="name" x="926" y="150">data.name,</text>
+		<text class="name" x="906" y="178"><tspan class="type">GetPetResult404</tspan>() =&gt; null,</text>
+		<text class="name" x="906" y="206"><tspan class="type">GetPetResultOther</tspan>() =&gt; null,</text>
+		<text class="name" x="886" y="234">}</text>
+	</g>
+</svg>
