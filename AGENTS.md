@@ -30,7 +30,7 @@ dart run coverage:format_coverage --lcov --check-ignore --report-on=lib --fail-u
 dart analyze --fatal-infos
 dart format lib example test/*.dart test/cli test/support test/roundtrip   # never test/spec (its expected.dart are outlines, not Dart) or test/typing (its expect_error lines stay where they are)
 dart run tool/embed_templates.dart # after changing the runtime or an adapter
-dart run build_version@            # after changing version in pubspec.yaml: rewrites lib/src/version.dart (CI runs it with --check)
+dart run build_version@2.2.1       # after changing version in pubspec.yaml: rewrites lib/src/version.dart (CI runs it with --check); pinned, raised by hand here and in ci.yml
 dart run tool/real_specs.dart      # GitHub, Stripe, OpenAI, Discord, Petstore at pinned commits: generate with the AOT binary (timed), JSON = YAML, dart analyze --fatal-infos
 ```
 
