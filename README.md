@@ -5,6 +5,7 @@
 [![pub package](https://img.shields.io/pub/v/igata.svg)](https://pub.dev/packages/igata)
 [![GitHub license](https://img.shields.io/github/license/koji-1009/igata)](https://github.com/koji-1009/igata/blob/main/LICENSE)
 [![CI](https://github.com/koji-1009/igata/actions/workflows/ci.yml/badge.svg)](https://github.com/koji-1009/igata/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/koji-1009/igata/branch/main/graph/badge.svg)](https://codecov.io/gh/koji-1009/igata)
 
 Typed Dart API clients from an OpenAPI 3.0 / 3.1 / 3.2 document (JSON or YAML).
 
