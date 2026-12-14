@@ -36,7 +36,7 @@ igata init -o lib/api -a http                        # client.dart and http_fetc
 | Option | Meaning |
 | --- | --- |
 | `-o`, `--output <dir>` | the directory (default `lib/api`) |
-| `-a`, `--adapter` | also write an `HttpFetch` over an HTTP library: `dart_io` (`io_fetch.dart`), `http` (`http_fetch.dart`, needs `http`) or `dio` (`dio_fetch.dart`, needs `dio` 5.8 or later) |
+| `-a`, `--adapter` | also write an `HttpFetch` over an HTTP library: `dart_io` (`io_fetch.dart`), `http` (`http_fetch.dart`, needs `http`) or `dio` (`dio_fetch.dart`, needs `dio`) |
 | `-f`, `--force` | overwrite files that exist |
 
 Without `--force`, where one of the files exists, `init` writes none of them and fails with exit code 73: `lib/api/client.dart: already exists (use --force to overwrite)`.
