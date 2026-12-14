@@ -14,7 +14,7 @@ final api = ApiClient(
 Future<Pet> fetchPet(int id) => api.getPet(id: id, include: 'owner').dataOrThrow;
 ```
 
-The generated operations run on the runtime, `client.dart`: one file that imports only `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`. It declares what the operations are written against (`ApiOperation`, `HttpFetch`, `RawRequest`, `RawResponse`, `BinaryContent`, the bytes they send, and `ServerSentEvent`, an event they read), the client that sends them (`IgataClient`, which the generated code names `ApiClient` for its document), what every result is (`ApiResult`, `ApiDataResult`), the exceptions, and the functions the generated code calls to build requests and read responses (`joinApiUri` and those named `igata…`). [Recipes](recipes.md) shows authentication, timeouts, cancellation, retries and caching with each adapter.
+The generated operations run on the runtime, `client.dart`: one file that imports only `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`. It declares what the operations are written against (`ApiOperation`, `QueryOperation`, `MutationOperation`, `HttpFetch`, `RawRequest`, `RawResponse`, `BinaryContent`, the bytes they send, `MultipartPart`, a part of a multipart body, and `ServerSentEvent`, an event they read), the client that sends them (`IgataClient`, which the generated code names `ApiClient` for its document, and `IgataSend`, its send), what every result is (`ApiResult`, `ApiDataResult`, `ApiOtherResult`), the exceptions, and the functions the generated code calls to build requests and read responses (`joinApiUri` and those named `igata…`). [Recipes](recipes.md) shows authentication, timeouts, cancellation, retries and caching with each adapter.
 
 ## `HttpFetch`
 

@@ -201,8 +201,9 @@ A **warning** says a part of the document has a meaning the output does not; a *
 | `a list whose items differ by position is List<Object?> where its length varies` | note, at the array; at the schema of a `oneOf` / `anyOf` whose members are one such list |
 | `a map whose values differ by key is Map<String, Object?>` | note |
 | `its media types are of different types, so data is Object?` | note, at a response's `content` |
-| `named <name>, as <operation> is named <base>`, `named <name>, as <base> is taken` | warning, at an operation |
+| `named <name>, as <operation> is named <base>` | warning, at an operation |
 | `named <name>, as <schema> is named <base>` | warning, at a schema of `components.schemas` another one there takes the name of |
 | `OpenAPI 3.0 requires responses; none is typed` | warning, at an operation |
 | `OpenAPI requires at least one response code in responses; none is typed` | warning |
+| `a required request body on GET or HEAD is left out: a browser cannot send one` | warning, at `requestBody` |
 | `<< merges mappings only in YAML 1.1; read as a key named <<` | warning, in YAML |
