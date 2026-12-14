@@ -121,6 +121,157 @@
           }
         }
       }
+    },
+    "/styled": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Fields in the styles their encodings state.",
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tags": { "type": "array", "items": { "type": "string" } },
+                    "ids": { "type": "array", "items": { "type": "integer" } },
+                    "words": { "type": "array", "items": { "type": "string" } },
+                    "files": { "type": "array", "items": { "type": "string", "contentEncoding": "binary" } },
+                    "filter": { "$ref": "#/components/schemas/Node" },
+                    "point": { "type": "object", "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } } },
+                    "size": { "type": "object", "properties": { "w": { "type": "integer" }, "h": { "type": "integer" } } },
+                    "count": { "type": "integer" },
+                    "mix": { "enum": ["a", 1] }
+                  }
+                },
+                "encoding": {
+                  "tags": { "explode": false },
+                  "ids": { "style": "pipeDelimited", "explode": false },
+                  "words": { "style": "spaceDelimited", "explode": false },
+                  "files": { "explode": false },
+                  "filter": { "style": "deepObject", "explode": true },
+                  "point": { "explode": false },
+                  "size": { "explode": true },
+                  "count": { "explode": false }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shapes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A union's fields as either member reads them.",
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": ["kind"],
+                      "properties": {
+                        "kind": { "const": "a" },
+                        "p": { "$ref": "#/components/schemas/Node" },
+                        "s": { "$ref": "#/components/schemas/Node" },
+                        "t": { "type": "object", "additionalProperties": { "type": "integer" } },
+                        "q": { "type": "array", "items": { "type": "string" } },
+                        "r": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
+                        "u": { "$ref": "#/components/schemas/Leaf" }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": ["kind"],
+                      "properties": {
+                        "kind": { "const": "b" },
+                        "p": { "$ref": "#/components/schemas/Leaf" },
+                        "s": { "type": "object", "additionalProperties": { "type": "integer" } },
+                        "t": { "$ref": "#/components/schemas/Leaf" },
+                        "q": { "type": "array", "items": { "type": "integer" } },
+                        "r": { "type": "array", "prefixItems": [{ "type": "integer" }], "items": false, "minItems": 1 },
+                        "u": { "type": "string" }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/urlencoded": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A form body: its fields, form and exploded but where its encoding states another style.",
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "flag": { "type": "string" },
+                    "n": { "type": "integer" },
+                    "tags": { "type": "array", "items": { "type": "string" } },
+                    "ids": { "type": "array", "items": { "type": "integer" } },
+                    "words": { "type": "array", "items": { "type": "string" } },
+                    "point": { "type": "object", "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } } },
+                    "size": { "type": "object", "properties": { "w": { "type": "integer" }, "h": { "type": "string" } } },
+                    "filter": { "$ref": "#/components/schemas/Node" }
+                  },
+                  "additionalProperties": { "type": "integer" }
+                },
+                "encoding": {
+                  "ids": { "style": "pipeDelimited", "explode": false },
+                  "words": { "style": "spaceDelimited", "explode": false },
+                  "size": { "explode": false },
+                  "filter": { "style": "deepObject", "explode": true }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nested": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Arrays by position.",
+            "content": {
+              "multipart/mixed": { "schema": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } } } }
+            }
+          }
+        }
+      }
+    },
+    "/positions": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A multipart/form-data array: its parts by position.",
+            "content": {
+              "multipart/form-data": { "schema": { "type": "array", "items": { "type": "string" } } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Node": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "child": { "$ref": "#/components/schemas/Node" }
+        }
+      },
+      "Leaf": { "type": "object", "properties": { "v": { "type": "integer" } } }
     }
   }
 }

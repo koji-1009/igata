@@ -7,6 +7,7 @@ import '../../ir/operations/operation_ir.dart';
 import '../../ir/values.dart';
 import '../code_writer.dart';
 import '../codec.dart';
+import 'shapes.dart';
 import 'types.dart';
 
 /// A status code (`200`) and a range of them (`2XX`).
@@ -38,138 +39,58 @@ String _readMedia(Codec codec, MediaIR media) {
         'igataEvents(response).map((event) => event.toJson())',
       );
     case MediaKind.text:
-    case MediaKind.form:
       return 'igataReadText(response)';
-    case MediaKind.multipart:
+    case MediaKind.form || MediaKind.multipart:
       return 'igataDecodeBody(response, () => '
-          '${codec.decode(media.type, _readParts(media), r'\$')})';
+          '${codec.decode(media.type, _readFields(codec, media), r'\$')})';
     case MediaKind.binary:
       return 'response.body';
   }
 }
 
-/// An expression for the JSON-like value of a multipart response of
-/// [media]: its items by position where it is an array (3.2), else its
-/// fields by name, each part read as its field's or position's type says.
-String _readParts(MediaIR media) {
-  final type = resolved(media.type);
-  // An array is a list, or a tuple's class, whose items past its own are
-  // none.
+/// An expression for the JSON-like value of a form or multipart response
+/// of [media]: a multipart array's items by position (3.2), else its fields
+/// by name, each read by the shape of its field or position, in the style
+/// its encoding states.
+String _readFields(Codec codec, MediaIR media) {
+  final shape = Shape.of(media.type, codec);
   if (media.prefixTypes != null) {
+    // A list, or a tuple's class.
+    final array = shape as ArrayShape;
     final arguments = [
       'response',
-      if (type case RefType(decl: TupleDecl(:final items)))
-        'prefix: const [${[for (final item in items) "'${_Reading.of(item)}'"].join(', ')}]'
-      else
-        "rest: '${_Reading.of((type as ListType).item)}'",
+      if (array.prefix.isNotEmpty)
+        'prefix: const [${array.prefix.map((s) => s.code).join(', ')}]',
+      'rest: ${_constant(array.rest)}',
     ];
     return 'igataPartItems(${arguments.join(', ')})';
   }
-  final (fields, other) = _fieldsOf(type);
+  // `Object?`, or a union of an object and other values, is its fields as
+  // any value is.
+  final object = switch (shape) {
+    final ObjectShape object => object,
+    _ => ObjectShape(const {}, shape),
+  };
   final arguments = [
     'response',
-    if (fields.isNotEmpty)
-      'fields: const {${[for (final MapEntry(:key, :value) in fields.entries) "${dartString(key)}: '$value'"].join(', ')}}',
-    "other: '$other'",
+    if (object.fields.isNotEmpty)
+      'fields: const {${[for (final MapEntry(:key, :value) in object.fields.entries) '${dartString(key)}: ${value.code}'].join(', ')}}',
+    'other: ${_constant(object.other)}',
+    if (media.encoding.isNotEmpty)
+      'styles: const {${[for (final MapEntry(key: name, value: (style, explode, _)) in media.encoding.entries) '${dartString(name)}: (${dartString(style)}, $explode)'].join(', ')}}',
   ];
-  return 'igataPartFields(${arguments.join(', ')})';
+  final reader = media.kind == MediaKind.form
+      ? 'igataFormFields'
+      : 'igataPartFields';
+  return '$reader(${arguments.join(', ')})';
 }
 
-/// How each field of a multipart body of [type] is read, by name, and the
-/// fields it does not name: a union's field as any of its members that name
-/// it reads it.
-(Map<String, _Reading>, _Reading) _fieldsOf(DartType type) {
-  switch (resolved(type)) {
-    case RefType(decl: ClassDecl(:final fields, :final additional)):
-      return (
-        {for (final f in fields) f.json: _Reading.field(f.type)},
-        _Reading.field(additional ?? const AnyType()),
-      );
-    case MapType(:final value):
-      return (const {}, _Reading.field(value));
-    case RefType(decl: UnionDecl(:final variants)):
-      final members = [for (final v in variants) _fieldsOf(v.type)];
-      final names = {for (final (fields, _) in members) ...fields.keys};
-      return (
-        {
-          for (final name in names)
-            name: _Reading.combine([
-              for (final (fields, _) in members) ?fields[name],
-            ]),
-        },
-        _Reading.combine([for (final (_, other) in members) other]),
-      );
-    default:
-      return (const {}, _Reading.of(const AnyType()));
-  }
-}
-
-/// How a part is read: by what its type holds (a string, another JSON
-/// value, binary content), and whether its field is a list, whose items
-/// are parts of one name.
-final class _Reading(
-  final bool string,
-  final bool other,
-  final bool bytes, {
-  final bool list = false,
-}) {
-  /// How a part of [type] is read.
-  factory of(DartType type) => _holds(type);
-
-  /// How the parts of a field of [type] are read: a list's items each a
-  /// part.
-  factory field(DartType type) => switch (resolved(type)) {
-    ListType(:final item) => _Reading.of(item).asList,
-    _ => _Reading.of(type),
-  };
-
-  /// What any of [readings] reads, a list where each is.
-  factory combine(List<_Reading> readings) => _Reading(
-    readings.any((r) => r.string),
-    readings.any((r) => r.other),
-    readings.any((r) => r.bytes),
-    list: readings.every((r) => r.list),
-  );
-
-  /// This, of a list's items.
-  _Reading get asList => _Reading(string, other, bytes, list: true);
-
-  /// The runtime's name of it (`igataPartFields`): `bytes`, `text`, `json`
-  /// or `any`, `[]` after it for a list.
-  String get kind {
-    final kinds = [string, other, bytes].where((k) => k).length;
-    return kinds > 1
-        ? 'any'
-        : bytes
-        ? 'bytes'
-        : string
-        ? 'text'
-        : 'json';
-  }
-
-  @override
-  String toString() => list ? '$kind[]' : kind;
-}
-
-/// What a value of [type] may be: `null` is another JSON value. (A union
-/// that is its own member, which no Dart type says, is an error before.)
-_Reading _holds(DartType type) {
-  final r = switch (resolved(type)) {
-    AnyType() => _Reading(true, true, true),
-    PrimType(prim: Prim.string) => _Reading(true, false, false),
-    BytesType() => _Reading(false, false, true),
-    RefType(decl: EnumDecl(:final valueType)) => _Reading(
-      valueType == 'String' || valueType == 'Object',
-      valueType != 'String',
-      false,
-    ),
-    RefType(decl: UnionDecl(:final variants)) => _Reading.combine([
-      for (final v in variants) _holds(v.type),
-    ]),
-    _ => _Reading(false, true, false),
-  };
-  return type.throughAliases.nullable ? _Reading(r.string, true, r.bytes) : r;
-}
+/// [shape]'s expression as a constant: an object's or array's record
+/// `const`.
+String _constant(Shape shape) => switch (shape) {
+  ObjectShape() || ArrayShape() => 'const ${shape.code}',
+  _ => shape.code,
+};
 
 /// An expression for [items], an expression for a stream of JSON values of
 /// `response`, each decoded as [item].

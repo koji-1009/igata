@@ -521,19 +521,20 @@ final class OperationReader(
         // What is read is bytes; what is sent, content.
         case MediaKind.binary:
           type = BytesType(received: view == View.read);
-        // A form or multipart body is its schema, but a form response,
-        // which is text.
+        // A form or multipart body is its schema. A response's is read in
+        // the style its encoding states: 3.0 and 3.1 apply Encoding Objects
+        // to requests only.
         case MediaKind.form:
         case MediaKind.multipart:
-          if (side == _Side.response && kind == MediaKind.form) {
-            type = const PrimType(Prim.string);
-          } else if (read == null) {
+          if (read == null) {
             type = const MapType(AnyType());
           } else if (kind == MediaKind.multipart && _v32 && _isArray(read)) {
             // In 3.2 a multipart body that is an array is its parts by
             // position, each of the media type its prefixEncoding or
-            // itemEncoding names.
-            if (essence(mediaType) == 'multipart/form-data') {
+            // itemEncoding names. A response's are read by position, and
+            // need no names.
+            if (side == _Side.request &&
+                essence(mediaType) == 'multipart/form-data') {
               throw GenerateError(
                 media.at,
                 'a multipart/form-data body that is an array names its parts '
@@ -544,22 +545,18 @@ final class OperationReader(
             type = lowering.lowerMultipartArray(read, view, hint);
             (prefixTypes, itemType) = positionalTypes(media);
           } else if (kind == MediaKind.multipart && side == _Side.response) {
-            // A response's parts are read by their own headers: its
-            // Encoding Objects (which 3.0 and 3.1 apply to requests only)
-            // say nothing more, but a style (3.2), which is not read.
+            // A response's parts are read by their own headers, but a
+            // multipart/form-data field's in a style (3.2).
             type = lowering.lowerMultipart(read, view, hint);
             if (_v32) {
               positionalTypes(media);
               if (essence(mediaType) == 'multipart/form-data') {
-                for (final key in encodingOf(media, styledOnly: true).keys) {
-                  _diagnostics.warn(
-                    media.child('encoding').child(key).at,
-                    'a response\'s part in a style is not read in it: its '
-                    'parts are read as others are',
-                  );
-                }
+                encoding = encodingOf(media, styledOnly: true);
               }
             }
+          } else if (kind == MediaKind.form && side == _Side.response) {
+            type = lowering.lower(read, view, hint);
+            if (_v32) encoding = encodingOf(media);
           } else if (kind == MediaKind.multipart) {
             if (_v32) positionalTypes(media);
             type = lowering.lowerMultipart(read, view, hint);

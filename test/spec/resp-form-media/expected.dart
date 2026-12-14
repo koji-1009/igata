@@ -2,6 +2,10 @@ class PostTokenRequest {
   String? code;
 }
 
+class PostTokenResponse200 {
+  String? token;
+}
+
 // POST /token
 mutation postToken: PostTokenOperation -> PostTokenResult {
   required PostTokenRequest body; // application/x-www-form-urlencoded

@@ -1241,71 +1241,399 @@ T igataDecodeBody<T>(RawResponse response, T Function() decode) {
   }
 }
 
+// A multipart response's parts, and a form response's fields, are read by
+// the shape of the value they make, which the generated code gives: a
+// String, how one value is read (`text`, `json`, `bytes`, `any`; see
+// [_Reader.value]); an object, `(fields: {name: shape}, other: shape)`, the
+// shapes of its fields and of other keys; an array, `(prefix: [shape],
+// rest: shape)`, the shapes of its items by position and past them; or a
+// function that returns a shape, for a type that reaches itself.
+
 /// The fields of [response]'s body, a multipart body, as a JSON-like
 /// object: each part by the `name` of its `content-disposition`, read as
-/// [fields] says of its name, or [other] says (see [_partValue]); several
-/// parts of a name, or one of a name read as a list (`text[]`), are a
-/// list. `null` where the body is empty. Throws [ResponseBodyException]
-/// where the body is not multipart, a part has no name, or one read as
-/// JSON is not.
+/// the shape of its field in [fields], or [other], says; several parts of a
+/// name, or those of an array, a list. A field [styles] names (`(style,
+/// explode)`, OpenAPI 3.2) is read from the parts its style writes (see
+/// [igataMultipartStyled]). `null` where the body is empty. Throws
+/// [ResponseBodyException] where the body is not multipart, a part has no
+/// name, or a value is not what it is read as.
 Map<String, Object?>? igataPartFields(
   RawResponse response, {
-  Map<String, String> fields = const {},
-  String other = 'any',
+  Map<String, Object?> fields = const {},
+  Object? other = 'any',
+  Map<String, (String, bool)> styles = const {},
 }) {
   final parts = _parts(response);
   if (parts == null) return null;
-  final values = <String, List<Object?>>{};
-  for (final part in parts) {
-    final name =
-        part.name ??
-        (throw ResponseBodyException(response, 'a part without a name'));
-    final reading = fields[name] ?? other;
-    final list = values[name] ??= [];
-    final kind = reading.endsWith('[]')
-        ? reading.substring(0, reading.length - 2)
-        : reading;
-    list.add(_partValue(response, part, kind, '\$.$name[${list.length}]'));
-  }
-  return {
-    for (final MapEntry(:key, value: list) in values.entries)
-      key: list.length == 1 && !(fields[key] ?? other).endsWith('[]')
-          ? list.single
-          : list,
-  };
+  return _Reader(response, form: false).fields(
+    [
+      for (final part in parts)
+        (
+          name:
+              part.name ??
+              (throw ResponseBodyException(response, 'a part without a name')),
+          part: part,
+          raw: null,
+        ),
+    ],
+    (fields: fields, other: other),
+    styles,
+  );
 }
 
 /// The items of [response]'s body, a multipart body that is an array
 /// (OpenAPI 3.2), as a JSON-like list: its parts by position, each read as
-/// its position in [prefix], or past them [rest], says (see
-/// [_partValue]). `null` where the body is empty. Throws
-/// [ResponseBodyException] where the body is not multipart, or a part read
-/// as JSON is not.
+/// the shape of its position in [prefix], or past them [rest], says.
+/// `null` where the body is empty. Throws [ResponseBodyException] where the
+/// body is not multipart, or a value is not what it is read as.
 List<Object?>? igataPartItems(
   RawResponse response, {
-  List<String> prefix = const [],
-  String rest = 'any',
+  List<Object?> prefix = const [],
+  Object? rest = 'any',
 }) {
   final parts = _parts(response);
   if (parts == null) return null;
+  final reader = _Reader(response, form: false);
   return [
     for (final (i, part) in parts.indexed)
-      _partValue(
-        response,
-        part,
+      reader.entry(
+        (name: '', part: part, raw: null),
         i < prefix.length ? prefix[i] : rest,
         '\$[$i]',
       ),
   ];
 }
 
-/// A part of a multipart response: its name, media type and bytes.
+/// The fields of [response]'s body, an `application/x-www-form-urlencoded`
+/// body, as a JSON-like object: its pairs (`+` a space, percent-encoded
+/// UTF-8) read as the shape of their field in [fields], or [other], says,
+/// each field in its style in [styles] (`(style, explode)`), or else
+/// `form`, exploded, as [igataQueryParameter] writes it. Throws
+/// [ResponseBodyException] where a pair is not percent-encoded, or a value
+/// is not what it is read as.
+Map<String, Object?> igataFormFields(
+  RawResponse response, {
+  Map<String, Object?> fields = const {},
+  Object? other = 'any',
+  Map<String, (String, bool)> styles = const {},
+}) {
+  final reader = _Reader(response, form: true);
+  final text = utf8.decode(response.body, allowMalformed: true);
+  return reader.fields(
+    [
+      for (final pair in text.split('&'))
+        if (pair.isNotEmpty)
+          switch (pair.indexOf('=')) {
+            -1 => (name: reader.decode(pair), part: null, raw: ''),
+            final i => (
+              name: reader.decode(pair.substring(0, i)),
+              part: null,
+              raw: pair.substring(i + 1),
+            ),
+          },
+    ],
+    (fields: fields, other: other),
+    styles,
+  );
+}
+
+/// A part of a multipart response: its name, media type and bytes (as its
+/// `content-transfer-encoding` decodes them).
 typedef _Part = ({String? name, String? contentType, Uint8List body});
 
+/// A named value of a body: a multipart `part`, or a form's `raw` value,
+/// still percent-encoded.
+typedef _Entry = ({String name, _Part? part, String? raw});
+
+/// The JSON-like values of a multipart or [form] response's entries, read
+/// by their shapes.
+final class _Reader(final RawResponse response, {required final bool form}) {
+  /// [raw], a form's text, percent-decoded (`+` a space; UTF-8, malformed
+  /// bytes replaced); a multipart part's text as it is.
+  String decode(String raw) {
+    if (!form) return raw;
+    if (_malformedPercent.hasMatch(raw)) {
+      throw ResponseBodyException(
+        response,
+        'a form body with a malformed percent-encoding',
+      );
+    }
+    return utf8.decode([
+      for (final m in _formToken.allMatches(raw))
+        ...switch (m[1]) {
+          final hex? => [int.parse(hex, radix: 16)],
+          _ when m[0] == '+' => const [0x20],
+          _ => utf8.encode(m[0]!),
+        },
+    ], allowMalformed: true);
+  }
+
+  /// The object of [entries], of the object [shape], each field in its
+  /// style in [styles], or else unstyled (a multipart part each) or, in a
+  /// form, `form`, exploded.
+  Map<String, Object?> fields(
+    List<_Entry> entries,
+    ({Map<String, Object?> fields, Object? other}) shape,
+    Map<String, (String, bool)> styles,
+  ) {
+    final byName = <String, List<_Entry>>{};
+    for (final e in entries) {
+      (byName[e.name] ??= []).add(e);
+    }
+    final claimed = <String>{};
+    final out = <String, Object?>{};
+    for (final MapEntry(key: name, value: field) in shape.fields.entries) {
+      final style = styles[name] ?? (form ? ('form', true) : null);
+      final value = style == null
+          ? _unstyled(byName, claimed, name, field)
+          : _styled(byName, claimed, name, field, style, shape.fields.keys);
+      if (value != _absent) out[name] = value;
+    }
+    for (final MapEntry(key: name, value: es) in byName.entries) {
+      if (claimed.contains(name)) continue;
+      out[name] = many(es, shape.other, '\$.$name');
+    }
+    return out;
+  }
+
+  /// The value of the field [name] where it is unstyled: its entries.
+  Object? _unstyled(
+    Map<String, List<_Entry>> byName,
+    Set<String> claimed,
+    String name,
+    Object? shape,
+  ) {
+    final es = byName[name];
+    if (es == null) return _absent;
+    claimed.add(name);
+    return many(es, shape, '\$.$name');
+  }
+
+  /// The value of the field [name] in [style]: an array's items, each an
+  /// entry where exploded, else split from its one entry; an object's
+  /// fields, `name[key]` entries (`deepObject`), each an entry of its own
+  /// name where exploded (the object's own fields, but those of [own], the
+  /// body's), else pairs split from its one entry; any other value its
+  /// entry. Bytes are their entries whatever the style.
+  Object? _styled(
+    Map<String, List<_Entry>> byName,
+    Set<String> claimed,
+    String name,
+    Object? shape,
+    (String, bool) style,
+    Iterable<String> own,
+  ) {
+    final (kind, explode) = style;
+    final path = '\$.$name';
+    final s = _resolve(shape);
+    switch (s) {
+      case (fields: Map<String, Object?>(), other: _) when kind == 'deepObject':
+        final tree = <String, Object>{};
+        for (final MapEntry(key: n, value: es) in byName.entries) {
+          // `name[a][b]`, whose keys are a and b.
+          if (!n.startsWith(name) ||
+              !_deepKeys.hasMatch(n.substring(name.length))) {
+            continue;
+          }
+          claimed.add(n);
+          final keys = [
+            for (final m in _deepKey.allMatches(n.substring(name.length)))
+              m[1]!,
+          ];
+          var node = tree;
+          for (final key in keys.sublist(0, keys.length - 1)) {
+            node = switch (node[key] ??= <String, Object>{}) {
+              final Map<String, Object> inner => inner,
+              _ => throw ResponseBodyException(
+                response,
+                '$path: $key has both a value and keys',
+              ),
+            };
+          }
+          if (node.containsKey(keys.last)) {
+            throw ResponseBodyException(
+              response,
+              '$path: ${keys.last} has both a value and keys',
+            );
+          }
+          node[keys.last] = es;
+        }
+        if (tree.isEmpty) return _absent;
+        return _deep(tree, s, path);
+      // Keys it does not name cannot be told from the body's.
+      case (fields: final Map<String, Object?> fields, other: _) when explode:
+        final keys = [
+          for (final key in fields.keys)
+            if (!own.contains(key) &&
+                !claimed.contains(key) &&
+                byName.containsKey(key))
+              key,
+        ];
+        if (keys.isEmpty) return _absent;
+        claimed.addAll(keys);
+        return {
+          for (final key in keys)
+            key: many(byName[key]!, fields[key], '$path.$key'),
+        };
+      case (fields: final Map<String, Object?> fields, other: final other):
+        final es = byName[name];
+        if (es == null) return _absent;
+        claimed.add(name);
+        final pieces = [for (final e in es) ..._split(e, kind)];
+        return {
+          for (var i = 0; i + 1 < pieces.length; i += 2)
+            decode(pieces[i]): value(
+              decode(pieces[i + 1]),
+              fields[decode(pieces[i])] ?? other,
+              '$path.${decode(pieces[i])}',
+            ),
+        };
+      case (prefix: final List<Object?> prefix, rest: final rest)
+          when !explode && _kind(rest) != 'bytes':
+        final es = byName[name];
+        if (es == null) return _absent;
+        claimed.add(name);
+        final pieces = [for (final e in es) ..._split(e, kind)];
+        return [
+          for (final (i, piece) in pieces.indexed)
+            value(
+              decode(piece),
+              i < prefix.length ? prefix[i] : rest,
+              '$path[$i]',
+            ),
+        ];
+      default:
+        return _unstyled(byName, claimed, name, s);
+    }
+  }
+
+  /// The object of a `deepObject` field's entries, by their keys: a key
+  /// with keys of its own an object, else its entries.
+  Map<String, Object?> _deep(
+    Map<String, Object> tree,
+    Object? shape,
+    String path,
+  ) => {
+    for (final MapEntry(:key, value: node) in tree.entries)
+      key: node is Map<String, Object>
+          ? _deep(node, _fieldShape(shape, key), '$path.$key')
+          : many(node as List<_Entry>, _fieldShape(shape, key), '$path.$key'),
+  };
+
+  /// The pieces of [e]'s text between the delimiters of [style]: `,`
+  /// (`form`), a space (`spaceDelimited`), `|` (`pipeDelimited`); in a
+  /// form, as they are written (`%20` or `+`, `%7C`), before it is decoded.
+  List<String> _split(_Entry e, String style) {
+    final text = e.raw ?? _partText(response, e.part!, '\$.${e.name}');
+    return text.split(switch ((style, form)) {
+      ('spaceDelimited', true) => _formSpace,
+      ('spaceDelimited', false) => ' ',
+      ('pipeDelimited', true) => _formPipe,
+      ('pipeDelimited', false) => '|',
+      _ => ',',
+    });
+  }
+
+  /// The value of [es], the entries of a field of [shape]: an array's items,
+  /// or, where there are several, a list of them, else the one.
+  Object? many(List<_Entry> es, Object? shape, String path) {
+    final s = _resolve(shape);
+    if (s case (prefix: final List<Object?> prefix, rest: final rest)) {
+      return [
+        for (final (i, e) in es.indexed)
+          entry(e, i < prefix.length ? prefix[i] : rest, '$path[$i]'),
+      ];
+    }
+    if (es.length == 1) return entry(es.single, s, path);
+    return [for (final (i, e) in es.indexed) entry(e, s, '$path[$i]')];
+  }
+
+  /// The value of [e], read as [shape] says: a part as [_partValue] reads
+  /// it, a form's value decoded as [value] reads it.
+  Object? entry(_Entry e, Object? shape, String path) => switch (e.part) {
+    final part? => _partValue(response, part, _kind(shape), path),
+    null => value(decode(e.raw!), shape, path),
+  };
+
+  /// [text] read as [shape] says: as JSON where it is `json`, an object or
+  /// an array; else as it is.
+  Object? value(String text, Object? shape, String path) =>
+      _kind(shape) == 'json' ? _json(response, text, path) : text;
+}
+
+/// A field [_Reader.fields] does not find.
+const Object _absent = Object();
+
+/// The shape of the field [key] of a value of [shape]: an object's field's
+/// or other keys'; `any` where it is not an object.
+Object? _fieldShape(Object? shape, String key) => switch (_resolve(shape)) {
+  (fields: final Map<String, Object?> fields, other: final other) =>
+    fields[key] ?? other,
+  _ => 'any',
+};
+
+/// [shape], or what it returns where it is a function.
+Object? _resolve(Object? shape) =>
+    shape is Object? Function() ? shape() : shape;
+
+/// How a value of [shape] is read whole: as it says where it is a String,
+/// else (an object, an array) as JSON.
+String _kind(Object? shape) => switch (_resolve(shape)) {
+  final String kind => kind,
+  _ => 'json',
+};
+
+/// A `%` not followed by two hex digits.
+final RegExp _malformedPercent = RegExp('%(?![0-9A-Fa-f]{2})');
+
+/// A percent-encoded byte, a `+`, or other characters.
+final RegExp _formToken = RegExp('%([0-9A-Fa-f]{2})|\\+|[^%+]+');
+
+/// A `deepObject` key: `[key]`.
+final RegExp _deepKey = RegExp(r'\[([^\]]*)\]');
+
+/// One or more `deepObject` keys: `[a][b]`.
+final RegExp _deepKeys = RegExp(r'^(?:\[[^\]]*\])+$');
+
+/// A space and `|` between items in a form, as written.
+final RegExp _formSpace = RegExp(r'%20|\+');
+final RegExp _formPipe = RegExp('%7C', caseSensitive: false);
+
+/// [text] as JSON. Throws [ResponseBodyException] where it is not.
+Object? _json(RawResponse response, String text, String path) {
+  try {
+    return jsonDecode(text);
+  } on FormatException catch (e) {
+    throw ResponseBodyException(response, '$path: not valid JSON', e);
+  }
+}
+
+/// The text of [part], in the `charset` of its `content-type` (UTF-8 where
+/// it names none, malformed bytes replaced). Throws [ResponseBodyException]
+/// where it names a charset Dart does not know or the bytes are not in it.
+String _partText(RawResponse response, _Part part, String path) {
+  final charset = _parameter(part.contentType ?? '', 'charset');
+  final encoding = charset == null ? utf8 : Encoding.getByName(charset);
+  if (encoding == null) {
+    throw ResponseBodyException(
+      response,
+      '$path: an unknown charset, $charset',
+    );
+  }
+  if (encoding is Utf8Codec) {
+    return utf8.decode(part.body, allowMalformed: true);
+  }
+  try {
+    return encoding.decode(part.body);
+  } on FormatException catch (e) {
+    throw ResponseBodyException(response, '$path: not $charset', e);
+  }
+}
+
 /// The value of [part] read as [kind] says: `bytes` its bytes; `text` its
-/// text (UTF-8, malformed bytes replaced); `json` its text as JSON; `any`
-/// its text as JSON where its media type is JSON, its text where it is text
-/// or it has none, and else its bytes. [path] is the part's, for messages.
+/// text ([_partText]); `json` its text as JSON; `any` its text as JSON
+/// where its media type is JSON, its text where it is text or it has none,
+/// and else its bytes. [path] is the part's, for messages.
 Object? _partValue(RawResponse response, _Part part, String kind, String path) {
   final type = part.contentType;
   final essence = type == null ? null : igataEssence(type);
@@ -1321,13 +1649,9 @@ Object? _partValue(RawResponse response, _Part part, String kind, String path) {
     _ => kind,
   };
   if (read == 'bytes') return part.body;
-  final text = utf8.decode(part.body, allowMalformed: true);
+  final text = _partText(response, part, path);
   if (read == 'text') return text;
-  try {
-    return jsonDecode(text);
-  } on FormatException catch (e) {
-    throw ResponseBodyException(response, '$path: not valid JSON', e);
-  }
+  return _json(response, text, path);
 }
 
 /// The parts of [response]'s body, a multipart body, split at the boundary
@@ -1365,6 +1689,7 @@ List<_Part>? _parts(RawResponse response) {
     if (end < 0) break;
     String? name;
     String? contentType;
+    var transfer = 'binary';
     final headers = text.substring(line, split);
     for (final header in _headerLine.allMatches(headers)) {
       final value = utf8.decode(
@@ -1375,16 +1700,23 @@ List<_Part>? _parts(RawResponse response) {
         case 'content-type':
           contentType = value;
         case 'content-disposition':
+          // As a browser writes `"`, CR and LF in a name.
           name = _parameter(value, 'name')
               ?.replaceAll('%0D', '\r')
               .replaceAll('%0A', '\n')
               .replaceAll('%22', '"');
+        case 'content-transfer-encoding':
+          transfer = value.toLowerCase();
       }
     }
     parts.add((
       name: name,
       contentType: contentType,
-      body: Uint8List.sublistView(body, split + 4, end),
+      body: _transferDecode(
+        response,
+        Uint8List.sublistView(body, split + 4, end),
+        transfer,
+      ),
     ));
     start = end + 2;
   }
@@ -1397,15 +1729,72 @@ List<_Part>? _parts(RawResponse response) {
 /// A header's line: its name and value.
 final RegExp _headerLine = RegExp(r'^([^:\r\n]*):(.*)$', multiLine: true);
 
+/// [bytes], a part's body, decoded from its `content-transfer-encoding`
+/// [encoding] (RFC 2045): `base64`, `quoted-printable`, or as they are
+/// (`7bit`, `8bit`, `binary`). Throws [ResponseBodyException] for another
+/// encoding, or bytes not in theirs.
+Uint8List _transferDecode(
+  RawResponse response,
+  Uint8List bytes,
+  String encoding,
+) {
+  final text = latin1.decode(bytes);
+  switch (encoding) {
+    case '7bit' || '8bit' || 'binary':
+      return bytes;
+    case 'base64':
+      try {
+        return base64.decode(text.replaceAll(_space, ''));
+      } on FormatException catch (e) {
+        throw ResponseBodyException(response, 'a part not in base64', e);
+      }
+    case 'quoted-printable':
+      // Soft line breaks out; then `=XX` is a byte.
+      final unbroken = text.replaceAll(_softBreak, '');
+      if (_malformedQuoted.hasMatch(unbroken)) {
+        throw ResponseBodyException(response, 'a part not in quoted-printable');
+      }
+      return Uint8List.fromList([
+        for (final m in _quotedToken.allMatches(unbroken))
+          ...switch (m[1]) {
+            final hex? => [int.parse(hex, radix: 16)],
+            _ => latin1.encode(m[0]!),
+          },
+      ]);
+    default:
+      throw ResponseBodyException(
+        response,
+        'a part of an unknown content-transfer-encoding, $encoding',
+      );
+  }
+}
+
+/// White space, which base64 text may break lines with.
+final RegExp _space = RegExp(r'\s');
+
+/// A quoted-printable soft line break: `=` at a line's end.
+final RegExp _softBreak = RegExp(r'=[ \t]*\r\n');
+
+/// A `=` not followed by two hex digits.
+final RegExp _malformedQuoted = RegExp('=(?![0-9A-Fa-f]{2})');
+
+/// A quoted-printable byte (`=XX`), or other characters.
+final RegExp _quotedToken = RegExp('=([0-9A-Fa-f]{2})|[^=]+');
+
 /// The value of the parameter [name] of a header's [value]
-/// (`form-data; name="a"`), unquoted; `null` where it has none.
+/// (`form-data; name="a"`), a quoted string unquoted (`\"` a `"`); `null`
+/// where it has none.
 String? _parameter(String value, String name) {
   final match = RegExp(
-    '(?:^|;)\\s*$name\\s*=\\s*(?:"([^"]*)"|([^;\\s]*))',
+    '(?:^|;)\\s*$name\\s*=\\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^;\\s]*))',
     caseSensitive: false,
   ).firstMatch(value);
-  return match == null ? null : match[1] ?? match[2];
+  if (match == null) return null;
+  return match[1]?.replaceAllMapped(_quotedPair, (m) => m[1]!) ?? match[2];
 }
+
+/// A quoted string's escaped character: `\"`.
+final RegExp _quotedPair = RegExp(r'\\(.)');
 
 // ---------------------------------------------------------------------------
 // Streams

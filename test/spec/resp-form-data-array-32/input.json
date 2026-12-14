@@ -1,0 +1,19 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/scan": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Its parts by position, which need no names.",
+            "content": {
+              "multipart/form-data": {
+                "schema": { "type": "array", "items": { "type": "string", "contentEncoding": "binary" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

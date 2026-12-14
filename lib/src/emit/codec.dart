@@ -24,6 +24,10 @@ final class Codec({
   /// Notes that [helper] is called.
   void use(String helper) => _used.add(helper);
 
+  /// Private functions the expressions call that are written for them, by
+  /// name: the shapes a multipart or form response is read by.
+  final Map<String, String> functions = {};
+
   String _name(String base) => '$base${++_fresh}';
 
   /// The Dart type [type] is written as.
@@ -252,6 +256,11 @@ final class Codec({
       if (!used.contains(name)) continue;
       w.line();
       lines.forEach(w.line);
+    }
+    for (final function in functions.values) {
+      w
+        ..line()
+        ..line(function);
     }
   }
 }

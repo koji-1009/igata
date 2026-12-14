@@ -106,7 +106,7 @@ void main() {
         () => const GetFormOperation().decodeResponse(
           multipart('${part('name', 'n')}${part('count', 'two')}--B--'),
         ),
-        throwsA(bodyException(r'$.count[0]: not valid JSON')),
+        throwsA(bodyException(r'$.count: not valid JSON')),
       );
       expect(
         () => const GetFormOperation().decodeResponse(
@@ -159,10 +159,245 @@ void main() {
       expect(result.dataOrThrow, {'x"y': '1'});
     });
 
+    test('a quoted name of escaped characters is read', () {
+      final result = const GetFieldsOperation().decodeResponse(
+        multipart(
+          '--B\r\n'
+          'content-disposition: form-data; name="a\\"b\\\\c"\r\n'
+          '\r\n'
+          '1\r\n'
+          '--B--',
+        ),
+      );
+      expect(result.dataOrThrow, {r'a"b\c': '1'});
+    });
+
+    test("a part's text is in its charset", () {
+      final result = const GetFormOperation().decodeResponse(
+        multipart(
+          '${part('name', '\xe9', type: 'text/plain; charset=iso-8859-1')}'
+          '${part('tags', 'Zo\xc3\xab', type: 'text/plain; charset="UTF-8"')}'
+          '${part('tags', 'Zo\xeb\xff', type: 'text/plain')}'
+          '--B--',
+        ),
+      );
+      expect(result.dataOrThrow.name, 'é');
+      expect(result.dataOrThrow.tags, ['Zoë', 'Zo\u{fffd}\u{fffd}']);
+      expect(
+        () => const GetFormOperation().decodeResponse(
+          multipart(
+            '${part('name', 'a', type: 'text/plain; charset=x-no')}--B--',
+          ),
+        ),
+        throwsA(bodyException(r'$.name: an unknown charset, x-no')),
+      );
+      expect(
+        () => const GetFormOperation().decodeResponse(
+          multipart(
+            '${part('name', '\xe9', type: 'text/plain; charset=us-ascii')}--B--',
+          ),
+        ),
+        throwsA(bodyException(r'$.name: not us-ascii')),
+      );
+    });
+
+    test("a part's body is decoded from its content-transfer-encoding", () {
+      String encoded(String name, String encoding, String body) =>
+          '--B\r\n'
+          'content-disposition: form-data; name="$name"\r\n'
+          'content-transfer-encoding: $encoding\r\n'
+          '\r\n'
+          '$body\r\n';
+      final result = const GetFormOperation().decodeResponse(
+        multipart(
+          '${encoded('name', 'Quoted-Printable', 'Zo=C3=\r\n=AB=3d')}'
+          '${encoded('file', 'BASE64', 'AP\r\n8=')}'
+          '${encoded('kind', '7bit', 'b')}'
+          '${encoded('tags', '8bit', '\xc3\xa9')}'
+          '--B--',
+        ),
+      );
+      expect(result.dataOrThrow.name, 'Zoë=');
+      expect(result.dataOrThrow.file, Uint8List.fromList([0, 255]));
+      expect(result.dataOrThrow.kind, GetFormResponse200Kind.b);
+      expect(result.dataOrThrow.tags, ['é']);
+      for (final (encoding, body, message) in [
+        ('base64', 'A', 'a part not in base64'),
+        ('quoted-printable', 'a=G1', 'a part not in quoted-printable'),
+        ('quoted-printable', 'a=', 'a part not in quoted-printable'),
+        (
+          'x-uuencode',
+          'a',
+          'a part of an unknown content-transfer-encoding, '
+              'x-uuencode',
+        ),
+      ]) {
+        expect(
+          () => const GetFormOperation().decodeResponse(
+            multipart('${encoded('name', encoding, body)}--B--'),
+          ),
+          throwsA(bodyException(message)),
+          reason: encoding,
+        );
+      }
+    });
+
     test('empty is null', () {
       expect(
         () => const GetFormOperation().decodeResponse(multipart('')),
         throwsA(bodyException(r'$: expected an object, got null')),
+      );
+    });
+  });
+
+  group('a field in a style (3.2)', () {
+    test('is read from the parts its style writes', () {
+      final result = const GetStyledOperation().decodeResponse(
+        multipart(
+          '${part('tags', 'a,b')}'
+          '${part('ids', '1|2')}'
+          '${part('words', 'x y')}'
+          '${part('files', '\x01')}'
+          '${part('files', '\x02')}'
+          '${part('filter[name]', 'n')}'
+          '${part('filter[tags]', 'a')}'
+          '${part('filter[tags]', 'b')}'
+          '${part('filter[child][name]', 'c')}'
+          '${part('filter[child][tags]', 'd')}'
+          '${part('point', 'x,1,y,2')}'
+          '${part('w', '3')}'
+          '${part('h', '4')}'
+          '${part('count', '5')}'
+          '${part('mix', '1', type: 'application/json')}'
+          '${part('filter[', '6')}'
+          '--B--',
+        ),
+      );
+      expect(
+        result.dataOrThrow,
+        GetStyledResponse200(
+          tags: const ['a', 'b'],
+          ids: const [1, 2],
+          words: const ['x', 'y'],
+          files: [
+            Uint8List.fromList([1]),
+            Uint8List.fromList([2]),
+          ],
+          filter: const Node(
+            name: 'n',
+            tags: ['a', 'b'],
+            child: Node(name: 'c', tags: ['d']),
+          ),
+          point: const GetStyledResponse200Point(x: 1, y: 2),
+          size: const GetStyledResponse200Size(w: 3, h: 4),
+          count: 5,
+          mix: GetStyledResponse200Mix.$1,
+        ),
+      );
+      expect(
+        const GetStyledOperation()
+            .decodeResponse(multipart('${part('mix', 'a')}--B--'))
+            .dataOrThrow,
+        const GetStyledResponse200(mix: GetStyledResponse200Mix.a),
+      );
+    });
+
+    test('a key of both a value and keys is an exception', () {
+      for (final parts in [
+        [part('filter[child]', '1'), part('filter[child][name]', 'c')],
+        [part('filter[child][name]', 'c'), part('filter[child]', '1')],
+      ]) {
+        expect(
+          () => const GetStyledOperation().decodeResponse(
+            multipart('${parts.join()}--B--'),
+          ),
+          throwsA(bodyException(r'$.filter: child has both a value and keys')),
+        );
+      }
+    });
+
+    test('keys under a value that is not an object are an object, which '
+        'its type does not admit', () {
+      expect(
+        () => const GetStyledOperation().decodeResponse(
+          multipart('${part('filter[name][x]', 'v')}--B--'),
+        ),
+        throwsA(
+          bodyException(r'$.filter.name: expected a string, got an object'),
+        ),
+      );
+    });
+
+    test('of an item not what it is read as is an exception', () {
+      expect(
+        () => const GetStyledOperation().decodeResponse(
+          multipart('${part('ids', '1|x')}--B--'),
+        ),
+        throwsA(bodyException(r'$.ids[1]: not valid JSON')),
+      );
+      expect(
+        () => const GetStyledOperation().decodeResponse(
+          multipart('${part('point', 'x,a')}--B--'),
+        ),
+        throwsA(bodyException(r'$.point.x: not valid JSON')),
+      );
+    });
+  });
+
+  group('an application/x-www-form-urlencoded response', () {
+    RawResponse form(String text) => RawResponse(
+      statusCode: 200,
+      headers: {
+        'content-type': ['application/x-www-form-urlencoded'],
+      },
+      body: utf8.encode(text),
+    );
+
+    test('is its fields, form and exploded, or in the style its encoding '
+        'states', () {
+      final result = const GetUrlencodedOperation().decodeResponse(
+        form(
+          'name=Zo%C3%AB+%26&flag&n=1&tags=a&tags=b&ids=1%7C2'
+          '&words=x+y%20z&x=3&y=4&size=w,5,h,a%2Cb'
+          '&filter%5Bname%5D=f&filter[child][tags]=c&extra=6&&',
+        ),
+      );
+      expect(
+        result.dataOrThrow,
+        const GetUrlencodedResponse200(
+          name: 'Zoë &',
+          flag: '',
+          n: 1,
+          tags: ['a', 'b'],
+          ids: [1, 2],
+          words: ['x', 'y', 'z'],
+          point: GetUrlencodedResponse200Point(x: 3, y: 4),
+          size: GetUrlencodedResponse200Size(w: 5, h: 'a,b'),
+          filter: Node(
+            name: 'f',
+            child: Node(tags: ['c']),
+          ),
+          additionalProperties: {'extra': 6},
+        ),
+      );
+    });
+
+    test('empty is no fields', () {
+      expect(
+        const GetUrlencodedOperation().decodeResponse(form('')).dataOrThrow,
+        const GetUrlencodedResponse200(),
+      );
+    });
+
+    test('a malformed percent-encoding, or a value not what it is read as, '
+        'is an exception', () {
+      expect(
+        () => const GetUrlencodedOperation().decodeResponse(form('name=%G1')),
+        throwsA(bodyException('a form body with a malformed percent-encoding')),
+      );
+      expect(
+        () => const GetUrlencodedOperation().decodeResponse(form('n=a')),
+        throwsA(bodyException(r'$.n: not valid JSON')),
       );
     });
   });
@@ -206,6 +441,56 @@ void main() {
     expect(other.dataOrThrow, const GetUnionResponse200Object1(a: 'z', x: 'y'));
   });
 
+  test("a union's objects, arrays and classes are read as either member "
+      'reads them', () {
+    final a = const GetShapesOperation().decodeResponse(
+      multipart(
+        '${part('kind', 'a')}'
+        '${part('p', '{"name":"n","child":{"name":"c"}}', type: 'application/json')}'
+        '${part('s', '{"name":"s"}', type: 'application/json')}'
+        '${part('t', '{"x":1}', type: 'application/json')}'
+        '${part('q', 'x')}'
+        '${part('r', 'x')}'
+        '${part('r', '1', type: 'application/json')}'
+        '${part('u', '{"v":2}', type: 'application/json')}'
+        '--B--',
+      ),
+    );
+    expect(
+      a.dataOrThrow,
+      const GetShapesResponse200Object1(
+        p: Node(
+          name: 'n',
+          child: Node(name: 'c'),
+        ),
+        s: Node(name: 's'),
+        t: {'x': 1},
+        q: ['x'],
+        r: GetShapesResponse200Object1R('x', 1),
+        u: Leaf(v: 2),
+      ),
+    );
+    final b = const GetShapesOperation().decodeResponse(
+      multipart(
+        '${part('kind', 'b')}'
+        '${part('p', '{"v":1}', type: 'application/json')}'
+        '${part('q', '1', type: 'application/json')}'
+        '${part('r', '2', type: 'application/json')}'
+        '${part('u', 'w')}'
+        '--B--',
+      ),
+    );
+    expect(
+      b.dataOrThrow,
+      const GetShapesResponse200Object2(
+        p: Leaf(v: 1),
+        q: [1],
+        r: GetShapesResponse200Object2R(2),
+        u: 'w',
+      ),
+    );
+  });
+
   group('a multipart response that is an array (3.2)', () {
     test('is its items by position, each read by its type', () {
       final result = const GetTupleOperation().decodeResponse(
@@ -244,6 +529,22 @@ void main() {
         ),
         throwsA(bodyException(r'$[1]: not valid JSON')),
       );
+    });
+
+    test('of arrays, each its JSON', () {
+      final result = const GetNestedOperation().decodeResponse(
+        multipart('${part(null, '[1,2]')}--B--', subtype: 'mixed'),
+      );
+      expect(result.dataOrThrow, [
+        [1, 2],
+      ]);
+    });
+
+    test('of multipart/form-data, by position', () {
+      final result = const GetPositionsOperation().decodeResponse(
+        multipart('${part(null, 'a')}${part('x', 'b')}--B--'),
+      );
+      expect(result.dataOrThrow, ['a', 'b']);
     });
 
     test('empty is null', () {

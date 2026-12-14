@@ -5,7 +5,7 @@
       "get": {
         "responses": {
           "200": {
-            "description": "Its binary parts are bytes received; a styled part is read as others are.",
+            "description": "Its binary parts are bytes received; a styled part is read in its style.",
             "content": {
               "multipart/form-data": {
                 "schema": {
