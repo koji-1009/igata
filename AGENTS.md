@@ -69,7 +69,7 @@ The two coverage commands and `dart analyze --fatal-infos` must pass before a ch
 | `test/generate_test.dart`, `test/json_parser_test.dart`, `test/patterns_test.dart` | the library API (`generate`, `read`, how diagnostics print), the JSON parser's values and syntax errors, patterns as ECMA-262 reads them |
 | `test/cli/` | the CLI in memory and as a process |
 | `test_fixtures/adapters/` | the adapters, analyzed against the runtime with their HTTP libraries, and run against a local server (its `test/`, which `typing_test.dart` runs) |
-| `test_fixtures/roundtrip_e2e/` | a member of igata's workspace, where `roundtrip_test.dart` generates the plain output and runs it; its `lib/client.dart` exports `lib/src/runtime/client.dart`, so that what the round trips run of the runtime is recorded as igata's |
+| `test_fixtures/roundtrip_e2e/` | a package that depends on igata by its path (not a workspace member: a published package's pubspec that names a workspace member the archive leaves out breaks `dart pub global activate igata`), where `roundtrip_test.dart` generates the plain output and runs it; its `lib/client.dart` exports `lib/src/runtime/client.dart`, so that what the round trips run of the runtime is recorded as igata's |
 | `test_fixtures/freezed_e2e/` | the package (`pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`) `roundtrip_test.dart` copies to build, run and analyze the freezed output in |
 | `test_fixtures/equatable_e2e/` | the package `roundtrip_test.dart` copies to run and analyze the equatable output in |
 
