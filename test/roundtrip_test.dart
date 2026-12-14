@@ -14,6 +14,7 @@
 // runtime is its copy, and test/spec/<name>/ is generated too, with that
 // serializer and its other options, into lib/spec/<name>/ without the line
 // that ignores the lints.
+@Tags(['roundtrip'])
 @Timeout(Duration(minutes: 10))
 library;
 

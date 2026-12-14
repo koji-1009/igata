@@ -1,0 +1,3 @@
+tags:
+  # test/roundtrip_test.dart, which CI runs apart, one serializer a step.
+  roundtrip:
