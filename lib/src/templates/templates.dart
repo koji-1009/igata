@@ -1696,7 +1696,7 @@ const Map<String, (String, String)> adapterTemplates = {
   'dio': (
     'dio_fetch.dart',
     '// An HttpFetch over package:dio, written by `igata init -a dio`. It needs\n'
-    '// `dio` (5.8 or later) in your pubspec.\n'
+    '// `dio` in your pubspec.\n'
     '\n'
     'import \'dart:typed_data\';\n'
     '\n'

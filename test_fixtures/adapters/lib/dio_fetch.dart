@@ -1,5 +1,5 @@
 // An HttpFetch over package:dio, written by `igata init -a dio`. It needs
-// `dio` (5.8 or later) in your pubspec.
+// `dio` in your pubspec.
 
 import 'dart:typed_data';
 
