@@ -1,5 +1,7 @@
 # igata
 
+![kanagata: types, not generated clients](doc/header.svg)
+
 Typed Dart API clients from an OpenAPI 3.0 / 3.1 / 3.2 document (JSON or YAML).
 
 - `igata generate` writes the schemas as Dart types with their JSON codec (`models.igata.dart`), one class per operation with a sealed result of one variant per status (`operations.igata.dart`), and a barrel (`api.dart`).
