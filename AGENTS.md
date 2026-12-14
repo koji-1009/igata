@@ -16,6 +16,7 @@ The exports of `lib/igata.dart` are public API under semver; so are the runtime'
 ## Layout
 
 - `lib/` is the whole package; `bin/igata.dart` only calls `runIgataCli`.
+- `example/igata_example.dart` is the example pub.dev shows: `generate` as a library function, run as `dart run example/igata_example.dart <output directory>`.
 - `test/`, `tool/` and `test_fixtures/` are not used by the package; `test_fixtures/` holds packages of their own (`publish_to: none`) for what needs other dependencies.
 - `tmp/`, `.dart_tool/` and `.real-specs/` are ignored by git.
 
@@ -27,7 +28,7 @@ dart test                          # spec cases, error cases, typing, round trip
 dart test --coverage=coverage/json --branch-coverage --coverage-package='^igata$'   # dart test with line and branch coverage of igata; the round trips add the runtime's in coverage/runtime
 dart run coverage:format_coverage --lcov --check-ignore --report-on=lib --fail-under=100 -i coverage -o coverage/lcov.info   # exits 1 where a line or branch of lib/ is not reached; coverage/lcov.info says which
 dart analyze --fatal-infos
-dart format lib test/*.dart test/cli test/support test/roundtrip   # never test/spec (its expected.dart are outlines, not Dart) or test/typing (its expect_error lines stay where they are)
+dart format lib example test/*.dart test/cli test/support test/roundtrip   # never test/spec (its expected.dart are outlines, not Dart) or test/typing (its expect_error lines stay where they are)
 dart run tool/embed_templates.dart # after changing the runtime or an adapter
 dart run build_version@            # after changing version in pubspec.yaml: rewrites lib/src/version.dart (CI runs it with --check)
 dart run tool/real_specs.dart      # GitHub, Stripe, OpenAI, Discord, Petstore at pinned commits: generate with the AOT binary (timed), JSON = YAML, dart analyze --fatal-infos

@@ -1,3 +1,7 @@
+## Unreleased
+
+- An example, `example/igata_example.dart`: a client generated with `generate`, the library function.
+
 ## 0.0.1
 
 - First release: `igata generate` (with `--check` for CI) and `init` for OpenAPI 3.0, 3.1 and 3.2 documents in JSON or YAML.

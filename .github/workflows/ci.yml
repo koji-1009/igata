@@ -30,7 +30,7 @@ jobs:
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
       - run: dart pub get
       # test/spec (outlines) and test/typing (expect_error lines) are not Dart to format.
-      - run: dart format --output=none --set-exit-if-changed lib test/*.dart test/cli test/support test/roundtrip
+      - run: dart format --output=none --set-exit-if-changed lib example test/*.dart test/cli test/support test/roundtrip
 
   test:
     runs-on: ubuntu-latest
