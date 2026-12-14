@@ -7,7 +7,7 @@ How to change igata without breaking README.md and `doc/`, which are the user-fa
 igata makes two things from an OpenAPI 3.0 / 3.1 / 3.2 document, and only these:
 
 - `igata generate`: `models.igata.dart` (the schemas as Dart types with their JSON codec), `operations.igata.dart` (one class per operation, its sealed result, the servers) and `api.dart` (the barrel).
-- `lib/src/runtime/client.dart`: the runtime the operations run on (`ApiClient<TSchema>` over one `HttpFetch` function); `igata init` copies it into a project, with an adapter for `dart:io`, `http` or `dio` if asked.
+- `lib/src/runtime/client.dart`: the runtime the operations run on (`IgataClient<TSchema>` over one `HttpFetch` function); `igata init` copies it into a project, with an adapter for `dart:io`, `http` or `dio` if asked.
 
 Do not add what README lists under "Not supported"; point to it when asked.
 `dependencies` are `args`, `http_parser`, `io`, `path`, `stack_trace` and `yaml`, all used by the CLI. The runtime and the generated code import only `dart:` libraries and each other, and the models the serializer's package (`freezed_annotation`, `equatable`).

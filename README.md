@@ -137,8 +137,6 @@ dart test
 dart analyze --fatal-infos
 ```
 
-[AGENTS.md](AGENTS.md) covers the layout, commands and how to make changes.
-
 ## License
 
 [MIT](LICENSE)
