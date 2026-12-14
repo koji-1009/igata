@@ -1,5 +1,7 @@
 # igata
 
+![kanagata: types, not generated clients](docs/header.svg)
+
 Typed Dart API clients from an OpenAPI 3.0 / 3.1 / 3.2 document (JSON or YAML).
 
 - `igata generate` writes the schemas as Dart types with their JSON codec (`models.igata.dart`), one class per operation with a sealed result of one variant per status (`operations.igata.dart`), and a barrel (`api.dart`).
@@ -54,7 +56,7 @@ igata generates code per operation, and keeps it to what Dart can check:
 ## Install
 
 - The CLI needs Dart 3.13 or later. Its dependencies are `args`, `http_parser`, `io`, `path`, `stack_trace` and `yaml`, all by the Dart team; the generated code and the runtime import none of them.
-- The generated code and the runtime need Dart 3.13 or later (the runtime's classes are declared with primary constructors), so the package they are in has language version 3.13 or later. They import no package but `freezed_annotation` under the freezed serializer and `equatable` under the equatable serializer, and no `dart:` library but `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`: the HTTP library is the adapter's, so the same client runs on the VM, in Flutter and on the web (where an `enum` integer past 2^53 does not compile; see [doc/types.md](doc/types.md#numbers)).
+- The generated code and the runtime need Dart 3.13 or later (the runtime's classes are declared with primary constructors), so the package they are in has language version 3.13 or later. They import no package but `freezed_annotation` under the freezed serializer and `equatable` under the equatable serializer, and no `dart:` library but `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`: the HTTP library is the adapter's, so the same client runs on the VM, in Flutter and on the web (where an `enum` integer past 2^53 does not compile; see [docs/types.md](docs/types.md#numbers)).
 - A dev dependency (`dart pub add dev:igata`, then `dart run igata`) pins the version in `pubspec.lock`. `dart install igata` installs the CLI as a native executable instead.
 
 ## CLI
@@ -71,7 +73,7 @@ igata generate openapi.yaml -o lib/api -s freezed --name GitHub
 - `igata.yaml` holds the same options (`input`, `output`, `serializer`, `name`, `client`, `loose_nullable`, `binary_format`); command-line options win.
 - Warnings name the parts of the document a Dart type cannot say, on stderr as `location: warning: message`, and do not fail the command.
 
-Every option, `igata.yaml`, the exit codes and messages, and `generate` as a library function: [doc/cli.md](doc/cli.md).
+Every option, `igata.yaml`, the exit codes and messages, and `generate` as a library function: [docs/cli.md](docs/cli.md).
 
 ## Client
 
@@ -102,20 +104,20 @@ Future<void> rename(ApiClient api, String key) async {
 - A `text/event-stream`, JSON Lines or JSON text sequence response is a `Stream` of its items as they arrive: `ServerSentEvent`s, JSON values, or the type of its `itemSchema` (3.2).
 - `igata init` writes the runtime as source you own, its first line naming the igata that wrote it: edit it as you like, and refresh it with `igata init --force` after upgrading igata.
 
-Requests (URLs, parameter styles, bodies), responses, results, servers, exceptions, adapters and testing: [doc/client.md](doc/client.md). Authentication with a refresh, timeouts, cancellation, retries, logging and caching with `dart:io`, `package:http` and `package:dio`: [doc/recipes.md](doc/recipes.md).
+Requests (URLs, parameter styles, bodies), responses, results, servers, exceptions, adapters and testing: [docs/client.md](docs/client.md). Authentication with a refresh, timeouts, cancellation, retries, logging and caching with `dart:io`, `package:http` and `package:dio`: [docs/recipes.md](docs/recipes.md).
 
 ## Generated types
 
 - Every schema in `components.schemas` is a named Dart type: an object a class with `fromJson`, `toJson`, `copyWith`, `==`, `hashCode` and `toString`; `oneOf` / `anyOf` a sealed class, and so is a schema of several `type`s, or of none whose keywords say more of a kind than any value of it (`{ properties: { a: { type: string } } }`, which admits every value of the other kinds), and an object whose keys or values decide what else it has (`if` / `then` / `else`, `dependentRequired`, `dependentSchemas`) or which of its keys are there (`minProperties`, `maxProperties`), with a class for each case; `enum` / `const` an `enum`; any other schema a `typedef` (`typedef Tags = List<String>;`), or a class that holds its value where the `typedef` would refer to itself (`Nested` of `final List<Nested> value` for an array of itself).
 - Types follow what the schema accepts, as closely as Dart types say it, not another generator's output. Decoding accepts every value the schema does that the Dart type holds (an `integer` written `1.0` too, as JSON Schema and OpenAPI 3.0.4 define integers by value), and rejects the others where the Dart type cannot hold them, saying where.
-- Names come from the document: a schema's is its key in PascalCase (`simple-user` is `SimpleUser`). Types whose names would be the same are numbered in document order: `user` and then `User` are `User` and `User2`, with a warning for a schema numbered because another schema has its name (`named User2, as user is named User`), as a schema added before another that takes the same name renames it, and code written against the old name then means the new schema's type, or no longer compiles. Properties, parameters and operations are numbered too, so adding one can rename another (the order: [doc/types.md](doc/types.md#names)).
+- Names come from the document: a schema's is its key in PascalCase (`simple-user` is `SimpleUser`). Types whose names would be the same are numbered in document order: `user` and then `User` are `User` and `User2`, with a warning for a schema numbered because another schema has its name (`named User2, as user is named User`), as a schema added before another that takes the same name renames it, and code written against the old name then means the new schema's type, or no longer compiles. Properties, parameters and operations are numbered too, so adding one can rename another (the order: [docs/types.md](docs/types.md#names)).
 - An optional property that admits `null` is `Omittable<T?>`, which tells a missing key (`Omitted`) from `null` (`Present(null)`), both ways.
 - A schema with a `readOnly` / `writeOnly` property gets a second type for what is sent to the API, `PetInput`.
 - In 3.0, `nullable: true` adds `null` to the `type` next to it, as OpenAPI 3.0.3 says; `--loose-nullable` reads it as "this schema or null", as many documents mean.
 - In 3.1 and 3.2, bytes are `contentMediaType` / `contentEncoding`, and `format: binary` is a `String`, as OpenAPI 3.1 says; many 3.1 documents still mean bytes by it, and `--binary-format` reads them that way.
 - `pattern`, lengths, ranges, `multipleOf`, `format` and `uniqueItems` are not checked, which would be validation: the doc comment notes them (but `format`); they leave out the `enum` / `const` values they reject, list the values where they fix them (`maxLength: 0`, a `pattern` of fixed text such as `^(asc|desc)$`, bounds of one number), and make `Never` of a schema they leave no value. Keywords that decide which values have a Dart type (`not`, `if` / `then` / `else`, `contains`, …) are read where a Dart type says what they mean, and otherwise ignored with a warning.
 
-Every rule, with names, unions and their decoding, `$ref` resolution and media types: [doc/types.md](doc/types.md). The models as `freezed` or `equatable` classes: [doc/serializers.md](doc/serializers.md).
+Every rule, with names, unions and their decoding, `$ref` resolution and media types: [docs/types.md](docs/types.md). The models as `freezed` or `equatable` classes: [docs/serializers.md](docs/serializers.md).
 
 ## Not supported
 
