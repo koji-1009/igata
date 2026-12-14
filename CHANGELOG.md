@@ -1,4 +1,4 @@
-## 0.1.0
+## 0.0.1
 
 - First release: `igata generate` (with `--check` for CI) and `init` for OpenAPI 3.0, 3.1 and 3.2 documents in JSON or YAML.
 - Models as plain Dart, freezed or equatable classes, over one JSON codec that decodes what each schema accepts and says where a value does not fit.
