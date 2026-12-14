@@ -23,12 +23,13 @@ The exports of `lib/igata.dart` are public API under semver; so are the runtime'
 
 ```sh
 dart pub get
-dart test                          # spec cases, error cases, typing, round trips, CLI, library API, JSON parser, patterns, templates, version
+dart test                          # spec cases, error cases, typing, round trips, CLI, library API, JSON parser, patterns, templates
 dart test --coverage=coverage/json --branch-coverage --coverage-package='^igata$'   # dart test with line and branch coverage of igata; the round trips add the runtime's in coverage/runtime
 dart run coverage:format_coverage --lcov --check-ignore --report-on=lib --fail-under=100 -i coverage -o coverage/lcov.info   # exits 1 where a line or branch of lib/ is not reached; coverage/lcov.info says which
 dart analyze --fatal-infos
 dart format lib test/*.dart test/cli test/support test/roundtrip   # never test/spec (its expected.dart are outlines, not Dart) or test/typing (its expect_error lines stay where they are)
 dart run tool/embed_templates.dart # after changing the runtime or an adapter
+dart run build_version@            # after changing version in pubspec.yaml: rewrites lib/src/version.dart (CI runs it with --check)
 dart run tool/real_specs.dart      # GitHub, Stripe, OpenAI, Discord, Petstore at pinned commits: generate with the AOT binary (timed), JSON = YAML, dart analyze --fatal-infos
 ```
 
