@@ -330,6 +330,16 @@ try {
 }
 ```
 
+- `when` calls the function of the result's variant and returns what it returns, without naming the variants' types. It takes one required function per variant, in the order of the variants: `on` and the status (`on200`, `on2XX` for `2XX` or `2xx`, `onDefault`), and `onUnexpected`. A variant's function takes its `data` where it has data, and nothing where it has none. Its result is the type parameter `TResult`. A status the document gains is a function more, so a call without it stops compiling:
+
+```dart
+final text = (await api.getPet(id: 1)).when(
+  on200: (pet) => pet.name,
+  on404: (problem) => problem.title,
+  onUnexpected: () => 'unexpected',
+);
+```
+
 - HTTP error statuses do not throw: they are variants.
 
 ### Response bodies

@@ -32,6 +32,44 @@ import 'responses.dart';
   return (type, codec.typeName(first.asNullable), false);
 }
 
+/// Writes `when` of [op]'s result: a required function per variant, in
+/// their order, `on` and the status, then `onUnexpected`; each takes the
+/// variant's data where it has data.
+void _writeWhen(CodeWriter w, Codec codec, OperationIR op) {
+  // Each variant: its class, its function's name, and its data's type.
+  final variants = [
+    for (final resp in op.responses)
+      (
+        resp.variant,
+        'on${resp.status == 'default' ? 'Default' : resp.status.toUpperCase()}',
+        resp.dataType,
+      ),
+    if (op.unexpectedName.isNotEmpty) (op.unexpectedName, 'onUnexpected', null),
+  ];
+  w
+    ..line()
+    ..line(
+      "/// Calls the function of the result's variant, with its data where",
+    )
+    ..line('/// it has data, and returns what it returns.')
+    ..block('TResult when<TResult>({', () {
+      for (final (_, name, data) in variants) {
+        final parameter = data == null ? '' : '${codec.typeName(data)} data';
+        w.line('required TResult Function($parameter) $name,');
+      }
+    }, '}) => switch (this) {');
+  w.indent(() {
+    for (final (variant, name, data) in variants) {
+      w.line(
+        data == null
+            ? '$variant() => $name(),'
+            : 'final $variant result => $name(result.data),',
+      );
+    }
+  });
+  w.line('};');
+}
+
 /// The parts [p] is a header of, for its documentation.
 String _partOf(PartHeaderIR p) => switch ((p.property, p.position)) {
   (final property?, _) => 'the parts named `$property`',
@@ -100,6 +138,7 @@ void writeResult(CodeWriter w, Codec codec, OperationIR op) {
             w.line('$other() => null,');
           }, '};');
       }
+      _writeWhen(w, codec, op);
     });
   w
     ..line()
