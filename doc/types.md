@@ -11,45 +11,7 @@
 - The operations of `webhooks` (3.1, 3.2) and of `callbacks`, which the API sends, are not read.
 - The fields OpenAPI 3.2 adds (`$self`, `query`, `additionalOperations`, `in: querystring`, a `$ref` as a media type, `itemSchema`) are read in 3.2 documents only. `itemSchema` types the items of a stream (see [Media types](#media-types)).
 
-## Names
-
-- **Types** are PascalCase from the schema's name (`simple-user` is `SimpleUser`). One that would start with a digit gets `$` (`$200Response`), and one without letters or digits is `$`.
-  - A name that is taken or reserved gets the smallest number from 2 that frees it (`List2`, `User2`). The names free as they are are given first, in document order, so `User2` keeps its name beside `user` and `User`.
-  - A schema of `components.schemas` numbered because another one there has its name is warned of, as adding a schema before it renames it (`named User3, as user is named User`). Other names are numbered without a warning.
-- **Reserved** type names are:
-  - the types the generated code names: `Object`, `String`, `List`, `Map`, `MapEntry`, `Never`, `Null`, `FormatException`, `Uint8List`, `Iterable`, `Future`, `FutureOr`, `Uri`, `Deprecated`, `Function`, `Record`, `Enum`, `StateError`, `Set`, `UnsupportedError`, `ArgumentError`, `Exception`, `StringBuffer`, `Type`, `Stream`, and `IgataTResult`, the type parameter of the results' `when`;
-  - the runtime's, each with the prefix `Igata`, so that a schema named `PartHeader` or `BinaryContent` keeps its name: `IgataClient`, `IgataSend`, `IgataOperation`, `IgataQueryOperation`, `IgataMutationOperation`, `IgataResult`, `IgataDataResult`, `IgataOtherResult`, `IgataStatusException`, `IgataResponseBodyException`, `IgataResponseHeaderException`, `IgataPathParameterError`, `IgataRawRequest`, `IgataRawResponse`, `IgataHttpFetch`, `IgataMultipartPart`, `IgataPartHeader`, `IgataBinaryContent`, `IgataServerSentEvent`;
-  - `IgataOmittable`, `IgataOmitted` and `IgataPresent`;
-  - the API's own: `ApiSchema`, `ApiClient`, `ApiOperationBase`, `ApiServers` and `ApiOperations` for `--name Api`;
-  - for `freezed`, the names its generated code declares or reads, and for `equatable`, the types its library exports (see [serializers](serializers.md#names)).
-- **Order:** names are given in this order:
-  1. the named schemas;
-  2. the declarations made from them (`PetInput`, inline types);
-  3. the operations' (`GetPetOperation`, `GetPetResult`, and `UploadAssetServers` for one with servers of its own);
-  4. the results' variants: each result's in document order, then its others, `GetPetResultOther`, its `GetPetResultUnexpected`, and the extension on its `Future`, `GetPetResultFuture`;
-  5. the inline types.
-- **Declarations** are written in the order they are made:
-  - The named schemas are made in document order, but one that another refers to is made where that one reaches it (`Order`, with a `User` field, comes before `User` wherever the document has it).
-  - A class or union comes before the types made inside it, a `typedef` after the types it names.
-  - The operations' inline types come last.
-- **Inline declarations** are named after where they are, from the owner's Dart name:
-  - a property's: `UserRole`;
-  - an array's items: `TagsItem` (a reserved `List` is `List2`, its items `List2Item`); a `prefixItems` position, by its number from 1: `PairItem1`;
-  - a union member's: by its `title`, or else by its kind and its number from 1 among the members (an object `PetObject1`, the items of a list `PetList2Item`);
-  - an operation's request body: `CreateItemRequest`; its response: `GetReportResponse200` (`DeleteThingsResponseDefault`); the items of a stream: `WatchEventsResponse200Item`; a response header: `GetReportResponse200XMode`; a parameter: `ListOrgItemsFilter`; a body of several media types: `ReplaceItemBody`.
-
-  A write view's inline declaration is the read view's name with `Input` where the read view has a declaration; otherwise it is named after where it is.
-- **Members** (properties, parameters, response headers, server variables) are lowerCamelCase: `user_id` is `userId`, `ID` is `id`, `HTMLBody` is `htmlBody`, `+1` is `plus1`.
-  - These get `$` (`default$`): a Dart word (`default`, `new`, `class`, …, and `dynamic`, `int`, `double`, `num`, `bool`, `await`, `yield`); a member every class has or the generated code declares (`hashCode`, `runtimeType`, `toString`, `noSuchMethod`, `toJson`, `fromJson`, `copyWith`); `identical`, which `==` calls; and `override`, which annotates the members.
-  - Names that would be the same are numbered. So is a parameter named as a member of the operation's class (`server`, `body`, `contentType`, `method`, `pathSegments`, `queryParametersAll`, `toRawRequest`, `decodeResponse`, `readsStream`, `send`): `content_type` is `contentType2`. So is a response header named as a member of its result's variant (`status`, `response`, `data`, `dataOrThrow`, `dataOrNull`, `when`, `maybeWhen`): `Status` is `status2`.
-- **Enum values** are named as members are, from the value: `say "hi"` is `sayHi`, `1` is `$1`, `-1` is `minus1`, `1.5` is `$1_5`, `true` is `true$`.
-  - An object or array is `value` and its position (`value1`).
-  - In a `oneOf` of values, a member that lists one value and has a `title` names it by the title.
-  - A Dart word, `values`, `index`, `json`, `compareTo`, `hashCode`, `runtimeType`, `toString`, `noSuchMethod`, `toJson`, `fromJson` and `override` get `$`.
-- **Operations** are named by `operationId`, in lowerCamelCase (`getUser`, with `GetUserOperation` and `GetUserResult`). Without one, or with an empty one, they are named by method and path: `GET /users/{id}` is `getUsersById`, `GET /orgs/{org}/repos/{repo}` is `getOrgsByOrgReposByRepo`.
-  - A Dart word (as for members), or a member of the client the methods extend (`send`, `baseUrl`, `withFetch`, `withHeaders`, `withContext`, `withSend`, `hashCode`, `runtimeType`, `toString`, `noSuchMethod`), gets `$`: `send` is `send$`, with `SendOperation`.
-  - An `operationId` two operations have is an error, an empty one too, as OpenAPI requires it to be unique among all operations the API describes. So is the `operationId` of an Operation Object reached through a Path Item that two paths share (a `$ref` or a YAML alias), which describes an operation under each.
-  - Where two operations take the same name otherwise (`list_items` and `listItems`, `/user-groups` and `/user_groups`, a Path Item without `operationId` at two paths), the first by method, then by path, as written, keeps it. The others are numbered (`listItems2`), with a warning (`named listItems2, as GET /items is named listItems`).
+The sections after [Doc comments](#doc-comments) give each keyword's rules in detail.
 
 ## Schemas
 
@@ -119,6 +81,225 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 
   A union is last wherever it is in an `allOf`.
 - A class has `fromJson`, `toJson`, `copyWith`, `==` and `hashCode` (by field, lists and maps by content), and `toString`. Each argument of `copyWith` replaces its field where it is not `null`: an `IgataOmittable` field takes `IgataPresent(null)` or `IgataOmitted()`, and a `T?` field is set to `null` by the constructor.
+
+## Unions
+
+- `oneOf`, `anyOf` and `type` of several kinds are a sealed class, `Pet`, with a variant per member, in the members' order. A `switch` over it is checked for exhaustiveness.
+- These members are their own declaration, which implements the union (`final class Cat implements Pet`), with no wrapper:
+  - a named object schema, or a named union or `enum`;
+  - a tuple's class (see [Arrays](#arrays)). A member whose tuple's class is another member's, item for item, is that member.
+- Any other member is a variant that holds the member's value as `value`, made with it as the one positional argument (`ScalarString('a')`).
+- Variants are named after the union and the member's `title`, or else what it is:
+  - `Object1`, `Object2`: by the position of the member in its `oneOf` or `anyOf`. This holds also where that is an `allOf` member's, and where a member of several kinds makes variants of other kinds before it: `type: [object, string], anyOf: [{ required: [b] }, { required: [a] }]` with no object requiring `b` is `String` and `Object2`.
+  - `List`, `StringList`, `NumList`, `Map`, `StringMap`, `String`, `Num`, `Double`, `Int`, `Bool`, `Bytes` (a part's `IgataBinaryContent`), `Variant<N>`.
+  - A `typedef`'s `$ref` is `<Union><Target>`.
+  - A member that lists values is named by the kinds of the values left (`String`, `Int`, `Num`).
+  - A word that starts with the union's name and goes on with another word or a digit is the variant's name alone: `JsonList` (a list of `Json`) in `Json`, `Pet2List` in `Pet`.
+  - Names that would be the same are numbered.
+- Members of the same Dart type are one (two `typedef`s of one type too).
+- A member whose values another member's type holds is left out: `int` beside `num`, a string `enum` beside `String`, a list beside `List<Object?>`, a map or class beside `Map<String, Object?>` (`oneOf: [integer, number]` is `num`). In `anyOf`, so are a list whose items another list's hold, and a class whose every value another class holds field by field.
+- One member left is the type itself, also where a member refers to the union (`anyOf: [{ $ref: Tree }, {}]` is `Object?` though `Tree` refers to it). But where that type would make a `typedef` refer to itself, the union is declared, with that one variant: `Chain: { anyOf: [{ type: array, items: { $ref: Chain } }, { type: array, items: { $ref: Chain }, minItems: 1 }] }` is `sealed class Chain` with `ChainList`.
+- Members that only list values are one `enum` of them all.
+- A union outside a named schema whose members are primitives or references to named schemas, with no `discriminator`, is named after them, `StringOrNum`. One declaration serves every union of the same members. Where its members are of kinds apart (one number type at most), one member admits a value at most, so an `anyOf` of them is that `oneOf`.
+- `type: [object, array, string, number, boolean]` variants come in that order; `oneOf` / `anyOf` ones in the members'. A member of several kinds is a variant of each, in that order, also one of every kind whose objects or arrays it says something of (a closed object, a required key): its kinds are not a union of their own in the union.
+- An `anyOf` value that several members match decodes as the first of them in the order below; a property only another of them declares is not kept.
+- The sides of an `if` / `then` / `else` (see [`not`, `if` / `then` / `else`, `unevaluated*`](#not-if--then--else-unevaluated)) and the classes `dependentRequired` and `dependentSchemas` make (see [Objects and maps](#objects-and-maps)) are variants as members are. A side or class that is a union of its own is a union that implements this one. They are named by the title of `then`, `else` or the dependent schemas they meet, else by what they are (`Object1`, `Object2`, by position).
+
+### `oneOf`
+
+- A value two `oneOf` members admit is in neither:
+  - one both list, also where only one lists it and the other's keywords admit it (`{ type: string, enum: [a, b], oneOf: [{ maxLength: 1 }, { pattern: "^a" }] }` is `b`; `oneOf: [{ enum: [[1], x] }, { enum: [[1], y], minItems: 1 }]` is `x` and `y`);
+  - `{}`, where it is the one object of two members (closed to every key, or `maxProperties: 0`).
+- A member that admits every value (`{}`, `true`, annotations alone, properties that admit any value) is in two with every value of another. So the `oneOf` admits what no other member admits, as `not` leaves it; of a member of `contains` alone, the arrays none of whose items it admits.
+  - `{ type: object, properties: { a, b }, oneOf: [{ required: [a] }, {}] }` is a class without `a`.
+  - `{ type: array, items: { type: [string, number] }, oneOf: [{ contains: { type: number } }, {}] }` is `List<String>`.
+  - Two such members admit no value.
+- A kind two members admit every value of is in neither, as a member without `type` admits every value of the kinds its keywords do not ask of: `oneOf: [{ required: [a] }, { required: [b] }]` admits no array, string, number, boolean or `null`, only objects.
+- Any member is left out where other members admit each of its values, as a Dart type says what they do not admit (or a type for each of their properties and required keys: the objects whose `a` is no number, those whose `b` is no string). Its values are left out of the others where a Dart type says them; where none does, as in the arrays none of whose items `contains` admits, the others keep them.
+  - In `oneOf: [{ type: object, properties: { a }, additionalProperties: false }, { type: object, properties: { b: { type: string } } }]`, every object of the first has no `b`, so the second admits it too, and the type is the second's.
+  - In `oneOf: [Cat, Dog, Lizard]`, where `Lizard` is an object of an optional string `petType` and `Cat` and `Dog` require one, `Lizard` admits every `Cat` and every `Dog`. These so match two members, and the type is `Lizard`, whatever the `discriminator` says.
+- A member that asks only keys, some of which another asks too, is told from it by them instead: in `oneOf`, members that only add required keys to what they share exclude each other's keys. `{ properties: { a, b }, oneOf: [{ required: [a] }, { required: [b] }] }` is `ChoiceObject1`, with `a` required and `b` absent, and `ChoiceObject2`, with `b` required and `a` absent.
+
+### Decoding unions
+
+A union's `fromJson` picks its variant this way:
+
+1. By the JSON value's kind (null, boolean, integer, number, string, array, object): where one variant takes that kind, it is that one. A value that is not JSON, of a variant that takes none, is that variant: an `IgataBinaryContent` the variant of binary content (`Bytes`), a `Stream` the first variant whose `Stream` type it is (`Stream<Item>`, as Dart's `is` tells).
+2. Among objects, by the `discriminator`'s property. Its value selects a member where it is in its `mapping` (naming the schema a member refers to, or an inline member by its URI, `#/components/schemas/Pet/oneOf/2`), or where it is the name of the schema a member refers to (`Cat` for `{ $ref: '#/components/schemas/Cat' }`, keywords beside the `$ref` or not). A name selects its schema:
+   - in 3.1 and 3.2, unless `mapping` has that value, so `mapping: { Cat: Dog }` makes `Cat` select `Dog`;
+   - in 3.0, where no value of `mapping` names `Cat`.
+
+   In 3.2 an object without the property, or with a value it does not list, is tried as the member `defaultMapping` names first. A value it does not list goes on to the next steps. So does one whose member does not decode it, as the `discriminator` does not change what the schema accepts.
+3. By a property every candidate fixes to its own value (`const`, an `enum` of one value).
+4. By the keys each candidate requires, and those it cannot have (absent keys, the keys a closed object does not allow).
+5. The candidates left are tried in turn, the most specific first (one whose values another holds before that one), then in document order. One that fails passes to the next, and the last one's failure is the union's.
+
+Where two `oneOf` variants that take objects cannot be told apart by what decoding checks (kinds, required keys, the keys a closed object allows, absent keys, fixed values), the later one gets a warning: `decoded as ValueObject2 only where #/components/schemas/Value/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart`. There is none where both have a value of the `discriminator` (or one has and `defaultMapping` names the other), nor in `anyOf`, which takes the first match anyway, nor for variants of listed values.
+
+## Decoding
+
+- Every class, union and `enum` has `fromJson(Object? json, [String path = r'$'])`, which takes what `jsonDecode` gives, and `toJson()`. Operations decode response bodies with them, and a body type that is a `List` or `Map` decodes item by item. `path` is where `json` is, for the message.
+- A value the type does not hold throws `FormatException('<where>: expected <what>, got <kind>')`. The runtime wraps it in `IgataResponseBodyException` (in `IgataResponseHeaderException` for a response header).
+  - `<where>` is a JSON path from `$`: `.key` for a property or map key (as it is), `[i]` for an array item: `$.items[1].id`.
+  - `<kind>` is `null`, `a boolean`, `a number`, `a string`, `an array` or `an object`.
+  - `<what>` is `a string`, `an integer`, `a number`, `a boolean`, `an array`, `an object`, `null`, `a value` (any but `null`), `no value` (an absent key, `Never`), `binary content` (an `IgataBinaryContent`, which only the Dart value given to `fromJson` is), `an array of <n> items` (a tuple's class), `one of "a", "b"` (an `enum`), the value of a fixed property (`"item"`), or `a value of <Union>`.
+  - Listed values are written as JSON: `one of "say \"hi\"", {"a": 1}`.
+- A required key that is missing is `<where>: missing required key <key>`, at the object.
+- A union fails where its last candidate fails, or, where no variant takes the value, at the union: `$.value: expected a value of Value, got a boolean`.
+- Decoding checks what the Dart type holds: kinds, required and absent keys, listed and fixed values. It does not check `pattern`, lengths, ranges, `multipleOf`, `format`, `uniqueItems`, or the keys a closed object neither declares nor rules out.
+
+## Read and write views
+
+- A response's schemas are read as the API sends them: a `writeOnly` property is left out. A request's (parameters and body) are read as the API receives them: a `readOnly` property is left out.
+- A named schema with a property a view leaves out, its own or one of a schema it refers to, has a declaration for each view, `Pet` and `PetInput`.
+  - The second is made right after the first, so after the declarations the first made.
+  - There are two also where nothing else tells them apart, as where a `oneOf` keeps the key out of the objects of the members that do not require it.
+  - Otherwise there is one, as there is for one that admits no value (`Never`).
+- In 3.0, a property left out of a view is left out of the whole schema it is in, whatever else lists it. `required` (next to it, next to its `$ref`, or in a member) does not bring it back, as OpenAPI 3.0 says `required` takes effect on the other side only.
+- In 3.1 and 3.2, where `readOnly` and `writeOnly` are annotations, one the object requires is kept in both views, required, as every object has it whichever way it goes (OpenAPI 3.1 notes that an API may ignore a required `readOnly` property it receives). In a `oneOf` or `anyOf`, each member's objects are as that member requires.
+- A `$ref` to a schema with such a property is the target's declaration for the view (`Pet` or `PetInput`). A reference whose other keywords add nothing in a view is the target's declaration there.
+
+## `nullable` (3.0)
+
+`nullable: true` adds `null` to the `type` next to it, as OpenAPI 3.0.3 says. So it takes no effect:
+
+- without `type` (next to `properties` alone too);
+- next to `$ref`, whose siblings 3.0 ignores;
+- next to an `enum` that does not list `null`;
+- where an `allOf` member does not admit `null`.
+
+The `null` it adds to several `oneOf` members matches more than one, so it is in none.
+
+Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nullable: true`) reads `nullable: true` that way, wherever it is: without `type`, next to `$ref`, next to `enum`.
+
+## Media types
+
+- Media types are of these kinds, compared without parameters and case:
+  - JSON: `application/json`, `+json`, and the ranges `*/*` and `application/*`;
+  - JSON Lines: `application/jsonl`, `application/x-ndjson`;
+  - JSON text sequences: `application/json-seq`, `+json-seq`;
+  - events: `text/event-stream`;
+  - text: `text/*`, `application/xml`, `+xml`;
+  - forms: `application/x-www-form-urlencoded` and `multipart/*`;
+  - bytes: any other media type.
+- A media type is read as HTTP writes one (`type/subtype`, then `; name=value` parameters), with `package:http_parser`. A `content` key, a `contentMediaType` (3.1, 3.2) or an item of an Encoding Object's `contentType` list that is not one is an error (`#/paths/~1r/post/requestBody/content/json: not a media type`).
+- A JSON body is its schema's type (`Object?` without a schema), and a text body `String`. A bytes body is `IgataBinaryContent` in a request (bytes or a stream, see [client](client.md#binary-content)) and `Uint8List` in a response. A wildcard's body whose schema is binary is bytes.
+
+### Streams
+
+- JSON Lines, JSON text sequences and events, the sequential media types of OpenAPI 3.2, are a `Stream` of their items (see [client](client.md#streams)). It is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), in the content's view. Without one, `T` is `Object?` for JSON Lines and JSON text sequences, and the runtime's `IgataServerSentEvent` for events.
+- So is a multipart body with an `itemSchema` (3.2): its items are its parts, each typed as a multipart array's item is (binary content `IgataBinaryContent` sent, `Uint8List` received).
+- Their `schema`, which describes the content whole, is read for its errors and warnings only, and so is the `itemSchema` of any other media type.
+
+### Forms and multipart
+
+- A request's form body is its schema's type (`Map<String, Object?>` without one), encoded by its `encoding`.
+- A request's multipart body has fields of their schemas' types, binary ones `IgataBinaryContent` (`List<IgataBinaryContent>` for an array of them). So do each member of a multipart body that is a union, and the members of a part that is a union.
+- Such a body, member or part with bytes in it is declared where it is: `CreateItemRequest`, `CreateItemRequestFile`, a member named as variants are (not after its members, as other unions of references are). This holds also where it is a `$ref`, whose declaration has `String` there. One without bytes is its schema's type.
+- A multipart body that is an array (3.2), whose items are its parts, is its schema's type. Its binary items are `IgataBinaryContent`: `List<IgataBinaryContent>`, or a tuple's class with `IgataBinaryContent` items, declared where it is.
+- A response's form body is its schema's type (`Map<String, Object?>` without one).
+- A response's multipart body is its schema's type as a request's is, but its binary parts are `Uint8List` (`List<Uint8List>` for an array of them) where a request's are `IgataBinaryContent`. It is declared where it is too (`GetItemResponse200`), and read as [client](client.md#multipart-responses) says.
+
+### Binary schemas
+
+- A schema is binary where it is of `format: binary` (3.0), of `contentEncoding: binary` (in any case, as MIME reads it: the bytes as they are), or has a binary `contentMediaType` and no other `contentEncoding` (`base64` is text).
+- It is `IgataBinaryContent` as a request's bytes body or a multipart part, `Uint8List` as a response's bytes body or a multipart part, and `String` in JSON, a form or a parameter.
+- In 3.0, which does not define them, `contentEncoding` and `contentMediaType` say nothing.
+- In 3.1 and 3.2, which say bytes with them and that `format` has no effect on how content is encoded, `{ type: string, format: binary }` is `String`. Many 3.1 documents still say bytes with `format: binary`, and `--binary-format` (`binary_format: true`) reads them that way, as 3.0 does.
+
+### Headers of parts
+
+- An Encoding Object of a multipart body may state headers for its parts (`headers`). In a response it does so in 3.2 only, as 3.0 and 3.1 apply Encoding Objects to requests only.
+- Those headers are fields of the operation in a request, and getters of the result in a response (see [client](client.md#headers-of-parts)), but two: `Content-Type`, which OpenAPI ignores, and a `multipart/form-data` part's `Content-Disposition`, which names it.
+  - They come after its parameters, body and `contentType`, or after its headers, in document order: by property, then by header.
+  - Those of a form (`application/x-www-form-urlencoded`) are ignored, as OpenAPI says.
+- Each is named, as a member is ([Names](#names)), after its part and its header:
+  - `encoding`'s after the property (`files` and `X-Checksum`: `filesXChecksum`);
+  - `prefixEncoding`'s after `part` and the position (`part0ContentLocation`);
+  - `itemEncoding`'s after `items` (`itemsContentLocation`).
+- A header's type is its `schema`'s, in the content's view, or its `content`'s as a response header's is (see [client](client.md#response-headers)). A request's `content` is the text the call passes, `String`, as a parameter's is.
+- A field is that type, nullable but where the header is required, or a `List` of it where it has a value for each part (a property whose type is a list, or `itemEncoding` in a body that is an array). The field is nullable but where the call must pass it: where the header is required, and of the one body a required body is sent as.
+- A getter is a `List` of that type for each part, nullable but where the header is required, or else that type, nullable.
+- A multipart body with an `itemSchema` (3.2) has them in its items: a `Stream` of records of its value (`value`) and its headers. Each is named after its header (`contentRange`), of its type, nullable but where `itemEncoding` and every entry of `prefixEncoding` require it: `Stream<({Uint8List value, String contentRange, int? xPart})>`.
+- Encoding Objects that state a header of one name (in any case) must read it alike (its type, `explode` and `content`); otherwise it is an error.
+
+## Names
+
+- **Types** are PascalCase from the schema's name (`simple-user` is `SimpleUser`). One that would start with a digit gets `$` (`$200Response`), and one without letters or digits is `$`.
+  - A name that is taken or reserved gets the smallest number from 2 that frees it (`List2`, `User2`). The names free as they are are given first, in document order, so `User2` keeps its name beside `user` and `User`.
+  - A schema of `components.schemas` numbered because another one there has its name is warned of, as adding a schema before it renames it (`named User3, as user is named User`). Other names are numbered without a warning.
+- **Reserved** type names are:
+  - the types the generated code names: `Object`, `String`, `List`, `Map`, `MapEntry`, `Never`, `Null`, `FormatException`, `Uint8List`, `Iterable`, `Future`, `FutureOr`, `Uri`, `Deprecated`, `Function`, `Record`, `Enum`, `StateError`, `Set`, `UnsupportedError`, `ArgumentError`, `Exception`, `StringBuffer`, `Type`, `Stream`, and `IgataTResult`, the type parameter of the results' `when`;
+  - the runtime's, each with the prefix `Igata`, so that a schema named `PartHeader` or `BinaryContent` keeps its name: `IgataClient`, `IgataSend`, `IgataOperation`, `IgataQueryOperation`, `IgataMutationOperation`, `IgataResult`, `IgataDataResult`, `IgataOtherResult`, `IgataStatusException`, `IgataResponseBodyException`, `IgataResponseHeaderException`, `IgataPathParameterError`, `IgataRawRequest`, `IgataRawResponse`, `IgataHttpFetch`, `IgataMultipartPart`, `IgataPartHeader`, `IgataBinaryContent`, `IgataServerSentEvent`;
+  - `IgataOmittable`, `IgataOmitted` and `IgataPresent`;
+  - the API's own: `ApiSchema`, `ApiClient`, `ApiOperationBase`, `ApiServers` and `ApiOperations` for `--name Api`;
+  - for `freezed`, the names its generated code declares or reads, and for `equatable`, the types its library exports (see [serializers](serializers.md#names)).
+- **Order:** names are given in this order:
+  1. the named schemas;
+  2. the declarations made from them (`PetInput`, inline types);
+  3. the operations' (`GetPetOperation`, `GetPetResult`, and `UploadAssetServers` for one with servers of its own);
+  4. the results' variants: each result's in document order, then its others, `GetPetResultOther`, its `GetPetResultUnexpected`, and the extension on its `Future`, `GetPetResultFuture`;
+  5. the inline types.
+- **Declarations** are written in the order they are made:
+  - The named schemas are made in document order, but one that another refers to is made where that one reaches it (`Order`, with a `User` field, comes before `User` wherever the document has it).
+  - A class or union comes before the types made inside it, a `typedef` after the types it names.
+  - The operations' inline types come last.
+- **Inline declarations** are named after where they are, from the owner's Dart name:
+  - a property's: `UserRole`;
+  - an array's items: `TagsItem` (a reserved `List` is `List2`, its items `List2Item`); a `prefixItems` position, by its number from 1: `PairItem1`;
+  - a union member's: by its `title`, or else by its kind and its number from 1 among the members (an object `PetObject1`, the items of a list `PetList2Item`);
+  - an operation's request body: `CreateItemRequest`; its response: `GetReportResponse200` (`DeleteThingsResponseDefault`); the items of a stream: `WatchEventsResponse200Item`; a response header: `GetReportResponse200XMode`; a parameter: `ListOrgItemsFilter`; a body of several media types: `ReplaceItemBody`.
+
+  A write view's inline declaration is the read view's name with `Input` where the read view has a declaration; otherwise it is named after where it is.
+- **Members** (properties, parameters, response headers, server variables) are lowerCamelCase: `user_id` is `userId`, `ID` is `id`, `HTMLBody` is `htmlBody`, `+1` is `plus1`.
+  - These get `$` (`default$`): a Dart word (`default`, `new`, `class`, …, and `dynamic`, `int`, `double`, `num`, `bool`, `await`, `yield`); a member every class has or the generated code declares (`hashCode`, `runtimeType`, `toString`, `noSuchMethod`, `toJson`, `fromJson`, `copyWith`); `identical`, which `==` calls; and `override`, which annotates the members.
+  - Names that would be the same are numbered. So is a parameter named as a member of the operation's class (`server`, `body`, `contentType`, `method`, `pathSegments`, `queryParametersAll`, `toRawRequest`, `decodeResponse`, `readsStream`, `send`): `content_type` is `contentType2`. So is a response header named as a member of its result's variant (`status`, `response`, `data`, `dataOrThrow`, `dataOrNull`, `when`, `maybeWhen`): `Status` is `status2`.
+- **Enum values** are named as members are, from the value: `say "hi"` is `sayHi`, `1` is `$1`, `-1` is `minus1`, `1.5` is `$1_5`, `true` is `true$`.
+  - An object or array is `value` and its position (`value1`).
+  - In a `oneOf` of values, a member that lists one value and has a `title` names it by the title.
+  - A Dart word, `values`, `index`, `json`, `compareTo`, `hashCode`, `runtimeType`, `toString`, `noSuchMethod`, `toJson`, `fromJson` and `override` get `$`.
+- **Operations** are named by `operationId`, in lowerCamelCase (`getUser`, with `GetUserOperation` and `GetUserResult`). Without one, or with an empty one, they are named by method and path: `GET /users/{id}` is `getUsersById`, `GET /orgs/{org}/repos/{repo}` is `getOrgsByOrgReposByRepo`.
+  - A Dart word (as for members), or a member of the client the methods extend (`send`, `baseUrl`, `withFetch`, `withHeaders`, `withContext`, `withSend`, `hashCode`, `runtimeType`, `toString`, `noSuchMethod`), gets `$`: `send` is `send$`, with `SendOperation`.
+  - An `operationId` two operations have is an error, an empty one too, as OpenAPI requires it to be unique among all operations the API describes. So is the `operationId` of an Operation Object reached through a Path Item that two paths share (a `$ref` or a YAML alias), which describes an operation under each.
+  - Where two operations take the same name otherwise (`list_items` and `listItems`, `/user-groups` and `/user_groups`, a Path Item without `operationId` at two paths), the first by method, then by path, as written, keeps it. The others are numbered (`listItems2`), with a warning (`named listItems2, as GET /items is named listItems`).
+
+## Doc comments
+
+- A declaration's or field's doc comment is its `title`, an empty line, its `description`, an empty line, then `` Default: `<JSON>` `` for a `default` and a line for each value constraint it has (below).
+- Each is written as the document writes it (Markdown, which `dart doc` reads as CommonMark), lines trimmed at their end, without the empty lines it ends with (a YAML block ends with a line break).
+- A value that has backticks is written between more of them than it has in a row, inside spaces, as a CommonMark code span is.
+
+### Value constraints
+
+- The value constraints are noted in this order, each where the schema admits values of its kind:
+  - numbers: `` Minimum: `0` ``, `` Exclusive minimum: `0` ``, `` Maximum: `100` ``, `` Exclusive maximum: `1` ``, `` Multiple of: `0.01` ``;
+  - strings: `` Min length: `1` ``, `` Max length: `5000` ``, `` Pattern: `^[a-z]+$` `` (the pattern as it is, not as JSON);
+  - arrays: `` Min items: `1` ``, `` Max items: `10` ``, `Unique items`;
+  - objects: `` Min properties: `1` ``, `` Max properties: `5` ``.
+
+  A number is written as Dart writes it (`0.5`, `1.0`, `1.7976931348623157e+308`). So `{ type: string, minimum: 1 }` notes nothing, nor `{ minItems: 1, allOf: [{ type: object }] }`, which admits objects alone.
+- None is noted where the schema's values are listed, which meet them: by an `enum`, or `const` in 3.1 and 3.2, or the keywords that fix them (see [Values](#values)), of its own, of an `allOf` member or a `$ref` target, or of every `oneOf` / `anyOf` member that admits a value but `null`.
+- Nor is a value JSON Schema does not define (a bound that is not a number, a count that is not a non-negative integer, a `multipleOf` that is not positive, `uniqueItems: false`), nor a number a `double` does not hold as it is (`1e400`).
+- In 3.0, `minimum` beside `exclusiveMinimum: true` is `Exclusive minimum`, and `maximum` beside `exclusiveMaximum: true` `Exclusive maximum`.
+
+### What a schema meets
+
+- What a schema does not state of its title, description and default is, in this order:
+  1. that of the first of its `allOf` members that does;
+  2. that of the member of each `oneOf` / `anyOf` it meets (its own, or one an `allOf` member or a `$ref` target has) that alone admits a value but `null`;
+  3. that of its `then` or `else` that alone does.
+- Its value constraints are its own and those of all these, which its values meet.
+  - Of a keyword several state, the one that admits fewest values is noted: the greatest `minimum`, `exclusiveMinimum`, `minLength`, `minItems` and `minProperties`, the least `maximum`, `exclusiveMaximum`, `maxLength`, `maxItems` and `maxProperties`.
+  - Each different `pattern` and `multipleOf` is noted, in that order, on a line of its own: `{ type: string, minLength: 1, allOf: [{ minLength: 3, pattern: "^a" }, { pattern: "b$" }] }` notes `` Min length: `3` ``, `` Pattern: `^a` `` and `` Pattern: `b$` ``.
+- Where its type is the class made for one member, the types of the others left out (see [Unions](#unions)), that member's title, description and default are the schema's where it states none. Its value constraints are not, as the values of the others need not meet them.
+- A field that several of the schemas met declare (see [Properties](#properties)) is documented the same way: by the first of its declarations, in the order of its fields, that states each annotation, and by the value constraints of all of them.
+- A `$ref` target's own annotations document the target's declaration, not what refers to it.
+
+### Parameters, deprecation and operations
+
+- A parameter's doc comment is its `description`, then its `schema`'s `Default:` and value constraints (none for a parameter with `content`).
+- `deprecated: true` on a schema, property, parameter or operation is `@Deprecated('deprecated by the API description')`. The generated files ignore `deprecated_member_use_from_same_package`, as they use those declarations themselves.
+- An operation's doc comment is its `summary` and `description`, and its method and path (`` `GET /pets/{id}` ``). A result variant's is the response's `description` and the status (`` `200` ``).
 
 ## Objects and maps
 
@@ -241,84 +422,6 @@ Otherwise a list does not say which items match, and `contains` is ignored with 
 - Where no listed value has a fraction, a number written with a zero fraction is an `int` (`5e2` is `500`). Otherwise each value is the Dart number its notation gives (`1e10` among fractions is `10000000000.0`).
 - On the web, Dart numbers are JavaScript numbers: integers past 2^53 lose precision when decoded, and an `enum` or `const` integer past 2^53 does not compile (`The integer literal … can't be represented exactly in JavaScript`).
 
-## Unions
-
-- `oneOf`, `anyOf` and `type` of several kinds are a sealed class, `Pet`, with a variant per member, in the members' order. A `switch` over it is checked for exhaustiveness.
-- These members are their own declaration, which implements the union (`final class Cat implements Pet`), with no wrapper:
-  - a named object schema, or a named union or `enum`;
-  - a tuple's class (see [Arrays](#arrays)). A member whose tuple's class is another member's, item for item, is that member.
-- Any other member is a variant that holds the member's value as `value`, made with it as the one positional argument (`ScalarString('a')`).
-- Variants are named after the union and the member's `title`, or else what it is:
-  - `Object1`, `Object2`: by the position of the member in its `oneOf` or `anyOf`. This holds also where that is an `allOf` member's, and where a member of several kinds makes variants of other kinds before it: `type: [object, string], anyOf: [{ required: [b] }, { required: [a] }]` with no object requiring `b` is `String` and `Object2`.
-  - `List`, `StringList`, `NumList`, `Map`, `StringMap`, `String`, `Num`, `Double`, `Int`, `Bool`, `Bytes` (a part's `IgataBinaryContent`), `Variant<N>`.
-  - A `typedef`'s `$ref` is `<Union><Target>`.
-  - A member that lists values is named by the kinds of the values left (`String`, `Int`, `Num`).
-  - A word that starts with the union's name and goes on with another word or a digit is the variant's name alone: `JsonList` (a list of `Json`) in `Json`, `Pet2List` in `Pet`.
-  - Names that would be the same are numbered.
-- Members of the same Dart type are one (two `typedef`s of one type too).
-- A member whose values another member's type holds is left out: `int` beside `num`, a string `enum` beside `String`, a list beside `List<Object?>`, a map or class beside `Map<String, Object?>` (`oneOf: [integer, number]` is `num`). In `anyOf`, so are a list whose items another list's hold, and a class whose every value another class holds field by field.
-- One member left is the type itself, also where a member refers to the union (`anyOf: [{ $ref: Tree }, {}]` is `Object?` though `Tree` refers to it). But where that type would make a `typedef` refer to itself, the union is declared, with that one variant: `Chain: { anyOf: [{ type: array, items: { $ref: Chain } }, { type: array, items: { $ref: Chain }, minItems: 1 }] }` is `sealed class Chain` with `ChainList`.
-- Members that only list values are one `enum` of them all.
-- A union outside a named schema whose members are primitives or references to named schemas, with no `discriminator`, is named after them, `StringOrNum`. One declaration serves every union of the same members. Where its members are of kinds apart (one number type at most), one member admits a value at most, so an `anyOf` of them is that `oneOf`.
-- `type: [object, array, string, number, boolean]` variants come in that order; `oneOf` / `anyOf` ones in the members'. A member of several kinds is a variant of each, in that order, also one of every kind whose objects or arrays it says something of (a closed object, a required key): its kinds are not a union of their own in the union.
-- An `anyOf` value that several members match decodes as the first of them in the order below; a property only another of them declares is not kept.
-- The sides of an `if` / `then` / `else` (see [`not`, `if` / `then` / `else`, `unevaluated*`](#not-if--then--else-unevaluated)) and the classes `dependentRequired` and `dependentSchemas` make (see [Objects and maps](#objects-and-maps)) are variants as members are. A side or class that is a union of its own is a union that implements this one. They are named by the title of `then`, `else` or the dependent schemas they meet, else by what they are (`Object1`, `Object2`, by position).
-
-### `oneOf`
-
-- A value two `oneOf` members admit is in neither:
-  - one both list, also where only one lists it and the other's keywords admit it (`{ type: string, enum: [a, b], oneOf: [{ maxLength: 1 }, { pattern: "^a" }] }` is `b`; `oneOf: [{ enum: [[1], x] }, { enum: [[1], y], minItems: 1 }]` is `x` and `y`);
-  - `{}`, where it is the one object of two members (closed to every key, or `maxProperties: 0`).
-- A member that admits every value (`{}`, `true`, annotations alone, properties that admit any value) is in two with every value of another. So the `oneOf` admits what no other member admits, as `not` leaves it; of a member of `contains` alone, the arrays none of whose items it admits.
-  - `{ type: object, properties: { a, b }, oneOf: [{ required: [a] }, {}] }` is a class without `a`.
-  - `{ type: array, items: { type: [string, number] }, oneOf: [{ contains: { type: number } }, {}] }` is `List<String>`.
-  - Two such members admit no value.
-- A kind two members admit every value of is in neither, as a member without `type` admits every value of the kinds its keywords do not ask of: `oneOf: [{ required: [a] }, { required: [b] }]` admits no array, string, number, boolean or `null`, only objects.
-- Any member is left out where other members admit each of its values, as a Dart type says what they do not admit (or a type for each of their properties and required keys: the objects whose `a` is no number, those whose `b` is no string). Its values are left out of the others where a Dart type says them; where none does, as in the arrays none of whose items `contains` admits, the others keep them.
-  - In `oneOf: [{ type: object, properties: { a }, additionalProperties: false }, { type: object, properties: { b: { type: string } } }]`, every object of the first has no `b`, so the second admits it too, and the type is the second's.
-  - In `oneOf: [Cat, Dog, Lizard]`, where `Lizard` is an object of an optional string `petType` and `Cat` and `Dog` require one, `Lizard` admits every `Cat` and every `Dog`. These so match two members, and the type is `Lizard`, whatever the `discriminator` says.
-- A member that asks only keys, some of which another asks too, is told from it by them instead: in `oneOf`, members that only add required keys to what they share exclude each other's keys. `{ properties: { a, b }, oneOf: [{ required: [a] }, { required: [b] }] }` is `ChoiceObject1`, with `a` required and `b` absent, and `ChoiceObject2`, with `b` required and `a` absent.
-
-### Decoding unions
-
-A union's `fromJson` picks its variant this way:
-
-1. By the JSON value's kind (null, boolean, integer, number, string, array, object): where one variant takes that kind, it is that one. A value that is not JSON, of a variant that takes none, is that variant: an `IgataBinaryContent` the variant of binary content (`Bytes`), a `Stream` the first variant whose `Stream` type it is (`Stream<Item>`, as Dart's `is` tells).
-2. Among objects, by the `discriminator`'s property. Its value selects a member where it is in its `mapping` (naming the schema a member refers to, or an inline member by its URI, `#/components/schemas/Pet/oneOf/2`), or where it is the name of the schema a member refers to (`Cat` for `{ $ref: '#/components/schemas/Cat' }`, keywords beside the `$ref` or not). A name selects its schema:
-   - in 3.1 and 3.2, unless `mapping` has that value, so `mapping: { Cat: Dog }` makes `Cat` select `Dog`;
-   - in 3.0, where no value of `mapping` names `Cat`.
-
-   In 3.2 an object without the property, or with a value it does not list, is tried as the member `defaultMapping` names first. A value it does not list goes on to the next steps. So does one whose member does not decode it, as the `discriminator` does not change what the schema accepts.
-3. By a property every candidate fixes to its own value (`const`, an `enum` of one value).
-4. By the keys each candidate requires, and those it cannot have (absent keys, the keys a closed object does not allow).
-5. The candidates left are tried in turn, the most specific first (one whose values another holds before that one), then in document order. One that fails passes to the next, and the last one's failure is the union's.
-
-Where two `oneOf` variants that take objects cannot be told apart by what decoding checks (kinds, required keys, the keys a closed object allows, absent keys, fixed values), the later one gets a warning: `decoded as ValueObject2 only where #/components/schemas/Value/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart`. There is none where both have a value of the `discriminator` (or one has and `defaultMapping` names the other), nor in `anyOf`, which takes the first match anyway, nor for variants of listed values.
-
-## Read and write views
-
-- A response's schemas are read as the API sends them: a `writeOnly` property is left out. A request's (parameters and body) are read as the API receives them: a `readOnly` property is left out.
-- A named schema with a property a view leaves out, its own or one of a schema it refers to, has a declaration for each view, `Pet` and `PetInput`.
-  - The second is made right after the first, so after the declarations the first made.
-  - There are two also where nothing else tells them apart, as where a `oneOf` keeps the key out of the objects of the members that do not require it.
-  - Otherwise there is one, as there is for one that admits no value (`Never`).
-- In 3.0, a property left out of a view is left out of the whole schema it is in, whatever else lists it. `required` (next to it, next to its `$ref`, or in a member) does not bring it back, as OpenAPI 3.0 says `required` takes effect on the other side only.
-- In 3.1 and 3.2, where `readOnly` and `writeOnly` are annotations, one the object requires is kept in both views, required, as every object has it whichever way it goes (OpenAPI 3.1 notes that an API may ignore a required `readOnly` property it receives). In a `oneOf` or `anyOf`, each member's objects are as that member requires.
-- A `$ref` to a schema with such a property is the target's declaration for the view (`Pet` or `PetInput`). A reference whose other keywords add nothing in a view is the target's declaration there.
-
-## `nullable` (3.0)
-
-`nullable: true` adds `null` to the `type` next to it, as OpenAPI 3.0.3 says. So it takes no effect:
-
-- without `type` (next to `properties` alone too);
-- next to `$ref`, whose siblings 3.0 ignores;
-- next to an `enum` that does not list `null`;
-- where an `allOf` member does not admit `null`.
-
-The `null` it adds to several `oneOf` members matches more than one, so it is in none.
-
-Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nullable: true`) reads `nullable: true` that way, wherever it is: without `type`, next to `$ref`, next to `enum`.
-
 ## `$ref`
 
 ### Resolution
@@ -409,107 +512,6 @@ Otherwise it is ignored, with a warning (`if / then / else is ignored: Dart has 
 - With one, they apply to what the schema's parts leave: `false` closes each class to the keys evaluated, and a schema is `Map<String, V> additionalProperties` for the rest.
 - One `if` / `then` / `else`, the schema's or an `allOf` member's, read part by part as above (a class each, one list, or the one part that holds), evaluates in each part: each class is closed to the keys its parts evaluate.
 - Where what is left depends on which `anyOf` member matches, on another `if` / `then` / `else` (one of several, one that is ignored, an `if` alone), or on `dependentSchemas`, they are ignored, with a warning (`unevaluatedProperties is ignored: which keys are left to it depends on …`).
-
-## Decoding
-
-- Every class, union and `enum` has `fromJson(Object? json, [String path = r'$'])`, which takes what `jsonDecode` gives, and `toJson()`. Operations decode response bodies with them, and a body type that is a `List` or `Map` decodes item by item. `path` is where `json` is, for the message.
-- A value the type does not hold throws `FormatException('<where>: expected <what>, got <kind>')`. The runtime wraps it in `IgataResponseBodyException` (in `IgataResponseHeaderException` for a response header).
-  - `<where>` is a JSON path from `$`: `.key` for a property or map key (as it is), `[i]` for an array item: `$.items[1].id`.
-  - `<kind>` is `null`, `a boolean`, `a number`, `a string`, `an array` or `an object`.
-  - `<what>` is `a string`, `an integer`, `a number`, `a boolean`, `an array`, `an object`, `null`, `a value` (any but `null`), `no value` (an absent key, `Never`), `binary content` (an `IgataBinaryContent`, which only the Dart value given to `fromJson` is), `an array of <n> items` (a tuple's class), `one of "a", "b"` (an `enum`), the value of a fixed property (`"item"`), or `a value of <Union>`.
-  - Listed values are written as JSON: `one of "say \"hi\"", {"a": 1}`.
-- A required key that is missing is `<where>: missing required key <key>`, at the object.
-- A union fails where its last candidate fails, or, where no variant takes the value, at the union: `$.value: expected a value of Value, got a boolean`.
-- Decoding checks what the Dart type holds: kinds, required and absent keys, listed and fixed values. It does not check `pattern`, lengths, ranges, `multipleOf`, `format`, `uniqueItems`, or the keys a closed object neither declares nor rules out.
-
-## Media types
-
-- Media types are of these kinds, compared without parameters and case:
-  - JSON: `application/json`, `+json`, and the ranges `*/*` and `application/*`;
-  - JSON Lines: `application/jsonl`, `application/x-ndjson`;
-  - JSON text sequences: `application/json-seq`, `+json-seq`;
-  - events: `text/event-stream`;
-  - text: `text/*`, `application/xml`, `+xml`;
-  - forms: `application/x-www-form-urlencoded` and `multipart/*`;
-  - bytes: any other media type.
-- A media type is read as HTTP writes one (`type/subtype`, then `; name=value` parameters), with `package:http_parser`. A `content` key, a `contentMediaType` (3.1, 3.2) or an item of an Encoding Object's `contentType` list that is not one is an error (`#/paths/~1r/post/requestBody/content/json: not a media type`).
-- A JSON body is its schema's type (`Object?` without a schema), and a text body `String`. A bytes body is `IgataBinaryContent` in a request (bytes or a stream, see [client](client.md#binary-content)) and `Uint8List` in a response. A wildcard's body whose schema is binary is bytes.
-
-### Streams
-
-- JSON Lines, JSON text sequences and events, the sequential media types of OpenAPI 3.2, are a `Stream` of their items (see [client](client.md#streams)). It is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), in the content's view. Without one, `T` is `Object?` for JSON Lines and JSON text sequences, and the runtime's `IgataServerSentEvent` for events.
-- So is a multipart body with an `itemSchema` (3.2): its items are its parts, each typed as a multipart array's item is (binary content `IgataBinaryContent` sent, `Uint8List` received).
-- Their `schema`, which describes the content whole, is read for its errors and warnings only, and so is the `itemSchema` of any other media type.
-
-### Forms and multipart
-
-- A request's form body is its schema's type (`Map<String, Object?>` without one), encoded by its `encoding`.
-- A request's multipart body has fields of their schemas' types, binary ones `IgataBinaryContent` (`List<IgataBinaryContent>` for an array of them). So do each member of a multipart body that is a union, and the members of a part that is a union.
-- Such a body, member or part with bytes in it is declared where it is: `CreateItemRequest`, `CreateItemRequestFile`, a member named as variants are (not after its members, as other unions of references are). This holds also where it is a `$ref`, whose declaration has `String` there. One without bytes is its schema's type.
-- A multipart body that is an array (3.2), whose items are its parts, is its schema's type. Its binary items are `IgataBinaryContent`: `List<IgataBinaryContent>`, or a tuple's class with `IgataBinaryContent` items, declared where it is.
-- A response's form body is its schema's type (`Map<String, Object?>` without one).
-- A response's multipart body is its schema's type as a request's is, but its binary parts are `Uint8List` (`List<Uint8List>` for an array of them) where a request's are `IgataBinaryContent`. It is declared where it is too (`GetItemResponse200`), and read as [client](client.md#multipart-responses) says.
-
-### Binary schemas
-
-- A schema is binary where it is of `format: binary` (3.0), of `contentEncoding: binary` (in any case, as MIME reads it: the bytes as they are), or has a binary `contentMediaType` and no other `contentEncoding` (`base64` is text).
-- It is `IgataBinaryContent` as a request's bytes body or a multipart part, `Uint8List` as a response's bytes body or a multipart part, and `String` in JSON, a form or a parameter.
-- In 3.0, which does not define them, `contentEncoding` and `contentMediaType` say nothing.
-- In 3.1 and 3.2, which say bytes with them and that `format` has no effect on how content is encoded, `{ type: string, format: binary }` is `String`. Many 3.1 documents still say bytes with `format: binary`, and `--binary-format` (`binary_format: true`) reads them that way, as 3.0 does.
-
-### Headers of parts
-
-- An Encoding Object of a multipart body may state headers for its parts (`headers`). In a response it does so in 3.2 only, as 3.0 and 3.1 apply Encoding Objects to requests only.
-- Those headers are fields of the operation in a request, and getters of the result in a response (see [client](client.md#headers-of-parts)), but two: `Content-Type`, which OpenAPI ignores, and a `multipart/form-data` part's `Content-Disposition`, which names it.
-  - They come after its parameters, body and `contentType`, or after its headers, in document order: by property, then by header.
-  - Those of a form (`application/x-www-form-urlencoded`) are ignored, as OpenAPI says.
-- Each is named, as a member is ([Names](#names)), after its part and its header:
-  - `encoding`'s after the property (`files` and `X-Checksum`: `filesXChecksum`);
-  - `prefixEncoding`'s after `part` and the position (`part0ContentLocation`);
-  - `itemEncoding`'s after `items` (`itemsContentLocation`).
-- A header's type is its `schema`'s, in the content's view, or its `content`'s as a response header's is (see [client](client.md#response-headers)). A request's `content` is the text the call passes, `String`, as a parameter's is.
-- A field is that type, nullable but where the header is required, or a `List` of it where it has a value for each part (a property whose type is a list, or `itemEncoding` in a body that is an array). The field is nullable but where the call must pass it: where the header is required, and of the one body a required body is sent as.
-- A getter is a `List` of that type for each part, nullable but where the header is required, or else that type, nullable.
-- A multipart body with an `itemSchema` (3.2) has them in its items: a `Stream` of records of its value (`value`) and its headers. Each is named after its header (`contentRange`), of its type, nullable but where `itemEncoding` and every entry of `prefixEncoding` require it: `Stream<({Uint8List value, String contentRange, int? xPart})>`.
-- Encoding Objects that state a header of one name (in any case) must read it alike (its type, `explode` and `content`); otherwise it is an error.
-
-## Doc comments
-
-- A declaration's or field's doc comment is its `title`, an empty line, its `description`, an empty line, then `` Default: `<JSON>` `` for a `default` and a line for each value constraint it has (below).
-- Each is written as the document writes it (Markdown, which `dart doc` reads as CommonMark), lines trimmed at their end, without the empty lines it ends with (a YAML block ends with a line break).
-- A value that has backticks is written between more of them than it has in a row, inside spaces, as a CommonMark code span is.
-
-### Value constraints
-
-- The value constraints are noted in this order, each where the schema admits values of its kind:
-  - numbers: `` Minimum: `0` ``, `` Exclusive minimum: `0` ``, `` Maximum: `100` ``, `` Exclusive maximum: `1` ``, `` Multiple of: `0.01` ``;
-  - strings: `` Min length: `1` ``, `` Max length: `5000` ``, `` Pattern: `^[a-z]+$` `` (the pattern as it is, not as JSON);
-  - arrays: `` Min items: `1` ``, `` Max items: `10` ``, `Unique items`;
-  - objects: `` Min properties: `1` ``, `` Max properties: `5` ``.
-
-  A number is written as Dart writes it (`0.5`, `1.0`, `1.7976931348623157e+308`). So `{ type: string, minimum: 1 }` notes nothing, nor `{ minItems: 1, allOf: [{ type: object }] }`, which admits objects alone.
-- None is noted where the schema's values are listed, which meet them: by an `enum`, or `const` in 3.1 and 3.2, or the keywords that fix them (see [Values](#values)), of its own, of an `allOf` member or a `$ref` target, or of every `oneOf` / `anyOf` member that admits a value but `null`.
-- Nor is a value JSON Schema does not define (a bound that is not a number, a count that is not a non-negative integer, a `multipleOf` that is not positive, `uniqueItems: false`), nor a number a `double` does not hold as it is (`1e400`).
-- In 3.0, `minimum` beside `exclusiveMinimum: true` is `Exclusive minimum`, and `maximum` beside `exclusiveMaximum: true` `Exclusive maximum`.
-
-### What a schema meets
-
-- What a schema does not state of its title, description and default is, in this order:
-  1. that of the first of its `allOf` members that does;
-  2. that of the member of each `oneOf` / `anyOf` it meets (its own, or one an `allOf` member or a `$ref` target has) that alone admits a value but `null`;
-  3. that of its `then` or `else` that alone does.
-- Its value constraints are its own and those of all these, which its values meet.
-  - Of a keyword several state, the one that admits fewest values is noted: the greatest `minimum`, `exclusiveMinimum`, `minLength`, `minItems` and `minProperties`, the least `maximum`, `exclusiveMaximum`, `maxLength`, `maxItems` and `maxProperties`.
-  - Each different `pattern` and `multipleOf` is noted, in that order, on a line of its own: `{ type: string, minLength: 1, allOf: [{ minLength: 3, pattern: "^a" }, { pattern: "b$" }] }` notes `` Min length: `3` ``, `` Pattern: `^a` `` and `` Pattern: `b$` ``.
-- Where its type is the class made for one member, the types of the others left out (see [Unions](#unions)), that member's title, description and default are the schema's where it states none. Its value constraints are not, as the values of the others need not meet them.
-- A field that several of the schemas met declare (see [Properties](#properties)) is documented the same way: by the first of its declarations, in the order of its fields, that states each annotation, and by the value constraints of all of them.
-- A `$ref` target's own annotations document the target's declaration, not what refers to it.
-
-### Parameters, deprecation and operations
-
-- A parameter's doc comment is its `description`, then its `schema`'s `Default:` and value constraints (none for a parameter with `content`).
-- `deprecated: true` on a schema, property, parameter or operation is `@Deprecated('deprecated by the API description')`. The generated files ignore `deprecated_member_use_from_same_package`, as they use those declarations themselves.
-- An operation's doc comment is its `summary` and `description`, and its method and path (`` `GET /pets/{id}` ``). A result variant's is the response's `description` and the status (`` `200` ``).
 
 ## Warnings and notes
 
