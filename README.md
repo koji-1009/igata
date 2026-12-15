@@ -1,6 +1,6 @@
 # igata
 
-![kanagata: types, not generated clients](doc/header.svg)
+![igata: operations as values](doc/header.svg)
 
 [![pub package](https://img.shields.io/pub/v/igata.svg)](https://pub.dev/packages/igata)
 [![GitHub license](https://img.shields.io/github/license/koji-1009/igata)](https://github.com/koji-1009/igata/blob/main/LICENSE)
