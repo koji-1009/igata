@@ -6,7 +6,7 @@
 - What Dart types cannot say is left out of the type, which then admits more than the schema:
   - value constraints, without a warning, as they are validation; the doc comment notes them instead (see [Values](#values) and [Doc comments](#doc-comments));
   - keywords that decide which kinds of values there are, with a warning (see [Warnings and notes](#warnings-and-notes)).
-- A schema with a `readOnly` property, or a `writeOnly` one, gets a second declaration for what is sent to the API, `PetInput` (see [Read and write views](#read-and-write-views)).
+- A schema with a property that a request leaves out (`readOnly`) or a response does (`writeOnly`) gets a second declaration for what is sent to the API, `PetInput`; in 3.1 and 3.2 a required one is left out of neither (see [Read and write views](#read-and-write-views)).
 - `title`, `description`, `default` and value constraints (`maxLength`, `minimum`, …) become doc comments. `deprecated: true` becomes `@Deprecated('deprecated by the API description')` (see [Doc comments](#doc-comments)).
 - The operations of `webhooks` (3.1, 3.2) and of `callbacks`, which the API sends, are not read.
 - The fields OpenAPI 3.2 adds (`$self`, `query`, `additionalOperations`, `in: querystring`, a `$ref` as a media type, `itemSchema`) are read in 3.2 documents only. `itemSchema` types the items of a stream (see [Media types](#media-types)).
