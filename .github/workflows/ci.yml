@@ -52,10 +52,6 @@ jobs:
             run: dart test test/roundtrip_test.dart --name="^equatable " --coverage=coverage/equatable --branch-coverage --coverage-package=^igata$
       # Both as LCOV; exits 1 where lib/ has a line or branch no test reaches.
       - run: dart run coverage:format_coverage --lcov --check-ignore --report-on=lib --fail-under=100 -i coverage -o coverage/lcov.info
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage/lcov.info
 
   publish-dry-run:
     runs-on: ubuntu-latest
