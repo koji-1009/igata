@@ -1,3 +1,7 @@
+## 0.2.2
+
+- README and `doc/types.md` say that in 3.1 and 3.2 a `readOnly` or `writeOnly` property the object requires is kept in both views, so it alone makes no second type (`PetInput`), as the output already did. They said any such property made one.
+
 ## 0.2.1
 
 - The README's header image has igata's alt text, `igata: operations as values`; it had kanagata's. Its codecov badge, which showed no coverage, is gone.
