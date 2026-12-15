@@ -40,7 +40,7 @@
 
 	<line class="rule" x1="600" x2="600" y1="88" y2="232" stroke-width="2"/>
 
-	<!-- an operation and the exhaustive switch its result becomes -->
+	<!-- an operation and the when its result has: a function per status, given its typed body -->
 	<g class="mono" font-size="17">
 		<text class="faint" x="628" y="94">operationId: getPet</text>
 		<text class="faint" x="628" y="122">responses:</text>
@@ -51,11 +51,11 @@
 
 		<text class="muted" x="852" y="166" font-size="22">→</text>
 
-		<text class="name" x="886" y="94">switch (await api.getPet(id: 1)) {</text>
-		<text class="name" x="906" y="122"><tspan class="type">GetPetResult200</tspan>(:final data) =&gt;</text>
-		<text class="name" x="926" y="150">data.name,</text>
-		<text class="name" x="906" y="178"><tspan class="type">GetPetResult404</tspan>() =&gt; null,</text>
-		<text class="name" x="906" y="206"><tspan class="type">GetPetResultOther</tspan>() =&gt; null,</text>
-		<text class="name" x="886" y="234">}</text>
+		<text class="name" x="886" y="94">(await api.getPet(id: 1)).when(</text>
+		<text class="name" x="906" y="122"><tspan class="type">on200</tspan>: (pet) =&gt; pet.name,</text>
+		<text class="name" x="906" y="150"><tspan class="type">on404</tspan>: (error) =&gt;</text>
+		<text class="name" x="926" y="178">error.message,</text>
+		<text class="name" x="906" y="206"><tspan class="type">onUnexpected</tspan>: () =&gt; null,</text>
+		<text class="name" x="886" y="234">)</text>
 	</g>
 </svg>
