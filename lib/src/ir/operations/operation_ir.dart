@@ -311,7 +311,7 @@ final class OperationIR({
   /// Its result's sealed class.
   required final String resultName,
 
-  /// Whether the method is safe (a `QueryOperation`).
+  /// Whether the method is safe (an `IgataQueryOperation`).
   required final bool safe,
 
   /// Its documentation.

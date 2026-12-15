@@ -25,6 +25,6 @@ typedef MinMaxItems = List<String>;
 typedef ShortTuple = List<String>;
 
 class TwoNames {
-  Omittable<Object?> b;
+  IgataOmittable<Object?> b;
   closed;
 }

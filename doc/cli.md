@@ -38,7 +38,7 @@ igata init -o lib/api -a http                        # client.dart and http_fetc
 | Option | Meaning |
 | --- | --- |
 | `-o`, `--output <dir>` | the directory (default `lib/api`) |
-| `-a`, `--adapter` | also write an `HttpFetch` over an HTTP library: `dart_io` (`io_fetch.dart`), `http` (`http_fetch.dart`, needs `http`) or `dio` (`dio_fetch.dart`, needs `dio`) |
+| `-a`, `--adapter` | also write an `IgataHttpFetch` over an HTTP library: `dart_io` (`io_fetch.dart`), `http` (`http_fetch.dart`, needs `http`) or `dio` (`dio_fetch.dart`, needs `dio`) |
 | `-f`, `--force` | overwrite files that exist |
 
 Without `--force`, where one of the files exists, `init` writes none of them and fails with exit code 73: `lib/api/client.dart: already exists (use --force to overwrite)`.
@@ -74,7 +74,7 @@ binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 
 | File | Content |
 | --- | --- |
 | `api.dart` | exports the runtime (`--client`), `models.igata.dart` and `operations.igata.dart` |
-| `models.igata.dart` | the schemas' declarations and their JSON codec; imports nothing but the runtime's `BinaryContent` and `ServerSentEvent` (`show BinaryContent, ServerSentEvent`), each where a type names it (and `freezed_annotation` under freezed, `equatable` under equatable) |
+| `models.igata.dart` | the schemas' declarations and their JSON codec; imports nothing but the runtime's `IgataBinaryContent` and `IgataServerSentEvent` (`show IgataBinaryContent, IgataServerSentEvent`), each where a type names it (and `freezed_annotation` under freezed, `equatable` under equatable) |
 | `operations.igata.dart` | the operations, their results, the client's name (`typedef ApiClient = IgataClient<ApiSchema>;`, written for a document without operations too), the extension of methods and the servers; imports `dart:typed_data` where a type is `Uint8List`, the runtime, and the models where an operation names one |
 | `client.dart` | the runtime, where `generate` writes it (above); yours from then on |
 

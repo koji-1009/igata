@@ -1,13 +1,13 @@
 /// 3.1 marks file parts with contentMediaType instead of format: binary.
 class PostAvatarsRequest {
-  BinaryContent? image;
+  IgataBinaryContent? image;
   String? thumbnail;
   String? caption;
   String? meta;
-  BinaryContent? file;
-  BinaryContent? scan;
+  IgataBinaryContent? file;
+  IgataBinaryContent? scan;
   String? encoded;
-  List<BinaryContent>? files;
+  List<IgataBinaryContent>? files;
 }
 
 // POST /avatars

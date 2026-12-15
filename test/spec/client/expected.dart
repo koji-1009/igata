@@ -16,7 +16,7 @@ sealed class ReplaceItemBody { // oneOf
 }
 
 class UploadImageRequest {
-  required BinaryContent file;
+  required IgataBinaryContent file;
   String? caption;
 }
 
@@ -117,7 +117,7 @@ query getFile: GetFileOperation -> GetFileResult {
 // PUT /files/{name}
 mutation putFile: PutFileOperation -> PutFileResult {
   required String name; // path
-  required BinaryContent body; // application/octet-stream
+  required IgataBinaryContent body; // application/octet-stream
   /// stored
   204 PutFileResult204;
   unexpected PutFileResultUnexpected;
@@ -128,11 +128,11 @@ mutation putFile: PutFileOperation -> PutFileResult {
 // GET /events
 query streamEvents: StreamEventsOperation -> StreamEventsResult {
   /// events
-  200 StreamEventsResult200: Stream<ServerSentEvent> (text/event-stream);
+  200 StreamEventsResult200: Stream<IgataServerSentEvent> (text/event-stream);
   unexpected StreamEventsResultUnexpected;
   other StreamEventsResultOther;
-  dataOrThrow: Stream<ServerSentEvent>;
-  dataOrNull: Stream<ServerSentEvent>?;
+  dataOrThrow: Stream<IgataServerSentEvent>;
+  dataOrNull: Stream<IgataServerSentEvent>?;
 }
 
 // GET /things/{id}

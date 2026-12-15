@@ -25,9 +25,9 @@ sealed class Properties { // oneOf
 }
 
 class PropertiesObject1 implements Properties {
-  Omittable<Object?> b;
+  IgataOmittable<Object?> b;
   /// any
-  Omittable<Object?> c;
+  IgataOmittable<Object?> c;
   required Object? x;
   absent 'a';
 }
@@ -66,7 +66,7 @@ sealed class Listed { // oneOf
 class ListedObject1 implements Listed {
   ListedObject1One? one;
   ListedObject1Flag? flag;
-  Omittable<Null> none;
+  IgataOmittable<Null> none;
   required Object? x;
 }
 
@@ -81,7 +81,7 @@ enum ListedObject1Flag {
 class ListedObject2 implements Listed {
   ListedObject2One? one;
   bool get flag => false;
-  Omittable<Null> none;
+  IgataOmittable<Null> none;
   required Object? y;
 }
 
@@ -93,7 +93,7 @@ enum ListedObject2One {
 class Values {
   ValuesCode? code;
   ValuesName? name;
-  Omittable<ValuesV?> v;
+  IgataOmittable<ValuesV?> v;
   ValuesW? w;
 }
 

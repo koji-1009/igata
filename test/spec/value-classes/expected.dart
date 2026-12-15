@@ -41,7 +41,7 @@ class DocPath(List<DocPath>);
 
 class Holder {
   required Tree tree;
-  Omittable<Maybe?> maybe;
+  IgataOmittable<Maybe?> maybe;
 }
 
 /// A reference that adds nothing to its type is its declaration.

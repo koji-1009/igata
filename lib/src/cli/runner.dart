@@ -352,7 +352,7 @@ final class _InitCommand(final _Runner app) extends Command<int> {
         'adapter',
         abbr: 'a',
         allowed: adapterTemplates.keys.toList(),
-        help: 'Also write an HttpFetch over this HTTP library.',
+        help: 'Also write an IgataHttpFetch over this HTTP library.',
       )
       ..addFlag('force', abbr: 'f', negatable: false, help: 'Overwrite files.');
   }

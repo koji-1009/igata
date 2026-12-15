@@ -1,5 +1,5 @@
 class SendFileRequest {
-  BinaryContent? file;
+  IgataBinaryContent? file;
 }
 
 class SendFileRequest2 {

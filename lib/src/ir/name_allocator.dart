@@ -107,19 +107,21 @@ const reservedTypes = {
   'UnsupportedError', 'ArgumentError', 'Exception', 'StringBuffer', 'Type',
   'Stream',
   // The type parameter of the results' `when`.
-  'TResult',
+  'IgataTResult',
   // The runtime's (client.dart).
-  'IgataClient', 'IgataSend', 'ApiOperation', 'QueryOperation',
-  'MutationOperation',
-  'ApiResult',
-  'ApiDataResult',
-  'ApiOtherResult',
-  'ApiStatusException',
-  'ResponseBodyException', 'ResponseHeaderException', 'PathParameterError',
-  'RawRequest', 'RawResponse', 'HttpFetch', 'MultipartPart', 'BinaryContent',
-  'ServerSentEvent', 'PartHeader',
+  'IgataClient', 'IgataSend', 'IgataOperation', 'IgataQueryOperation',
+  'IgataMutationOperation',
+  'IgataResult',
+  'IgataDataResult',
+  'IgataOtherResult',
+  'IgataStatusException',
+  'IgataResponseBodyException', 'IgataResponseHeaderException',
+  'IgataPathParameterError',
+  'IgataRawRequest', 'IgataRawResponse', 'IgataHttpFetch',
+  'IgataMultipartPart', 'IgataBinaryContent',
+  'IgataServerSentEvent', 'IgataPartHeader',
   // The models'.
-  'Omittable', 'Omitted', 'Present',
+  'IgataOmittable', 'IgataOmitted', 'IgataPresent',
 };
 
 /// The names freezed's code declares beside a type `N`: `NPatterns`, and

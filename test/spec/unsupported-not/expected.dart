@@ -27,12 +27,12 @@ typedef PartlyRef = MaybeNull;
 /// A warning in a schema of two types is reported once.
 class TwoViews {
   int? id;
-  Omittable<Object?> x;
+  IgataOmittable<Object?> x;
 }
 
 /// A warning in a schema of two types is reported once.
 class TwoViewsInput {
-  Omittable<Object?> x;
+  IgataOmittable<Object?> x;
 }
 
 /// unevaluatedProperties with nothing beside it to evaluate is additionalProperties; the warning is where it is.

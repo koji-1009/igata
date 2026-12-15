@@ -100,45 +100,47 @@ String emitModels(
 void _omittable(CodeWriter w) {
   w
     ..line()
-    ..line('/// A property that may be left out: [Omitted], or [Present] with')
+    ..line(
+      '/// A property that may be left out: [IgataOmitted], or [IgataPresent] with',
+    )
     ..line('/// its value, which may be `null`.')
-    ..block('sealed class Omittable<T> {', () {
-      w.line('const Omittable();');
+    ..block('sealed class IgataOmittable<T> {', () {
+      w.line('const IgataOmittable();');
     })
     ..line()
     ..line('/// A property left out.')
-    ..block('final class Omitted<T> extends Omittable<T> {', () {
+    ..block('final class IgataOmitted<T> extends IgataOmittable<T> {', () {
       w
         ..line('/// The property left out.')
-        ..line('const Omitted();')
+        ..line('const IgataOmitted();')
         ..line()
         ..line('@override')
-        ..line('bool operator ==(Object other) => other is Omitted;')
+        ..line('bool operator ==(Object other) => other is IgataOmitted;')
         ..line()
         ..line('@override')
         ..line('int get hashCode => 0;')
         ..line()
         ..line('@override')
-        ..line("String toString() => 'Omitted()';");
+        ..line("String toString() => 'IgataOmitted()';");
     })
     ..line()
     ..line('/// A property present, with its value.')
-    ..block('final class Present<T> extends Omittable<T> {', () {
+    ..block('final class IgataPresent<T> extends IgataOmittable<T> {', () {
       w
         ..line('/// The property with [value].')
-        ..line('const Present(this.value);')
+        ..line('const IgataPresent(this.value);')
         ..line()
         ..line('/// The value.')
         ..line('final T value;')
         ..line()
         ..line('@override')
         ..line('bool operator ==(Object other) =>')
-        ..line('    other is Present && _deepEquals(value, other.value);')
+        ..line('    other is IgataPresent && _deepEquals(value, other.value);')
         ..line()
         ..line('@override')
         ..line('int get hashCode => _deepHash(value);')
         ..line()
         ..line('@override')
-        ..line(r"String toString() => 'Present($value)';");
+        ..line(r"String toString() => 'IgataPresent($value)';");
     });
 }

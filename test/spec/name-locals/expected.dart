@@ -21,7 +21,7 @@ class SendFormRequest {
 }
 
 class UploadRequest {
-  BinaryContent? file;
+  IgataBinaryContent? file;
 }
 
 /// Parameters may be named as what the generated methods declare.

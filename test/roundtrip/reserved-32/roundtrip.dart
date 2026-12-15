@@ -12,7 +12,7 @@ const value = "a/b?c#d[e]&f=g+h;i,j@k:l\$m!n'o(p)q*r%2Fs%zz é";
 const plain = "a/b?c#d[e]&f=g+h;i,j@k:l\$m!n'o(p)q*r é";
 
 /// The body of [request] as UTF-8 text.
-String text(RawRequest request) => utf8.decode(request.body!);
+String text(IgataRawRequest request) => utf8.decode(request.body!);
 
 void main() {
   test('in 3.2, allowReserved keeps the reserved characters a path, a query '
@@ -47,7 +47,7 @@ void main() {
       expect(
         () => GetFilesByPathOperation(path: path).toRawRequest(null),
         throwsA(
-          isA<PathParameterError>().having(
+          isA<IgataPathParameterError>().having(
             (e) => e.parameter,
             'parameter',
             'path',

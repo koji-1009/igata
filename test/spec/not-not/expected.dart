@@ -24,12 +24,12 @@ class Required {
 }
 
 /// Values of other kinds pass required.
-sealed class Present2 { // oneOf
-  Present2Object1,
-  Present2String(String),
+sealed class Present { // oneOf
+  PresentObject1,
+  PresentString(String),
 }
 
-class Present2Object1 implements Present2 {
+class PresentObject1 implements Present {
   required Object? a;
 }
 

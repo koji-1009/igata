@@ -21,12 +21,12 @@ sealed class InviteUsersRequest { // anyOf
 }
 
 class InviteUsersRequestObject1 implements InviteUsersRequest {
-  BinaryContent? users;
+  IgataBinaryContent? users;
   required String group;
 }
 
 class InviteUsersRequestObject2 implements InviteUsersRequest {
-  BinaryContent? users;
+  IgataBinaryContent? users;
   required int guild;
 }
 
@@ -36,11 +36,11 @@ sealed class AttachRequest { // oneOf
 }
 
 class AttachRequestObject1 implements AttachRequest {
-  required BinaryContent file;
+  required IgataBinaryContent file;
 }
 
 class ScanRequest {
-  required BinaryContent file;
+  required IgataBinaryContent file;
 }
 
 // POST /invites

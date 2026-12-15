@@ -25,7 +25,7 @@ void others(GetPetResult result) {
   }
 }
 
-void sentOther(ApiStatusException<GetPetResultOther> e) {
+void sentOther(IgataStatusException<GetPetResultOther> e) {
   switch (e.result) {
     case GetPetResult200(): // expect_error: pattern_never_matches_value_type
       break;

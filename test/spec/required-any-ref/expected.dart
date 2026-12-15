@@ -10,7 +10,7 @@ class Box {
   required Name c;
   required Anything n;
   required Anything both;
-  Omittable<Anything> d;
+  IgataOmittable<Anything> d;
 }
 
 class Narrowed {

@@ -7,7 +7,7 @@ import 'api.dart';
 
 /// What [request] sends as its body, its boundary `B`, each byte a
 /// character.
-Future<String> sent(RawRequest request) async {
+Future<String> sent(IgataRawRequest request) async {
   final boundary = RegExp('boundary=(.*)')
       .firstMatch(request.headers['content-type']!)![1]!;
   final bytes =
@@ -18,12 +18,12 @@ Future<String> sent(RawRequest request) async {
 
 /// A response of [contentType] (`multipart/<subtype>` with the boundary `B`
 /// by default) whose body is [body], each character a byte.
-RawResponse multipart(
+IgataRawResponse multipart(
   String body, {
   String subtype = 'mixed',
   String? contentType,
   int status = 200,
-}) => RawResponse(
+}) => IgataRawResponse(
   statusCode: status,
   headers: {
     'content-type': [contentType ?? 'multipart/$subtype; boundary=B'],
@@ -32,19 +32,20 @@ RawResponse multipart(
 );
 
 /// The same as a stream of one byte a chunk.
-RawResponse charwise(String body, {required String subtype}) => RawResponse(
-  statusCode: 206,
-  headers: {
-    'content-type': ['multipart/$subtype; boundary=B'],
-  },
-  bodyStream: Stream.fromIterable([
-    for (final byte in latin1.encode(body)) [byte],
-  ]),
-);
+IgataRawResponse charwise(String body, {required String subtype}) =>
+    IgataRawResponse(
+      statusCode: 206,
+      headers: {
+        'content-type': ['multipart/$subtype; boundary=B'],
+      },
+      bodyStream: Stream.fromIterable([
+        for (final byte in latin1.encode(body)) [byte],
+      ]),
+    );
 
-/// Matches the [ResponseHeaderException] for [header] with [message].
+/// Matches the [IgataResponseHeaderException] for [header] with [message].
 Matcher headerException(String header, String message) => throwsA(
-  isA<ResponseHeaderException>()
+  isA<IgataResponseHeaderException>()
       .having((e) => e.header, 'header', header)
       .having((e) => e.message, 'message', message),
 );
@@ -60,8 +61,8 @@ void main() {
       final request = UploadOperation(
         body: UploadRequest(
           files: [
-            BinaryContent(Uint8List.fromList([1]), filename: 'a'),
-            BinaryContent(Uint8List.fromList([2]), filename: 'b'),
+            IgataBinaryContent(Uint8List.fromList([1]), filename: 'a'),
+            IgataBinaryContent(Uint8List.fromList([2]), filename: 'b'),
           ],
           meta: const UploadRequestMeta(title: 't'),
         ),
@@ -99,7 +100,10 @@ void main() {
       expect(
         () => UploadOperation(
           body: UploadRequest(
-            files: [BinaryContent(Uint8List(0)), BinaryContent(Uint8List(0))],
+            files: [
+              IgataBinaryContent(Uint8List(0)),
+              IgataBinaryContent(Uint8List(0)),
+            ],
           ),
           filesXChecksum: const ['c1'],
         ).toRawRequest(null),
@@ -116,7 +120,7 @@ void main() {
     test('a value with a line break throws ArgumentError', () {
       expect(
         () => UploadOperation(
-          body: UploadRequest(files: [BinaryContent(Uint8List(0))]),
+          body: UploadRequest(files: [IgataBinaryContent(Uint8List(0))]),
           filesXChecksum: const ['a\r\nX-Other: b'],
         ).toRawRequest(null),
         argumentError('X-Checksum'),
@@ -174,12 +178,12 @@ void main() {
       final request = PutRangesOperation(
         body: Stream.fromIterable([
           (
-            value: BinaryContent(Uint8List.fromList([1])),
+            value: IgataBinaryContent(Uint8List.fromList([1])),
             contentRange: 'bytes 0-0/2',
             xPart: 1,
           ),
           (
-            value: BinaryContent(Uint8List.fromList([2])),
+            value: IgataBinaryContent(Uint8List.fromList([2])),
             contentRange: 'bytes 1-1/2',
             xPart: null,
           ),
@@ -227,7 +231,7 @@ void main() {
           '\r\n'
           '$quoted\r\n'
           '--B--\r\n';
-      SendEncodedOperation operation(BinaryContent file) =>
+      SendEncodedOperation operation(IgataBinaryContent file) =>
           SendEncodedOperation(
             body: SendEncodedRequest(file: file, text: 'a=b é${'x' * 70}'),
             fileContentTransferEncoding: 'base64',
@@ -235,14 +239,14 @@ void main() {
             textContentTransferEncoding: 'Quoted-Printable',
           );
       expect(
-        await sent(operation(BinaryContent(bytes)).toRawRequest(null)),
+        await sent(operation(IgataBinaryContent(bytes)).toRawRequest(null)),
         expected,
       );
       // A stream's bytes as they come.
       expect(
         await sent(
           operation(
-            BinaryContent.stream(
+            IgataBinaryContent.stream(
               Stream.fromIterable([bytes.sublist(0, 30), bytes.sublist(30)]),
             ),
           ).toRawRequest(null),
@@ -256,7 +260,7 @@ void main() {
       for (final encoding in ['7bit', '8bit', 'binary']) {
         final request = SendEncodedOperation(
           body: SendEncodedRequest(
-            file: BinaryContent.stream(Stream.value([1, 2])),
+            file: IgataBinaryContent.stream(Stream.value([1, 2])),
           ),
           fileContentTransferEncoding: encoding,
         ).toRawRequest(null);
@@ -275,7 +279,7 @@ void main() {
       expect(
         await sent(
           SendEncodedOperation(
-            body: SendEncodedRequest(file: BinaryContent(Uint8List(0))),
+            body: SendEncodedRequest(file: IgataBinaryContent(Uint8List(0))),
             fileContentTransferEncoding: 'base64',
           ).toRawRequest(null),
         ),
@@ -305,7 +309,7 @@ void main() {
       body: UploadRequest(files: []),
       filesXChecksum: [],
     );
-    UploadResult200 uploaded(RawResponse response) =>
+    UploadResult200 uploaded(IgataRawResponse response) =>
         upload.decodeResponse(response) as UploadResult200;
 
     test('are getters of each part of their property', () {
@@ -331,7 +335,7 @@ void main() {
       expect(empty.filesXChecksum, isEmpty);
       expect(empty.metaXVersion, isNull);
       final other = uploaded(
-        RawResponse(
+        IgataRawResponse(
           statusCode: 200,
           headers: {
             'content-type': ['application/json'],
@@ -351,7 +355,7 @@ void main() {
       expect(withoutVersion.metaXVersion, isNull);
     });
 
-    test('throw ResponseHeaderException where a part has not one it must '
+    test('throw IgataResponseHeaderException where a part has not one it must '
         'have, or a text its type does not admit', () {
       final result = uploaded(
         multipart(
@@ -420,7 +424,7 @@ void main() {
     });
 
     test(
-      "of a stream's end it with ResponseHeaderException where an item "
+      "of a stream's end it with IgataResponseHeaderException where an item "
       'has not one it must have, or a text its type does not admit',
       () async {
         Stream<Object?> ranges(String body) =>
@@ -430,7 +434,7 @@ void main() {
         await expectLater(
           ranges('--B\r\n\r\n\x01\r\n--B--\r\n'),
           emitsError(
-            isA<ResponseHeaderException>().having(
+            isA<IgataResponseHeaderException>().having(
               (e) => e.message,
               'message',
               r'missing in the part $[0]',
@@ -442,7 +446,7 @@ void main() {
             '--B\r\nContent-Range: r\r\nX-Part: a\r\n\r\n\x01\r\n--B--\r\n',
           ),
           emitsError(
-            isA<ResponseHeaderException>().having(
+            isA<IgataResponseHeaderException>().having(
               (e) => e.message,
               'message',
               r'$: expected an integer, got a string, in the part $[0]',

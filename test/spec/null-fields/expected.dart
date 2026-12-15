@@ -31,7 +31,7 @@ sealed class NullsOrText { // oneOf
 }
 
 class OptionalNulls {
-  Omittable<Null> a;
-  Omittable<List<Null>?> b;
-  Omittable<Map<String, Null>?> c;
+  IgataOmittable<Null> a;
+  IgataOmittable<List<Null>?> b;
+  IgataOmittable<Map<String, Null>?> c;
 }

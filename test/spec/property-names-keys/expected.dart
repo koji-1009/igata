@@ -7,14 +7,14 @@ class Listed {
 
 /// Without additionalProperties, it has any value.
 class ListedOpen {
-  Omittable<Object?> a;
-  Omittable<Object?> b;
+  IgataOmittable<Object?> a;
+  IgataOmittable<Object?> b;
   closed;
 }
 
 /// A key it lists that a not rules out is absent.
 class ListedNot {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   absent 'b';
   closed;
 }

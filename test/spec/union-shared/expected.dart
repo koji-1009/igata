@@ -1,6 +1,6 @@
 class Holder {
   StringOrInt? a;
-  Omittable<StringOrInt?> b;
+  IgataOmittable<StringOrInt?> b;
 }
 
 sealed class StringOrInt { // oneOf

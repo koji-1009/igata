@@ -10,17 +10,17 @@ final base = Uri.parse('https://api.example.com/base');
 const color = Color(r: 100, g: 200, b: 150);
 
 /// The body of [request] as UTF-8 text.
-String text(RawRequest request) => utf8.decode(request.body!);
+String text(IgataRawRequest request) => utf8.decode(request.body!);
 
 /// The bytes the body stream of [request] gives.
-Future<List<int>> streamed(RawRequest request) async => [
+Future<List<int>> streamed(IgataRawRequest request) async => [
   for (final chunk in await request.bodyStream!.toList()) ...chunk,
 ];
 
 /// The parts of a multipart [request], each as its headers (by lower-case
 /// name) and its bytes as text; of [body], where given, in place of the
 /// request's bytes.
-List<List<Object>> parts(RawRequest request, [List<int>? body]) {
+List<List<Object>> parts(IgataRawRequest request, [List<int>? body]) {
   final contentType = request.headers['content-type']!;
   const prefix = 'multipart/form-data; boundary=';
   expect(contentType, startsWith(prefix));
@@ -114,7 +114,7 @@ void main() {
         await expectLater(
           client.getFile(name: name),
           throwsA(
-            isA<PathParameterError>().having(
+            isA<IgataPathParameterError>().having(
               (e) => e.parameter,
               'parameter',
               'name',
@@ -141,7 +141,7 @@ void main() {
             myTag: tags,
           ).toRawRequest(null),
           throwsA(
-            isA<PathParameterError>().having(
+            isA<IgataPathParameterError>().having(
               (e) => e.parameter,
               'parameter',
               parameter,
@@ -300,12 +300,12 @@ void main() {
 
   group('the base URL', () {
     test('keeps its path and query', () async {
-      final sent = <RawRequest>[];
+      final sent = <IgataRawRequest>[];
       final client = ApiClient(
         baseUrl: Uri.parse('https://api.example.com/base/?key=k'),
         fetch: (request) async {
           sent.add(request);
-          return RawResponse(statusCode: 204);
+          return IgataRawResponse(statusCode: 204);
         },
       );
       await client.search(q: 'x');
@@ -331,10 +331,10 @@ void main() {
 
   group('an operation with servers of its own', () {
     test('is sent to its server, whatever the base URL', () async {
-      final sent = <RawRequest>[];
-      Future<RawResponse> fetch(RawRequest request) async {
+      final sent = <IgataRawRequest>[];
+      Future<IgataRawResponse> fetch(IgataRawRequest request) async {
         sent.add(request);
-        return RawResponse(statusCode: 204);
+        return IgataRawResponse(statusCode: 204);
       }
 
       final eu = GetAssetServers.server1(region: 'eu');
@@ -392,8 +392,8 @@ void main() {
   });
 
   test('a wrapper changes the request with copyWith', () async {
-    final sent = <RawRequest>[];
-    HttpFetch withToken(HttpFetch fetch) =>
+    final sent = <IgataRawRequest>[];
+    IgataHttpFetch withToken(IgataHttpFetch fetch) =>
         (request) => fetch(
           request.copyWith(
             headers: {...request.headers, 'authorization': 'Bearer t'},
@@ -403,7 +403,7 @@ void main() {
       baseUrl: base,
       fetch: withToken((request) async {
         sent.add(request);
-        return RawResponse(statusCode: 204);
+        return IgataRawResponse(statusCode: 204);
       }),
     );
     await client.putNote(body: 'n');
@@ -415,7 +415,10 @@ void main() {
       'authorization': 'Bearer t',
     });
     expect(text(request), 'n');
-    expect('$request', 'RawRequest(PUT https://api.example.com/base/notes)');
+    expect(
+      '$request',
+      'IgataRawRequest(PUT https://api.example.com/base/notes)',
+    );
     final mirrored = request.copyWith(
       url: Uri.parse('https://mirror.example.com/notes'),
     );
@@ -503,7 +506,7 @@ void main() {
     test('binary', () {
       final bytes = Uint8List.fromList([0, 1, 255]);
       final request = PutBlobOperation(
-        body: BinaryContent(bytes, filename: 'a.bin', contentType: 'a/b'),
+        body: IgataBinaryContent(bytes, filename: 'a.bin', contentType: 'a/b'),
       ).toRawRequest(null);
       expect(request.headers, {'content-type': 'application/octet-stream'});
       expect(request.body, [0, 1, 255]);
@@ -514,7 +517,7 @@ void main() {
       'binary, of a stream: the stream, with its length where known',
       () async {
         final request = PutBlobOperation(
-          body: BinaryContent.stream(
+          body: IgataBinaryContent.stream(
             Stream.fromIterable([
               [0, 1],
               [255],
@@ -532,7 +535,7 @@ void main() {
           [255],
         ]);
         final unknown = PutBlobOperation(
-          body: BinaryContent.stream(Stream.value([1])),
+          body: IgataBinaryContent.stream(Stream.value([1])),
         ).toRawRequest(null);
         expect(unknown.headers, {'content-type': 'application/octet-stream'});
         expect(await streamed(unknown), [1]);
@@ -560,7 +563,7 @@ void main() {
       final request = UploadOperation(
         body: UploadRequest(
           title: 'T',
-          file: BinaryContent(Uint8List.fromList(utf8.encode('PDF'))),
+          file: IgataBinaryContent(Uint8List.fromList(utf8.encode('PDF'))),
           point: const Point(x: 1, y: 2),
           count: 3,
           labels: const ['a', 'b'],
@@ -602,8 +605,8 @@ void main() {
         parts(
           UploadOperation(
             body: UploadRequest(
-              file: BinaryContent(Uint8List(0)),
-              caption: const Present(null),
+              file: IgataBinaryContent(Uint8List(0)),
+              caption: const IgataPresent(null),
             ),
           ).toRawRequest(null),
         ),
@@ -622,7 +625,7 @@ void main() {
     test('multipart, of a union: the parts of its variant', () {
       final request = SendSheetOperation(
         body: SendSheetRequestObject1(
-          sheet: BinaryContent(Uint8List.fromList(utf8.encode('S'))),
+          sheet: IgataBinaryContent(Uint8List.fromList(utf8.encode('S'))),
           x: 1,
           y: 2,
         ),
@@ -649,7 +652,7 @@ void main() {
     test("multipart, a file part of its content's name and media type", () {
       final request = UploadOperation(
         body: UploadRequest(
-          file: BinaryContent(
+          file: IgataBinaryContent(
             Uint8List.fromList(utf8.encode('PDF')),
             filename: 'a "b".pdf',
             contentType: 'application/pdf',
@@ -672,7 +675,7 @@ void main() {
       final request = UploadOperation(
         body: UploadRequest(
           title: 'T',
-          file: BinaryContent.stream(
+          file: IgataBinaryContent.stream(
             Stream.fromIterable([utf8.encode('PD'), utf8.encode('F')]),
             length: 3,
           ),
@@ -701,7 +704,7 @@ void main() {
       ]);
       final unknown = UploadOperation(
         body: UploadRequest(
-          file: BinaryContent.stream(Stream.value(utf8.encode('PDF'))),
+          file: IgataBinaryContent.stream(Stream.value(utf8.encode('PDF'))),
         ),
       ).toRawRequest(null);
       expect(unknown.headers.keys, ['content-type']);
@@ -721,18 +724,18 @@ void main() {
       final request = AttachOperation(
         body: AttachRequest(
           sdp: 'v=0',
-          scan: BinaryContent(Uint8List.fromList(bytes('S'))),
+          scan: IgataBinaryContent(Uint8List.fromList(bytes('S'))),
           photos: [
-            BinaryContent(
+            IgataBinaryContent(
               Uint8List.fromList(bytes('P')),
               filename: 'p.jpg',
               contentType: 'image/jpeg',
             ),
-            BinaryContent(Uint8List.fromList(bytes('Q'))),
+            IgataBinaryContent(Uint8List.fromList(bytes('Q'))),
           ],
           meta: const Point(x: 1, y: 2),
           notes: 'n',
-          raw: BinaryContent(
+          raw: IgataBinaryContent(
             Uint8List.fromList(bytes('R')),
             contentType: 'text/csv',
           ),
@@ -790,7 +793,7 @@ void main() {
         parts(
           AttachOperation(
             body: AttachRequest(
-              scan: BinaryContent(
+              scan: IgataBinaryContent(
                 Uint8List.fromList(bytes('S')),
                 contentType: 'image/webp',
               ),
@@ -845,7 +848,7 @@ void main() {
 
     test("is one a range covers, or the range's default", () {
       final png = PutImageOperation(
-        body: BinaryContent(Uint8List.fromList([1])),
+        body: IgataBinaryContent(Uint8List.fromList([1])),
         contentType: 'image/png',
       ).toRawRequest(null);
       expect(png.headers, {'content-type': 'image/png'});
@@ -885,7 +888,7 @@ void main() {
       );
       expect(
         PostImageOperation(
-          body: PostImageBodyBytes(BinaryContent(Uint8List(0))),
+          body: PostImageBodyBytes(IgataBinaryContent(Uint8List(0))),
           contentType: 'image/jpeg',
         ).toRawRequest(null).headers,
         {'content-type': 'image/jpeg'},
@@ -900,13 +903,13 @@ void main() {
       );
       expect(
         () =>
-            PutImageOperation(body: BinaryContent(Uint8List(0)))
+            PutImageOperation(body: IgataBinaryContent(Uint8List(0)))
                 .toRawRequest(null),
         invalid('image/* names no media type to send'),
       );
       expect(
         () => PutImageOperation(
-          body: BinaryContent(Uint8List(0)),
+          body: IgataBinaryContent(Uint8List(0)),
           contentType: 'image/*',
         ).toRawRequest(null),
         invalid('is a range, not a media type'),
@@ -930,7 +933,7 @@ void main() {
     test('is not checked without a body', () {
       expect(
         const PostPartsOperation(contentType: 'text/plain').toRawRequest(null),
-        isA<RawRequest>().having((r) => r.body, 'body', isNull),
+        isA<IgataRawRequest>().having((r) => r.body, 'body', isNull),
       );
     });
   });
@@ -946,19 +949,19 @@ void main() {
         ),
       ),
       (
-        PutBlobOperation(body: BinaryContent(Uint8List.fromList([1, 2]))),
-        PutBlobOperation(body: BinaryContent(Uint8List.fromList([1, 2]))),
+        PutBlobOperation(body: IgataBinaryContent(Uint8List.fromList([1, 2]))),
+        PutBlobOperation(body: IgataBinaryContent(Uint8List.fromList([1, 2]))),
       ),
       (
         UploadOperation(
           body: UploadRequest(
-            file: BinaryContent(Uint8List.fromList([1])),
+            file: IgataBinaryContent(Uint8List.fromList([1])),
             labels: const ['a'],
           ),
         ),
         UploadOperation(
           body: UploadRequest(
-            file: BinaryContent(Uint8List.fromList([1])),
+            file: IgataBinaryContent(Uint8List.fromList([1])),
             labels: const ['a'],
           ),
         ),
@@ -1025,12 +1028,12 @@ void main() {
       final stream = Stream.value([1]);
       final pairs = [
         (
-          BinaryContent(bytes([1, 2]), filename: 'a', contentType: 'b'),
-          BinaryContent(bytes([1, 2]), filename: 'a', contentType: 'b'),
+          IgataBinaryContent(bytes([1, 2]), filename: 'a', contentType: 'b'),
+          IgataBinaryContent(bytes([1, 2]), filename: 'a', contentType: 'b'),
         ),
         (
-          BinaryContent.stream(stream, length: 1),
-          BinaryContent.stream(stream, length: 1),
+          IgataBinaryContent.stream(stream, length: 1),
+          IgataBinaryContent.stream(stream, length: 1),
         ),
       ];
       for (final (a, b) in pairs) {
@@ -1038,24 +1041,33 @@ void main() {
         expect(a.hashCode, b.hashCode);
       }
       final others = [
-        (BinaryContent(bytes([1, 2])), BinaryContent(bytes([1, 3]))),
-        (BinaryContent(bytes([1, 2])), BinaryContent(bytes([1]))),
+        (IgataBinaryContent(bytes([1, 2])), IgataBinaryContent(bytes([1, 3]))),
+        (IgataBinaryContent(bytes([1, 2])), IgataBinaryContent(bytes([1]))),
         (
-          BinaryContent(bytes([1])),
-          BinaryContent.stream(Stream.value([1]), length: 1),
+          IgataBinaryContent(bytes([1])),
+          IgataBinaryContent.stream(Stream.value([1]), length: 1),
         ),
-        (BinaryContent.stream(stream), BinaryContent.stream(Stream.value([1]))),
-        (BinaryContent(bytes([])), BinaryContent(bytes([]), filename: 'a')),
-        (BinaryContent(bytes([])), BinaryContent(bytes([]), contentType: 'b')),
+        (
+          IgataBinaryContent.stream(stream),
+          IgataBinaryContent.stream(Stream.value([1])),
+        ),
+        (
+          IgataBinaryContent(bytes([])),
+          IgataBinaryContent(bytes([]), filename: 'a'),
+        ),
+        (
+          IgataBinaryContent(bytes([])),
+          IgataBinaryContent(bytes([]), contentType: 'b'),
+        ),
       ];
       for (final (a, b) in others) {
         expect(a, isNot(b));
       }
-      expect(BinaryContent(bytes([])), isNot(bytes([])));
+      expect(IgataBinaryContent(bytes([])), isNot(bytes([])));
     });
 
     test('reads back what it was given', () {
-      final content = BinaryContent(
+      final content = IgataBinaryContent(
         bytes([1, 2, 3]),
         filename: 'cat.png',
         contentType: 'image/png',
@@ -1065,17 +1077,17 @@ void main() {
       expect(content.length, 3);
       expect(content.filename, 'cat.png');
       expect(content.contentType, 'image/png');
-      expect('$content', 'BinaryContent(3 bytes, cat.png, image/png)');
+      expect('$content', 'IgataBinaryContent(3 bytes, cat.png, image/png)');
       final stream = Stream.value([1]);
-      final streamed = BinaryContent.stream(stream);
+      final streamed = IgataBinaryContent.stream(stream);
       expect(streamed.bytes, isNull);
       expect(streamed.stream, same(stream));
       expect(streamed.length, isNull);
-      expect('$streamed', 'BinaryContent(? bytes)');
+      expect('$streamed', 'IgataBinaryContent(? bytes)');
     });
 
     test('is decoded as it is', () {
-      final file = BinaryContent(bytes([1]));
+      final file = IgataBinaryContent(bytes([1]));
       expect(UploadRequest.fromJson({'file': file}).file, same(file));
       expect(
         () => UploadRequest.fromJson({'file': 'x'}),

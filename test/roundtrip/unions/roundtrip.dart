@@ -6,8 +6,10 @@ import 'package:test/test.dart';
 import 'api.dart';
 
 /// A response of status 200 whose body is [json].
-RawResponse ok(String json) =>
-    RawResponse(statusCode: 200, body: Uint8List.fromList(utf8.encode(json)));
+IgataRawResponse ok(String json) => IgataRawResponse(
+  statusCode: 200,
+  body: Uint8List.fromList(utf8.encode(json)),
+);
 
 /// The bag [json] decodes to.
 Bag decode(String json) =>
@@ -22,7 +24,7 @@ Object? encode(Bag bag) => jsonDecode(
 String failure(String json) {
   try {
     decode(json);
-  } on ResponseBodyException catch (e) {
+  } on IgataResponseBodyException catch (e) {
     return e.message.substring(0, e.message.indexOf(': '));
   }
   fail('$json decoded');
@@ -133,11 +135,11 @@ void main() {
     });
 
     test('or null', () {
-      expect(decode('{}').maybe, const Omitted<Shape?>());
-      expect(decode('{"maybe": null}').maybe, const Present<Shape?>(null));
+      expect(decode('{}').maybe, const IgataOmitted<Shape?>());
+      expect(decode('{"maybe": null}').maybe, const IgataPresent<Shape?>(null));
       expect(
         decode('{"maybe": {"kind": "circle", "radius": 2}}').maybe,
-        const Present<Shape?>(Circle(kind: 'circle', radius: 2)),
+        const IgataPresent<Shape?>(Circle(kind: 'circle', radius: 2)),
       );
     });
 
@@ -174,7 +176,7 @@ void main() {
           pet: Dog(bark: true),
           value: ValueObject2(v: 'v'),
           words: WordsStringList([]),
-          maybe: Present(null),
+          maybe: IgataPresent(null),
         ),
       ),
       {

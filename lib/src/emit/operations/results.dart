@@ -52,10 +52,10 @@ void _writeWhen(CodeWriter w, Codec codec, OperationIR op) {
       "/// Calls the function of the result's variant, with its data where",
     )
     ..line('/// it has data, and returns what it returns.')
-    ..block('TResult when<TResult>({', () {
+    ..block('IgataTResult when<IgataTResult>({', () {
       for (final (_, name, data) in variants) {
         final parameter = data == null ? '' : '${codec.typeName(data)} data';
-        w.line('required TResult Function($parameter) $name,');
+        w.line('required IgataTResult Function($parameter) $name,');
       }
     }, '}) => switch (this) {');
   w.indent(() {
@@ -87,7 +87,7 @@ void writeResult(CodeWriter w, Codec codec, OperationIR op) {
     for (final resp in op.responses)
       if (resp.isSuccess) resp,
   ];
-  final throws = 'throw ApiStatusException<$other>(other)';
+  final throws = 'throw IgataStatusException<$other>(other)';
   // The arm of a documented 2xx variant: its data. A pattern variable of
   // `Null` would be `dynamic`, and one of `Never` would make the switch
   // dead code.
@@ -101,8 +101,8 @@ void writeResult(CodeWriter w, Codec codec, OperationIR op) {
   }
 
   final implemented = orNull == null
-      ? 'ApiResult<$dataType>'
-      : 'ApiDataResult<$dataType>';
+      ? 'IgataResult<$dataType>'
+      : 'IgataDataResult<$dataType>';
   w
     ..line('/// The result of [${op.className}]: one variant per documented')
     ..line('/// status.')
@@ -111,13 +111,13 @@ void writeResult(CodeWriter w, Codec codec, OperationIR op) {
         ..line('const $r(this.response);')
         ..line()
         ..line('@override')
-        ..line('final RawResponse response;')
+        ..line('final IgataRawResponse response;')
         ..line()
         ..line('@override')
         ..line('int get status => response.statusCode;')
         ..line()
         ..line('/// The data of a documented 2xx response; throws')
-        ..line('/// [ApiStatusException] of [$other] for any other.')
+        ..line('/// [IgataStatusException] of [$other] for any other.')
         ..line('@override');
       if (isVoid) {
         w.block('void get dataOrThrow {', () {
@@ -144,7 +144,7 @@ void writeResult(CodeWriter w, Codec codec, OperationIR op) {
     ..line()
     ..line('/// Every variant of [$r] but the documented 2xx ones: those')
     ..line('/// `dataOrThrow` throws for.')
-    ..block('sealed class $other extends $r implements ApiOtherResult {', () {
+    ..block('sealed class $other extends $r implements IgataOtherResult {', () {
       w.line('const $other(super.response);');
     });
   for (final resp in op.responses) {

@@ -1,7 +1,7 @@
 class Odd {
   required Object? a;
-  Omittable<Object?> b;
-  Omittable<Object?> c;
+  IgataOmittable<Object?> b;
+  IgataOmittable<Object?> c;
 }
 
 typedef OddItems = List<Object?>;

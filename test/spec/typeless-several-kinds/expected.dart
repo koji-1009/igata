@@ -48,7 +48,7 @@ sealed class KeysOrContains { // oneOf, or null
 }
 
 class KeysOrContainsObject1 implements KeysOrContains {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
@@ -225,7 +225,7 @@ sealed class MemberKeysOrContains { // oneOf
 }
 
 class MemberKeysOrContainsObject1 implements MemberKeysOrContains {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 

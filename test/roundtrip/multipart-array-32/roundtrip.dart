@@ -5,10 +5,10 @@ import 'package:test/test.dart';
 
 import 'api.dart';
 
-final png = BinaryContent(Uint8List.fromList([1, 2]), filename: 'a.png');
+final png = IgataBinaryContent(Uint8List.fromList([1, 2]), filename: 'a.png');
 
 /// [request]'s body as text, its boundary `B`.
-String text(RawRequest request) {
+String text(IgataRawRequest request) {
   final boundary = RegExp('boundary=(.*)')
       .firstMatch(request.headers['content-type']!)![1]!;
   return latin1.decode(request.body!).replaceAll(boundary, 'B');

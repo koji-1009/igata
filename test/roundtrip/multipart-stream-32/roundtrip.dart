@@ -8,11 +8,11 @@ import 'api.dart';
 /// A response of `multipart/<subtype>` (with the boundary `B`, unless
 /// [contentType] is given) whose body arrives as [chunks], each byte of
 /// theirs a character.
-RawResponse multipart(
+IgataRawResponse multipart(
   List<String> chunks, {
   String subtype = 'mixed',
   String? contentType,
-}) => RawResponse(
+}) => IgataRawResponse(
   statusCode: 200,
   headers: {
     'content-type': [contentType ?? 'multipart/$subtype; boundary=B'],
@@ -33,19 +33,23 @@ String part(String body, {String? type}) => [
 ].join();
 
 /// The items of [response], read as `GET /images` reads them.
-Future<List<GetImagesResponse200Item>> images(RawResponse response) {
+Future<List<GetImagesResponse200Item>> images(IgataRawResponse response) {
   final result = const GetImagesOperation().decodeResponse(response);
   return (result as GetImagesResult200).data.toList();
 }
 
-/// Matches a [ResponseBodyException] whose message is [message].
+/// Matches an [IgataResponseBodyException] whose message is [message].
 Matcher bodyException(String message) => throwsA(
-  isA<ResponseBodyException>().having((e) => e.message, 'message', message),
+  isA<IgataResponseBodyException>().having(
+    (e) => e.message,
+    'message',
+    message,
+  ),
 );
 
 /// What [request] sends as its body, its boundary `B`, each byte a
 /// character.
-Future<String> sent(RawRequest request) async {
+Future<String> sent(IgataRawRequest request) async {
   final boundary = RegExp('boundary=(.*)')
       .firstMatch(request.headers['content-type']!)![1]!;
   return latin1
@@ -123,8 +127,8 @@ void main() {
         'its prefixEncoding or itemEncoding names', () async {
       final request = PostImagesOperation(
         body: Stream.fromIterable([
-          BinaryContent(Uint8List.fromList([1]), filename: 'a.jpg'),
-          BinaryContent.stream(
+          IgataBinaryContent(Uint8List.fromList([1]), filename: 'a.jpg'),
+          IgataBinaryContent.stream(
             Stream.fromIterable([
               [2],
               [3],

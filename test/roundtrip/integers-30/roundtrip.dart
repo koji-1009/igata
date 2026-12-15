@@ -8,15 +8,18 @@ import 'api.dart';
 /// The `Holder` [json] decodes to.
 Holder holder(String json) => const GetHolderOperation()
     .decodeResponse(
-      RawResponse(statusCode: 200, body: Uint8List.fromList(utf8.encode(json))),
+      IgataRawResponse(
+        statusCode: 200,
+        body: Uint8List.fromList(utf8.encode(json)),
+      ),
     )
     .dataOrThrow;
 
-/// The message of the [ResponseBodyException] decoding [json] throws.
+/// The message of the [IgataResponseBodyException] decoding [json] throws.
 String failure(String json) {
   try {
     holder(json);
-  } on ResponseBodyException catch (e) {
+  } on IgataResponseBodyException catch (e) {
     return e.message;
   }
   fail('$json decoded');

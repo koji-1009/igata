@@ -27,7 +27,7 @@ class OptionalPair {
 
 class OmittablePair {
   /// Min items: `2`
-  Omittable<OmittablePairA?> a;
+  IgataOmittable<OmittablePairA?> a;
 }
 
 /// Min items: `2`

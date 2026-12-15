@@ -44,13 +44,13 @@ String emitOperations({
     ..line()
     ..line('/// An operation of the API, with the result [R].')
     ..block(
-      'sealed class $base<R> implements ApiOperation<$schema, R> {',
+      'sealed class $base<R> implements IgataOperation<$schema, R> {',
       () => body
         // The runtime this code is written against: another one fails here.
         ..line('const $base() : assert(igataRuntimeVersion1 == 1);')
         ..line()
         ..line('@override')
-        ..line('bool readsStream(RawResponse response) => false;'),
+        ..line('bool readsStream(IgataRawResponse response) => false;'),
     );
   for (final op in operations) {
     body.line();
@@ -104,7 +104,7 @@ void _operation(
   String base,
 ) {
   final r = op.resultName;
-  final kind = op.safe ? 'QueryOperation' : 'MutationOperation';
+  final kind = op.safe ? 'IgataQueryOperation' : 'IgataMutationOperation';
   w
     ..doc(op.doc, ['`${op.method} ${op.path}`'])
     ..deprecated(op.doc);

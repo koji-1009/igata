@@ -18,7 +18,7 @@ final class Codec({
   /// Whether `dart:typed_data` is needed.
   bool usesBytes = false;
 
-  /// The runtime's types named: `BinaryContent`, `ServerSentEvent`.
+  /// The runtime's types named: `IgataBinaryContent`, `IgataServerSentEvent`.
   final Set<String> runtimeTypes = {};
 
   /// Notes that [helper] is called.
@@ -45,14 +45,14 @@ final class Codec({
           usesBytes = true;
           return 'Uint8List$q';
         }
-        runtimeTypes.add('BinaryContent');
-        return 'BinaryContent$q';
+        runtimeTypes.add('IgataBinaryContent');
+        return 'IgataBinaryContent$q';
       case ListType(:final item):
         return 'List<${typeName(item)}>$q';
       case StreamType(:final item, :final headers):
         if (item == null) {
-          runtimeTypes.add('ServerSentEvent');
-          return 'Stream<ServerSentEvent>$q';
+          runtimeTypes.add('IgataServerSentEvent');
+          return 'Stream<IgataServerSentEvent>$q';
         }
         if (headers.isEmpty) return 'Stream<${typeName(item)}>$q';
         final fields = [
@@ -104,7 +104,7 @@ final class Codec({
         };
         use(helper);
         return '$helper($json, $path)';
-      // A request's (`BinaryContent`), which `fromJson` takes as they are,
+      // A request's (`IgataBinaryContent`), which `fromJson` takes as they are,
       // or a multipart response's part's (`Uint8List`): a response's bytes
       // body is never decoded.
       case BytesType(:final received):
@@ -219,7 +219,7 @@ final class Codec({
   /// Whether values of [type] are compared by their contents.
   static bool deep(DartType type) => switch (type) {
     AnyType() || ListType() || MapType() => true,
-    // `BinaryContent` compares its bytes itself.
+    // `IgataBinaryContent` compares its bytes itself.
     BytesType(:final received) => received,
     RefType(:final decl) => decl is AliasDecl && deep(decl.target),
     _ => false,
@@ -353,8 +353,8 @@ const _helpers = <(String, List<String>)>[
   (
     '_binary',
     [
-      'BinaryContent _binary(Object? json, String path) =>',
-      "    json is BinaryContent ? json : throw _fail(json, path, 'binary content');",
+      'IgataBinaryContent _binary(Object? json, String path) =>',
+      "    json is IgataBinaryContent ? json : throw _fail(json, path, 'binary content');",
     ],
   ),
   (

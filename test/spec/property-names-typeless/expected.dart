@@ -8,8 +8,8 @@ sealed class Listed { // oneOf, or null
 }
 
 class ListedObject1 implements Listed {
-  Omittable<Object?> a;
-  Omittable<Object?> b;
+  IgataOmittable<Object?> a;
+  IgataOmittable<Object?> b;
   closed;
 }
 
@@ -47,7 +47,7 @@ sealed class Sibling { // oneOf, or null
 }
 
 class SiblingObject1 implements Sibling {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
@@ -61,37 +61,37 @@ sealed class BesideUnion { // anyOf, or null
 }
 
 class BesideUnionObject1 implements BesideUnion {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
 /// null, which type admits, passes it.
 class OrNull { // or null
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
 /// The object's own propertyNames leaves out a key its members name but it does not list.
 class OfMember {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
 /// So does a key then names.
 class InThen {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
 /// And a key a dependent schema names.
 class InDependent {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
 /// And a key a member of a member names.
 class InNestedMember {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
@@ -109,7 +109,7 @@ class OfTarget {
 /// A property's schema is another value: the keys around it are not its own.
 class OwnProperty {
   String? b;
-  Omittable<OwnPropertyX?> x;
+  IgataOmittable<OwnPropertyX?> x;
 }
 
 sealed class OwnPropertyX { // oneOf
@@ -121,6 +121,6 @@ sealed class OwnPropertyX { // oneOf
 }
 
 class OwnPropertyXObject1 implements OwnPropertyX {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }

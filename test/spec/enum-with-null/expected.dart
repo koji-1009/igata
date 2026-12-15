@@ -16,6 +16,6 @@ enum NotNullableString implements NotNullable {
 }
 
 class Flags {
-  Omittable<bool?> f;
+  IgataOmittable<bool?> f;
   bool? g;
 }

@@ -13,7 +13,7 @@ sealed class SendLinesBody { // oneOf
 }
 
 sealed class PutNoteBody { // oneOf
-  PutNoteBodyEvents(Stream<ServerSentEvent>),
+  PutNoteBodyEvents(Stream<IgataServerSentEvent>),
   PutNoteBodyText(String),
 }
 
@@ -31,13 +31,13 @@ mutation createChat: CreateChatOperation -> CreateChatResult {
 // GET /feed
 query watchFeed: WatchFeedOperation -> WatchFeedResult {
   /// Events: the schema describes no event.
-  200 WatchFeedResult200: Stream<ServerSentEvent> (text/event-stream);
+  200 WatchFeedResult200: Stream<IgataServerSentEvent> (text/event-stream);
   /// An error.
   default WatchFeedResultDefault: Chunk (application/json);
   unexpected WatchFeedResultUnexpected; // 204, 205, 304
   other WatchFeedResultOther;
-  dataOrThrow: Stream<ServerSentEvent>;
-  dataOrNull: Stream<ServerSentEvent>?;
+  dataOrThrow: Stream<IgataServerSentEvent>;
+  dataOrNull: Stream<IgataServerSentEvent>?;
 }
 
 // GET /lines

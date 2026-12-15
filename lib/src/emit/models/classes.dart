@@ -27,7 +27,7 @@ const _freezedImported = {
 String _fieldType(Codec codec, Field f) => switch (f.presence) {
   Presence.required || Presence.requiredNullable => codec.typeName(f.type),
   Presence.optional => codec.typeName(f.type.asNullable),
-  Presence.omittable => 'Omittable<${codec.typeName(f.type.asNullable)}>',
+  Presence.omittable => 'IgataOmittable<${codec.typeName(f.type.asNullable)}>',
 };
 
 /// Writes [c], an object's class.
@@ -89,7 +89,7 @@ void _constructor(CodeWriter w, ClassDecl c, List<Field> params) {
         Presence.required ||
         Presence.requiredNullable => 'required this.${f.name},',
         Presence.optional => 'this.${f.name},',
-        Presence.omittable => 'this.${f.name} = const Omitted(),',
+        Presence.omittable => 'this.${f.name} = const IgataOmitted(),',
       });
     }
     if (c.additional != null) w.line('this.additionalProperties = const {},');
@@ -115,7 +115,7 @@ void _factory(CodeWriter w, Codec codec, ClassDecl c, List<Field> params) {
             'required ${_fieldType(codec, f)} ${f.name},',
           Presence.optional => '${_fieldType(codec, f)} ${f.name},',
           Presence.omittable =>
-            '@Default(Omitted<${codec.typeName(f.type.asNullable)}>()) '
+            '@Default(IgataOmitted<${codec.typeName(f.type.asNullable)}>()) '
                 '${_fieldType(codec, f)} ${f.name},',
         });
     }
@@ -201,8 +201,8 @@ void _fromJson(
                 '${codec.decode(f.type, 'o[$key]', pb)} : null',
           Presence.omittable =>
             'o.containsKey($key) ? '
-                'Present(${codec.decode(f.type, 'o[$key]', pb)}) : '
-                'const Omitted()',
+                'IgataPresent(${codec.decode(f.type, 'o[$key]', pb)}) : '
+                'const IgataOmitted()',
         };
         w.line('${f.name}: $value,');
       }
@@ -296,7 +296,7 @@ void _toJson(
           );
         case Presence.omittable:
           w.line(
-            'if ($self case Present(value: final ${f.name}\$)) '
+            'if ($self case IgataPresent(value: final ${f.name}\$)) '
             '$key: ${codec.encode(f.type, '${f.name}\$')},',
           );
       }
@@ -336,8 +336,8 @@ void _copyWith(
       w.line(switch (f.presence) {
         Presence.required => '${codec.typeName(f.type.asNullable)} ${f.name},',
         Presence.requiredNullable || Presence.optional =>
-          'Omittable<${codec.typeName(f.type.asNullable)}> ${f.name} = '
-              'const Omitted(),',
+          'IgataOmittable<${codec.typeName(f.type.asNullable)}> ${f.name} = '
+              'const IgataOmitted(),',
         Presence.omittable => '${_fieldType(codec, f)}? ${f.name},',
       });
     }
@@ -354,9 +354,9 @@ void _copyWith(
           Presence.omittable => '${f.name}: ${f.name} ?? this.${f.name},',
           Presence.requiredNullable || Presence.optional =>
             '${f.name}: switch (${f.name}) { '
-                'Present(:final ${codec.typeName(f.type.asNullable)} '
+                'IgataPresent(:final ${codec.typeName(f.type.asNullable)} '
                 'value) => value, '
-                'Omitted() => this.${f.name} },',
+                'IgataOmitted() => this.${f.name} },',
         });
       }
       if (extra != null) {

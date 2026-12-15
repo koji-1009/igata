@@ -1,5 +1,5 @@
 /// Values no member admits by its kind (null and false, for a string) are left out without a warning.
-typedef Present2 = String;
+typedef Present = String;
 
 sealed class NotA { // oneOf, or null
   NotAObject1,

@@ -10,7 +10,7 @@
 Typed Dart API clients from an OpenAPI 3.0 / 3.1 / 3.2 document (JSON or YAML).
 
 - `igata generate` writes the schemas as Dart types with their JSON codec (`models.igata.dart`), one class per operation with a sealed result of one variant per status, handled by `when` with a function per status and its typed body (`operations.igata.dart`), and a barrel (`api.dart`).
-- The operations run on `client.dart`, a runtime of one file that imports only `dart:` libraries: an `ApiClient` sends them through one `HttpFetch` function, which any HTTP library can provide. `igata init` writes the runtime into your project, and an adapter over `dart:io`, `package:http` or `package:dio` if you ask.
+- The operations run on `client.dart`, a runtime of one file that imports only `dart:` libraries: an `ApiClient` sends them through one `IgataHttpFetch` function, which any HTTP library can provide. `igata init` writes the runtime into your project, and an adapter over `dart:io`, `package:http` or `package:dio` if you ask.
 
 ## Quick start
 
@@ -53,9 +53,9 @@ igata generates code per operation, and keeps it to what Dart can check:
 - The result's `when` takes a required function per documented status, named after it (`on200`, `on404`, `on4XX`, `onDefault`, `onUnexpected`), each given that status's body, typed: `result.when(on200: (user) => …, on404: (error) => …, onUnexpected: () => …)`. No variant's type is named, and a status the document gains is a function more, so a call that leaves it out stops compiling.
 - The result is a sealed class with one variant per documented status, so a `switch` over it is checked for exhaustiveness, and each variant's `data` is typed as that status's body. Every variant but the documented 2xx ones is also a `GetUserResultOther`, to handle as one. HTTP error statuses never throw; `dataOrThrow` does, for any status but a documented 2xx, and `dataOrNull` is `null` there (it does not compile where the data is `void`, `Never` or `Null`). Both work on the `Future` too: `await api.getUser(id: 1).dataOrThrow`.
 - The operations of one document share a sealed base type, `ApiSchema`, and a client, `ApiClient`: it sends them and no other document's, and `ApiClient.fake` answers them in tests through a `switch` that stops compiling when the document gains an operation.
-- `withHeaders`, `withContext` (a dio `CancelToken`, a timeout for your `HttpFetch`), `withFetch` and `withSend` (a retry of queries only, a cache) return a client that sends otherwise, for one request or for good.
+- `withHeaders`, `withContext` (a dio `CancelToken`, a timeout for your `IgataHttpFetch`), `withFetch` and `withSend` (a retry of queries only, a cache) return a client that sends otherwise, for one request or for good.
 - Operations compare by value, every argument (parameters, body, server), so an operation is the key of a cache or a request deduplication in memory (a Riverpod family's argument); its `toString` names the request without the host, headers or body (`GetUserOperation(GET /users/1?include=profile)`), for logs.
-- Everything goes through one function, `Future<RawResponse> Function(RawRequest)`: authentication, retries and logging are a wrapper around it, in any HTTP library.
+- Everything goes through one function, `Future<IgataRawResponse> Function(IgataRawRequest)`: authentication, retries and logging are a wrapper around it, in any HTTP library.
 
 ## Install
 
@@ -96,16 +96,16 @@ ApiClient client(String token) {
 }
 
 Future<void> rename(ApiClient api, String key) async {
-  final pet = await api.getPet(id: 1).dataOrThrow; // throws ApiStatusException for a 404
+  final pet = await api.getPet(id: 1).dataOrThrow; // throws IgataStatusException for a 404
   await api
       .withHeaders({'idempotency-key': key})
-      .putPet(id: pet.id, body: PetInput(name: 'Tama', tag: const Present(null)));
+      .putPet(id: pet.id, body: PetInput(name: 'Tama', tag: const IgataPresent(null)));
 }
 ```
 
 - `ApiServers` has a function per server in the document, with its variables as named arguments.
-- A response body the document's type does not admit throws `ResponseBodyException`, which says where: `$.items[1].id: expected an integer, got a string`.
-- A `text/event-stream`, JSON Lines or JSON text sequence body, or a multipart one with an `itemSchema` (3.2), is a `Stream` of its items, read as they arrive or sent as they come: `ServerSentEvent`s, JSON values, parts, or the type of its `itemSchema` (3.2).
+- A response body the document's type does not admit throws `IgataResponseBodyException`, which says where: `$.items[1].id: expected an integer, got a string`.
+- A `text/event-stream`, JSON Lines or JSON text sequence body, or a multipart one with an `itemSchema` (3.2), is a `Stream` of its items, read as they arrive or sent as they come: `IgataServerSentEvent`s, JSON values, parts, or the type of its `itemSchema` (3.2).
 - The headers an Encoding Object states for the parts of a multipart body are fields of the operation, getters of the result (3.2), or, in a stream of parts, fields of each item.
 - `igata init` writes the runtime as source you own, its first line naming the igata that wrote it: edit it as you like, and refresh it with `igata init --force` after upgrading igata.
 
@@ -116,7 +116,7 @@ Requests (URLs, parameter styles, bodies), responses, results, servers, exceptio
 - Every schema in `components.schemas` is a named Dart type: an object a class with `fromJson`, `toJson`, `copyWith`, `==`, `hashCode` and `toString`; `oneOf` / `anyOf` a sealed class, and so is a schema of several `type`s, or of none whose keywords say more of a kind than any value of it (`{ properties: { a: { type: string } } }`, which admits every value of the other kinds), and an object whose keys or values decide what else it has (`if` / `then` / `else`, `dependentRequired`, `dependentSchemas`) or which of its keys are there (`minProperties`, `maxProperties`), with a class for each case; `enum` / `const` an `enum`; any other schema a `typedef` (`typedef Tags = List<String>;`), or a class that holds its value where the `typedef` would refer to itself (`Nested` of `final List<Nested> value` for an array of itself).
 - Types follow what the schema accepts, as closely as Dart types say it, not another generator's output. Decoding accepts every value the schema does that the Dart type holds (an `integer` written `1.0` too, as JSON Schema and OpenAPI 3.0.4 define integers by value), and rejects the others where the Dart type cannot hold them, saying where.
 - Names come from the document: a schema's is its key in PascalCase (`simple-user` is `SimpleUser`). Types whose names would be the same are numbered in document order: `user` and then `User` are `User` and `User2`, with a warning for a schema numbered because another schema has its name (`named User2, as user is named User`), as a schema added before another that takes the same name renames it, and code written against the old name then means the new schema's type, or no longer compiles. Properties, parameters and operations are numbered too, so adding one can rename another (the order: [doc/types.md](doc/types.md#names)).
-- An optional property that admits `null` is `Omittable<T?>`, which tells a missing key (`Omitted`) from `null` (`Present(null)`), both ways.
+- An optional property that admits `null` is `IgataOmittable<T?>`, which tells a missing key (`IgataOmitted`) from `null` (`IgataPresent(null)`), both ways.
 - A schema with a `readOnly` / `writeOnly` property gets a second type for what is sent to the API, `PetInput`.
 - In 3.0, `nullable: true` adds `null` to the `type` next to it, as OpenAPI 3.0.3 says; `--loose-nullable` reads it as "this schema or null", as many documents mean.
 - In 3.1 and 3.2, bytes are `contentMediaType` / `contentEncoding`, and `format: binary` is a `String`, as OpenAPI 3.1 says; many 3.1 documents still mean bytes by it, and `--binary-format` reads them that way.
@@ -126,8 +126,8 @@ Every rule, with names, unions and their decoding, `$ref` resolution and media t
 
 ## Not supported
 
-- Runtime validation (the decoders check only what the Dart types hold), middleware (wrap `HttpFetch`).
-- An operation's `security` and the document's `securitySchemes`, which are not read: add credentials in `HttpFetch`. A response's `links`.
+- Runtime validation (the decoders check only what the Dart types hold), middleware (wrap `IgataHttpFetch`).
+- An operation's `security` and the document's `securitySchemes`, which are not read: add credentials in `IgataHttpFetch`. A response's `links`.
 - Webhooks and callbacks, the requests the API sends, which are not read: igata makes a client, not a receiver.
 - Fetching `$ref`s over the network; Swagger 2.0.
 - Pathological inputs: looping `$ref`s outside schemas, nesting thousands of levels deep, or exponential expansion may crash or not finish.

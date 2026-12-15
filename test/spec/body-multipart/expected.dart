@@ -1,12 +1,12 @@
 class PostFilesRequest {
-  required BinaryContent file;
-  List<BinaryContent>? pages;
+  required IgataBinaryContent file;
+  List<IgataBinaryContent>? pages;
   String? caption;
   String? raw;
 }
 
 class PostScansRequest {
-  BinaryContent? scan;
+  IgataBinaryContent? scan;
 }
 
 // POST /files

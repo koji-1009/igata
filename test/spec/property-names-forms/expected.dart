@@ -24,13 +24,13 @@ typedef NoStringsRequired = Never;
 
 /// The keys are the enum's strings the keywords for strings admit.
 class Short {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
 /// pattern among them.
 class Prefixed {
-  Omittable<Object?> xA; // 'x-a'
+  IgataOmittable<Object?> xA; // 'x-a'
   closed;
 }
 
@@ -66,7 +66,7 @@ class PatternLong {
 
 /// A pattern of fixed text lists the keys it matches that the lengths admit: bb is too long.
 class PatternNamed {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
@@ -97,14 +97,14 @@ enum KeyName {
 
 /// A reference says the strings its target admits.
 class ByReference {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   closed;
 }
 
 /// One to another file too, which names no type of its own for it.
 class InFile {
-  Omittable<Object?> a;
-  Omittable<Object?> b;
+  IgataOmittable<Object?> a;
+  IgataOmittable<Object?> b;
   closed;
 }
 
