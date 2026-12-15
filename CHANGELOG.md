@@ -1,3 +1,7 @@
+## Unreleased
+
+- The README is shorter: what igata does, how to install it and call an API, with links to `doc/` for the rest. The details it dropped were already in `doc/`.
+
 ## 0.2.2
 
 - README and `doc/types.md` say that in 3.1 and 3.2 a `readOnly` or `writeOnly` property the object requires is kept in both views, so it alone makes no second type (`PetInput`), as the output already did. They said any such property made one.

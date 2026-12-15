@@ -14,7 +14,7 @@ final api = ApiClient(
 Future<Pet> fetchPet(int id) => api.getPet(id: id, include: 'owner').dataOrThrow;
 ```
 
-The generated operations run on the runtime, `client.dart`: one file that imports only `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`. It declares:
+The generated operations run on the runtime, `client.dart`: one file that imports only `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`, so it runs on the VM, in Flutter and on the web. It declares:
 
 - what the operations are written against: `IgataOperation`, `IgataQueryOperation`, `IgataMutationOperation`, `IgataHttpFetch`, `IgataRawRequest`, `IgataRawResponse`, `IgataBinaryContent` (the bytes they send), `IgataMultipartPart` (a part of a multipart body), `IgataPartHeader` (a header of its parts) and `IgataServerSentEvent` (an event they read);
 - the client that sends them: `IgataClient`, which the generated code names `ApiClient` for its document, and `IgataSend`, its send;
