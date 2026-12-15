@@ -1,3 +1,7 @@
+## 0.2.1
+
+- The README's header image has igata's alt text, `igata: operations as values`; it had kanagata's. Its codecov badge, which showed no coverage, is gone.
+
 ## 0.2.0
 
 - **Breaking**: a multipart response is read as its parts, into its schema's type: each part by the type of its field or position, its binary parts `Uint8List`, its text in its `charset`, its bytes decoded from its `content-transfer-encoding`; in 3.2, a `multipart/form-data` field in the `style` its Encoding Object states, and a `multipart/form-data` array by position. It was the body's text.
