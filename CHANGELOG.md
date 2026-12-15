@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.0
 
 - **Breaking**: a multipart response is read as its parts, into its schema's type: each part by the type of its field or position, its binary parts `Uint8List`, its text in its `charset`, its bytes decoded from its `content-transfer-encoding`; in 3.2, a `multipart/form-data` field in the `style` its Encoding Object states, and a `multipart/form-data` array by position. It was the body's text.
 - **Breaking**: an `application/x-www-form-urlencoded` response is read as its fields, into its schema's type, in `form` style or, in 3.2, the style its Encoding Object states. It was the body's text.
