@@ -22,7 +22,7 @@ The generated operations run on the runtime, `client.dart`: one file that import
 - the exceptions;
 - the functions the generated code calls to build requests and read responses: `joinApiUri` and those named `igata…`.
 
-[Recipes](recipes.md) shows authentication, timeouts, cancellation, retries and caching with each adapter.
+[Recipes](recipes.md) shows authentication, timeouts, cancellation, retries and caching with each adapter. [Requests](#requests) and [Responses](#responses), at the end, say what an operation sends and how it reads what comes back.
 
 ## `IgataHttpFetch`
 
@@ -112,23 +112,7 @@ Each `with` method returns a client that sends otherwise. Each keeps what the ot
 
 - The headers of an earlier `withHeaders` stay, but where later ones name them. The headers and context are added to the request once, as it is sent: `withHeaders({'x-trace': '1'}).withHeaders({'x-trace': '2'})` sends `2`. An `IgataHttpFetch` of `withFetch` sees the request with them.
 - The `next` of `withSend` is an `IgataSend<ApiSchema>`, `Future<R> Function<R>(IgataOperation<ApiSchema, R> operation)`. The other `with` methods keep it, and a later `withSend` wraps an earlier one.
-- A fake's `withFetch`, `withHeaders` and `withContext` return the fake itself, so code that calls them runs against it unchanged. Its `withSend` wraps it, as a real client's does.
-- Dart has no generic function literal, so the function of `withSend` returns a local function:
-
-```dart
-final retrying = api.withSend((next) {
-  Future<R> send<R>(IgataOperation<ApiSchema, R> operation) async {
-    if (operation is! IgataQueryOperation) return next(operation);
-    try {
-      return await next(operation);
-    } on SocketException {
-      return next(operation);
-    }
-  }
-
-  return send;
-});
-```
+- Dart has no generic function literal, so the function of `withSend` returns a local function, generic as `IgataSend<ApiSchema>` is (see [Recipes](recipes.md#4-retrying-queries-not-mutations)).
 
 ## Operations
 
@@ -147,7 +131,150 @@ For each operation the document declares under `paths`, `operations.igata.dart` 
 
 A method of `additionalOperations` (3.2) is an operation too, sent with the method as the document writes it (`COPY`). The operations of `webhooks` and `callbacks`, which the API sends, are not read.
 
+## Results
+
+`decodeResponse` returns the operation's sealed result, one variant per status the document lists:
+
+| Status | Variant |
+| --- | --- |
+| a code (`200`, `404`) | `GetPetResult200`, `GetPetResult404` |
+| a range (`2XX`, `4XX`) | `GetPetResult2XX`, `GetPetResult4XX` |
+| `default` | `GetPetResultDefault` |
+| none of them, without `default`; a 204, 205 or 304 that a range or `default` with content would take | `GetPetResultUnexpected` |
+
+- A response's status picks the variant of its code, or else of its range, or else `default`, or else `Unexpected`.
+- HTTP sends a response to HEAD, and a 204, 205 or 304, without content (RFC 9110). So a HEAD operation's variants, and the variants of the codes 204, 205 and 304, have no `data`, whatever `content` the document gives them, which is not read. A 204, 205 or 304 the document does not list by its code, which a range or `default` with content would take, is `Unexpected`: it cannot carry that content.
+- The variants of a 2xx status the document lists by its code or as `2XX` extend the result.
+- Every other variant (those of the other codes and ranges, `default` and `Unexpected`) extends the sealed class `GetPetResultOther` (`<Result>Other`). There is always one, as there is always `default` or `Unexpected`.
+  - `GetPetResultOther` extends the result and implements the runtime's `IgataOtherResult` (`status`, `response`), the same for every operation. So where the operation is not known (in `withSend`), `result is! IgataOtherResult` is whether `dataOrThrow` returns.
+  - A `default` or `Unexpected` of a 2xx status is one of the others: the others are the results `dataOrThrow` throws for, not the error statuses.
+- Every variant has `status` and `response` (the `IgataRawResponse`, with its headers). Whether it is a documented 2xx is whether it is not one of the others (`is! GetPetResultOther`, `is! IgataOtherResult`). A variant whose status has content has `data`, of the content's type, and one whose response lists headers a getter for each (see [Response headers](#response-headers)).
+- `dataOrThrow` returns the `data` of a documented 2xx status (`null` for one without content). It throws `IgataStatusException<GetPetResultOther>` for any other result, `default`'s and an undocumented 2xx too (`default` describes errors, mostly). Its type is:
+  - the data's type, where they agree;
+  - nullable, where some of those statuses have no content;
+  - `void`, where none has;
+  - `Object?`, where they differ;
+  - `Never`, where the document lists no 2xx status, since it always throws.
+- `dataOrNull` returns the same `data`, and `null` for any other result.
+  - Where `dataOrThrow` is `void`, `Never` or `Null` (or a typedef of `Never` or `Null`), the result has no `dataOrNull`, which would say nothing: calling it does not compile.
+  - Where the data itself can be `null` (`Pet?`, a 2xx without content beside one with), a `null` does not tell a 2xx from the others: use `dataOrThrow` or a `switch` there.
+- Every result implements `IgataResult<T>` (`status`, `response`, `dataOrThrow`), `T` the type of `dataOrThrow`, and one with `dataOrNull` implements `IgataDataResult<T>`. On the `Future` of a result, `dataOrThrow` and `dataOrNull` are those of the result to come: `await api.getPet(id: 1).dataOrThrow`.
+- A `switch` over the result is checked for exhaustiveness; the variant's doc comment is the response's description. A case of the others ends it without naming each, and stops compiling when the document gains a 2xx status:
+
+```dart
+switch (await api.getPet(id: 1)) {
+  case GetPetResult200(:final data):
+    show(data);
+  case GetPetResult404():
+    showNotFound();
+  case final GetPetResultOther other:
+    showError(other.status);
+}
+
+try {
+  show(await api.getPet(id: 1).dataOrThrow);
+} on IgataStatusException<GetPetResultOther> catch (e) {
+  switch (e.result) {
+    case GetPetResult404():
+      showNotFound();
+    case GetPetResultUnexpected():
+      showError(e.statusCode);
+  }
+}
+```
+
+- `when` calls the function of the result's variant and returns what it returns, without naming the variants' types. Its result is the type parameter `IgataTResult`.
+  - It takes one required function per variant, in the order of the variants: `on` and the status (`on200`, `on2XX` for `2XX` or `2xx`, `onDefault`), and `onUnexpected`. A status the document gains is a function more, so a call without it stops compiling.
+  - The function of a code (`on200`) takes the variant's `data` where it has data, and nothing where it has none. The function of a range, of `default` and of `Unexpected`, whose status is not one code, takes the status first: `on4XX: (status, text) => …`, `onUnexpected: (status) => …`.
+- `maybeWhen` takes the same functions, each of them optional, and a required `orElse`: it calls the function of the result's variant where it is given, and else `orElse` with the result. It handles some statuses and the rest alike; a status the document gains goes to `orElse`, so a call does not stop compiling.
+- On the `Future` of a result, `when` and `maybeWhen` are those of the result to come, by an extension the operation has (`GetPetResultFuture`): `await api.getPet(id: 1).when(…)`.
+
+```dart
+final text = await api.getPet(id: 1).when(
+  on200: (pet) => pet.name,
+  on404: (problem) => problem.title,
+  onUnexpected: (status) => 'status $status',
+);
+
+final name = await api.getPet(id: 1).maybeWhen(
+  on200: (pet) => pet.name,
+  orElse: (result) => 'status ${result.status}',
+);
+```
+
+- HTTP error statuses do not throw: they are variants.
+
+## Servers
+
+`ApiServers` (`<Name>Servers`) has a static function per entry of the document's top-level `servers`, in order: `server1()`, `server2()`, …, documented with the server's description. A document without `servers`, or with `servers: []`, is served at `/`, as OpenAPI says: its `server1()` returns `/`.
+
+- Each variable is a named argument of type `String`, by its name in lowerCamelCase (`base-path` is `basePath`). Its default is the variable's `default`, which OpenAPI requires: a variable without one, or whose default is not a string, is an error.
+- A name in braces in the URL (`{region}`) that `variables` does not have, which OpenAPI does not require it to, is a `required String` argument without a default. These come after the variables, in the order the URL first names them; their values are yours to give.
+- Where a variable has an `enum`, the strings it lists are its values, and any other throws `ArgumentError`.
+- The function returns the URL with the values put in, as a `Uri`. A relative URL (`/v2`) is returned as it is: it resolves against where the document is served, which only you know.
+
+An operation whose `servers` are not empty, or else whose path item's are not, is not served by the document's servers. Its own replace its path item's, and an empty `servers: []` is read as absent.
+
+- Its class takes `required Uri server`, where it is sent, in place of the client's base URL: `api.uploadAsset(server: UploadAssetServers.server1(), …)`.
+- `UploadAssetServers` (`<Operation>Servers`) has a static function per server of the operation, as `ApiServers` has for the document's, with the same rules.
+- They are where the document says it is served, not the only URLs that serve it. So `server` takes any `Uri`: another deployment's (GitHub Enterprise Server), a proxy's, a mock's, or the origin of a URL an earlier response gave (`upload_url`).
+- The URL is built as with a base URL (see [URL](#url)), and `toString` leaves the server out as it leaves the base URL out.
+
+## Exceptions
+
+- **`IgataStatusException<R extends IgataOtherResult>`**: `dataOrThrow` on a result without the data asked for, `R` the operation's others (`GetPetResultOther`).
+  - It has `result` (the variant; an `IgataOtherResult` where `R` is not named, `on IgataStatusException catch (e)`), `response` (the result's) and `statusCode`.
+  - Its `toString` is `IgataStatusException: status 404`.
+- **`IgataResponseBodyException`**:
+  - a body that is not UTF-8 (`body is not UTF-8`) or not JSON (`body is not valid JSON`) where JSON is documented;
+  - a multipart or form body that cannot be read (see [Bodies that cannot be read](#bodies-that-cannot-be-read)): `a multipart body without a boundary`, `a multipart body without its closing delimiter`, `a part without a name`, `a part not in base64`, `a part not in quoted-printable`, `a part of an unknown content-transfer-encoding, x-uuencode`, `$.name: an unknown charset, x-mac`, `$.name: not us-ascii`, `a form body with a malformed percent-encoding`, `$.filter: child has both a value and keys`, `$.meta: not valid JSON`;
+  - a JSON value the type does not admit (`$.items[1].id: expected an integer, got a string`, see [types](types.md#decoding));
+  - for a stream, the error that ends it (see [How a stream is read](#how-a-stream-is-read)).
+
+  It has `response`, `message` and `cause`. Its `toString` is `IgataResponseBodyException (status 200): body is not valid JSON`.
+- **`IgataResponseHeaderException`**: a header getter on a response without the header its document requires (`missing`), or whose text its type does not admit (`$: expected an integer, got a string`, `$: expected keys and values`, `$: expected key=value pairs`, `$: not JSON`, see [Response headers](#response-headers)).
+  - It has `response`, `header`, `message` and `cause`.
+  - Its `toString` is `IgataResponseHeaderException (status 200, X-Rate-Limit): $: expected an integer, got a string`.
+- **`IgataPathParameterError`**: a path segment that is empty, `.` or `..` once its parameters are put in (see [Values left out](#values-left-out)). It is an `ArgumentError` with `parameter` (the name of the segment's first parameter) and its value, thrown before `fetch` is called.
+- **`ArgumentError`**, thrown before `fetch` is called:
+  - a `contentType` the body cannot be sent as (see [Headers and bodies](#headers-and-bodies));
+  - a header of a part that the call does not give, or that cannot be sent (see [Headers of parts](#headers-of-parts)).
+
+  A server function also throws it for a variable's value its `enum` does not list (see [Servers](#servers)).
+
+An exception the `IgataHttpFetch` throws (a network failure, a timeout) reaches the caller as it is.
+
+## Tests
+
+```dart
+import 'dart:convert';
+
+final fake = ApiClient.fake(
+  (operation) => switch (operation) {
+    GetPetOperation(:final id) => IgataRawResponse(
+      statusCode: 200,
+      body: utf8.encode('{"id": $id, "name": "Tama"}'),
+    ),
+    PutPetOperation() => PutPetResult204(IgataRawResponse(statusCode: 204)),
+  },
+);
+```
+
+- `ApiClient.fake(handler)` answers operations without HTTP, and is an `ApiClient`: pass it where the code under test takes one.
+- Its `withHeaders`, `withContext` and `withFetch` return it as it is, so code that calls them runs against it unchanged. Its `withSend` wraps it, as a real client's does, so a retry or cache of `withSend` is tested against it.
+- The handler receives the operation as the document's sealed type, so its `switch` is checked for exhaustiveness and stops compiling when the document gains an operation.
+- The handler returns (or completes with) an `IgataRawResponse`, which the operation decodes as a real one, or the operation's result itself; anything else is a `StateError`. A stream's response may have its body in `body` (`utf8.encode('data: hi\n\n')`) or in `bodyStream`.
+- To check the requests themselves, give an `ApiClient` an `IgataHttpFetch` that records them, or call `toRawRequest(baseUrl)`.
+
+## Owning the runtime
+
+- `igata init` writes `client.dart` into your project, and `generate` writes it into the output directory where there is none. Neither overwrites it but `init --force`, and `generate --check` does not compare it. It is yours: edit it as you like.
+- Its first line, and an adapter's, names the igata that wrote it (see [CLI](cli.md#output-files)).
+- The generated operations refer to the constant `igataRuntimeVersion1`, so generated code and a runtime of incompatible versions do not compile together. After upgrading igata, run `igata init --force` (with the same `-o`) and reapply your edits.
+
 ## Requests
+
+How `toRawRequest` builds the request an operation sends.
 
 ### URL
 
@@ -278,78 +405,9 @@ IgataBinaryContent.stream(file.openRead(), length: file.lengthSync(), filename: 
 - As a multipart part it is a file part: `filename="<its filename>"`, or `blob` where it has none (as a browser's `FormData` names a `Blob`). Its `content-type:` is its `contentType`, or else the media type the field's `encoding` names, or else `application/octet-stream`. A part that is a stream makes the multipart body a stream (`bodyStream`), whose length is known where every part's is.
 - Two are equal where they have the same bytes (by content) or the same stream (the same object), and the same `length`, `filename` and `contentType`. `toString` is `IgataBinaryContent(1024 bytes, cat.png, image/png)` (`? bytes` for a stream of unknown length).
 
-## Results
+## Responses
 
-`decodeResponse` returns the operation's sealed result, one variant per status the document lists:
-
-| Status | Variant |
-| --- | --- |
-| a code (`200`, `404`) | `GetPetResult200`, `GetPetResult404` |
-| a range (`2XX`, `4XX`) | `GetPetResult2XX`, `GetPetResult4XX` |
-| `default` | `GetPetResultDefault` |
-| none of them, without `default`; a 204, 205 or 304 that a range or `default` with content would take | `GetPetResultUnexpected` |
-
-- A response's status picks the variant of its code, or else of its range, or else `default`, or else `Unexpected`.
-- HTTP sends a response to HEAD, and a 204, 205 or 304, without content (RFC 9110). So a HEAD operation's variants, and the variants of the codes 204, 205 and 304, have no `data`, whatever `content` the document gives them, which is not read. A 204, 205 or 304 the document does not list by its code, which a range or `default` with content would take, is `Unexpected`: it cannot carry that content.
-- The variants of a 2xx status the document lists by its code or as `2XX` extend the result.
-- Every other variant (those of the other codes and ranges, `default` and `Unexpected`) extends the sealed class `GetPetResultOther` (`<Result>Other`). There is always one, as there is always `default` or `Unexpected`.
-  - `GetPetResultOther` extends the result and implements the runtime's `IgataOtherResult` (`status`, `response`), the same for every operation. So where the operation is not known (in `withSend`), `result is! IgataOtherResult` is whether `dataOrThrow` returns.
-  - A `default` or `Unexpected` of a 2xx status is one of the others: the others are the results `dataOrThrow` throws for, not the error statuses.
-- Every variant has `status` and `response` (the `IgataRawResponse`, with its headers). Whether it is a documented 2xx is whether it is not one of the others (`is! GetPetResultOther`, `is! IgataOtherResult`). A variant whose status has content has `data`, of the content's type, and one whose response lists headers a getter for each (see [Response headers](#response-headers)).
-- `dataOrThrow` returns the `data` of a documented 2xx status (`null` for one without content). It throws `IgataStatusException<GetPetResultOther>` for any other result, `default`'s and an undocumented 2xx too (`default` describes errors, mostly). Its type is:
-  - the data's type, where they agree;
-  - nullable, where some of those statuses have no content;
-  - `void`, where none has;
-  - `Object?`, where they differ;
-  - `Never`, where the document lists no 2xx status, since it always throws.
-- `dataOrNull` returns the same `data`, and `null` for any other result.
-  - Where `dataOrThrow` is `void`, `Never` or `Null` (or a typedef of `Never` or `Null`), the result has no `dataOrNull`, which would say nothing: calling it does not compile.
-  - Where the data itself can be `null` (`Pet?`, a 2xx without content beside one with), a `null` does not tell a 2xx from the others: use `dataOrThrow` or a `switch` there.
-- Every result implements `IgataResult<T>` (`status`, `response`, `dataOrThrow`), `T` the type of `dataOrThrow`, and one with `dataOrNull` implements `IgataDataResult<T>`. On the `Future` of a result, `dataOrThrow` and `dataOrNull` are those of the result to come: `await api.getPet(id: 1).dataOrThrow`.
-- A `switch` over the result is checked for exhaustiveness; the variant's doc comment is the response's description. A case of the others ends it without naming each, and stops compiling when the document gains a 2xx status:
-
-```dart
-switch (await api.getPet(id: 1)) {
-  case GetPetResult200(:final data):
-    show(data);
-  case GetPetResult404():
-    showNotFound();
-  case final GetPetResultOther other:
-    showError(other.status);
-}
-
-try {
-  show(await api.getPet(id: 1).dataOrThrow);
-} on IgataStatusException<GetPetResultOther> catch (e) {
-  switch (e.result) {
-    case GetPetResult404():
-      showNotFound();
-    case GetPetResultUnexpected():
-      showError(e.statusCode);
-  }
-}
-```
-
-- `when` calls the function of the result's variant and returns what it returns, without naming the variants' types. Its result is the type parameter `IgataTResult`.
-  - It takes one required function per variant, in the order of the variants: `on` and the status (`on200`, `on2XX` for `2XX` or `2xx`, `onDefault`), and `onUnexpected`. A status the document gains is a function more, so a call without it stops compiling.
-  - The function of a code (`on200`) takes the variant's `data` where it has data, and nothing where it has none. The function of a range, of `default` and of `Unexpected`, whose status is not one code, takes the status first: `on4XX: (status, text) => …`, `onUnexpected: (status) => …`.
-- `maybeWhen` takes the same functions, each of them optional, and a required `orElse`: it calls the function of the result's variant where it is given, and else `orElse` with the result. It handles some statuses and the rest alike; a status the document gains goes to `orElse`, so a call does not stop compiling.
-- On the `Future` of a result, `when` and `maybeWhen` are those of the result to come, by an extension the operation has (`GetPetResultFuture`): `await api.getPet(id: 1).when(…)`.
-
-```dart
-final text = await api.getPet(id: 1).when(
-  on200: (pet) => pet.name,
-  on404: (problem) => problem.title,
-  onUnexpected: (status) => 'status $status',
-);
-
-final name = await api.getPet(id: 1).maybeWhen(
-  on200: (pet) => pet.name,
-  orElse: (result) => 'status ${result.status}',
-);
-```
-
-- HTTP error statuses do not throw: they are variants.
+How `decodeResponse` reads a response into its result's `data` and header getters.
 
 ### Response bodies
 
@@ -475,71 +533,3 @@ if (result case WatchEventsResult200(:final data)) {
 - A comma inside the JSON text of an array or object does not split the text. Each part is trimmed, and an empty text is an empty array or object.
 - In 3.0 and 3.1, which percent-encode it (see [Headers, cookies and `content`](#headers-cookies-and-content)), each part, key and value is percent-decoded once the text is split (`+` is a plus sign). A text that is not percent-encoded throws (`$: not percent-encoded`). In 3.2 the text is read as it is.
 - A text its type does not admit throws `IgataResponseHeaderException`, which has `response`, `header` (the name) and `message` (`$: expected an integer, got a string`).
-
-## Servers
-
-`ApiServers` (`<Name>Servers`) has a static function per entry of the document's top-level `servers`, in order: `server1()`, `server2()`, …, documented with the server's description. A document without `servers`, or with `servers: []`, is served at `/`, as OpenAPI says: its `server1()` returns `/`.
-
-- Each variable is a named argument of type `String`, by its name in lowerCamelCase (`base-path` is `basePath`). Its default is the variable's `default`, which OpenAPI requires: a variable without one, or whose default is not a string, is an error.
-- A name in braces in the URL (`{region}`) that `variables` does not have, which OpenAPI does not require it to, is a `required String` argument without a default. These come after the variables, in the order the URL first names them; their values are yours to give.
-- Where a variable has an `enum`, the strings it lists are its values, and any other throws `ArgumentError`.
-- The function returns the URL with the values put in, as a `Uri`. A relative URL (`/v2`) is returned as it is: it resolves against where the document is served, which only you know.
-
-An operation whose `servers` are not empty, or else whose path item's are not, is not served by the document's servers. Its own replace its path item's, and an empty `servers: []` is read as absent.
-
-- Its class takes `required Uri server`, where it is sent, in place of the client's base URL: `api.uploadAsset(server: UploadAssetServers.server1(), …)`.
-- `UploadAssetServers` (`<Operation>Servers`) has a static function per server of the operation, as `ApiServers` has for the document's, with the same rules.
-- They are where the document says it is served, not the only URLs that serve it. So `server` takes any `Uri`: another deployment's (GitHub Enterprise Server), a proxy's, a mock's, or the origin of a URL an earlier response gave (`upload_url`).
-- The URL is built as with a base URL (see [URL](#url)), and `toString` leaves the server out as it leaves the base URL out.
-
-## Exceptions
-
-- **`IgataStatusException<R extends IgataOtherResult>`**: `dataOrThrow` on a result without the data asked for, `R` the operation's others (`GetPetResultOther`).
-  - It has `result` (the variant; an `IgataOtherResult` where `R` is not named, `on IgataStatusException catch (e)`), `response` (the result's) and `statusCode`.
-  - Its `toString` is `IgataStatusException: status 404`.
-- **`IgataResponseBodyException`**:
-  - a body that is not UTF-8 (`body is not UTF-8`) or not JSON (`body is not valid JSON`) where JSON is documented;
-  - a multipart or form body that cannot be read (see [Bodies that cannot be read](#bodies-that-cannot-be-read)): `a multipart body without a boundary`, `a multipart body without its closing delimiter`, `a part without a name`, `a part not in base64`, `a part not in quoted-printable`, `a part of an unknown content-transfer-encoding, x-uuencode`, `$.name: an unknown charset, x-mac`, `$.name: not us-ascii`, `a form body with a malformed percent-encoding`, `$.filter: child has both a value and keys`, `$.meta: not valid JSON`;
-  - a JSON value the type does not admit (`$.items[1].id: expected an integer, got a string`, see [types](types.md#decoding));
-  - for a stream, the error that ends it (see [How a stream is read](#how-a-stream-is-read)).
-
-  It has `response`, `message` and `cause`. Its `toString` is `IgataResponseBodyException (status 200): body is not valid JSON`.
-- **`IgataResponseHeaderException`**: a header getter on a response without the header its document requires (`missing`), or whose text its type does not admit (`$: expected an integer, got a string`, `$: expected keys and values`, `$: expected key=value pairs`, `$: not JSON`, see [Response headers](#response-headers)).
-  - It has `response`, `header`, `message` and `cause`.
-  - Its `toString` is `IgataResponseHeaderException (status 200, X-Rate-Limit): $: expected an integer, got a string`.
-- **`IgataPathParameterError`**: a path segment that is empty, `.` or `..` once its parameters are put in (see [Values left out](#values-left-out)). It is an `ArgumentError` with `parameter` (the name of the segment's first parameter) and its value, thrown before `fetch` is called.
-- **`ArgumentError`**, thrown before `fetch` is called:
-  - a `contentType` the body cannot be sent as (see [Headers and bodies](#headers-and-bodies));
-  - a header of a part that the call does not give, or that cannot be sent (see [Headers of parts](#headers-of-parts)).
-
-  A server function also throws it for a variable's value its `enum` does not list (see [Servers](#servers)).
-
-An exception the `IgataHttpFetch` throws (a network failure, a timeout) reaches the caller as it is.
-
-## Tests
-
-```dart
-import 'dart:convert';
-
-final fake = ApiClient.fake(
-  (operation) => switch (operation) {
-    GetPetOperation(:final id) => IgataRawResponse(
-      statusCode: 200,
-      body: utf8.encode('{"id": $id, "name": "Tama"}'),
-    ),
-    PutPetOperation() => PutPetResult204(IgataRawResponse(statusCode: 204)),
-  },
-);
-```
-
-- `ApiClient.fake(handler)` answers operations without HTTP, and is an `ApiClient`: pass it where the code under test takes one.
-- Its `withHeaders`, `withContext` and `withFetch` return it as it is. Its `withSend` wraps it, so a retry or cache of `withSend` is tested against it.
-- The handler receives the operation as the document's sealed type, so its `switch` is checked for exhaustiveness and stops compiling when the document gains an operation.
-- The handler returns (or completes with) an `IgataRawResponse`, which the operation decodes as a real one, or the operation's result itself; anything else is a `StateError`. A stream's response may have its body in `body` (`utf8.encode('data: hi\n\n')`) or in `bodyStream`.
-- To check the requests themselves, give an `ApiClient` an `IgataHttpFetch` that records them, or call `toRawRequest(baseUrl)`.
-
-## Owning the runtime
-
-- `igata init` writes `client.dart` into your project, and `generate` writes it into the output directory where there is none. Neither overwrites it but `init --force`, and `generate --check` does not compare it. It is yours: edit it as you like.
-- Its first line, and an adapter's, names the igata that wrote it: `// Written by igata <version>. This file is yours to edit.`. The generated files' first line is `// Generated by igata <version>. Do not edit.`.
-- The generated operations refer to the constant `igataRuntimeVersion1`, so generated code and a runtime of incompatible versions do not compile together. After upgrading igata, run `igata init --force` (with the same `-o`) and reapply your edits.
