@@ -6,5 +6,6 @@ query listEvents: ListEventsOperation -> ListEventsResult {
   204 ListEventsResult204;
   unexpected ListEventsResultUnexpected;
   other ListEventsResultOther;
+  future ListEventsResultFuture;
   dataOrThrow: void;
 }

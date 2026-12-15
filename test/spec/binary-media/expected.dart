@@ -10,6 +10,7 @@ mutation putFilesById: PutFilesByIdOperation -> PutFilesByIdResult {
   200 PutFilesByIdResult200: Object? (image/png, application/vnd.api+json, text/html, application/xml, */*, application/*, Application/PDF; version=1.7);
   unexpected PutFilesByIdResultUnexpected;
   other PutFilesByIdResultOther;
+  future PutFilesByIdResultFuture;
   dataOrThrow: Object?;
   dataOrNull: Object?;
 }

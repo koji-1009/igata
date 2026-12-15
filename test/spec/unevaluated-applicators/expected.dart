@@ -299,5 +299,6 @@ mutation postAccounts: PostAccountsOperation -> PostAccountsResult {
   204 PostAccountsResult204;
   unexpected PostAccountsResultUnexpected;
   other PostAccountsResultOther;
+  future PostAccountsResultFuture;
   dataOrThrow: void;
 }

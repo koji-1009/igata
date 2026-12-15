@@ -328,6 +328,10 @@ final class OperationIR({
   /// [unexpectedBodiless]; empty where there is none.
   String unexpectedName = '';
 
+  /// The extension on the `Future` of its result, which has the result's
+  /// `when`.
+  String futureName = '';
+
   /// The codes HTTP sends without content (204, 205, 304) that the document
   /// does not list, which a range or `default` with content would take.
   final List<int> unexpectedBodiless = [];

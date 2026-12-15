@@ -31,6 +31,7 @@
               "Content-Type": { "schema": { "type": "string" } },
               "Status": { "schema": { "type": "string" } },
               "When": { "schema": { "type": "string" } },
+              "Maybe-When": { "schema": { "type": "string" } },
               "etag": { "schema": { "type": "string" } },
               "X-Trace": { "$ref": "#/components/headers/Trace", "description": "Next to $ref, it replaces the header's." }
             },

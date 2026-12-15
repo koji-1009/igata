@@ -14,6 +14,7 @@ mutation putLabels: PutLabelsOperation -> PutLabelsResult {
   200 PutLabelsResult200: Labels (application/json);
   unexpected PutLabelsResultUnexpected;
   other PutLabelsResultOther;
+  future PutLabelsResultFuture;
   dataOrThrow: Labels;
   dataOrNull: Labels?;
 }

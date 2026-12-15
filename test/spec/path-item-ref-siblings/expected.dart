@@ -10,6 +10,7 @@ query listPets: ListPetsOperation -> ListPetsResult {
   200 ListPetsResult200: List<Pet> (application/json);
   unexpected ListPetsResultUnexpected;
   other ListPetsResultOther;
+  future ListPetsResultFuture;
   dataOrThrow: List<Pet>;
   dataOrNull: List<Pet>?;
 }
@@ -23,6 +24,7 @@ mutation addPet: AddPetOperation -> AddPetResult {
   201 AddPetResult201;
   unexpected AddPetResultUnexpected;
   other AddPetResultOther;
+  future AddPetResultFuture;
   dataOrThrow: void;
 }
 
@@ -33,6 +35,7 @@ query getCats: GetCatsOperation -> GetCatsResult {
   200 GetCatsResult200;
   unexpected GetCatsResultUnexpected;
   other GetCatsResultOther;
+  future GetCatsResultFuture;
   dataOrThrow: void;
 }
 

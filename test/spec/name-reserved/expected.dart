@@ -43,5 +43,6 @@ mutation putFiles: PutFilesOperation -> PutFilesResult {
   204 PutFilesResult204;
   unexpected PutFilesResultUnexpected;
   other PutFilesResultOther;
+  future PutFilesResultFuture;
   dataOrThrow: void;
 }

@@ -40,6 +40,7 @@ query getPairs: GetPairsOperation -> GetPairsResult {
   200 GetPairsResult200: List<Pair> (application/json);
   unexpected GetPairsResultUnexpected;
   other GetPairsResultOther;
+  future GetPairsResultFuture;
   dataOrThrow: List<Pair>;
   dataOrNull: List<Pair>?;
 }

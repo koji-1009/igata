@@ -10,5 +10,6 @@ mutation postForm: PostFormOperation -> PostFormResult {
   204 PostFormResult204;
   unexpected PostFormResultUnexpected;
   other PostFormResultOther;
+  future PostFormResultFuture;
   dataOrThrow: void;
 }

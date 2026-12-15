@@ -23,6 +23,7 @@ query getEvents: GetEventsOperation -> GetEventsResult {
   206 GetEventsResult206: Object? (application/json-seq, application/json);
   unexpected GetEventsResultUnexpected;
   other GetEventsResultOther;
+  future GetEventsResultFuture;
   dataOrThrow: Object?;
   dataOrNull: Object?;
 }
@@ -34,6 +35,7 @@ mutation putEvents: PutEventsOperation -> PutEventsResult {
   200 PutEventsResult200: Object? (application/json);
   unexpected PutEventsResultUnexpected;
   other PutEventsResultOther;
+  future PutEventsResultFuture;
   dataOrThrow: Object?;
   dataOrNull: Object?;
 }
@@ -45,5 +47,6 @@ mutation postEvents: PostEventsOperation -> PostEventsResult {
   204 PostEventsResult204;
   unexpected PostEventsResultUnexpected;
   other PostEventsResultOther;
+  future PostEventsResultFuture;
   dataOrThrow: void;
 }

@@ -67,6 +67,7 @@ query listItems: ListItemsOperation -> ListItemsResult {
     String? xOld; // 'X-Old'
     String? status2; // 'Status'
     String? when2; // 'When'
+    String? maybeWhen2; // 'Maybe-When'
     String? etag;
     /// Next to $ref, it replaces the header's.
     String? xTrace; // 'X-Trace'
@@ -83,6 +84,7 @@ query listItems: ListItemsOperation -> ListItemsResult {
   }
   unexpected ListItemsResultUnexpected;
   other ListItemsResultOther;
+  future ListItemsResultFuture;
   dataOrThrow: List<String>?;
   dataOrNull: List<String>?;
 }
@@ -95,5 +97,6 @@ query headItems: HeadItemsOperation -> HeadItemsResult {
   }
   unexpected HeadItemsResultUnexpected;
   other HeadItemsResultOther;
+  future HeadItemsResultFuture;
   dataOrThrow: void;
 }

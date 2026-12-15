@@ -9,6 +9,7 @@ query getItems: GetItemsOperation -> GetItemsResult {
   204 GetItemsResult204;
   unexpected GetItemsResultUnexpected;
   other GetItemsResultOther;
+  future GetItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -20,6 +21,7 @@ mutation deleteItems: DeleteItemsOperation -> DeleteItemsResult {
   204 DeleteItemsResult204;
   unexpected DeleteItemsResultUnexpected;
   other DeleteItemsResultOther;
+  future DeleteItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -31,6 +33,7 @@ query optionsItems: OptionsItemsOperation -> OptionsItemsResult {
   204 OptionsItemsResult204;
   unexpected OptionsItemsResultUnexpected;
   other OptionsItemsResultOther;
+  future OptionsItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -41,6 +44,7 @@ query headItems: HeadItemsOperation -> HeadItemsResult {
   204 HeadItemsResult204;
   unexpected HeadItemsResultUnexpected;
   other HeadItemsResultOther;
+  future HeadItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -51,6 +55,7 @@ mutation patchItems: PatchItemsOperation -> PatchItemsResult {
   204 PatchItemsResult204;
   unexpected PatchItemsResultUnexpected;
   other PatchItemsResultOther;
+  future PatchItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -62,5 +67,6 @@ query traceItems: TraceItemsOperation -> TraceItemsResult {
   204 TraceItemsResult204;
   unexpected TraceItemsResultUnexpected;
   other TraceItemsResultOther;
+  future TraceItemsResultFuture;
   dataOrThrow: void;
 }

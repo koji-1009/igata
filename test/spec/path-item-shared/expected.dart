@@ -4,6 +4,7 @@ query getHealth: GetHealthOperation -> GetHealthResult {
   200 GetHealthResult200: String (text/plain);
   unexpected GetHealthResultUnexpected;
   other GetHealthResultOther;
+  future GetHealthResultFuture;
   dataOrThrow: String;
   dataOrNull: String?;
 }
@@ -14,6 +15,7 @@ query getV2Health: GetV2HealthOperation -> GetV2HealthResult {
   200 GetV2HealthResult200: String (text/plain);
   unexpected GetV2HealthResultUnexpected;
   other GetV2HealthResultOther;
+  future GetV2HealthResultFuture;
   dataOrThrow: String;
   dataOrNull: String?;
 }

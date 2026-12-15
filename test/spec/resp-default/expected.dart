@@ -10,5 +10,6 @@ mutation deleteThings: DeleteThingsOperation -> DeleteThingsResult {
   default DeleteThingsResultDefault: DeleteThingsResponseDefault (application/json);
   unexpected DeleteThingsResultUnexpected; // 205, 304
   other DeleteThingsResultOther;
+  future DeleteThingsResultFuture;
   dataOrThrow: void;
 }

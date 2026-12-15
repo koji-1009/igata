@@ -8,6 +8,7 @@ query getReport: GetReportOperation -> GetReportResult {
   200 GetReportResult200: Object? (application/json, text/csv, application/pdf, image/*);
   unexpected GetReportResultUnexpected;
   other GetReportResultOther;
+  future GetReportResultFuture;
   dataOrThrow: Object?;
   dataOrNull: Object?;
 }

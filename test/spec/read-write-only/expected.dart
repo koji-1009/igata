@@ -44,6 +44,7 @@ mutation createUser: CreateUserOperation -> CreateUserResult {
   201 CreateUserResult201: User (application/json);
   unexpected CreateUserResultUnexpected;
   other CreateUserResultOther;
+  future CreateUserResultFuture;
   dataOrThrow: User;
   dataOrNull: User?;
 }
@@ -56,6 +57,7 @@ mutation patchUsersById: PatchUsersByIdOperation -> PatchUsersByIdResult {
   200 PatchUsersByIdResult200: PatchUsersByIdResponse200 (application/json);
   unexpected PatchUsersByIdResultUnexpected;
   other PatchUsersByIdResultOther;
+  future PatchUsersByIdResultFuture;
   dataOrThrow: PatchUsersByIdResponse200;
   dataOrNull: PatchUsersByIdResponse200?;
 }

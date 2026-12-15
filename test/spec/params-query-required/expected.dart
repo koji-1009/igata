@@ -6,5 +6,6 @@ query getSearch: GetSearchOperation -> GetSearchResult {
   200 GetSearchResult200;
   unexpected GetSearchResultUnexpected;
   other GetSearchResultOther;
+  future GetSearchResultFuture;
   dataOrThrow: void;
 }

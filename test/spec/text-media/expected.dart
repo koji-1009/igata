@@ -5,6 +5,7 @@ mutation putCount: PutCountOperation -> PutCountResult {
   200 PutCountResult200: Object? (application/xml, application/atom+xml, text/csv, */*);
   unexpected PutCountResultUnexpected;
   other PutCountResultOther;
+  future PutCountResultFuture;
   dataOrThrow: Object?;
   dataOrNull: Object?;
 }

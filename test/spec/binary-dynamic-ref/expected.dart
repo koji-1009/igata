@@ -20,5 +20,6 @@ mutation postUpload: PostUploadOperation -> PostUploadResult {
   204 PostUploadResult204;
   unexpected PostUploadResultUnexpected;
   other PostUploadResultOther;
+  future PostUploadResultFuture;
   dataOrThrow: void;
 }

@@ -11,7 +11,7 @@
           "204": { "description": "Nothing yet." },
           "2XX": { "description": "Another success.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } } } },
           "404": { "description": "No such thing.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } } } },
-          "4XX": { "description": "A bad request.", "content": { "text/plain": { "schema": { "type": "string" } } } },
+          "4xx": { "description": "A bad request, its range in lower case.", "content": { "text/plain": { "schema": { "type": "string" } } } },
           "default": { "description": "An error.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
         }
       },

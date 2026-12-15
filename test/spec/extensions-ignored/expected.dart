@@ -6,5 +6,6 @@ query getA: GetAOperation -> GetAResult {
   404 GetAResult404;
   unexpected GetAResultUnexpected;
   other GetAResultOther;
+  future GetAResultFuture;
   dataOrThrow: void;
 }

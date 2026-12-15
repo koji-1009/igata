@@ -10,6 +10,7 @@ query getScan: GetScanOperation -> GetScanResult {
   200 GetScanResult200: GetScanResponse200 (multipart/form-data);
   unexpected GetScanResultUnexpected;
   other GetScanResultOther;
+  future GetScanResultFuture;
   dataOrThrow: GetScanResponse200;
   dataOrNull: GetScanResponse200?;
 }

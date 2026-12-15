@@ -18,6 +18,7 @@ mutation postUpload: PostUploadOperation -> PostUploadResult {
   200 PostUploadResult200: Uint8List (application/octet-stream);
   unexpected PostUploadResultUnexpected;
   other PostUploadResultOther;
+  future PostUploadResultFuture;
   dataOrThrow: Uint8List;
   dataOrNull: Uint8List?;
 }

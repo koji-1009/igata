@@ -24,6 +24,7 @@ mutation sendFile: SendFileOperation -> SendFileResult {
   200 SendFileResult200: SendFileResponse200 (multipart/mixed);
   unexpected SendFileResultUnexpected;
   other SendFileResultOther;
+  future SendFileResultFuture;
   dataOrThrow: SendFileResponse200;
   dataOrNull: SendFileResponse200?;
 }

@@ -4,6 +4,7 @@ mutation putItems: PutItemsOperation -> PutItemsResult {
   204 PutItemsResult204;
   unexpected PutItemsResultUnexpected;
   other PutItemsResultOther;
+  future PutItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -13,5 +14,6 @@ mutation patchItems: PatchItemsOperation -> PatchItemsResult {
   204 PatchItemsResult204;
   unexpected PatchItemsResultUnexpected;
   other PatchItemsResultOther;
+  future PatchItemsResultFuture;
   dataOrThrow: void;
 }

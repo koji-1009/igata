@@ -42,5 +42,6 @@ query getOrders: GetOrdersOperation -> GetOrdersResult {
   default GetOrdersResultDefault: OrderProblem (application/json);
   unexpected GetOrdersResultUnexpected; // 205, 304
   other GetOrdersResultOther;
+  future GetOrdersResultFuture;
   dataOrThrow: void;
 }

@@ -32,42 +32,143 @@ import 'responses.dart';
   return (type, codec.typeName(first.asNullable), false);
 }
 
+/// A variant as `when` reads it: its class, its function's name, its data's
+/// type (`null` for none), and whether its function takes the status (that
+/// of a range, `default` and Unexpected, which is not one code).
+typedef _WhenVariant = ({
+  String variant,
+  String name,
+  DartType? data,
+  bool takesStatus,
+});
+
+/// [op]'s variants in their order, Unexpected last.
+List<_WhenVariant> _whenVariants(OperationIR op) => [
+  for (final resp in op.responses)
+    (
+      variant: resp.variant,
+      name:
+          'on${resp.status == 'default' ? 'Default' : resp.status.toUpperCase()}',
+      data: resp.dataType,
+      takesStatus: int.tryParse(resp.status) == null,
+    ),
+  if (op.unexpectedName.isNotEmpty)
+    (
+      variant: op.unexpectedName,
+      name: 'onUnexpected',
+      data: null,
+      takesStatus: true,
+    ),
+];
+
+/// The parameters of `when`, a function per variant, required unless
+/// [maybe]; and of `maybeWhen` ([maybe], the result's class) `orElse`,
+/// given the result.
+void _whenParameters(
+  CodeWriter w,
+  Codec codec,
+  List<_WhenVariant> variants, {
+  String? maybe,
+}) {
+  for (final v in variants) {
+    final parameters = [
+      if (v.takesStatus) 'int status',
+      if (v.data case final data?) '${codec.typeName(data)} data',
+    ].join(', ');
+    w.line(
+      maybe != null
+          ? 'IgataTResult Function($parameters)? ${v.name},'
+          : 'required IgataTResult Function($parameters) ${v.name},',
+    );
+  }
+  if (maybe != null) {
+    w.line('required IgataTResult Function($maybe result) orElse,');
+  }
+}
+
+/// The switch of `when` over [variants], each calling its function; of
+/// `maybeWhen` ([maybe]) only where it is given, and else `orElse`.
+void _whenSwitch(
+  CodeWriter w,
+  List<_WhenVariant> variants, {
+  bool maybe = false,
+}) {
+  w.indent(() {
+    for (final v in variants) {
+      final arguments = [
+        if (v.takesStatus) 'result.status',
+        if (v.data != null) 'result.data',
+      ];
+      final given = maybe ? ' when ${v.name} != null' : '';
+      w.line(
+        arguments.isEmpty
+            ? '${v.variant}()$given => ${v.name}(),'
+            : 'final ${v.variant} result$given => '
+                  '${v.name}(${arguments.join(', ')}),',
+      );
+    }
+    if (maybe) w.line('_ => orElse(this),');
+  });
+  w.line('};');
+}
+
 /// Writes `when` of [op]'s result: a required function per variant, in
 /// their order, `on` and the status, then `onUnexpected`; each takes the
-/// variant's data where it has data.
+/// variant's status where it is not one code, and its data where it has
+/// data.
 void _writeWhen(CodeWriter w, Codec codec, OperationIR op) {
-  // Each variant: its class, its function's name, and its data's type.
-  final variants = [
-    for (final resp in op.responses)
-      (
-        resp.variant,
-        'on${resp.status == 'default' ? 'Default' : resp.status.toUpperCase()}',
-        resp.dataType,
-      ),
-    if (op.unexpectedName.isNotEmpty) (op.unexpectedName, 'onUnexpected', null),
-  ];
+  final variants = _whenVariants(op);
   w
     ..line()
     ..line(
-      "/// Calls the function of the result's variant, with its data where",
+      "/// Calls the function of the result's variant, with its status where",
     )
-    ..line('/// it has data, and returns what it returns.')
+    ..line('/// it is not one code and its data where it has data, and returns')
+    ..line('/// what it returns.')
     ..block('IgataTResult when<IgataTResult>({', () {
-      for (final (_, name, data) in variants) {
-        final parameter = data == null ? '' : '${codec.typeName(data)} data';
-        w.line('required IgataTResult Function($parameter) $name,');
-      }
+      _whenParameters(w, codec, variants);
     }, '}) => switch (this) {');
-  w.indent(() {
-    for (final (variant, name, data) in variants) {
-      w.line(
-        data == null
-            ? '$variant() => $name(),'
-            : 'final $variant result => $name(result.data),',
-      );
-    }
-  });
-  w.line('};');
+  _whenSwitch(w, variants);
+  w
+    ..line()
+    ..line(
+      "/// Calls the function of the result's variant where it is given, as",
+    )
+    ..line('/// [when] does, and else [orElse] with the result.')
+    ..block('IgataTResult maybeWhen<IgataTResult>({', () {
+      _whenParameters(w, codec, variants, maybe: op.resultName);
+    }, '}) => switch (this) {');
+  _whenSwitch(w, variants, maybe: true);
+}
+
+/// Writes the extension on the `Future` of [op]'s result, with its `when`
+/// and `maybeWhen`.
+void _writeFutureWhen(CodeWriter w, Codec codec, OperationIR op) {
+  final r = op.resultName;
+  final variants = _whenVariants(op);
+  void forward(String method, {String? maybe}) {
+    w
+      ..line("/// The result's [$r.$method].")
+      ..block('Future<IgataTResult> $method<IgataTResult>({', () {
+        _whenParameters(w, codec, variants, maybe: maybe);
+      }, '}) async => (await this).$method(')
+      ..indent(() {
+        for (final v in variants) {
+          w.line('${v.name}: ${v.name},');
+        }
+        if (maybe != null) w.line('orElse: orElse,');
+      })
+      ..line(');');
+  }
+
+  w
+    ..line()
+    ..line('/// [$r.when] and [$r.maybeWhen] of a result to come.')
+    ..block('extension ${op.futureName} on Future<$r> {', () {
+      forward('when');
+      w.line();
+      forward('maybeWhen', maybe: r);
+    });
 }
 
 /// The parts [p] is a header of, for its documentation.
@@ -249,4 +350,5 @@ void writeResult(CodeWriter w, Codec codec, OperationIR op) {
         );
     });
   }
+  _writeFutureWhen(w, codec, op);
 }

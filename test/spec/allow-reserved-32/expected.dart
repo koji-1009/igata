@@ -10,5 +10,6 @@ query getFile: GetFileOperation -> GetFileResult {
   204 GetFileResult204;
   unexpected GetFileResultUnexpected;
   other GetFileResultOther;
+  future GetFileResultFuture;
   dataOrThrow: void;
 }

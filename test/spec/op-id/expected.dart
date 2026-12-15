@@ -4,6 +4,7 @@ query listUsers: ListUsersOperation -> ListUsersResult {
   200 ListUsersResult200;
   unexpected ListUsersResultUnexpected;
   other ListUsersResultOther;
+  future ListUsersResultFuture;
   dataOrThrow: void;
 }
 
@@ -13,6 +14,7 @@ mutation usersCreate: UsersCreateOperation -> UsersCreateResult {
   201 UsersCreateResult201;
   unexpected UsersCreateResultUnexpected;
   other UsersCreateResultOther;
+  future UsersCreateResultFuture;
   dataOrThrow: void;
 }
 
@@ -22,6 +24,7 @@ mutation send$: SendOperation -> SendResult {
   202 SendResult202;
   unexpected SendResultUnexpected;
   other SendResultOther;
+  future SendResultFuture;
   dataOrThrow: void;
 }
 
@@ -31,6 +34,7 @@ query fetch: FetchOperation -> FetchResult {
   200 FetchResult200;
   unexpected FetchResultUnexpected;
   other FetchResultOther;
+  future FetchResultFuture;
   dataOrThrow: void;
 }
 
@@ -40,6 +44,7 @@ mutation new$: NewOperation -> NewResult {
   204 NewResult204;
   unexpected NewResultUnexpected;
   other NewResultOther;
+  future NewResultFuture;
   dataOrThrow: void;
 }
 
@@ -49,5 +54,6 @@ query withHeaders$: WithHeadersOperation -> WithHeadersResult {
   200 WithHeadersResult200;
   unexpected WithHeadersResultUnexpected;
   other WithHeadersResultOther;
+  future WithHeadersResultFuture;
   dataOrThrow: void;
 }

@@ -56,5 +56,6 @@ mutation postThings: PostThingsOperation -> PostThingsResult {
   204 PostThingsResult204;
   unexpected PostThingsResultUnexpected;
   other PostThingsResultOther;
+  future PostThingsResultFuture;
   dataOrThrow: void;
 }

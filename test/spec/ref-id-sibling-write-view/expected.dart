@@ -18,5 +18,6 @@ mutation postItems: PostItemsOperation -> PostItemsResult {
   204 PostItemsResult204;
   unexpected PostItemsResultUnexpected;
   other PostItemsResultOther;
+  future PostItemsResultFuture;
   dataOrThrow: void;
 }
