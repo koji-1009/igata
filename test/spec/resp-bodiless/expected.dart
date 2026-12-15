@@ -18,6 +18,7 @@ query getThings: GetThingsOperation -> GetThingsResult {
   default GetThingsResultDefault: Error (application/json);
   unexpected GetThingsResultUnexpected; // 205
   other GetThingsResultOther;
+  future GetThingsResultFuture;
   dataOrThrow: Thing?;
   dataOrNull: Thing?;
 }
@@ -32,6 +33,7 @@ mutation putThings: PutThingsOperation -> PutThingsResult {
   default PutThingsResultDefault: Error (application/json);
   unexpected PutThingsResultUnexpected; // 204, 205
   other PutThingsResultOther;
+  future PutThingsResultFuture;
   dataOrThrow: Thing;
   dataOrNull: Thing?;
 }
@@ -45,6 +47,7 @@ mutation postThings: PostThingsOperation -> PostThingsResult {
   /// error
   default PostThingsResultDefault;
   other PostThingsResultOther;
+  future PostThingsResultFuture;
   dataOrThrow: Thing?;
   dataOrNull: Thing?;
 }
@@ -59,6 +62,7 @@ mutation deleteThings: DeleteThingsOperation -> DeleteThingsResult {
   404 DeleteThingsResult404;
   unexpected DeleteThingsResultUnexpected; // 204, 205
   other DeleteThingsResultOther;
+  future DeleteThingsResultFuture;
   dataOrThrow: Thing;
   dataOrNull: Thing?;
 }
@@ -70,5 +74,6 @@ query headThings: HeadThingsOperation -> HeadThingsResult {
   /// error
   default HeadThingsResultDefault;
   other HeadThingsResultOther;
+  future HeadThingsResultFuture;
   dataOrThrow: void;
 }

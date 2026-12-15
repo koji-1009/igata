@@ -21,5 +21,6 @@ query getSearch: GetSearchOperation -> GetSearchResult {
   }
   unexpected GetSearchResultUnexpected;
   other GetSearchResultOther;
+  future GetSearchResultFuture;
   dataOrThrow: void;
 }

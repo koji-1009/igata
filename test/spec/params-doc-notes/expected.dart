@@ -20,5 +20,6 @@ query listItems: ListItemsOperation -> ListItemsResult {
   204 ListItemsResult204;
   unexpected ListItemsResultUnexpected;
   other ListItemsResultOther;
+  future ListItemsResultFuture;
   dataOrThrow: void;
 }

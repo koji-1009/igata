@@ -16,6 +16,7 @@ mutation createAdvisory: CreateAdvisoryOperation -> CreateAdvisoryResult {
   201 CreateAdvisoryResult201: Advisory (application/json);
   unexpected CreateAdvisoryResultUnexpected;
   other CreateAdvisoryResultOther;
+  future CreateAdvisoryResultFuture;
   dataOrThrow: Advisory;
   dataOrNull: Advisory?;
 }

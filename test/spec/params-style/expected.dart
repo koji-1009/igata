@@ -25,6 +25,7 @@ query getItems: GetItemsOperation -> GetItemsResult {
   204 GetItemsResult204;
   unexpected GetItemsResultUnexpected;
   other GetItemsResultOther;
+  future GetItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -35,5 +36,6 @@ query search: SearchOperation -> SearchResult {
   204 SearchResult204;
   unexpected SearchResultUnexpected;
   other SearchResultOther;
+  future SearchResultFuture;
   dataOrThrow: void;
 }

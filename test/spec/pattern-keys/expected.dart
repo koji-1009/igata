@@ -78,5 +78,6 @@ mutation postFinite: PostFiniteOperation -> PostFiniteResult {
   204 PostFiniteResult204;
   unexpected PostFiniteResultUnexpected;
   other PostFiniteResultOther;
+  future PostFiniteResultFuture;
   dataOrThrow: void;
 }

@@ -50,6 +50,7 @@ mutation postBoxes: PostBoxesOperation -> PostBoxesResult {
   200 PostBoxesResult200: Anything (application/json);
   unexpected PostBoxesResultUnexpected;
   other PostBoxesResultOther;
+  future PostBoxesResultFuture;
   dataOrThrow: Anything;
   dataOrNull: Anything;
 }

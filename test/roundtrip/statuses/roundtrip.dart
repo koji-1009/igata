@@ -261,21 +261,22 @@ void main() {
         .when(
           on200: (thing) => '200 ${thing.id}',
           on204: () => '204',
-          on2XX: (thing) => '2XX ${thing.id}',
+          on2XX: (status, thing) => '2XX $status ${thing.id}',
           on404: (problem) => '404 ${problem.title}',
-          on4XX: (text) => '4XX $text',
-          onDefault: (problem) => 'default ${problem.title}',
-          onUnexpected: () => 'unexpected',
+          on4XX: (status, text) => '4XX $status $text',
+          onDefault: (status, problem) => 'default $status ${problem.title}',
+          onUnexpected: (status) => 'unexpected $status',
         );
 
-    test('calls the function of the variant, with its data', () {
+    test('calls the function of the variant, with its data, and the status '
+        'of a range, default and Unexpected', () {
       expect(described(response(200, '{"id": 1}')), '200 1');
       expect(described(response(204)), '204');
-      expect(described(response(201, '{"id": 2}')), '2XX 2');
+      expect(described(response(201, '{"id": 2}')), '2XX 201 2');
       expect(described(response(404, '{"title": "gone"}')), '404 gone');
-      expect(described(response(400, 'bad', 'text/plain')), '4XX bad');
-      expect(described(response(500, '{"title": "oops"}')), 'default oops');
-      expect(described(response(304)), 'unexpected');
+      expect(described(response(400, 'bad', 'text/plain')), '4XX 400 bad');
+      expect(described(response(500, '{"title": "oops"}')), 'default 500 oops');
+      expect(described(response(304)), 'unexpected 304');
     });
 
     test('of every operation, without data where it has none', () {
@@ -284,21 +285,99 @@ void main() {
           .when(
             on204: () => '204',
             on404: (problem) => '404 ${problem.title}',
-            onUnexpected: () => 'unexpected',
+            onUnexpected: (status) => 'unexpected $status',
           );
       expect(deleted(response(204)), '204');
       expect(deleted(response(404, '{"title": "x"}')), '404 x');
-      expect(deleted(response(500)), 'unexpected');
+      expect(deleted(response(500)), 'unexpected 500');
       Object? listed(IgataRawResponse raw) => listThings
           .decodeResponse(raw)
-          .when(onDefault: (data) => data, onUnexpected: () => 'unexpected');
+          .when(
+            onDefault: (status, data) => data,
+            onUnexpected: (status) => status,
+          );
       expect(listed(response(200, '[1]')), [1]);
-      expect(listed(response(204)), 'unexpected');
+      expect(listed(response(204)), 204);
       expect(
         headThing
             .decodeResponse(response(200))
-            .when(on200: () => 200, onUnexpected: () => 0),
+            .when(on200: () => 200, onUnexpected: (status) => 0),
         200,
+      );
+    });
+
+    test('of a result to come', () async {
+      final client = ApiClient(
+        fetch: (request) async => response(404, '{"title": "gone"}'),
+      );
+      expect(
+        await client
+            .getThing(id: 1)
+            .when(
+              on200: (thing) => '200',
+              on204: () => '204',
+              on2XX: (status, thing) => '2XX',
+              on404: (problem) => '404 ${problem.title}',
+              on4XX: (status, text) => '4XX',
+              onDefault: (status, problem) => 'default',
+              onUnexpected: (status) => 'unexpected',
+            ),
+        '404 gone',
+      );
+    });
+  });
+
+  group('maybeWhen', () {
+    String some(IgataRawResponse raw) => getThing
+        .decodeResponse(raw)
+        .maybeWhen(
+          on200: (thing) => '200 ${thing.id}',
+          on204: () => '204',
+          on4XX: (status, text) => '4XX $status $text',
+          onUnexpected: (status) => 'unexpected $status',
+          orElse: (result) => 'else ${result.status}',
+        );
+
+    test('calls the function of the variant where it is given', () {
+      expect(some(response(200, '{"id": 1}')), '200 1');
+      expect(some(response(204)), '204');
+      expect(some(response(400, 'bad', 'text/plain')), '4XX 400 bad');
+      expect(some(response(304)), 'unexpected 304');
+    });
+
+    test('and orElse with the result where it is not', () {
+      expect(some(response(201, '{"id": 2}')), 'else 201');
+      expect(some(response(404, '{"title": "gone"}')), 'else 404');
+      expect(some(response(500, '{"title": "oops"}')), 'else 500');
+      expect(
+        deleteThing
+            .decodeResponse(response(204))
+            .maybeWhen(
+              on404: (problem) => 'no',
+              orElse: (result) => '${result.runtimeType}',
+            ),
+        'DeleteThingResult204',
+      );
+      expect(
+        listThings
+            .decodeResponse(response(200, '[1]'))
+            .maybeWhen(orElse: (result) => result.status),
+        200,
+      );
+    });
+
+    test('of a result to come', () async {
+      final client = ApiClient(
+        fetch: (request) async => response(404, '{"title": "gone"}'),
+      );
+      expect(
+        await client
+            .getThing(id: 1)
+            .maybeWhen(
+              on404: (problem) => '404 ${problem.title}',
+              orElse: (result) => 'else',
+            ),
+        '404 gone',
       );
     });
   });

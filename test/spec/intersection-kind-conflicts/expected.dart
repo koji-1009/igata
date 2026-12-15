@@ -78,5 +78,6 @@ mutation postOwned: PostOwnedOperation -> PostOwnedResult {
   204 PostOwnedResult204;
   unexpected PostOwnedResultUnexpected;
   other PostOwnedResultOther;
+  future PostOwnedResultFuture;
   dataOrThrow: void;
 }

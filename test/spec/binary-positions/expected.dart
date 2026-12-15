@@ -112,6 +112,7 @@ mutation postUpload: PostUploadOperation -> PostUploadResult {
   200 PostUploadResult200: PostUploadResponse200 (application/json);
   unexpected PostUploadResultUnexpected;
   other PostUploadResultOther;
+  future PostUploadResultFuture;
   dataOrThrow: PostUploadResponse200;
   dataOrNull: PostUploadResponse200?;
 }
@@ -124,6 +125,7 @@ mutation postDigest: PostDigestOperation -> PostDigestResult {
   204 PostDigestResult204;
   unexpected PostDigestResultUnexpected;
   other PostDigestResultOther;
+  future PostDigestResultFuture;
   dataOrThrow: void;
 }
 
@@ -135,5 +137,6 @@ mutation postForms: PostFormsOperation -> PostFormsResult {
   204 PostFormsResult204;
   unexpected PostFormsResultUnexpected;
   other PostFormsResultOther;
+  future PostFormsResultFuture;
   dataOrThrow: void;
 }

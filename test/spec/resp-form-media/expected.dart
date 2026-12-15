@@ -13,6 +13,7 @@ mutation postToken: PostTokenOperation -> PostTokenResult {
   200 PostTokenResult200: Object? (application/x-www-form-urlencoded, multipart/mixed);
   unexpected PostTokenResultUnexpected;
   other PostTokenResultOther;
+  future PostTokenResultFuture;
   dataOrThrow: Object?;
   dataOrNull: Object?;
 }

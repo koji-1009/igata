@@ -8,6 +8,7 @@ query getItems: GetItemsOperation -> GetItemsResult {
   204 GetItemsResult204;
   unexpected GetItemsResultUnexpected;
   other GetItemsResultOther;
+  future GetItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -18,6 +19,7 @@ mutation postItems: PostItemsOperation -> PostItemsResult {
   204 PostItemsResult204;
   unexpected PostItemsResultUnexpected;
   other PostItemsResultOther;
+  future PostItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -28,6 +30,7 @@ mutation deleteItems: DeleteItemsOperation -> DeleteItemsResult {
   204 DeleteItemsResult204;
   unexpected DeleteItemsResultUnexpected;
   other DeleteItemsResultOther;
+  future DeleteItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -37,6 +40,7 @@ query headItems: HeadItemsOperation -> HeadItemsResult {
   204 HeadItemsResult204;
   unexpected HeadItemsResultUnexpected;
   other HeadItemsResultOther;
+  future HeadItemsResultFuture;
   dataOrThrow: void;
 }
 
@@ -46,5 +50,6 @@ query getSearch: GetSearchOperation -> GetSearchResult {
   204 GetSearchResult204;
   unexpected GetSearchResultUnexpected;
   other GetSearchResultOther;
+  future GetSearchResultFuture;
   dataOrThrow: void;
 }

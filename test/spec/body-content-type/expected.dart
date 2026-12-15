@@ -21,6 +21,7 @@ mutation renderMarkdown: RenderMarkdownOperation -> RenderMarkdownResult {
   200 RenderMarkdownResult200: String (text/html);
   unexpected RenderMarkdownResultUnexpected;
   other RenderMarkdownResultOther;
+  future RenderMarkdownResultFuture;
   dataOrThrow: String;
   dataOrNull: String?;
 }
@@ -33,6 +34,7 @@ mutation putNote: PutNoteOperation -> PutNoteResult {
   204 PutNoteResult204;
   unexpected PutNoteResultUnexpected;
   other PutNoteResultOther;
+  future PutNoteResultFuture;
   dataOrThrow: void;
 }
 
@@ -43,6 +45,7 @@ mutation postNote: PostNoteOperation -> PostNoteResult {
   204 PostNoteResult204;
   unexpected PostNoteResultUnexpected;
   other PostNoteResultOther;
+  future PostNoteResultFuture;
   dataOrThrow: void;
 }
 
@@ -54,6 +57,7 @@ mutation patchNote: PatchNoteOperation -> PatchNoteResult {
   204 PatchNoteResult204;
   unexpected PatchNoteResultUnexpected;
   other PatchNoteResultOther;
+  future PatchNoteResultFuture;
   dataOrThrow: void;
 }
 
@@ -65,6 +69,7 @@ mutation putImage: PutImageOperation -> PutImageResult {
   204 PutImageResult204;
   unexpected PutImageResultUnexpected;
   other PutImageResultOther;
+  future PutImageResultFuture;
   dataOrThrow: void;
 }
 
@@ -76,6 +81,7 @@ mutation postImage: PostImageOperation -> PostImageResult {
   204 PostImageResult204;
   unexpected PostImageResultUnexpected;
   other PostImageResultOther;
+  future PostImageResultFuture;
   dataOrThrow: void;
 }
 
@@ -87,6 +93,7 @@ mutation putAny: PutAnyOperation -> PutAnyResult {
   204 PutAnyResult204;
   unexpected PutAnyResultUnexpected;
   other PutAnyResultOther;
+  future PutAnyResultFuture;
   dataOrThrow: void;
 }
 
@@ -98,6 +105,7 @@ mutation postAny: PostAnyOperation -> PostAnyResult {
   204 PostAnyResult204;
   unexpected PostAnyResultUnexpected;
   other PostAnyResultOther;
+  future PostAnyResultFuture;
   dataOrThrow: void;
 }
 
@@ -109,6 +117,7 @@ mutation postForm: PostFormOperation -> PostFormResult {
   204 PostFormResult204;
   unexpected PostFormResultUnexpected;
   other PostFormResultOther;
+  future PostFormResultFuture;
   dataOrThrow: void;
 }
 
@@ -120,5 +129,6 @@ mutation putDraft: PutDraftOperation -> PutDraftResult {
   204 PutDraftResult204;
   unexpected PutDraftResultUnexpected;
   other PutDraftResultOther;
+  future PutDraftResultFuture;
   dataOrThrow: void;
 }

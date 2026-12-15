@@ -16,6 +16,7 @@ query getSearch: GetSearchOperation -> GetSearchResult {
   200 GetSearchResult200;
   unexpected GetSearchResultUnexpected;
   other GetSearchResultOther;
+  future GetSearchResultFuture;
   dataOrThrow: void;
 }
 
@@ -26,6 +27,7 @@ mutation postSearch: PostSearchOperation -> PostSearchResult {
   204 PostSearchResult204;
   unexpected PostSearchResultUnexpected;
   other PostSearchResultOther;
+  future PostSearchResultFuture;
   dataOrThrow: void;
 }
 
@@ -36,6 +38,7 @@ query getJson: GetJsonOperation -> GetJsonResult {
   200 GetJsonResult200;
   unexpected GetJsonResultUnexpected;
   other GetJsonResultOther;
+  future GetJsonResultFuture;
   dataOrThrow: void;
 }
 
@@ -46,6 +49,7 @@ query getMultipart: GetMultipartOperation -> GetMultipartResult {
   200 GetMultipartResult200;
   unexpected GetMultipartResultUnexpected;
   other GetMultipartResultOther;
+  future GetMultipartResultFuture;
   dataOrThrow: void;
 }
 
@@ -56,5 +60,6 @@ query getFormParams: GetFormParamsOperation -> GetFormParamsResult {
   200 GetFormParamsResult200;
   unexpected GetFormParamsResultUnexpected;
   other GetFormParamsResultOther;
+  future GetFormParamsResultFuture;
   dataOrThrow: void;
 }

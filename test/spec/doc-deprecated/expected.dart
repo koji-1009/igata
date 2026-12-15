@@ -21,6 +21,7 @@ mutation putThings: PutThingsOperation -> PutThingsResult {
   204 PutThingsResult204;
   unexpected PutThingsResultUnexpected;
   other PutThingsResultOther;
+  future PutThingsResultFuture;
   dataOrThrow: void;
 }
 
@@ -33,5 +34,6 @@ mutation postThings: PostThingsOperation -> PostThingsResult {
   204 PostThingsResult204;
   unexpected PostThingsResultUnexpected;
   other PostThingsResultOther;
+  future PostThingsResultFuture;
   dataOrThrow: void;
 }

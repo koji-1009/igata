@@ -330,13 +330,22 @@ try {
 }
 ```
 
-- `when` calls the function of the result's variant and returns what it returns, without naming the variants' types. It takes one required function per variant, in the order of the variants: `on` and the status (`on200`, `on2XX` for `2XX` or `2xx`, `onDefault`), and `onUnexpected`. A variant's function takes its `data` where it has data, and nothing where it has none. Its result is the type parameter `IgataTResult`. A status the document gains is a function more, so a call without it stops compiling:
+- `when` calls the function of the result's variant and returns what it returns, without naming the variants' types. Its result is the type parameter `IgataTResult`.
+  - It takes one required function per variant, in the order of the variants: `on` and the status (`on200`, `on2XX` for `2XX` or `2xx`, `onDefault`), and `onUnexpected`. A status the document gains is a function more, so a call without it stops compiling.
+  - The function of a code (`on200`) takes the variant's `data` where it has data, and nothing where it has none. The function of a range, of `default` and of `Unexpected`, whose status is not one code, takes the status first: `on4XX: (status, text) => …`, `onUnexpected: (status) => …`.
+- `maybeWhen` takes the same functions, each of them optional, and a required `orElse`: it calls the function of the result's variant where it is given, and else `orElse` with the result. It handles some statuses and the rest alike; a status the document gains goes to `orElse`, so a call does not stop compiling.
+- On the `Future` of a result, `when` and `maybeWhen` are those of the result to come, by an extension the operation has (`GetPetResultFuture`): `await api.getPet(id: 1).when(…)`.
 
 ```dart
-final text = (await api.getPet(id: 1)).when(
+final text = await api.getPet(id: 1).when(
   on200: (pet) => pet.name,
   on404: (problem) => problem.title,
-  onUnexpected: () => 'unexpected',
+  onUnexpected: (status) => 'status $status',
+);
+
+final name = await api.getPet(id: 1).maybeWhen(
+  on200: (pet) => pet.name,
+  orElse: (result) => 'status ${result.status}',
 );
 ```
 

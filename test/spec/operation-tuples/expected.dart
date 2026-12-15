@@ -14,6 +14,7 @@ query getRank: GetRankOperation -> GetRankResult {
   200 GetRankResult200: GetRankResponse200 (application/json);
   unexpected GetRankResultUnexpected;
   other GetRankResultOther;
+  future GetRankResultFuture;
   dataOrThrow: GetRankResponse200;
   dataOrNull: GetRankResponse200?;
 }
@@ -25,5 +26,6 @@ mutation putRank: PutRankOperation -> PutRankResult {
   204 PutRankResult204;
   unexpected PutRankResultUnexpected;
   other PutRankResultOther;
+  future PutRankResultFuture;
   dataOrThrow: void;
 }

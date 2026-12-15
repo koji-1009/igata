@@ -19,5 +19,6 @@ mutation postNotes: PostNotesOperation -> PostNotesResult {
   201 PostNotesResult201;
   unexpected PostNotesResultUnexpected;
   other PostNotesResultOther;
+  future PostNotesResultFuture;
   dataOrThrow: void;
 }

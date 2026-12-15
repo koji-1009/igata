@@ -50,6 +50,7 @@ import 'package:igata/src/ir/semantics_ir.dart' show Doc;
 ///   2XX ListPets2XX: List<Pet> (application/json);
 ///   unexpected ListPetsUnexpected; // 204, 205: no content, which 2XX has
 ///   other ListPetsResultOther; // the variants but the 2xx ones
+///   future ListPetsResultFuture; // the extension on the result's Future
 ///   dataOrThrow: List<Pet>;
 ///   dataOrNull: List<Pet>?;  // none where dataOrThrow is void, Never or Null
 /// }
@@ -62,6 +63,7 @@ import 'package:igata/src/ir/semantics_ir.dart' show Doc;
 ///   201 PostNoteResult201;
 ///   unexpected PostNoteResultUnexpected;
 ///   other PostNoteResultOther;
+///   future PostNoteResultFuture;
 ///   dataOrThrow: void;
 /// }
 ///
@@ -290,6 +292,7 @@ void _operation(CodeWriter w, Codec codec, OperationIR op) {
     final (dataType, orNull, _) = dataOrThrowType(codec, op);
     w
       ..line('other ${op.otherName};')
+      ..line('future ${op.futureName};')
       ..line('dataOrThrow: $dataType;');
     if (orNull != null) w.line('dataOrNull: $orNull;');
   });

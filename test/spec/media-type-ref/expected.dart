@@ -25,6 +25,7 @@ mutation postItems: PostItemsOperation -> PostItemsResult {
   }
   unexpected PostItemsResultUnexpected;
   other PostItemsResultOther;
+  future PostItemsResultFuture;
   dataOrThrow: Item;
   dataOrNull: Item?;
 }
@@ -34,6 +35,7 @@ query getEvents: GetEventsOperation -> GetEventsResult {
   200 GetEventsResult200: Object? (text/event-stream, application/jsonl);
   unexpected GetEventsResultUnexpected;
   other GetEventsResultOther;
+  future GetEventsResultFuture;
   dataOrThrow: Object?;
   dataOrNull: Object?;
 }

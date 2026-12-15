@@ -51,10 +51,10 @@
 
 		<text class="muted" x="852" y="166" font-size="22">→</text>
 
-		<text class="name" x="886" y="108">(await api.getPet(id: 1)).when(</text>
+		<text class="name" x="886" y="108">await api.getPet(id: 1).when(</text>
 		<text class="name" x="906" y="136"><tspan class="type">on200</tspan>: (pet) =&gt; pet.name,</text>
 		<text class="name" x="906" y="164"><tspan class="type">on404</tspan>: (e) =&gt; e.message,</text>
-		<text class="name" x="906" y="192"><tspan class="type">onUnexpected</tspan>: () =&gt; null,</text>
+		<text class="name" x="906" y="192"><tspan class="type">onUnexpected</tspan>: (status) =&gt; null,</text>
 		<text class="name" x="886" y="220">)</text>
 	</g>
 </svg>

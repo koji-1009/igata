@@ -43,5 +43,6 @@ mutation postHolders: PostHoldersOperation -> PostHoldersResult {
   204 PostHoldersResult204;
   unexpected PostHoldersResultUnexpected;
   other PostHoldersResultOther;
+  future PostHoldersResultFuture;
   dataOrThrow: void;
 }

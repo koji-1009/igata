@@ -38,6 +38,7 @@ query search: SearchOperation -> SearchResult {
   204 SearchResult204;
   unexpected SearchResultUnexpected;
   other SearchResultOther;
+  future SearchResultFuture;
   dataOrThrow: void;
 }
 
@@ -49,6 +50,7 @@ mutation sendForm: SendFormOperation -> SendFormResult {
   204 SendFormResult204;
   unexpected SendFormResultUnexpected;
   other SendFormResultOther;
+  future SendFormResultFuture;
   dataOrThrow: void;
 }
 
@@ -63,5 +65,6 @@ mutation upload: UploadOperation -> UploadResult {
   204 UploadResult204;
   unexpected UploadResultUnexpected;
   other UploadResultOther;
+  future UploadResultFuture;
   dataOrThrow: void;
 }

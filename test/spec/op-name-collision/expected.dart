@@ -5,6 +5,7 @@ query getUserGroups2: GetUserGroups2Operation -> GetUserGroups2Result {
   204 GetUserGroups2Result204;
   unexpected GetUserGroups2ResultUnexpected;
   other GetUserGroups2ResultOther;
+  future GetUserGroups2ResultFuture;
   dataOrThrow: void;
 }
 
@@ -14,6 +15,7 @@ query getUserGroups: GetUserGroupsOperation -> GetUserGroupsResult {
   204 GetUserGroupsResult204;
   unexpected GetUserGroupsResultUnexpected;
   other GetUserGroupsResultOther;
+  future GetUserGroupsResultFuture;
   dataOrThrow: void;
 }
 
@@ -24,6 +26,7 @@ query listItems2: ListItems2Operation -> ListItems2Result {
   204 ListItems2Result204;
   unexpected ListItems2ResultUnexpected;
   other ListItems2ResultOther;
+  future ListItems2ResultFuture;
   dataOrThrow: void;
 }
 
@@ -33,5 +36,6 @@ query listItems: ListItemsOperation -> ListItemsResult {
   204 ListItemsResult204;
   unexpected ListItemsResultUnexpected;
   other ListItemsResultOther;
+  future ListItemsResultFuture;
   dataOrThrow: void;
 }

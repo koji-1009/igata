@@ -5,6 +5,7 @@ mutation requiredBody: RequiredBodyOperation -> RequiredBodyResult {
   204 RequiredBodyResult204;
   unexpected RequiredBodyResultUnexpected;
   other RequiredBodyResultOther;
+  future RequiredBodyResultFuture;
   dataOrThrow: void;
 }
 
@@ -18,6 +19,7 @@ mutation optional: OptionalOperation -> OptionalResult {
   204 OptionalResult204;
   unexpected OptionalResultUnexpected;
   other OptionalResultOther;
+  future OptionalResultFuture;
   dataOrThrow: void;
 }
 
@@ -31,5 +33,6 @@ query requiredParameters: RequiredParametersOperation -> RequiredParametersResul
   204 RequiredParametersResult204;
   unexpected RequiredParametersResultUnexpected;
   other RequiredParametersResultOther;
+  future RequiredParametersResultFuture;
   dataOrThrow: void;
 }

@@ -26,7 +26,7 @@
   1. the named schemas;
   2. the declarations made from them (`PetInput`, inline types);
   3. the operations' (`GetPetOperation`, `GetPetResult`, and `UploadAssetServers` for one with servers of its own);
-  4. the results' variants: each result's in document order, then its others, `GetPetResultOther`, and its `GetPetResultUnexpected`;
+  4. the results' variants: each result's in document order, then its others, `GetPetResultOther`, its `GetPetResultUnexpected`, and the extension on its `Future`, `GetPetResultFuture`;
   5. the inline types.
 - **Declarations** are written in the order they are made:
   - The named schemas are made in document order, but one that another refers to is made where that one reaches it (`Order`, with a `User` field, comes before `User` wherever the document has it).
@@ -41,7 +41,7 @@
   A write view's inline declaration is the read view's name with `Input` where the read view has a declaration; otherwise it is named after where it is.
 - **Members** (properties, parameters, response headers, server variables) are lowerCamelCase: `user_id` is `userId`, `ID` is `id`, `HTMLBody` is `htmlBody`, `+1` is `plus1`.
   - These get `$` (`default$`): a Dart word (`default`, `new`, `class`, …, and `dynamic`, `int`, `double`, `num`, `bool`, `await`, `yield`); a member every class has or the generated code declares (`hashCode`, `runtimeType`, `toString`, `noSuchMethod`, `toJson`, `fromJson`, `copyWith`); `identical`, which `==` calls; and `override`, which annotates the members.
-  - Names that would be the same are numbered. So is a parameter named as a member of the operation's class (`server`, `body`, `contentType`, `method`, `pathSegments`, `queryParametersAll`, `toRawRequest`, `decodeResponse`, `readsStream`, `send`): `content_type` is `contentType2`. So is a response header named as a member of its result's variant (`status`, `response`, `data`, `dataOrThrow`, `dataOrNull`, `when`): `Status` is `status2`.
+  - Names that would be the same are numbered. So is a parameter named as a member of the operation's class (`server`, `body`, `contentType`, `method`, `pathSegments`, `queryParametersAll`, `toRawRequest`, `decodeResponse`, `readsStream`, `send`): `content_type` is `contentType2`. So is a response header named as a member of its result's variant (`status`, `response`, `data`, `dataOrThrow`, `dataOrNull`, `when`, `maybeWhen`): `Status` is `status2`.
 - **Enum values** are named as members are, from the value: `say "hi"` is `sayHi`, `1` is `$1`, `-1` is `minus1`, `1.5` is `$1_5`, `true` is `true$`.
   - An object or array is `value` and its position (`value1`).
   - In a `oneOf` of values, a member that lists one value and has a `title` names it by the title.

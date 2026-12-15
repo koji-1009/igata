@@ -2,6 +2,7 @@
 query getR: GetROperation -> GetRResult {
   unexpected GetRResultUnexpected;
   other GetRResultOther;
+  future GetRResultFuture;
   dataOrThrow: Never;
 }
 
@@ -9,6 +10,7 @@ query getR: GetROperation -> GetRResult {
 mutation putR: PutROperation -> PutRResult {
   unexpected PutRResultUnexpected;
   other PutRResultOther;
+  future PutRResultFuture;
   dataOrThrow: Never;
 }
 
@@ -16,6 +18,7 @@ mutation putR: PutROperation -> PutRResult {
 mutation postR: PostROperation -> PostRResult {
   unexpected PostRResultUnexpected;
   other PostRResultOther;
+  future PostRResultFuture;
   dataOrThrow: Never;
 }
 
@@ -23,6 +26,7 @@ mutation postR: PostROperation -> PostRResult {
 mutation deleteR: DeleteROperation -> DeleteRResult {
   unexpected DeleteRResultUnexpected;
   other DeleteRResultOther;
+  future DeleteRResultFuture;
   dataOrThrow: Never;
 }
 
@@ -30,6 +34,7 @@ mutation deleteR: DeleteROperation -> DeleteRResult {
 query optionsR: OptionsROperation -> OptionsRResult {
   unexpected OptionsRResultUnexpected;
   other OptionsRResultOther;
+  future OptionsRResultFuture;
   dataOrThrow: Never;
 }
 
@@ -37,6 +42,7 @@ query optionsR: OptionsROperation -> OptionsRResult {
 query headR: HeadROperation -> HeadRResult {
   unexpected HeadRResultUnexpected;
   other HeadRResultOther;
+  future HeadRResultFuture;
   dataOrThrow: Never;
 }
 
@@ -44,6 +50,7 @@ query headR: HeadROperation -> HeadRResult {
 mutation patchR: PatchROperation -> PatchRResult {
   unexpected PatchRResultUnexpected;
   other PatchRResultOther;
+  future PatchRResultFuture;
   dataOrThrow: Never;
 }
 
@@ -51,5 +58,6 @@ mutation patchR: PatchROperation -> PatchRResult {
 query traceR: TraceROperation -> TraceRResult {
   unexpected TraceRResultUnexpected;
   other TraceRResultOther;
+  future TraceRResultFuture;
   dataOrThrow: Never;
 }

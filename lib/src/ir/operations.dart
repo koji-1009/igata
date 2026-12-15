@@ -160,6 +160,7 @@ final class OperationReader(
           ir.unexpectedBodiless.isNotEmpty) {
         ir.unexpectedName = types.allocate('${ir.resultName}Unexpected');
       }
+      ir.futureName = types.allocate('${ir.resultName}Future');
     }
   }
 
@@ -776,7 +777,13 @@ final class OperationReader(
   /// Names a response header's getter must not take: its variant's
   /// members.
   static const _variantMembers = {
-    'status', 'response', 'data', 'dataOrThrow', 'dataOrNull', 'when', //
+    'status',
+    'response',
+    'data',
+    'dataOrThrow',
+    'dataOrNull',
+    'when',
+    'maybeWhen', //
   };
 
   /// The headers of the response [r] (but `Content-Type`, which OpenAPI

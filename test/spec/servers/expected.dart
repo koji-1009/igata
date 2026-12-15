@@ -11,6 +11,7 @@ mutation replaceUpload: ReplaceUploadOperation -> ReplaceUploadResult {
   204 ReplaceUploadResult204;
   unexpected ReplaceUploadResultUnexpected;
   other ReplaceUploadResultOther;
+  future ReplaceUploadResultFuture;
   dataOrThrow: void;
 }
 
@@ -27,6 +28,7 @@ mutation upload: UploadOperation -> UploadResult {
   204 UploadResult204;
   unexpected UploadResultUnexpected;
   other UploadResultOther;
+  future UploadResultFuture;
   dataOrThrow: void;
 }
 
@@ -41,6 +43,7 @@ query getAsset: GetAssetOperation -> GetAssetResult {
   204 GetAssetResult204;
   unexpected GetAssetResultUnexpected;
   other GetAssetResultOther;
+  future GetAssetResultFuture;
   dataOrThrow: void;
 }
 
@@ -55,6 +58,7 @@ query getStatus: GetStatusOperation -> GetStatusResult {
   204 GetStatusResult204;
   unexpected GetStatusResultUnexpected;
   other GetStatusResultOther;
+  future GetStatusResultFuture;
   dataOrThrow: void;
 }
 

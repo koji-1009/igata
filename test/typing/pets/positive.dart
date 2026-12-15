@@ -20,18 +20,37 @@ String describeSome(GetPetResult result) => switch (result) {
       final GetPetResultOther other => 'status ${other.status}',
     };
 
-/// Every variant by `when`, each given its data, without its type's name.
+/// Every variant by `when`, each given its data, without its type's name,
+/// and Unexpected its status.
 String described(GetPetResult result) => result.when(
       on200: (pet) => pet.name,
       on404: () => 'no such pet',
-      onUnexpected: () => 'status ${result.status}',
+      onUnexpected: (int status) => 'status $status',
     );
 
 /// The data of a status whose content is `null`, and of none.
 Object? nullData(GetNullResult result) =>
-    result.when(on200: (data) => data, onUnexpected: () => 0);
+    result.when(on200: (data) => data, onUnexpected: (status) => 0);
 String goneData(GetGoneResult result) =>
-    result.when(on410: () => 'gone', onUnexpected: () => '');
+    result.when(on410: () => 'gone', onUnexpected: (status) => '');
+
+/// `when` of a result to come.
+Future<String> fetched(ApiClient client) => client.getPet(id: 1).when(
+      on200: (pet) => pet.name,
+      on404: () => 'no such pet',
+      onUnexpected: (status) => 'status $status',
+    );
+
+/// Some variants by `maybeWhen`, the others by `orElse`, given the result.
+String some(GetPetResult result) => result.maybeWhen(
+      on404: () => 'no such pet',
+      orElse: (GetPetResult result) => 'status ${result.status}',
+    );
+Future<String> someFetched(ApiClient client) =>
+    client.getPet(id: 1).maybeWhen(
+          on200: (pet) => pet.name,
+          orElse: (result) => 'status ${result.status}',
+        );
 
 /// Each variant of a oneOf, by the keys it has.
 String keyOf(Choice choice) => switch (choice) {

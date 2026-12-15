@@ -6,6 +6,7 @@ query getThings: GetThingsOperation -> GetThingsResult {
   4XX GetThingsResult4XX: Map<String, Object?> (application/problem+json);
   unexpected GetThingsResultUnexpected; // 204, 205
   other GetThingsResultOther;
+  future GetThingsResultFuture;
   dataOrThrow: String;
   dataOrNull: String?;
 }

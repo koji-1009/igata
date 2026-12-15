@@ -97,6 +97,7 @@ mutation postCards: PostCardsOperation -> PostCardsResult {
   200 PostCardsResult200: Card (application/json);
   unexpected PostCardsResultUnexpected;
   other PostCardsResultOther;
+  future PostCardsResultFuture;
   dataOrThrow: Card;
   dataOrNull: Card?;
 }

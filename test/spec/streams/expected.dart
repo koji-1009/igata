@@ -24,6 +24,7 @@ mutation createChat: CreateChatOperation -> CreateChatResult {
   200 CreateChatResult200: Object? (application/json, text/event-stream);
   unexpected CreateChatResultUnexpected;
   other CreateChatResultOther;
+  future CreateChatResultFuture;
   dataOrThrow: Object?;
   dataOrNull: Object?;
 }
@@ -36,6 +37,7 @@ query watchFeed: WatchFeedOperation -> WatchFeedResult {
   default WatchFeedResultDefault: Chunk (application/json);
   unexpected WatchFeedResultUnexpected; // 204, 205, 304
   other WatchFeedResultOther;
+  future WatchFeedResultFuture;
   dataOrThrow: Stream<IgataServerSentEvent>;
   dataOrNull: Stream<IgataServerSentEvent>?;
 }
@@ -48,6 +50,7 @@ query readLines: ReadLinesOperation -> ReadLinesResult {
   2XX ReadLinesResult2XX: Stream<Object?> (application/x-ndjson);
   unexpected ReadLinesResultUnexpected; // 204, 205
   other ReadLinesResultOther;
+  future ReadLinesResultFuture;
   dataOrThrow: Stream<Object?>;
   dataOrNull: Stream<Object?>?;
 }
@@ -60,6 +63,7 @@ mutation sendLines: SendLinesOperation -> SendLinesResult {
   204 SendLinesResult204;
   unexpected SendLinesResultUnexpected;
   other SendLinesResultOther;
+  future SendLinesResultFuture;
   dataOrThrow: void;
 }
 
@@ -70,6 +74,7 @@ mutation patchLines: PatchLinesOperation -> PatchLinesResult {
   204 PatchLinesResult204;
   unexpected PatchLinesResultUnexpected;
   other PatchLinesResultOther;
+  future PatchLinesResultFuture;
   dataOrThrow: void;
 }
 
@@ -79,6 +84,7 @@ query listPlaces: ListPlacesOperation -> ListPlacesResult {
   200 ListPlacesResult200: Stream<Object?> (application/geo+json-seq);
   unexpected ListPlacesResultUnexpected;
   other ListPlacesResultOther;
+  future ListPlacesResultFuture;
   dataOrThrow: Stream<Object?>;
   dataOrNull: Stream<Object?>?;
 }
@@ -90,5 +96,6 @@ mutation putNote: PutNoteOperation -> PutNoteResult {
   204 PutNoteResult204;
   unexpected PutNoteResultUnexpected;
   other PutNoteResultOther;
+  future PutNoteResultFuture;
   dataOrThrow: void;
 }

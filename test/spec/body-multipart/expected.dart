@@ -16,6 +16,7 @@ mutation postFiles: PostFilesOperation -> PostFilesResult {
   201 PostFilesResult201;
   unexpected PostFilesResultUnexpected;
   other PostFilesResultOther;
+  future PostFilesResultFuture;
   dataOrThrow: void;
 }
 
@@ -26,5 +27,6 @@ mutation postScans: PostScansOperation -> PostScansResult {
   201 PostScansResult201;
   unexpected PostScansResultUnexpected;
   other PostScansResultOther;
+  future PostScansResultFuture;
   dataOrThrow: void;
 }

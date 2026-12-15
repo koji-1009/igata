@@ -141,6 +141,7 @@ mutation postHolders: PostHoldersOperation -> PostHoldersResult {
   204 PostHoldersResult204;
   unexpected PostHoldersResultUnexpected;
   other PostHoldersResultOther;
+  future PostHoldersResultFuture;
   dataOrThrow: void;
 }
 
@@ -152,5 +153,6 @@ mutation postFiles: PostFilesOperation -> PostFilesResult {
   204 PostFilesResult204;
   unexpected PostFilesResultUnexpected;
   other PostFilesResultOther;
+  future PostFilesResultFuture;
   dataOrThrow: void;
 }

@@ -22,6 +22,7 @@ query getUsersById: GetUsersByIdOperation -> GetUsersByIdResult {
   409 GetUsersByIdResult409: User (application/json);
   unexpected GetUsersByIdResultUnexpected;
   other GetUsersByIdResultOther;
+  future GetUsersByIdResultFuture;
   dataOrThrow: User;
   dataOrNull: User?;
 }

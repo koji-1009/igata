@@ -7,6 +7,7 @@ query getOrgsByOrgReposByRepo: GetOrgsByOrgReposByRepoOperation -> GetOrgsByOrgR
   200 GetOrgsByOrgReposByRepoResult200;
   unexpected GetOrgsByOrgReposByRepoResultUnexpected;
   other GetOrgsByOrgReposByRepoResultOther;
+  future GetOrgsByOrgReposByRepoResultFuture;
   dataOrThrow: void;
 }
 
@@ -18,5 +19,6 @@ query getUsersById: GetUsersByIdOperation -> GetUsersByIdResult {
   200 GetUsersByIdResult200;
   unexpected GetUsersByIdResultUnexpected;
   other GetUsersByIdResultOther;
+  future GetUsersByIdResultFuture;
   dataOrThrow: void;
 }

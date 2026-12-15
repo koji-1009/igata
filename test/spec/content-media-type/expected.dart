@@ -17,5 +17,6 @@ mutation postAvatars: PostAvatarsOperation -> PostAvatarsResult {
   204 PostAvatarsResult204;
   unexpected PostAvatarsResultUnexpected;
   other PostAvatarsResultOther;
+  future PostAvatarsResultFuture;
   dataOrThrow: void;
 }

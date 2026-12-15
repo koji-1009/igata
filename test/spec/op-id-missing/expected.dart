@@ -4,6 +4,7 @@ query getA: GetAOperation -> GetAResult {
   200 GetAResult200;
   unexpected GetAResultUnexpected;
   other GetAResultOther;
+  future GetAResultFuture;
   dataOrThrow: void;
 }
 
@@ -13,5 +14,6 @@ mutation putA: PutAOperation -> PutAResult {
   204 PutAResult204;
   unexpected PutAResultUnexpected;
   other PutAResultOther;
+  future PutAResultFuture;
   dataOrThrow: void;
 }

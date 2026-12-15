@@ -11,5 +11,6 @@ query getMe: GetMeOperation -> GetMeResult {
   200 GetMeResult200;
   unexpected GetMeResultUnexpected;
   other GetMeResultOther;
+  future GetMeResultFuture;
   dataOrThrow: void;
 }

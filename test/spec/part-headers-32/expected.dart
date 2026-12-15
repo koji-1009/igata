@@ -39,6 +39,7 @@ mutation upload: UploadOperation -> UploadResult {
   }
   unexpected UploadResultUnexpected;
   other UploadResultOther;
+  future UploadResultFuture;
   dataOrThrow: UploadResponse200;
   dataOrNull: UploadResponse200?;
 }
@@ -59,6 +60,7 @@ mutation putPage: PutPageOperation -> PutPageResult {
   }
   unexpected PutPageResultUnexpected;
   other PutPageResultOther;
+  future PutPageResultFuture;
   dataOrThrow: List<String>;
   dataOrNull: List<String>?;
 }
@@ -70,6 +72,7 @@ query getRanges: GetRangesOperation -> GetRangesResult {
   206 GetRangesResult206: Stream<({Uint8List value, String contentRange, int? xPart})> (multipart/byteranges);
   unexpected GetRangesResultUnexpected;
   other GetRangesResultOther;
+  future GetRangesResultFuture;
   dataOrThrow: Stream<({Uint8List value, String contentRange, int? xPart})>;
   dataOrNull: Stream<({Uint8List value, String contentRange, int? xPart})>?;
 }
@@ -82,6 +85,7 @@ mutation putRanges: PutRangesOperation -> PutRangesResult {
   204 PutRangesResult204;
   unexpected PutRangesResultUnexpected;
   other PutRangesResultOther;
+  future PutRangesResultFuture;
   dataOrThrow: void;
 }
 
@@ -93,5 +97,6 @@ mutation sendNote: SendNoteOperation -> SendNoteResult {
   204 SendNoteResult204;
   unexpected SendNoteResultUnexpected;
   other SendNoteResultOther;
+  future SendNoteResultFuture;
   dataOrThrow: void;
 }

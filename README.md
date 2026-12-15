@@ -32,11 +32,10 @@ final api = ApiClient(
 );
 
 Future<void> main() async {
-  final result = await api.getUser(id: 1);
-  final text = result.when(
+  final text = await api.getUser(id: 1).when(
     on200: (user) => user.name, // user: User, the 200 body
-    on404: (error) => error.message, // typed as the 404 body
-    onUnexpected: () => 'status ${result.status}', // a status the document does not list
+    on404: (e) => e.message, // typed as the 404 body
+    onUnexpected: (status) => 'status $status', // a status the document does not list
   );
   print(text);
   final user = await api.getUser(id: 1).dataOrThrow; // or dataOrNull
@@ -50,7 +49,7 @@ Run `generate` again whenever the document changes, and `igata generate --check`
 igata generates code per operation, and keeps it to what Dart can check:
 
 - Each operation is a class (`GetUserOperation`) whose fields are its parameters and body, with the request it makes (`toRawRequest`) and the result it reads (`decodeResponse`). Calling it is a method of the extension `ApiOperations` (`api.getUser(id: 1)`), or `api.send(GetUserOperation(id: 1))`.
-- The result's `when` takes a required function per documented status, named after it (`on200`, `on404`, `on4XX`, `onDefault`, `onUnexpected`), each given that status's body, typed: `result.when(on200: (user) => …, on404: (error) => …, onUnexpected: () => …)`. No variant's type is named, and a status the document gains is a function more, so a call that leaves it out stops compiling.
+- The result's `when` takes a required function per documented status, named after it (`on200`, `on404`, `on4XX`, `onDefault`, `onUnexpected`), each given that status's body, typed, and the status where it is not one code: `await api.getUser(id: 1).when(on200: (user) => …, on404: (e) => …, onUnexpected: (status) => …)`. No variant's type is named, and a status the document gains is a function more, so a call that leaves it out stops compiling. `maybeWhen` takes some of them and `orElse` for the rest: `await api.getUser(id: 1).maybeWhen(on404: (e) => …, orElse: (result) => …)`.
 - The result is a sealed class with one variant per documented status, so a `switch` over it is checked for exhaustiveness, and each variant's `data` is typed as that status's body. Every variant but the documented 2xx ones is also a `GetUserResultOther`, to handle as one. HTTP error statuses never throw; `dataOrThrow` does, for any status but a documented 2xx, and `dataOrNull` is `null` there (it does not compile where the data is `void`, `Never` or `Null`). Both work on the `Future` too: `await api.getUser(id: 1).dataOrThrow`.
 - The operations of one document share a sealed base type, `ApiSchema`, and a client, `ApiClient`: it sends them and no other document's, and `ApiClient.fake` answers them in tests through a `switch` that stops compiling when the document gains an operation.
 - `withHeaders`, `withContext` (a dio `CancelToken`, a timeout for your `IgataHttpFetch`), `withFetch` and `withSend` (a retry of queries only, a cache) return a client that sends otherwise, for one request or for good.

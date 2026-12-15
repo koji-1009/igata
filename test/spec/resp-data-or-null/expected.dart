@@ -14,6 +14,7 @@ query getPet: GetPetOperation -> GetPetResult {
   200 GetPetResult200: Pet (application/json);
   unexpected GetPetResultUnexpected;
   other GetPetResultOther2;
+  future GetPetResultFuture;
   dataOrThrow: Pet;
   dataOrNull: Pet?;
 }
@@ -26,6 +27,7 @@ mutation putPet: PutPetOperation -> PutPetResult {
   204 PutPetResult204;
   unexpected PutPetResultUnexpected;
   other PutPetResultOther;
+  future PutPetResultFuture;
   dataOrThrow: Pet?;
   dataOrNull: Pet?;
 }
@@ -38,6 +40,7 @@ mutation postPet: PostPetOperation -> PostPetResult {
   201 PostPetResult201: GetPetResultOther (application/json);
   unexpected PostPetResultUnexpected;
   other PostPetResultOther;
+  future PostPetResultFuture;
   dataOrThrow: Object?;
   dataOrNull: Object?;
 }
@@ -48,6 +51,7 @@ mutation deletePet: DeletePetOperation -> DeletePetResult {
   204 DeletePetResult204;
   unexpected DeletePetResultUnexpected;
   other DeletePetResultOther;
+  future DeletePetResultFuture;
   dataOrThrow: void;
 }
 
@@ -57,6 +61,7 @@ query getMaybe: GetMaybeOperation -> GetMaybeResult {
   200 GetMaybeResult200: MaybeName (application/json);
   unexpected GetMaybeResultUnexpected;
   other GetMaybeResultOther;
+  future GetMaybeResultFuture;
   dataOrThrow: MaybeName;
   dataOrNull: MaybeName;
 }
@@ -67,6 +72,7 @@ query getMissing: GetMissingOperation -> GetMissingResult {
   404 GetMissingResult404;
   unexpected GetMissingResultUnexpected;
   other GetMissingResultOther;
+  future GetMissingResultFuture;
   dataOrThrow: Never;
 }
 
@@ -76,6 +82,7 @@ query getNull: GetNullOperation -> GetNullResult {
   200 GetNullResult200: Null (application/json);
   unexpected GetNullResultUnexpected;
   other GetNullResultOther;
+  future GetNullResultFuture;
   dataOrThrow: Null;
 }
 
@@ -85,6 +92,7 @@ query getNothing: GetNothingOperation -> GetNothingResult {
   200 GetNothingResult200: Nothing (application/json);
   unexpected GetNothingResultUnexpected;
   other GetNothingResultOther;
+  future GetNothingResultFuture;
   dataOrThrow: Nothing;
 }
 
@@ -94,5 +102,6 @@ query getNever: GetNeverOperation -> GetNeverResult {
   200 GetNeverResult200: Never (application/json);
   unexpected GetNeverResultUnexpected;
   other GetNeverResultOther;
+  future GetNeverResultFuture;
   dataOrThrow: Never;
 }
