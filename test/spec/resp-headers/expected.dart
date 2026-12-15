@@ -66,6 +66,7 @@ query listItems: ListItemsOperation -> ListItemsResult {
     @Deprecated('deprecated by the API description')
     String? xOld; // 'X-Old'
     String? status2; // 'Status'
+    String? when2; // 'When'
     String? etag;
     /// Next to $ref, it replaces the header's.
     String? xTrace; // 'X-Trace'

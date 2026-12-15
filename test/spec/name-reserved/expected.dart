@@ -8,6 +8,8 @@ typedef ServerSentEvent2 = String;
 
 typedef PartHeader2 = String;
 
+typedef TResult2 = String;
+
 class Record2 {
   String? file;
   Map<String, Object?>? rest;

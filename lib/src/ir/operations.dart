@@ -776,7 +776,7 @@ final class OperationReader(
   /// Names a response header's getter must not take: its variant's
   /// members.
   static const _variantMembers = {
-    'status', 'response', 'data', 'dataOrThrow', 'dataOrNull', //
+    'status', 'response', 'data', 'dataOrThrow', 'dataOrNull', 'when', //
   };
 
   /// The headers of the response [r] (but `Content-Type`, which OpenAPI

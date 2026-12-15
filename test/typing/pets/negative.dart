@@ -12,6 +12,8 @@ void misuse(GetPetResult result, ApiClient client) {
   client.putPet(id: 1, body: PetInput(name: 'Rex')).dataOrNull; // expect_error: undefined_getter
   client.getGone().dataOrNull; // expect_error: undefined_getter
   client.getNull().dataOrNull; // expect_error: undefined_getter
+  result.when(on200: (pet) => pet.name, on404: () => ''); // expect_error: missing_required_argument
+  result.when(on200: (pet) => pet.id, on404: (data) => 0, onUnexpected: () => 0); // expect_error: argument_type_not_assignable
   ApiDispatcher; // expect_error: undefined_identifier
   FakeApiClient; // expect_error: undefined_identifier
 }

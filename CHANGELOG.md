@@ -7,6 +7,8 @@
 - **Breaking**: a `text/event-stream` request body is a `Stream` of events (`ServerSentEvent`, or its `itemSchema`'s type), sent as the HTML standard reads them. It was a `String`.
 - The headers an Encoding Object states for the parts of a multipart body (`headers`) are sent and read: fields of the operation sent with the parts they apply to (`Content-Disposition` in place of the part's, `Content-Transfer-Encoding` encoding its content), getters of the result in 3.2, and in a body with an `itemSchema` fields of each item's record. They were ignored.
 - **Breaking**: `PartHeader` is a type the runtime declares: a schema named so is `PartHeader2`.
+- A result has `when`, which takes a required function per variant (`on200`, `on2XX`, `onDefault`, `onUnexpected`), each given its variant's `data`, typed, where it has data, and returns what the variant's function returns. It handles every status without naming the variants' types, and a status the document gains stops a call that leaves it out from compiling.
+- **Breaking**: `TResult` is the type parameter of `when`: a schema named so is `TResult2`. A response header named `When` is `when2`.
 - The package no longer declares a pub workspace, whose member `test_fixtures/roundtrip_e2e` the published archive leaves out: `dart pub global activate igata` and `dart pub unpack igata` failed with "No workspace packages matching".
 
 ## 0.1.0

@@ -20,6 +20,19 @@ String describeSome(GetPetResult result) => switch (result) {
       final GetPetResultOther other => 'status ${other.status}',
     };
 
+/// Every variant by `when`, each given its data, without its type's name.
+String described(GetPetResult result) => result.when(
+      on200: (pet) => pet.name,
+      on404: () => 'no such pet',
+      onUnexpected: () => 'status ${result.status}',
+    );
+
+/// The data of a status whose content is `null`, and of none.
+Object? nullData(GetNullResult result) =>
+    result.when(on200: (data) => data, onUnexpected: () => 0);
+String goneData(GetGoneResult result) =>
+    result.when(on410: () => 'gone', onUnexpected: () => '');
+
 /// Each variant of a oneOf, by the keys it has.
 String keyOf(Choice choice) => switch (choice) {
       ChoiceObject1(:final a) => a,

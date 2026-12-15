@@ -252,6 +252,54 @@ void main() {
     });
   });
 
+  group('when', () {
+    String described(RawResponse raw) => getThing
+        .decodeResponse(raw)
+        .when(
+          on200: (thing) => '200 ${thing.id}',
+          on204: () => '204',
+          on2XX: (thing) => '2XX ${thing.id}',
+          on404: (problem) => '404 ${problem.title}',
+          on4XX: (text) => '4XX $text',
+          onDefault: (problem) => 'default ${problem.title}',
+          onUnexpected: () => 'unexpected',
+        );
+
+    test('calls the function of the variant, with its data', () {
+      expect(described(response(200, '{"id": 1}')), '200 1');
+      expect(described(response(204)), '204');
+      expect(described(response(201, '{"id": 2}')), '2XX 2');
+      expect(described(response(404, '{"title": "gone"}')), '404 gone');
+      expect(described(response(400, 'bad', 'text/plain')), '4XX bad');
+      expect(described(response(500, '{"title": "oops"}')), 'default oops');
+      expect(described(response(304)), 'unexpected');
+    });
+
+    test('of every operation, without data where it has none', () {
+      String deleted(RawResponse raw) => deleteThing
+          .decodeResponse(raw)
+          .when(
+            on204: () => '204',
+            on404: (problem) => '404 ${problem.title}',
+            onUnexpected: () => 'unexpected',
+          );
+      expect(deleted(response(204)), '204');
+      expect(deleted(response(404, '{"title": "x"}')), '404 x');
+      expect(deleted(response(500)), 'unexpected');
+      Object? listed(RawResponse raw) => listThings
+          .decodeResponse(raw)
+          .when(onDefault: (data) => data, onUnexpected: () => 'unexpected');
+      expect(listed(response(200, '[1]')), [1]);
+      expect(listed(response(204)), 'unexpected');
+      expect(
+        headThing
+            .decodeResponse(response(200))
+            .when(on200: () => 200, onUnexpected: () => 0),
+        200,
+      );
+    });
+  });
+
   group('the others: every variant but the documented 2xx ones', () {
     test('are the non-2xx codes, ranges, default and Unexpected', () {
       expect(
