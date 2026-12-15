@@ -1,5 +1,5 @@
 class UploadRequest {
-  required List<BinaryContent> files;
+  required List<IgataBinaryContent> files;
   UploadRequestMeta? meta;
 }
 
@@ -77,7 +77,7 @@ query getRanges: GetRangesOperation -> GetRangesResult {
 // PUT /videos/{id}
 mutation putRanges: PutRangesOperation -> PutRangesResult {
   required String id; // path
-  Stream<({BinaryContent value, String contentRange})>? body; // multipart/byteranges
+  Stream<({IgataBinaryContent value, String contentRange})>? body; // multipart/byteranges
   /// A stream's headers are each item's, required where every part's Encoding Object requires them.
   204 PutRangesResult204;
   unexpected PutRangesResultUnexpected;

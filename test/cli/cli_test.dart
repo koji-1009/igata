@@ -295,7 +295,7 @@ void main() {
       expect(await loosely.run(['generate']), 0);
       expect(
         loosely.writtenByCommand['out/models.igata.dart'],
-        contains('final Omittable<PetKind?> kind;'),
+        contains('final IgataOmittable<PetKind?> kind;'),
       );
       final strictly = io();
       expect(await strictly.run(['generate', '--no-loose-nullable']), 0);

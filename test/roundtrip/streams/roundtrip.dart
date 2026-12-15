@@ -8,12 +8,12 @@ import 'api.dart';
 
 /// A response of [contentType] whose body is the UTF-8 bytes of [text], or
 /// the stream of [chunks].
-RawResponse response(
+IgataRawResponse response(
   String contentType, {
   String? text,
   List<List<int>>? chunks,
   int statusCode = 200,
-}) => RawResponse(
+}) => IgataRawResponse(
   statusCode: statusCode,
   headers: {
     'content-type': [contentType],
@@ -28,7 +28,7 @@ List<List<int>> bytewise(String text) => [
 ];
 
 /// The events of an event stream whose body is [text].
-Future<List<ServerSentEvent>> events(String text) {
+Future<List<IgataServerSentEvent>> events(String text) {
   final result = const WatchEventsOperation().decodeResponse(
     response('text/event-stream', text: text),
   );
@@ -36,13 +36,17 @@ Future<List<ServerSentEvent>> events(String text) {
 }
 
 /// What a request sends as its body stream, as text.
-Future<String> sent(RawRequest request) async => utf8.decode([
+Future<String> sent(IgataRawRequest request) async => utf8.decode([
   for (final chunk in await request.bodyStream!.toList()) ...chunk,
 ]);
 
-/// Matches a [ResponseBodyException] whose message is [message].
+/// Matches an [IgataResponseBodyException] whose message is [message].
 Matcher bodyException(String message) => throwsA(
-  isA<ResponseBodyException>().having((e) => e.message, 'message', message),
+  isA<IgataResponseBodyException>().having(
+    (e) => e.message,
+    'message',
+    message,
+  ),
 );
 
 void main() {
@@ -51,8 +55,8 @@ void main() {
         'them', () async {
       final request = SendEventsOperation(
         body: Stream.fromIterable(const [
-          ServerSentEvent('a\nb\r\nc', event: 'x', id: '1', retry: 5),
-          ServerSentEvent(''),
+          IgataServerSentEvent('a\nb\r\nc', event: 'x', id: '1', retry: 5),
+          IgataServerSentEvent(''),
         ]),
       ).toRawRequest(null);
       expect(request.headers['content-type'], 'text/event-stream');
@@ -63,8 +67,8 @@ void main() {
         'data: \n\n',
       );
       expect(await events(text), const [
-        ServerSentEvent('a\nb\nc', event: 'x', id: '1', retry: 5),
-        ServerSentEvent('', id: '1'),
+        IgataServerSentEvent('a\nb\nc', event: 'x', id: '1', retry: 5),
+        IgataServerSentEvent('', id: '1'),
       ]);
     });
 
@@ -86,21 +90,21 @@ void main() {
   group('an event stream', () {
     test('is its events, as the HTML standard reads them', () async {
       expect(await events('data: a\n\ndata: b\ndata:c\n\n'), [
-        ServerSentEvent('a'),
-        ServerSentEvent('b\nc'),
+        IgataServerSentEvent('a'),
+        IgataServerSentEvent('b\nc'),
       ]);
     });
 
     test('ends its lines at CRLF, LF or CR', () async {
       expect(await events('data: a\r\ndata: b\rdata: c\n\r\n'), [
-        ServerSentEvent('a\nb\nc'),
+        IgataServerSentEvent('a\nb\nc'),
       ]);
     });
 
     test('drops one space after the colon, a leading byte order mark, comments and other fields', () async {
       expect(
         await events('\u{FEFF}data:  two\n: a comment\nfoo: bar\ndata\n\n'),
-        [ServerSentEvent(' two\n')],
+        [IgataServerSentEvent(' two\n')],
       );
     });
 
@@ -116,11 +120,11 @@ void main() {
             'retry: 7\nretry: 99999999999999999999\ndata: e\n\n',
           ),
           [
-            ServerSentEvent('a', event: 'add', id: '1', retry: 1000),
-            ServerSentEvent('b', id: '1'),
-            ServerSentEvent('c'),
-            ServerSentEvent('d'),
-            ServerSentEvent('e', retry: 7),
+            IgataServerSentEvent('a', event: 'add', id: '1', retry: 1000),
+            IgataServerSentEvent('b', id: '1'),
+            IgataServerSentEvent('c'),
+            IgataServerSentEvent('d'),
+            IgataServerSentEvent('e', retry: 7),
           ],
         );
       },
@@ -128,19 +132,19 @@ void main() {
 
     test('has no event without data, nor one the body ends in', () async {
       expect(await events('event: a\nid: 3\nretry: 5\n\ndata: b\n\ndata: c'), [
-        ServerSentEvent('b', id: '3'),
+        IgataServerSentEvent('b', id: '3'),
       ]);
     });
 
     test('replaces malformed UTF-8', () async {
       final result = const WatchEventsOperation().decodeResponse(
-        RawResponse(
+        IgataRawResponse(
           statusCode: 200,
           body: Uint8List.fromList([...utf8.encode('data: '), 0xFF, 10, 10]),
         ),
       );
       expect(await (result as WatchEventsResult200).data.toList(), [
-        ServerSentEvent('�'),
+        IgataServerSentEvent('�'),
       ]);
     });
 
@@ -152,25 +156,25 @@ void main() {
         ),
       );
       expect(await (result as WatchEventsResult200).data.toList(), [
-        ServerSentEvent('é'),
-        ServerSentEvent('x'),
+        IgataServerSentEvent('é'),
+        IgataServerSentEvent('x'),
       ]);
     });
 
     test('gives each event once it has arrived', () async {
       final body = StreamController<List<int>>();
       final result = const WatchEventsOperation().decodeResponse(
-        RawResponse(statusCode: 200, bodyStream: body.stream),
+        IgataRawResponse(statusCode: 200, bodyStream: body.stream),
       );
       final events = StreamIterator((result as WatchEventsResult200).data);
       expect(body.hasListener, isFalse);
       body.add(utf8.encode('data: a\n\ndata: '));
       expect(await events.moveNext(), isTrue);
-      expect(events.current, ServerSentEvent('a'));
+      expect(events.current, IgataServerSentEvent('a'));
       body.add(utf8.encode('b\n\n'));
       unawaited(body.close());
       expect(await events.moveNext(), isTrue);
-      expect(events.current, ServerSentEvent('b'));
+      expect(events.current, IgataServerSentEvent('b'));
       expect(await events.moveNext(), isFalse);
     });
 
@@ -195,15 +199,15 @@ void main() {
   });
 
   test('a server-sent event is a value', () {
-    final event = ServerSentEvent('a', event: 'add', id: '1', retry: 5);
-    final same = ServerSentEvent('a', event: 'add', id: '1', retry: 5);
+    final event = IgataServerSentEvent('a', event: 'add', id: '1', retry: 5);
+    final same = IgataServerSentEvent('a', event: 'add', id: '1', retry: 5);
     expect(event, same);
     expect(event.hashCode, same.hashCode);
     for (final other in [
-      ServerSentEvent('b', event: 'add', id: '1', retry: 5),
-      ServerSentEvent('a', id: '1', retry: 5),
-      ServerSentEvent('a', event: 'add', retry: 5),
-      ServerSentEvent('a', event: 'add', id: '1'),
+      IgataServerSentEvent('b', event: 'add', id: '1', retry: 5),
+      IgataServerSentEvent('a', id: '1', retry: 5),
+      IgataServerSentEvent('a', event: 'add', retry: 5),
+      IgataServerSentEvent('a', event: 'add', id: '1'),
     ]) {
       expect(event, isNot(other));
     }
@@ -214,10 +218,10 @@ void main() {
       'id': '1',
       'retry': 5,
     });
-    expect(ServerSentEvent('a').toJson(), {'data': 'a'});
+    expect(IgataServerSentEvent('a').toJson(), {'data': 'a'});
     expect(
       '$event',
-      'ServerSentEvent({"data":"a","event":"add","id":"1","retry":5})',
+      'IgataServerSentEvent({"data":"a","event":"add","id":"1","retry":5})',
     );
   });
 
@@ -279,7 +283,7 @@ void main() {
 
     test('end where the body is not UTF-8', () async {
       final result = const ListItemsOperation().decodeResponse(
-        RawResponse(
+        IgataRawResponse(
           statusCode: 201,
           bodyStream: Stream.fromIterable([
             [0x31, 0x0A],
@@ -315,13 +319,13 @@ void main() {
     final events = response('text/event-stream', text: 'data: a\n\n');
     expect(chat.readsStream(events), isTrue);
     final data = (chat.decodeResponse(events) as ChatResult200).data;
-    expect(await (data as Stream<ServerSentEvent>).toList(), [
-      ServerSentEvent('a'),
+    expect(await (data as Stream<IgataServerSentEvent>).toList(), [
+      IgataServerSentEvent('a'),
     ]);
     final json = response('application/json', text: '{"id": 1}');
     expect(chat.readsStream(json), isFalse);
     expect((chat.decodeResponse(json) as ChatResult200).data, Item(id: 1));
-    expect(chat.readsStream(RawResponse(statusCode: 200)), isFalse);
+    expect(chat.readsStream(IgataRawResponse(statusCode: 200)), isFalse);
     expect(
       chat.readsStream(response('text/event-stream', statusCode: 400)),
       isFalse,
@@ -331,23 +335,23 @@ void main() {
       isFalse,
     );
     const watch = WatchEventsOperation();
-    expect(watch.readsStream(RawResponse(statusCode: 200)), isTrue);
-    expect(watch.readsStream(RawResponse(statusCode: 204)), isFalse);
-    expect(watch.readsStream(RawResponse(statusCode: 500)), isFalse);
+    expect(watch.readsStream(IgataRawResponse(statusCode: 200)), isTrue);
+    expect(watch.readsStream(IgataRawResponse(statusCode: 204)), isFalse);
+    expect(watch.readsStream(IgataRawResponse(statusCode: 500)), isFalse);
     const list = ListItemsOperation();
     for (final status in [200, 201, 202]) {
-      expect(list.readsStream(RawResponse(statusCode: status)), isTrue);
+      expect(list.readsStream(IgataRawResponse(statusCode: status)), isTrue);
     }
-    expect(list.readsStream(RawResponse(statusCode: 404)), isFalse);
+    expect(list.readsStream(IgataRawResponse(statusCode: 404)), isFalse);
     const tail = TailItemsOperation();
-    expect(tail.readsStream(RawResponse(statusCode: 200)), isFalse);
-    expect(tail.readsStream(RawResponse(statusCode: 201)), isTrue);
-    expect(tail.readsStream(RawResponse(statusCode: 204)), isFalse);
-    expect(tail.readsStream(RawResponse(statusCode: 205)), isFalse);
-    expect(tail.readsStream(RawResponse(statusCode: 404)), isFalse);
-    expect(tail.readsStream(RawResponse(statusCode: 503)), isFalse);
+    expect(tail.readsStream(IgataRawResponse(statusCode: 200)), isFalse);
+    expect(tail.readsStream(IgataRawResponse(statusCode: 201)), isTrue);
+    expect(tail.readsStream(IgataRawResponse(statusCode: 204)), isFalse);
+    expect(tail.readsStream(IgataRawResponse(statusCode: 205)), isFalse);
+    expect(tail.readsStream(IgataRawResponse(statusCode: 404)), isFalse);
+    expect(tail.readsStream(IgataRawResponse(statusCode: 503)), isFalse);
     expect(
-      tail.decodeResponse(RawResponse(statusCode: 204)),
+      tail.decodeResponse(IgataRawResponse(statusCode: 204)),
       isA<TailItemsResultUnexpected>(),
     );
     expect(
@@ -364,7 +368,7 @@ void main() {
     );
     expect(
       AddItemsOperation(body: const Stream.empty())
-          .readsStream(RawResponse(statusCode: 204)),
+          .readsStream(IgataRawResponse(statusCode: 204)),
       isFalse,
     );
   });
@@ -386,11 +390,11 @@ void main() {
 
     test('reads a stream when it is listened to', () async {
       final body = StreamController<List<int>>();
-      final requests = <RawRequest>[];
+      final requests = <IgataRawRequest>[];
       final api = ApiClient(
         fetch: (request) async {
           requests.add(request);
-          return RawResponse(
+          return IgataRawResponse(
             statusCode: 200,
             headers: {
               'content-type': ['text/event-stream'],
@@ -405,14 +409,14 @@ void main() {
       body.add(utf8.encode('data: a\n\n'));
       unawaited(body.close());
       expect(await (result as WatchEventsResult200).data.toList(), [
-        ServerSentEvent('a'),
+        IgataServerSentEvent('a'),
       ]);
     });
 
     test(
       'reads a stream whole where the operation does not read one',
       () async {
-        RawResponse problem() => RawResponse(
+        IgataRawResponse problem() => IgataRawResponse(
           statusCode: 400,
           headers: {
             'content-type': ['application/json'],
@@ -442,7 +446,7 @@ void main() {
       );
       final result = await api.watchEvents();
       expect(await (result as WatchEventsResult200).data.toList(), [
-        ServerSentEvent('a'),
+        IgataServerSentEvent('a'),
       ]);
       final fake = ApiClient.fake(
         (operation) =>
@@ -450,18 +454,21 @@ void main() {
       );
       final faked = await fake.watchEvents();
       expect(await (faked as WatchEventsResult200).data.toList(), [
-        ServerSentEvent('b'),
+        IgataServerSentEvent('b'),
       ]);
     });
 
     test('a response with a body stream', () {
-      final response = RawResponse(
+      final response = IgataRawResponse(
         statusCode: 200,
         bodyStream: Stream.value([1]),
       );
       expect(response.body, isEmpty);
-      expect('$response', 'RawResponse(200, stream)');
-      expect('${RawResponse(statusCode: 200)}', 'RawResponse(200, 0 bytes)');
+      expect('$response', 'IgataRawResponse(200, stream)');
+      expect(
+        '${IgataRawResponse(statusCode: 200)}',
+        'IgataRawResponse(200, 0 bytes)',
+      );
     });
   });
 
@@ -528,7 +535,7 @@ void main() {
       isA<AddBatchBodyJsonLines>().having((v) => v.value, 'value', same(items)),
     );
     expect(lines.toJson(), same(items));
-    final bytes = BinaryContent(Uint8List.fromList([1]));
+    final bytes = IgataBinaryContent(Uint8List.fromList([1]));
     expect(
       AddBatchBody.fromJson(bytes),
       isA<AddBatchBodyBytes>().having((v) => v.value, 'value', same(bytes)),

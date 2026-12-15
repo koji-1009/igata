@@ -9,7 +9,7 @@ import 'api.dart';
 /// [headers] say otherwise).
 ListItemsResult200 items(Map<String, List<String>> headers) {
   final result = const ListItemsOperation().decodeResponse(
-    RawResponse(
+    IgataRawResponse(
       statusCode: 200,
       headers: {
         'content-type': ['application/json'],
@@ -22,9 +22,9 @@ ListItemsResult200 items(Map<String, List<String>> headers) {
   return result as ListItemsResult200;
 }
 
-/// Matches the [ResponseHeaderException] for [header] with [message].
+/// Matches the [IgataResponseHeaderException] for [header] with [message].
 Matcher headerException(String header, String message) => throwsA(
-  isA<ResponseHeaderException>()
+  isA<IgataResponseHeaderException>()
       .having((e) => e.header, 'header', header)
       .having((e) => e.message, 'message', message)
       .having((e) => e.response.statusCode, 'response', 200),
@@ -184,80 +184,83 @@ void main() {
     expect(result.xRaw, [1, 'a']);
   });
 
-  test('a text its type does not admit throws ResponseHeaderException', () {
-    for (final text in ['many', 'true', '"5"']) {
+  test(
+    'a text its type does not admit throws IgataResponseHeaderException',
+    () {
+      for (final text in ['many', 'true', '"5"']) {
+        expect(
+          () => items({
+            'X-Rate-Limit': [text],
+          }).xRateLimit,
+          headerException(
+            'X-Rate-Limit',
+            r'$: expected an integer, got a string',
+          ),
+        );
+      }
+      for (final text in ['yes', '1']) {
+        expect(
+          () => items({
+            'X-Done': [text],
+          }).xDone,
+          headerException('X-Done', r'$: expected a boolean, got a string'),
+        );
+      }
+      for (final text in ['1,x', '1,"2"', '1,"2,3"']) {
+        expect(
+          () => items({
+            'X-Ids': [text],
+          }).xIds,
+          headerException('X-Ids', r'$[1]: expected an integer, got a string'),
+        );
+      }
       expect(
         () => items({
-          'X-Rate-Limit': [text],
-        }).xRateLimit,
+          'X-Color': ['R,1,G'],
+        }).xColor,
+        headerException('X-Color', r'$: expected keys and values'),
+      );
+      expect(
+        () => items({
+          'X-Color-Exploded': ['R=1,G'],
+        }).xColorExploded,
+        headerException('X-Color-Exploded', r'$: expected key=value pairs'),
+      );
+      expect(
+        () => items({
+          'X-Data': ['nope'],
+        }).xData,
+        headerException('X-Data', r'$: not JSON'),
+      );
+      expect(
+        () => items({
+          'X-Matrix': ['[1'],
+        }).xMatrix,
+        headerException('X-Matrix', r'$: not JSON'),
+      );
+      expect(
+        () => items({
+          'X-Mode': ['medium'],
+        }).xMode,
         headerException(
-          'X-Rate-Limit',
-          r'$: expected an integer, got a string',
+          'X-Mode',
+          r'$: expected one of "fast", "slow", got a string',
         ),
       );
-    }
-    for (final text in ['yes', '1']) {
-      expect(
-        () => items({
-          'X-Done': [text],
-        }).xDone,
-        headerException('X-Done', r'$: expected a boolean, got a string'),
-      );
-    }
-    for (final text in ['1,x', '1,"2"', '1,"2,3"']) {
-      expect(
-        () => items({
-          'X-Ids': [text],
-        }).xIds,
-        headerException('X-Ids', r'$[1]: expected an integer, got a string'),
-      );
-    }
-    expect(
-      () => items({
-        'X-Color': ['R,1,G'],
-      }).xColor,
-      headerException('X-Color', r'$: expected keys and values'),
-    );
-    expect(
-      () => items({
-        'X-Color-Exploded': ['R=1,G'],
-      }).xColorExploded,
-      headerException('X-Color-Exploded', r'$: expected key=value pairs'),
-    );
-    expect(
-      () => items({
-        'X-Data': ['nope'],
-      }).xData,
-      headerException('X-Data', r'$: not JSON'),
-    );
-    expect(
-      () => items({
-        'X-Matrix': ['[1'],
-      }).xMatrix,
-      headerException('X-Matrix', r'$: not JSON'),
-    );
-    expect(
-      () => items({
-        'X-Mode': ['medium'],
-      }).xMode,
-      headerException(
-        'X-Mode',
-        r'$: expected one of "fast", "slow", got a string',
-      ),
-    );
-  });
+    },
+  );
 
-  test('ResponseHeaderException says the status and the header', () {
+  test('IgataResponseHeaderException says the status and the header', () {
     try {
       items({
         'X-Rate-Limit': ['many'],
       }).xRateLimit;
       fail('read');
-    } on ResponseHeaderException catch (e) {
+    } on IgataResponseHeaderException catch (e) {
       expect(e.cause, isA<FormatException>());
       expect(
         '$e',
-        r'ResponseHeaderException (status 200, X-Rate-Limit): $: expected an '
+        r'IgataResponseHeaderException (status 200, X-Rate-Limit): $: expected an '
             'integer, got a string',
       );
     }

@@ -6,30 +6,33 @@ import 'package:test/test.dart';
 import 'api.dart';
 
 /// A response of [status] with [body], of [contentType] where it is given.
-RawResponse response(int status, [String body = '', String? contentType]) =>
-    RawResponse(
-      statusCode: status,
-      headers: {
-        if (contentType != null) 'Content-Type': [contentType],
-      },
-      body: Uint8List.fromList(utf8.encode(body)),
-    );
+IgataRawResponse response(
+  int status, [
+  String body = '',
+  String? contentType,
+]) => IgataRawResponse(
+  statusCode: status,
+  headers: {
+    if (contentType != null) 'Content-Type': [contentType],
+  },
+  body: Uint8List.fromList(utf8.encode(body)),
+);
 
-/// The message of the [ResponseBodyException] that decoding [raw] with
+/// The message of the [IgataResponseBodyException] that decoding [raw] with
 /// [operation] throws.
-String failure(ApiSchema operation, RawResponse raw) {
+String failure(ApiSchema operation, IgataRawResponse raw) {
   try {
     operation.decodeResponse(raw);
-  } on ResponseBodyException catch (e) {
+  } on IgataResponseBodyException catch (e) {
     expect(e.response, same(raw));
     return e.message;
   }
   fail('$raw decoded');
 }
 
-/// Matches the [ApiStatusException] of [result].
-Matcher statusException(ApiResult<Object?> result, int status) =>
-    isA<ApiStatusException>()
+/// Matches the [IgataStatusException] of [result].
+Matcher statusException(IgataResult<Object?> result, int status) =>
+    isA<IgataStatusException>()
         .having((e) => e.result, 'result', same(result))
         .having((e) => e.response, 'response', same(result.response))
         .having((e) => e.statusCode, 'statusCode', status);
@@ -206,21 +209,21 @@ void main() {
       expect(() => result.dataOrThrow, throwsA(statusException(result, 200)));
     });
 
-    test('throws ApiStatusException of the others', () {
+    test('throws IgataStatusException of the others', () {
       final error = getThing.decodeResponse(response(404, '{"title": "x"}'));
       expect(
         () => error.dataOrThrow,
-        throwsA(isA<ApiStatusException<GetThingResultOther>>()),
+        throwsA(isA<IgataStatusException<GetThingResultOther>>()),
       );
       final undocumented = deleteThing.decodeResponse(response(200));
       expect(
         () => undocumented.dataOrThrow,
-        throwsA(isA<ApiStatusException<DeleteThingResultOther>>()),
+        throwsA(isA<IgataStatusException<DeleteThingResultOther>>()),
       );
       final any = listThings.decodeResponse(response(200, '[]'));
       expect(
         () => any.dataOrThrow,
-        throwsA(isA<ApiStatusException<ListThingsResultOther>>()),
+        throwsA(isA<IgataStatusException<ListThingsResultOther>>()),
       );
     });
   });
@@ -253,7 +256,7 @@ void main() {
   });
 
   group('when', () {
-    String described(RawResponse raw) => getThing
+    String described(IgataRawResponse raw) => getThing
         .decodeResponse(raw)
         .when(
           on200: (thing) => '200 ${thing.id}',
@@ -276,7 +279,7 @@ void main() {
     });
 
     test('of every operation, without data where it has none', () {
-      String deleted(RawResponse raw) => deleteThing
+      String deleted(IgataRawResponse raw) => deleteThing
           .decodeResponse(raw)
           .when(
             on204: () => '204',
@@ -286,7 +289,7 @@ void main() {
       expect(deleted(response(204)), '204');
       expect(deleted(response(404, '{"title": "x"}')), '404 x');
       expect(deleted(response(500)), 'unexpected');
-      Object? listed(RawResponse raw) => listThings
+      Object? listed(IgataRawResponse raw) => listThings
           .decodeResponse(raw)
           .when(onDefault: (data) => data, onUnexpected: () => 'unexpected');
       expect(listed(response(200, '[1]')), [1]);
@@ -336,9 +339,9 @@ void main() {
     });
   });
 
-  test('the others, and they alone, are ApiOtherResult', () {
+  test('the others, and they alone, are IgataOtherResult', () {
     // Whether dataOrThrow returns, told without the operation's types.
-    bool returns(ApiResult<Object?> result) => result is! ApiOtherResult;
+    bool returns(IgataResult<Object?> result) => result is! IgataOtherResult;
     expect(returns(getThing.decodeResponse(response(200, '{"id": 1}'))), true);
     expect(returns(deleteThing.decodeResponse(response(204))), true);
     expect(returns(deleteThing.decodeResponse(response(200))), false);
@@ -349,15 +352,17 @@ void main() {
     );
   });
 
-  group('every result is an ApiResult', () {
-    test('and one with data an ApiDataResult', () {
-      final ApiDataResult<Thing?> thing = getThing.decodeResponse(
+  group('every result is an IgataResult', () {
+    test('and one with data an IgataDataResult', () {
+      final IgataDataResult<Thing?> thing = getThing.decodeResponse(
         response(200, '{"id": 1}'),
       );
       expect(thing.dataOrNull, const Thing(id: 1));
-      final ApiResult<void> deleted = deleteThing.decodeResponse(response(204));
+      final IgataResult<void> deleted = deleteThing.decodeResponse(
+        response(204),
+      );
       expect(deleted.status, 204);
-      final ApiResult<Never> any = listThings.decodeResponse(response(500));
+      final IgataResult<Never> any = listThings.decodeResponse(response(500));
       expect(any.status, 500);
     });
   });
@@ -365,7 +370,7 @@ void main() {
   group(
     'a status of several media types reads the one of its content-type',
     () {
-      Object? data(RawResponse raw) =>
+      Object? data(IgataRawResponse raw) =>
           getReport.decodeResponse(raw).dataOrThrow;
 
       test('JSON', () {
@@ -414,7 +419,7 @@ void main() {
     },
   );
 
-  group('a body its type does not admit throws ResponseBodyException', () {
+  group('a body its type does not admit throws IgataResponseBodyException', () {
     test('a value, with where it is', () {
       expect(
         failure(getThing, response(200, '{"label": "x"}')),
@@ -435,7 +440,10 @@ void main() {
       expect(
         failure(
           getThing,
-          RawResponse(statusCode: 200, body: Uint8List.fromList([0x7b, 0xff])),
+          IgataRawResponse(
+            statusCode: 200,
+            body: Uint8List.fromList([0x7b, 0xff]),
+          ),
         ),
         'body is not UTF-8',
       );
@@ -444,7 +452,10 @@ void main() {
     test('but text replaces malformed UTF-8', () {
       expect(
         getThing.decodeResponse(
-          RawResponse(statusCode: 400, body: Uint8List.fromList([0x61, 0xff])),
+          IgataRawResponse(
+            statusCode: 400,
+            body: Uint8List.fromList([0x61, 0xff]),
+          ),
         ),
         isA<GetThingResult4XX>().having((r) => r.data, 'data', 'a�'),
       );
@@ -455,7 +466,7 @@ void main() {
     test(
       'sends the request the operation builds, and decodes its response',
       () async {
-        final sent = <RawRequest>[];
+        final sent = <IgataRawRequest>[];
         final client = ApiClient(
           baseUrl: Uri.parse('https://example.com/v1/'),
           fetch: (request) async {
@@ -473,7 +484,7 @@ void main() {
     );
 
     test('sends relative URLs without a base URL', () async {
-      final sent = <RawRequest>[];
+      final sent = <IgataRawRequest>[];
       final client = ApiClient(
         fetch: (request) async {
           sent.add(request);
@@ -492,14 +503,14 @@ void main() {
       });
     });
 
-    test('lets ResponseBodyException through', () async {
+    test('lets IgataResponseBodyException through', () async {
       final client = ApiClient(
         fetch: (request) async => response(200, '{"id": "7"}'),
       );
       await expectLater(
         client.getThing(id: 7),
         throwsA(
-          isA<ResponseBodyException>().having(
+          isA<IgataResponseBodyException>().having(
             (e) => e.message,
             'message',
             r'$.id: expected an integer, got a string',
@@ -522,7 +533,7 @@ void main() {
       expect(await client.getThing(id: 7).dataOrNull, isNull);
       await expectLater(
         client.getThing(id: 7).dataOrThrow,
-        throwsA(isA<ApiStatusException<GetThingResultOther>>()),
+        throwsA(isA<IgataStatusException<GetThingResultOther>>()),
       );
       status = 204;
       await expectLater(client.deleteThing(id: 7).dataOrThrow, completes);
@@ -530,7 +541,7 @@ void main() {
   });
 
   group('withHeaders, withContext, withFetch', () {
-    final sent = <RawRequest>[];
+    final sent = <IgataRawRequest>[];
     final client = ApiClient(
       baseUrl: Uri.parse('https://example.com/v1?key=k'),
       fetch: (request) async {
@@ -608,7 +619,7 @@ void main() {
 
   group('withSend', () {
     test('wraps the send, and the other with methods keep it', () async {
-      final sent = <RawRequest>[];
+      final sent = <IgataRawRequest>[];
       final keys = <String>[];
       var fail = true;
       final client = ApiClient(
@@ -624,12 +635,12 @@ void main() {
       );
       // Retries a query once where its body cannot be read.
       ApiClient retrying = client.withSend((next) {
-        Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
+        Future<R> send<R>(IgataOperation<ApiSchema, R> operation) async {
           keys.add('$operation');
-          if (operation is! QueryOperation) return next(operation);
+          if (operation is! IgataQueryOperation) return next(operation);
           try {
             return await next(operation);
-          } on ResponseBodyException {
+          } on IgataResponseBodyException {
             return next(operation);
           }
         }
@@ -653,7 +664,7 @@ void main() {
       final order = <String>[];
       IgataSend<ApiSchema> Function(IgataSend<ApiSchema>) named(String name) =>
           (next) {
-            Future<R> send<R>(ApiOperation<ApiSchema, R> operation) {
+            Future<R> send<R>(IgataOperation<ApiSchema, R> operation) {
               order.add(name);
               return next(operation);
             }
@@ -669,25 +680,25 @@ void main() {
   });
 
   test('toString says the status', () {
-    expect('${response(200, '{"id": 1}')}', 'RawResponse(200, 9 bytes)');
+    expect('${response(200, '{"id": 1}')}', 'IgataRawResponse(200, 9 bytes)');
     final error = getThing.decodeResponse(response(404, '{"title": "x"}'));
     expect(
       () => error.dataOrThrow,
       throwsA(
-        isA<ApiStatusException>().having(
+        isA<IgataStatusException>().having(
           (e) => '$e',
           'toString',
-          'ApiStatusException: status 404',
+          'IgataStatusException: status 404',
         ),
       ),
     );
     expect(
       () => getThing.decodeResponse(response(200, '{')),
       throwsA(
-        isA<ResponseBodyException>().having(
+        isA<IgataResponseBodyException>().having(
           (e) => '$e',
           'toString',
-          'ResponseBodyException (status 200): body is not valid JSON',
+          'IgataResponseBodyException (status 200): body is not valid JSON',
         ),
       ),
     );
@@ -737,7 +748,7 @@ void main() {
     test('a send wraps it', () async {
       final keys = <String>[];
       final wrapped = fake.withSend((next) {
-        Future<R> send<R>(ApiOperation<ApiSchema, R> operation) {
+        Future<R> send<R>(IgataOperation<ApiSchema, R> operation) {
           keys.add('$operation');
           return next(operation);
         }

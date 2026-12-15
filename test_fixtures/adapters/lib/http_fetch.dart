@@ -1,4 +1,4 @@
-// An HttpFetch over package:http, written by `igata init -a http`. It needs
+// An IgataHttpFetch over package:http, written by `igata init -a http`. It needs
 // `http` in your pubspec.
 
 import 'dart:async';
@@ -7,10 +7,10 @@ import 'package:http/http.dart' as http;
 
 import 'client.dart';
 
-/// An [HttpFetch] that sends requests with [client].
+/// An [IgataHttpFetch] that sends requests with [client].
 ///
 /// The requests need absolute URLs: give the client a `baseUrl`.
-HttpFetch httpFetch(http.Client client) {
+IgataHttpFetch httpFetch(http.Client client) {
   return (request) async {
     final http.BaseRequest outgoing;
     final stream = request.bodyStream;
@@ -36,13 +36,13 @@ HttpFetch httpFetch(http.Client client) {
       for (final entry in incoming.headers.entries) entry.key: [entry.value],
     };
     if (request.streamResponse) {
-      return RawResponse(
+      return IgataRawResponse(
         statusCode: incoming.statusCode,
         headers: headers,
         bodyStream: incoming.stream,
       );
     }
-    return RawResponse(
+    return IgataRawResponse(
       statusCode: incoming.statusCode,
       headers: headers,
       body: await incoming.stream.toBytes(),

@@ -4,7 +4,7 @@ class User {
   UserAddress? address;
   /// Any value, as when no property schema is given.
   required Object? anything;
-  Omittable<Object?> extra;
+  IgataOmittable<Object?> extra;
   required Object? missing;
 }
 

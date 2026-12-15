@@ -6,8 +6,10 @@ import 'package:test/test.dart';
 import 'api.dart';
 
 /// A response of status 200 whose body is [json].
-RawResponse ok(String json) =>
-    RawResponse(statusCode: 200, body: Uint8List.fromList(utf8.encode(json)));
+IgataRawResponse ok(String json) => IgataRawResponse(
+  statusCode: 200,
+  body: Uint8List.fromList(utf8.encode(json)),
+);
 
 /// The item [json] decodes to.
 Item decode(String json) =>
@@ -31,7 +33,7 @@ Object? encodeAll(List<Item> items) => jsonDecode(
 String failure(String json, [Object? Function(String) decoder = decode]) {
   try {
     decoder(json);
-  } on ResponseBodyException catch (e) {
+  } on IgataResponseBodyException catch (e) {
     return e.message.substring(0, e.message.indexOf(': '));
   }
   fail('$json decoded');
@@ -41,7 +43,7 @@ String failure(String json, [Object? Function(String) decoder = decode]) {
 String message(String json) {
   try {
     decode(json);
-  } on ResponseBodyException catch (e) {
+  } on IgataResponseBodyException catch (e) {
     return e.message;
   }
   fail('$json decoded');
@@ -76,7 +78,7 @@ void main() {
     expect(item.name, 'one');
     expect(item.object, 'item');
     expect(item.note, isNull);
-    expect(item.tag, const Omitted<String?>());
+    expect(item.tag, const IgataOmitted<String?>());
     expect(item.count, isNull);
     expect(item.ratio, isA<double>());
     expect(item.ratio, 2);
@@ -89,31 +91,31 @@ void main() {
   });
 
   group('an optional property that admits null', () {
-    test('left out is Omitted, and is left out', () {
+    test('left out is IgataOmitted, and is left out', () {
       final item = decode('{"id": 1, "name": null, "object": "item"}');
-      expect(item.tag, const Omitted<String?>());
+      expect(item.tag, const IgataOmitted<String?>());
       expect(encode(item), isNot(contains('tag')));
     });
 
-    test('null is Present(null), and is null', () {
+    test('null is IgataPresent(null), and is null', () {
       final item = decode(
         '{"id": 1, "name": null, "object": "item", "tag": null}',
       );
-      expect(item.tag, const Present<String?>(null));
+      expect(item.tag, const IgataPresent<String?>(null));
       expect(encode(item), containsPair('tag', null));
     });
 
-    test('a value is Present with it', () {
+    test('a value is IgataPresent with it', () {
       final item = decode(
         '{"id": 1, "name": null, "object": "item", "tag": "t"}',
       );
-      expect(item.tag, const Present<String?>('t'));
+      expect(item.tag, const IgataPresent<String?>('t'));
       expect(encode(item), containsPair('tag', 't'));
     });
   });
 
   group('a value made in Dart encodes as its properties say', () {
-    test('an optional property left out is left out, Omitted too', () {
+    test('an optional property left out is left out, IgataOmitted too', () {
       expect(encode(const Item(id: 1, name: null)), {
         'id': 1,
         'name': null,
@@ -121,8 +123,8 @@ void main() {
       });
     });
 
-    test('Present(null) is null', () {
-      expect(encode(const Item(id: 1, name: 'n', tag: Present(null))), {
+    test('IgataPresent(null) is null', () {
+      expect(encode(const Item(id: 1, name: 'n', tag: IgataPresent(null))), {
         'id': 1,
         'name': 'n',
         'object': 'item',
@@ -137,7 +139,7 @@ void main() {
             id: 1,
             name: 'n',
             note: 'x',
-            tag: Present('t'),
+            tag: IgataPresent('t'),
             count: 2,
             ratio: 0.5,
             flags: [true],

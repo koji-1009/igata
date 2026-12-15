@@ -75,7 +75,7 @@ class Shaped {
 typedef Joined = Linked;
 
 class UploadRequest {
-  BinaryContent? file;
+  IgataBinaryContent? file;
 }
 
 // POST /upload

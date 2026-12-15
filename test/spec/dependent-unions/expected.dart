@@ -108,7 +108,7 @@ sealed class Card { // anyOf
 }
 
 class CardObject1 implements Card {
-  Omittable<Object?> expiry;
+  IgataOmittable<Object?> expiry;
   absent 'number';
 }
 

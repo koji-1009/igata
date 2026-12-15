@@ -38,13 +38,13 @@ class Form {
 
 /// A part is bytes; an object part is JSON text.
 class PostUploadRequest {
-  BinaryContent? file;
-  List<BinaryContent>? files;
+  IgataBinaryContent? file;
+  List<IgataBinaryContent>? files;
   PostUploadRequestMeta? meta;
   Meta? info;
-  List<BinaryContent>? album;
+  List<IgataBinaryContent>? album;
   PostUploadRequestEither? either;
-  Omittable<BinaryContent?> maybe;
+  IgataOmittable<IgataBinaryContent?> maybe;
   Pair? pair;
   PostUploadRequestChoice? choice;
 }
@@ -55,12 +55,12 @@ class PostUploadRequestMeta {
 
 /// Bytes in a member are bytes.
 sealed class PostUploadRequestEither { // oneOf
-  PostUploadRequestEitherBytes(BinaryContent),
+  PostUploadRequestEitherBytes(IgataBinaryContent),
   PostUploadRequestEitherInt(int),
 }
 
 sealed class PostUploadRequestChoice { // oneOf
-  PostUploadRequestChoiceBytes(BinaryContent),
+  PostUploadRequestChoiceBytes(IgataBinaryContent),
   Meta,
 }
 
@@ -76,7 +76,7 @@ sealed class PostUploadBody { // oneOf
   PostUploadBodyMultipart(PostUploadRequest),
   PostUploadBodyJson(PostUploadRequest2),
   PostUploadBodyForm(PostUploadRequest3),
-  PostUploadBodyBytes(BinaryContent),
+  PostUploadBodyBytes(IgataBinaryContent),
 }
 
 class PostUploadResponse200 {
@@ -85,19 +85,19 @@ class PostUploadResponse200 {
 
 /// A form with a file part, written out where it is the parts.
 class PostFormsRequest {
-  BinaryContent? file;
+  IgataBinaryContent? file;
   String? name;
 }
 
 /// And additional ones.
 class PostFormsRequest2 {
   String? name;
-  Map<String, BinaryContent> additionalProperties;
+  Map<String, IgataBinaryContent> additionalProperties;
 }
 
 sealed class PostFormsBody { // oneOf
   PostFormsBodyMultipart(PostFormsRequest),
-  PostFormsBodyMultipart2(Map<String, BinaryContent>),
+  PostFormsBodyMultipart2(Map<String, IgataBinaryContent>),
   PostFormsBodyMultipart3(PostFormsRequest2),
   PostFormsBodyJson(Meta),
 }

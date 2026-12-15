@@ -17,9 +17,9 @@
   - A name that is taken or reserved gets the smallest number from 2 that frees it (`List2`, `User2`). The names free as they are are given first, in document order, so `User2` keeps its name beside `user` and `User`.
   - A schema of `components.schemas` numbered because another one there has its name is warned of, as adding a schema before it renames it (`named User3, as user is named User`). Other names are numbered without a warning.
 - **Reserved** type names are:
-  - the types the generated code names: `Object`, `String`, `List`, `Map`, `MapEntry`, `Never`, `Null`, `FormatException`, `Uint8List`, `Iterable`, `Future`, `FutureOr`, `Uri`, `Deprecated`, `Function`, `Record`, `Enum`, `StateError`, `Set`, `UnsupportedError`, `ArgumentError`, `Exception`, `StringBuffer`, `Type`, `Stream`, and `TResult`, the type parameter of the results' `when`;
-  - the runtime's: `IgataClient`, `IgataSend`, `ApiOperation`, `QueryOperation`, `MutationOperation`, `ApiResult`, `ApiDataResult`, `ApiOtherResult`, `ApiStatusException`, `ResponseBodyException`, `ResponseHeaderException`, `PathParameterError`, `RawRequest`, `RawResponse`, `HttpFetch`, `MultipartPart`, `PartHeader`, `BinaryContent`, `ServerSentEvent`;
-  - `Omittable`, `Omitted` and `Present`;
+  - the types the generated code names: `Object`, `String`, `List`, `Map`, `MapEntry`, `Never`, `Null`, `FormatException`, `Uint8List`, `Iterable`, `Future`, `FutureOr`, `Uri`, `Deprecated`, `Function`, `Record`, `Enum`, `StateError`, `Set`, `UnsupportedError`, `ArgumentError`, `Exception`, `StringBuffer`, `Type`, `Stream`, and `IgataTResult`, the type parameter of the results' `when`;
+  - the runtime's, each with the prefix `Igata`, so that a schema named `PartHeader` or `BinaryContent` keeps its name: `IgataClient`, `IgataSend`, `IgataOperation`, `IgataQueryOperation`, `IgataMutationOperation`, `IgataResult`, `IgataDataResult`, `IgataOtherResult`, `IgataStatusException`, `IgataResponseBodyException`, `IgataResponseHeaderException`, `IgataPathParameterError`, `IgataRawRequest`, `IgataRawResponse`, `IgataHttpFetch`, `IgataMultipartPart`, `IgataPartHeader`, `IgataBinaryContent`, `IgataServerSentEvent`;
+  - `IgataOmittable`, `IgataOmitted` and `IgataPresent`;
   - the API's own: `ApiSchema`, `ApiClient`, `ApiOperationBase`, `ApiServers` and `ApiOperations` for `--name Api`;
   - for `freezed`, the names its generated code declares or reads, and for `equatable`, the types its library exports (see [serializers](serializers.md#names)).
 - **Order:** names are given in this order:
@@ -81,7 +81,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 | `oneOf`, `anyOf` | a sealed class (see [Unions](#unions)), or the one type left |
 | `allOf`, and keywords next to each other | one type that meets them all: properties of every part, a property's types met, required where one part requires it; parts that contradict each other are `Never`, without a warning |
 | `$ref` | the declaration of the schema it reaches (see [`$ref`](#ref)) |
-| `format: binary` (3.0, or with `--binary-format`), `contentEncoding: binary`, a binary `contentMediaType` (3.1, 3.2) | `String` in JSON; `BinaryContent` as a request body or its multipart part, `Uint8List` as a response body or its multipart part (see [Media types](#media-types)) |
+| `format: binary` (3.0, or with `--binary-format`), `contentEncoding: binary`, a binary `contentMediaType` (3.1, 3.2) | `String` in JSON; `IgataBinaryContent` as a request body or its multipart part, `Uint8List` as a response body or its multipart part (see [Media types](#media-types)) |
 
 - Without `type`, a keyword of one kind asks only of values of that kind, as JSON Schema says: a value of another kind passes it. `properties`, `required`, `additionalProperties`, `minProperties`, `propertyNames`, … ask of objects; `items`, `prefixItems`, `minItems`, `contains`, … of arrays; `minLength` and `pattern` of strings; `minimum` and `multipleOf` of numbers. So such a schema admits every value of the other kinds:
   - Where what it says of a kind is more than a Dart type of any such value says, it is a sealed class of one variant for each kind. `{ properties: { a: { type: string } } }` is a class with `String? a`, `List<Object?>`, `String`, `num`, `bool` or `null`; `{ required: [a], maxLength: 0 }` is a class or `List<Object?>`, `String`, `num`, `bool` or `null`.
@@ -104,9 +104,9 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 | yes | no | `T`, a `required` argument | the key must be there, with a `T` | always written |
 | yes | yes | `T?`, a `required` argument | the key must be there, with `null` or a `T` | always written, `null` too |
 | no | no | `T?` | a missing key is `null`; an explicit `null` is rejected | left out when `null` |
-| no | yes | `Omittable<T?>`, default `Omitted()` | a missing key is `Omitted()`, `null` is `Present(null)`, a value `Present(value)` | left out when `Omitted()` |
+| no | yes | `IgataOmittable<T?>`, default `IgataOmitted()` | a missing key is `IgataOmitted()`, `null` is `IgataPresent(null)`, a value `IgataPresent(value)` | left out when `IgataOmitted()` |
 
-- `Omittable<T>` is a sealed class of `Omitted<T>()` and `Present<T>(value)`, declared in the models. It tells a missing key from `null` both ways, in every class (requests and responses).
+- `IgataOmittable<T>` is a sealed class of `IgataOmitted<T>()` and `IgataPresent<T>(value)`, declared in the models. It tells a missing key from `null` both ways, in every class (requests and responses).
 - A required property that has one value (`const`, or an `enum` of one value, not `null`) is a getter of its type (`String`, `int`, `num`, `bool`, or `Object` for an array or object) returning it, with no constructor argument. Decoding checks that the JSON has that value, and encoding writes it.
 - `default` is an annotation: it is written in the doc comment, and does not make a property required or fill in a missing key.
 - A key in `required` that no property declares is a required field. Its type is the one its `patternProperties` or `additionalProperties` give it, or `Object?` (`null` and any value are values; a missing key is not), also where a pattern Dart cannot read may match it.
@@ -118,7 +118,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
   5. the required keys no property declares.
 
   A union is last wherever it is in an `allOf`.
-- A class has `fromJson`, `toJson`, `copyWith`, `==` and `hashCode` (by field, lists and maps by content), and `toString`. Each argument of `copyWith` replaces its field where it is not `null`: an `Omittable` field takes `Present(null)` or `Omitted()`, and a `T?` field is set to `null` by the constructor.
+- A class has `fromJson`, `toJson`, `copyWith`, `==` and `hashCode` (by field, lists and maps by content), and `toString`. Each argument of `copyWith` replaces its field where it is not `null`: an `IgataOmittable` field takes `IgataPresent(null)` or `IgataOmitted()`, and a `T?` field is set to `null` by the constructor.
 
 ## Objects and maps
 
@@ -250,7 +250,7 @@ Otherwise a list does not say which items match, and `contains` is ignored with 
 - Any other member is a variant that holds the member's value as `value`, made with it as the one positional argument (`ScalarString('a')`).
 - Variants are named after the union and the member's `title`, or else what it is:
   - `Object1`, `Object2`: by the position of the member in its `oneOf` or `anyOf`. This holds also where that is an `allOf` member's, and where a member of several kinds makes variants of other kinds before it: `type: [object, string], anyOf: [{ required: [b] }, { required: [a] }]` with no object requiring `b` is `String` and `Object2`.
-  - `List`, `StringList`, `NumList`, `Map`, `StringMap`, `String`, `Num`, `Double`, `Int`, `Bool`, `Bytes` (a part's `BinaryContent`), `Variant<N>`.
+  - `List`, `StringList`, `NumList`, `Map`, `StringMap`, `String`, `Num`, `Double`, `Int`, `Bool`, `Bytes` (a part's `IgataBinaryContent`), `Variant<N>`.
   - A `typedef`'s `$ref` is `<Union><Target>`.
   - A member that lists values is named by the kinds of the values left (`String`, `Int`, `Num`).
   - A word that starts with the union's name and goes on with another word or a digit is the variant's name alone: `JsonList` (a list of `Json`) in `Json`, `Pet2List` in `Pet`.
@@ -283,7 +283,7 @@ Otherwise a list does not say which items match, and `contains` is ignored with 
 
 A union's `fromJson` picks its variant this way:
 
-1. By the JSON value's kind (null, boolean, integer, number, string, array, object): where one variant takes that kind, it is that one. A value that is not JSON, of a variant that takes none, is that variant: a `BinaryContent` the variant of binary content (`Bytes`), a `Stream` the first variant whose `Stream` type it is (`Stream<Item>`, as Dart's `is` tells).
+1. By the JSON value's kind (null, boolean, integer, number, string, array, object): where one variant takes that kind, it is that one. A value that is not JSON, of a variant that takes none, is that variant: an `IgataBinaryContent` the variant of binary content (`Bytes`), a `Stream` the first variant whose `Stream` type it is (`Stream<Item>`, as Dart's `is` tells).
 2. Among objects, by the `discriminator`'s property. Its value selects a member where it is in its `mapping` (naming the schema a member refers to, or an inline member by its URI, `#/components/schemas/Pet/oneOf/2`), or where it is the name of the schema a member refers to (`Cat` for `{ $ref: '#/components/schemas/Cat' }`, keywords beside the `$ref` or not). A name selects its schema:
    - in 3.1 and 3.2, unless `mapping` has that value, so `mapping: { Cat: Dog }` makes `Cat` select `Dog`;
    - in 3.0, where no value of `mapping` names `Cat`.
@@ -413,10 +413,10 @@ Otherwise it is ignored, with a warning (`if / then / else is ignored: Dart has 
 ## Decoding
 
 - Every class, union and `enum` has `fromJson(Object? json, [String path = r'$'])`, which takes what `jsonDecode` gives, and `toJson()`. Operations decode response bodies with them, and a body type that is a `List` or `Map` decodes item by item. `path` is where `json` is, for the message.
-- A value the type does not hold throws `FormatException('<where>: expected <what>, got <kind>')`. The runtime wraps it in `ResponseBodyException` (in `ResponseHeaderException` for a response header).
+- A value the type does not hold throws `FormatException('<where>: expected <what>, got <kind>')`. The runtime wraps it in `IgataResponseBodyException` (in `IgataResponseHeaderException` for a response header).
   - `<where>` is a JSON path from `$`: `.key` for a property or map key (as it is), `[i]` for an array item: `$.items[1].id`.
   - `<kind>` is `null`, `a boolean`, `a number`, `a string`, `an array` or `an object`.
-  - `<what>` is `a string`, `an integer`, `a number`, `a boolean`, `an array`, `an object`, `null`, `a value` (any but `null`), `no value` (an absent key, `Never`), `binary content` (a `BinaryContent`, which only the Dart value given to `fromJson` is), `an array of <n> items` (a tuple's class), `one of "a", "b"` (an `enum`), the value of a fixed property (`"item"`), or `a value of <Union>`.
+  - `<what>` is `a string`, `an integer`, `a number`, `a boolean`, `an array`, `an object`, `null`, `a value` (any but `null`), `no value` (an absent key, `Never`), `binary content` (an `IgataBinaryContent`, which only the Dart value given to `fromJson` is), `an array of <n> items` (a tuple's class), `one of "a", "b"` (an `enum`), the value of a fixed property (`"item"`), or `a value of <Union>`.
   - Listed values are written as JSON: `one of "say \"hi\"", {"a": 1}`.
 - A required key that is missing is `<where>: missing required key <key>`, at the object.
 - A union fails where its last candidate fails, or, where no variant takes the value, at the union: `$.value: expected a value of Value, got a boolean`.
@@ -433,27 +433,27 @@ Otherwise it is ignored, with a warning (`if / then / else is ignored: Dart has 
   - forms: `application/x-www-form-urlencoded` and `multipart/*`;
   - bytes: any other media type.
 - A media type is read as HTTP writes one (`type/subtype`, then `; name=value` parameters), with `package:http_parser`. A `content` key, a `contentMediaType` (3.1, 3.2) or an item of an Encoding Object's `contentType` list that is not one is an error (`#/paths/~1r/post/requestBody/content/json: not a media type`).
-- A JSON body is its schema's type (`Object?` without a schema), and a text body `String`. A bytes body is `BinaryContent` in a request (bytes or a stream, see [client](client.md#binary-content)) and `Uint8List` in a response. A wildcard's body whose schema is binary is bytes.
+- A JSON body is its schema's type (`Object?` without a schema), and a text body `String`. A bytes body is `IgataBinaryContent` in a request (bytes or a stream, see [client](client.md#binary-content)) and `Uint8List` in a response. A wildcard's body whose schema is binary is bytes.
 
 ### Streams
 
-- JSON Lines, JSON text sequences and events, the sequential media types of OpenAPI 3.2, are a `Stream` of their items (see [client](client.md#streams)). It is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), in the content's view. Without one, `T` is `Object?` for JSON Lines and JSON text sequences, and the runtime's `ServerSentEvent` for events.
-- So is a multipart body with an `itemSchema` (3.2): its items are its parts, each typed as a multipart array's item is (binary content `BinaryContent` sent, `Uint8List` received).
+- JSON Lines, JSON text sequences and events, the sequential media types of OpenAPI 3.2, are a `Stream` of their items (see [client](client.md#streams)). It is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), in the content's view. Without one, `T` is `Object?` for JSON Lines and JSON text sequences, and the runtime's `IgataServerSentEvent` for events.
+- So is a multipart body with an `itemSchema` (3.2): its items are its parts, each typed as a multipart array's item is (binary content `IgataBinaryContent` sent, `Uint8List` received).
 - Their `schema`, which describes the content whole, is read for its errors and warnings only, and so is the `itemSchema` of any other media type.
 
 ### Forms and multipart
 
 - A request's form body is its schema's type (`Map<String, Object?>` without one), encoded by its `encoding`.
-- A request's multipart body has fields of their schemas' types, binary ones `BinaryContent` (`List<BinaryContent>` for an array of them). So do each member of a multipart body that is a union, and the members of a part that is a union.
+- A request's multipart body has fields of their schemas' types, binary ones `IgataBinaryContent` (`List<IgataBinaryContent>` for an array of them). So do each member of a multipart body that is a union, and the members of a part that is a union.
 - Such a body, member or part with bytes in it is declared where it is: `CreateItemRequest`, `CreateItemRequestFile`, a member named as variants are (not after its members, as other unions of references are). This holds also where it is a `$ref`, whose declaration has `String` there. One without bytes is its schema's type.
-- A multipart body that is an array (3.2), whose items are its parts, is its schema's type. Its binary items are `BinaryContent`: `List<BinaryContent>`, or a tuple's class with `BinaryContent` items, declared where it is.
+- A multipart body that is an array (3.2), whose items are its parts, is its schema's type. Its binary items are `IgataBinaryContent`: `List<IgataBinaryContent>`, or a tuple's class with `IgataBinaryContent` items, declared where it is.
 - A response's form body is its schema's type (`Map<String, Object?>` without one).
-- A response's multipart body is its schema's type as a request's is, but its binary parts are `Uint8List` (`List<Uint8List>` for an array of them) where a request's are `BinaryContent`. It is declared where it is too (`GetItemResponse200`), and read as [client](client.md#multipart-responses) says.
+- A response's multipart body is its schema's type as a request's is, but its binary parts are `Uint8List` (`List<Uint8List>` for an array of them) where a request's are `IgataBinaryContent`. It is declared where it is too (`GetItemResponse200`), and read as [client](client.md#multipart-responses) says.
 
 ### Binary schemas
 
 - A schema is binary where it is of `format: binary` (3.0), of `contentEncoding: binary` (in any case, as MIME reads it: the bytes as they are), or has a binary `contentMediaType` and no other `contentEncoding` (`base64` is text).
-- It is `BinaryContent` as a request's bytes body or a multipart part, `Uint8List` as a response's bytes body or a multipart part, and `String` in JSON, a form or a parameter.
+- It is `IgataBinaryContent` as a request's bytes body or a multipart part, `Uint8List` as a response's bytes body or a multipart part, and `String` in JSON, a form or a parameter.
 - In 3.0, which does not define them, `contentEncoding` and `contentMediaType` say nothing.
 - In 3.1 and 3.2, which say bytes with them and that `format` has no effect on how content is encoded, `{ type: string, format: binary }` is `String`. Many 3.1 documents still say bytes with `format: binary`, and `--binary-format` (`binary_format: true`) reads them that way, as 3.0 does.
 

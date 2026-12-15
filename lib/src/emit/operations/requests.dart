@@ -1,5 +1,5 @@
 /// What an operation sends: its path's segments, its query, its headers,
-/// cookies and body as a `RawRequest`, and the documentation of its
+/// cookies and body as an `IgataRawRequest`, and the documentation of its
 /// `contentType`.
 library;
 
@@ -188,7 +188,7 @@ void writeQuery(CodeWriter w, Codec codec, OperationIR op) {
 void writeToRawRequest(CodeWriter w, Codec codec, OperationIR op) {
   w
     ..line('@override')
-    ..block('RawRequest toRawRequest(Uri? baseUrl) {', () {
+    ..block('IgataRawRequest toRawRequest(Uri? baseUrl) {', () {
       final cookies = [
         for (final p in op.params)
           if (p.location == ParamIn.cookie) p,
@@ -316,7 +316,7 @@ void writeToRawRequest(CodeWriter w, Codec codec, OperationIR op) {
           });
         }
       }
-      w.block('return RawRequest(', () {
+      w.block('return IgataRawRequest(', () {
         final base = op.servers.isEmpty ? 'baseUrl' : 'server';
         w
           ..line('method: method,')
@@ -396,7 +396,7 @@ void _encodeBody(
       if (media.type case StreamType(:final item?)) {
         // An itemSchema's: its items as they come, each with its headers.
         final headers = media.partHeaders.isEmpty
-            ? 'const <PartHeader>[]'
+            ? 'const <IgataPartHeader>[]'
             : _partHeaderList(codec, media.partHeaders, item: true);
         final json = codec.encode(
           item,
@@ -423,7 +423,7 @@ void _encodeBody(
         ..line("headers['content-type'] = type;")
         ..line('(body, bodyStream) = igataBinaryBody(content, headers);');
     case MediaKind.multipart:
-      w.line('final parts = <MultipartPart>[];');
+      w.line('final parts = <IgataMultipartPart>[];');
       final json = codec.encode(type, value);
       final types = media.partTypes.entries
           .map((e) => '${dartString(e.key)}: ${dartString(e.value)}')
@@ -487,7 +487,7 @@ const _bodyLocals = {
   'content', 'type', 'value', 'fields', 'key', 'field', 'item', 'i',
 };
 
-/// An expression for the list of [headers] as the runtime's `PartHeader`s:
+/// An expression for the list of [headers] as the runtime's `IgataPartHeader`s:
 /// fields of the operation, a value for every part or one for each; or,
 /// where [item], fields of a stream's item, its record.
 String _partHeaderList(
@@ -511,7 +511,7 @@ String _partHeaderList(
 
   final entries = [
     for (final p in headers)
-      'PartHeader(${dartString(p.header.header)}, ${text(p)}${p.header.required ? ', required: true' : ''})',
+      'IgataPartHeader(${dartString(p.header.header)}, ${text(p)}${p.header.required ? ', required: true' : ''})',
   ];
   return '[${entries.join(', ')}]';
 }

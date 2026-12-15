@@ -8,11 +8,13 @@ import 'api.dart';
 final base = Uri.parse('https://api.example.com/base');
 
 /// A response of status 200 whose body is [json].
-RawResponse ok(String json) =>
-    RawResponse(statusCode: 200, body: Uint8List.fromList(utf8.encode(json)));
+IgataRawResponse ok(String json) => IgataRawResponse(
+  statusCode: 200,
+  body: Uint8List.fromList(utf8.encode(json)),
+);
 
 /// The JSON value [request] sends.
-Object? sent(RawRequest request) => jsonDecode(utf8.decode(request.body!));
+Object? sent(IgataRawRequest request) => jsonDecode(utf8.decode(request.body!));
 
 /// The `Nested` [json] decodes to.
 Nested nested(String json) =>
@@ -22,7 +24,7 @@ Nested nested(String json) =>
 String failure(String json) {
   try {
     nested(json);
-  } on ResponseBodyException catch (e) {
+  } on IgataResponseBodyException catch (e) {
     return e.message.substring(0, e.message.indexOf(': '));
   }
   fail('$json decoded');
@@ -143,7 +145,7 @@ void main() {
 
   test('a header is read as the value it holds', () {
     final result = const SendShapeOperation().decodeResponse(
-      RawResponse(
+      IgataRawResponse(
         statusCode: 204,
         headers: {
           'x-tree': ['a,%7B%7D,b,%7B%22c%22%3A%7B%7D%7D'],

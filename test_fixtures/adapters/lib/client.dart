@@ -1,4 +1,4 @@
-// The igata runtime: one HttpFetch function, schema-typed operations and the
+// The igata runtime: one IgataHttpFetch function, schema-typed operations and the
 // clients that send them. It imports only dart: libraries, so it runs wherever
 // Dart does (VM, AOT, web, Flutter).
 //
@@ -23,10 +23,12 @@ const int igataRuntimeVersion1 = 1;
 /// Every HTTP library can provide one: see the adapters `igata init -a`
 /// writes (`dart:io`, `package:http`, `package:dio`). Wrap it to add
 /// authentication, retries or logging.
-typedef HttpFetch = Future<RawResponse> Function(RawRequest request);
+typedef IgataHttpFetch = Future<IgataRawResponse> Function(
+  IgataRawRequest request,
+);
 
 /// A request built by an operation.
-final class const RawRequest({
+final class const IgataRawRequest({
   /// The method, as the document writes it (`GET`, `POST`, `COPY`).
   required final String method,
 
@@ -40,22 +42,22 @@ final class const RawRequest({
   final Uint8List? body,
 
   /// The body as a stream, sent in place of [body]: the body of a
-  /// [BinaryContent.stream], or a multipart body with a part of one, its
+  /// [IgataBinaryContent.stream], or a multipart body with a part of one, its
   /// length in `content-length` where it is known. It can be read once.
   final Stream<List<int>>? bodyStream,
 
   /// Whether the response's body is to be returned as it arrives, as
-  /// [RawResponse.bodyStream]: an operation that reads its response as a
+  /// [IgataRawResponse.bodyStream]: an operation that reads its response as a
   /// stream (`text/event-stream`, JSON Lines) asks for it.
   final bool streamResponse = false,
 
-  /// What the client passes to its [HttpFetch] with the request
+  /// What the client passes to its [IgataHttpFetch] with the request
   /// ([IgataClient.withContext]): a Dio `CancelToken`, a timeout, a trace ID.
   /// The runtime does not read it.
   final Object? context,
 }) {
   /// A copy with other values.
-  RawRequest copyWith({
+  IgataRawRequest copyWith({
     String? method,
     Uri? url,
     Map<String, String>? headers,
@@ -63,7 +65,7 @@ final class const RawRequest({
     Stream<List<int>>? bodyStream,
     bool? streamResponse,
     Object? context,
-  }) => RawRequest(
+  }) => IgataRawRequest(
     method: method ?? this.method,
     url: url ?? this.url,
     headers: headers ?? this.headers,
@@ -74,19 +76,19 @@ final class const RawRequest({
   );
 
   @override
-  String toString() => 'RawRequest($method $url)';
+  String toString() => 'IgataRawRequest($method $url)';
 }
 
-/// A response, as an HttpFetch returns it. Header names are compared in
+/// A response, as an IgataHttpFetch returns it. Header names are compared in
 /// lower case.
-final class RawResponse({
+final class IgataRawResponse({
   /// The status code.
   required final int statusCode,
   Map<String, List<String>> headers = const {},
   Uint8List? body,
 
   /// The body as it arrives, in place of [body], where the request asked
-  /// for it ([RawRequest.streamResponse]). It can be read once.
+  /// for it ([IgataRawRequest.streamResponse]). It can be read once.
   final Stream<List<int>>? bodyStream,
 }) {
   /// The headers, by lower-case name; a header sent several times has several values.
@@ -109,7 +111,7 @@ final class RawResponse({
 
   @override
   String toString() =>
-      'RawResponse($statusCode, '
+      'IgataRawResponse($statusCode, '
       '${bodyStream == null ? '${body.length} bytes' : 'stream'})';
 }
 
@@ -117,7 +119,7 @@ final class RawResponse({
 ///
 /// Generated operations implement it through their schema's sealed base
 /// class, so a client of one schema cannot send another schema's operations.
-abstract interface class ApiOperation<TSchema, R> {
+abstract interface class IgataOperation<TSchema, R> {
   /// The method (`GET`, `POST`, …).
   String get method;
 
@@ -128,29 +130,29 @@ abstract interface class ApiOperation<TSchema, R> {
   Map<String, List<String>> get queryParametersAll;
 
   /// The request for [baseUrl] (a relative URL when it is `null`).
-  RawRequest toRawRequest(Uri? baseUrl);
+  IgataRawRequest toRawRequest(Uri? baseUrl);
 
   /// The result for [response]: one variant per documented status.
-  R decodeResponse(RawResponse response);
+  R decodeResponse(IgataRawResponse response);
 
   /// Whether [decodeResponse] reads [response]'s body as a stream, as it
-  /// arrives ([RawResponse.bodyStream]); where it does not, a client reads a
+  /// arrives ([IgataRawResponse.bodyStream]); where it does not, a client reads a
   /// body stream whole first.
-  bool readsStream(RawResponse response);
+  bool readsStream(IgataRawResponse response);
 }
 
 /// An operation of a safe method (GET, HEAD, OPTIONS, TRACE, QUERY).
-abstract interface class QueryOperation<TSchema, R>
-    implements ApiOperation<TSchema, R>;
+abstract interface class IgataQueryOperation<TSchema, R>
+    implements IgataOperation<TSchema, R>;
 
 /// An operation of any other method.
-abstract interface class MutationOperation<TSchema, R>
-    implements ApiOperation<TSchema, R>;
+abstract interface class IgataMutationOperation<TSchema, R>
+    implements IgataOperation<TSchema, R>;
 
 /// The send of a client, which [IgataClient.withSend] wraps: it sends one
 /// operation and returns its result.
 typedef IgataSend<TSchema> = Future<R> Function<R>(
-  ApiOperation<TSchema, R> operation,
+  IgataOperation<TSchema, R> operation,
 );
 
 /// Sends the operations of the schema [TSchema].
@@ -165,14 +167,14 @@ sealed class IgataClient<TSchema> {
   /// A client that sends the requests through [fetch], their URLs under
   /// [baseUrl] (its path kept), or relative where it is `null` (a Dio with
   /// its own `baseUrl`).
-  const factory({Uri? baseUrl, required HttpFetch fetch}) =
+  const factory({Uri? baseUrl, required IgataHttpFetch fetch}) =
       _HttpClient<TSchema>;
 
   /// A client that answers each operation with [handler], without HTTP.
   ///
   /// [handler] receives the operation as the schema's sealed type, so a
   /// `switch` over it is checked for exhaustiveness. It returns the
-  /// operation's result, or a [RawResponse] that the operation decodes.
+  /// operation's result, or an [IgataRawResponse] that the operation decodes.
   /// [withFetch], [withHeaders] and [withContext] return it as it is;
   /// [withSend] wraps it.
   const factory fake(FutureOr<Object?> Function(TSchema operation) handler) =
@@ -183,24 +185,26 @@ sealed class IgataClient<TSchema> {
   Uri? get baseUrl;
 
   /// Sends [operation] and returns its result.
-  Future<R> send<R>(ApiOperation<TSchema, R> operation);
+  Future<R> send<R>(IgataOperation<TSchema, R> operation);
 
-  /// This client sending through the [HttpFetch] [wrap] makes of its own:
+  /// This client sending through the [IgataHttpFetch] [wrap] makes of its own:
   /// to add authentication, retries or logging to some requests.
-  IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap);
+  IgataClient<TSchema> withFetch(
+    IgataHttpFetch Function(IgataHttpFetch next) wrap,
+  );
 
   /// This client sending [headers] (names in any case) with each request,
   /// over the operation's own of the same name; headers of an earlier
   /// [withHeaders] stay but where these name them.
   IgataClient<TSchema> withHeaders(Map<String, String> headers);
 
-  /// This client passing [context] to its [HttpFetch] with each request,
-  /// as [RawRequest.context], in place of an earlier [withContext]'s;
+  /// This client passing [context] to its [IgataHttpFetch] with each request,
+  /// as [IgataRawRequest.context], in place of an earlier [withContext]'s;
   /// `null` passes none.
   IgataClient<TSchema> withContext(Object? context);
 
   /// This client sending each operation through the send [wrap] makes of
-  /// its own: to retry the [QueryOperation]s, or to cache results by the
+  /// its own: to retry the [IgataQueryOperation]s, or to cache results by the
   /// operation, which is equal by its fields. The other `with` methods keep
   /// it.
   IgataClient<TSchema> withSend(
@@ -208,9 +212,9 @@ sealed class IgataClient<TSchema> {
   ) => _WrappedClient(this, wrap);
 }
 
-/// A client that sends through an [HttpFetch].
+/// A client that sends through an [IgataHttpFetch].
 final class _HttpClient<TSchema> extends IgataClient<TSchema> {
-  const new({Uri? baseUrl, required HttpFetch fetch})
+  const new({Uri? baseUrl, required IgataHttpFetch fetch})
     : this._(baseUrl, fetch, const {}, null);
 
   const new _(this.baseUrl, this._fetch, this._headers, this._context)
@@ -219,7 +223,7 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   @override
   final Uri? baseUrl;
 
-  final HttpFetch _fetch;
+  final IgataHttpFetch _fetch;
 
   /// The headers of [withHeaders], by lower-case name.
   final Map<String, String> _headers;
@@ -227,7 +231,7 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   final Object? _context;
 
   @override
-  Future<R> send<R>(ApiOperation<TSchema, R> operation) async {
+  Future<R> send<R>(IgataOperation<TSchema, R> operation) async {
     var request = operation.toRawRequest(baseUrl);
     if (_headers.isNotEmpty || _context != null) {
       request = request.copyWith(
@@ -240,7 +244,7 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   }
 
   _HttpClient<TSchema> _with({
-    HttpFetch? fetch,
+    IgataHttpFetch? fetch,
     Map<String, String>? headers,
     Object? context = _keep,
   }) => _HttpClient._(
@@ -251,8 +255,9 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   );
 
   @override
-  IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap) =>
-      _with(fetch: wrap(_fetch));
+  IgataClient<TSchema> withFetch(
+    IgataHttpFetch Function(IgataHttpFetch next) wrap,
+  ) => _with(fetch: wrap(_fetch));
 
   @override
   IgataClient<TSchema> withHeaders(Map<String, String> headers) => _with(
@@ -280,21 +285,22 @@ final class _FakeClient<TSchema> extends IgataClient<TSchema> {
   Uri? get baseUrl => null;
 
   @override
-  Future<R> send<R>(ApiOperation<TSchema, R> operation) async {
+  Future<R> send<R>(IgataOperation<TSchema, R> operation) async {
     final answer = await _handler(operation as TSchema);
     if (answer is R) return answer;
-    if (answer is RawResponse) {
+    if (answer is IgataRawResponse) {
       return operation.decodeResponse(await _readable(operation, answer));
     }
     throw StateError(
       'IgataClient.fake: the handler answered $operation '
-      'with ${answer.runtimeType}, not its result or a RawResponse',
+      'with ${answer.runtimeType}, not its result or an IgataRawResponse',
     );
   }
 
   @override
-  IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap) =>
-      this;
+  IgataClient<TSchema> withFetch(
+    IgataHttpFetch Function(IgataHttpFetch next) wrap,
+  ) => this;
 
   @override
   IgataClient<TSchema> withHeaders(Map<String, String> headers) => this;
@@ -317,11 +323,12 @@ final class _WrappedClient<TSchema> extends IgataClient<TSchema> {
   Uri? get baseUrl => _inner.baseUrl;
 
   @override
-  Future<R> send<R>(ApiOperation<TSchema, R> operation) => _send(operation);
+  Future<R> send<R>(IgataOperation<TSchema, R> operation) => _send(operation);
 
   @override
-  IgataClient<TSchema> withFetch(HttpFetch Function(HttpFetch next) wrap) =>
-      _WrappedClient(_inner.withFetch(wrap), _wrap);
+  IgataClient<TSchema> withFetch(
+    IgataHttpFetch Function(IgataHttpFetch next) wrap,
+  ) => _WrappedClient(_inner.withFetch(wrap), _wrap);
 
   @override
   IgataClient<TSchema> withHeaders(Map<String, String> headers) =>
@@ -334,15 +341,15 @@ final class _WrappedClient<TSchema> extends IgataClient<TSchema> {
 
 /// [response], its body stream read whole where [operation] does not read
 /// it as a stream.
-Future<RawResponse> _readable(
-  ApiOperation<Object?, Object?> operation,
-  RawResponse response,
+Future<IgataRawResponse> _readable(
+  IgataOperation<Object?, Object?> operation,
+  IgataRawResponse response,
 ) async {
   final stream = response.bodyStream;
   if (stream == null || operation.readsStream(response)) return response;
   final bytes = BytesBuilder(copy: false);
   await stream.forEach(bytes.add);
-  return RawResponse(
+  return IgataRawResponse(
     statusCode: response.statusCode,
     headers: response.headers,
     body: bytes.takeBytes(),
@@ -351,70 +358,70 @@ Future<RawResponse> _readable(
 
 /// The result of an operation: each generated `<Op>Result` implements it,
 /// [T] the data of its documented 2xx responses.
-abstract interface class ApiResult<T> {
+abstract interface class IgataResult<T> {
   /// The response.
-  RawResponse get response;
+  IgataRawResponse get response;
 
   /// The status code.
   int get status;
 
-  /// The data of a documented 2xx response; throws [ApiStatusException]
+  /// The data of a documented 2xx response; throws [IgataStatusException]
   /// for any other.
   T get dataOrThrow;
 }
 
 /// The result of an operation whose documented 2xx responses have data:
 /// [T] is not `void`, `Never` or `Null`.
-abstract interface class ApiDataResult<T> implements ApiResult<T> {
+abstract interface class IgataDataResult<T> implements IgataResult<T> {
   /// The data of a documented 2xx response, or `null` for any other.
   T? get dataOrNull;
 }
 
-/// [ApiResult.dataOrThrow] of a result to come.
-extension ApiResultFutureX<T> on Future<ApiResult<T>> {
-  /// The result's [ApiResult.dataOrThrow].
+/// [IgataResult.dataOrThrow] of a result to come.
+extension IgataResultFutureX<T> on Future<IgataResult<T>> {
+  /// The result's [IgataResult.dataOrThrow].
   Future<T> get dataOrThrow async => (await this).dataOrThrow;
 }
 
-/// [ApiDataResult.dataOrNull] of a result to come.
-extension ApiDataResultFutureX<T> on Future<ApiDataResult<T>> {
-  /// The result's [ApiDataResult.dataOrNull].
+/// [IgataDataResult.dataOrNull] of a result to come.
+extension IgataDataResultFutureX<T> on Future<IgataDataResult<T>> {
+  /// The result's [IgataDataResult.dataOrNull].
   Future<T?> get dataOrNull async => (await this).dataOrNull;
 }
 
-/// A result [ApiResult.dataOrThrow] throws for: each generated
+/// A result [IgataResult.dataOrThrow] throws for: each generated
 /// `<Op>ResultOther` implements it, every variant but the documented 2xx
-/// ones. So `result is! ApiOtherResult` is whether `dataOrThrow` returns,
+/// ones. So `result is! IgataOtherResult` is whether `dataOrThrow` returns,
 /// whatever the operation.
-abstract interface class ApiOtherResult {
+abstract interface class IgataOtherResult {
   /// The response.
-  RawResponse get response;
+  IgataRawResponse get response;
 
   /// The status code.
   int get status;
 }
 
-/// A result whose status [ApiStatusException.result] does not give the data
+/// A result whose status [IgataStatusException.result] does not give the data
 /// asked for (`dataOrThrow`).
-final class const ApiStatusException<R extends ApiOtherResult>(
+final class const IgataStatusException<R extends IgataOtherResult>(
   /// The result, one of the operation's others.
   final R result,
 ) implements Exception {
   /// The response.
-  RawResponse get response => result.response;
+  IgataRawResponse get response => result.response;
 
   /// The status code.
   int get statusCode => response.statusCode;
 
   @override
-  String toString() => 'ApiStatusException: status $statusCode';
+  String toString() => 'IgataStatusException: status $statusCode';
 }
 
 /// A response body that cannot be read as the document says: JSON that does
 /// not parse, or a value its type does not admit.
-final class const ResponseBodyException(
+final class const IgataResponseBodyException(
   /// The response.
-  final RawResponse response,
+  final IgataRawResponse response,
 
   /// What went wrong.
   final String message, [
@@ -424,15 +431,15 @@ final class const ResponseBodyException(
 ]) implements Exception {
   @override
   String toString() =>
-      'ResponseBodyException (status ${response.statusCode}): $message';
+      'IgataResponseBodyException (status ${response.statusCode}): $message';
 }
 
 /// A response header that cannot be read as the document says: one it
 /// requires that the response does not have, or a text its type does not
 /// admit.
-final class const ResponseHeaderException(
+final class const IgataResponseHeaderException(
   /// The response.
-  final RawResponse response,
+  final IgataRawResponse response,
 
   /// The header's name, as the document writes it.
   final String header,
@@ -445,13 +452,13 @@ final class const ResponseHeaderException(
 ]) implements Exception {
   @override
   String toString() =>
-      'ResponseHeaderException (status ${response.statusCode}, $header): '
+      'IgataResponseHeaderException (status ${response.statusCode}, $header): '
       '$message';
 }
 
 /// A path parameter the URL cannot carry: `""`, `.` or `..`, which would
 /// reach another endpoint. Thrown before anything is sent.
-final class PathParameterError(
+final class IgataPathParameterError(
   /// The parameter's name in the path template.
   final String parameter,
   Object? value,
@@ -545,12 +552,12 @@ const igataCookieReserved = {
 };
 
 /// A path segment from fixed text and encoded parameter values; `""`, `.`
-/// and `..` throw [PathParameterError]. A URL reads `%2e`, which a reserved
+/// and `..` throw [IgataPathParameterError]. A URL reads `%2e`, which a reserved
 /// value keeps, as a dot.
 String igataPathSegment(String name, String encoded, Object? value) {
   final dots = encoded.replaceAll(_dot, '.');
   if (dots.isEmpty || dots == '.' || dots == '..') {
-    throw PathParameterError(name, value);
+    throw IgataPathParameterError(name, value);
   }
   return encoded;
 }
@@ -927,7 +934,7 @@ Uint8List igataFormBody(List<(String, String)> pairs) =>
 
 /// The bytes a request sends, as a binary body or a multipart file part:
 /// bytes, or a stream that gives them while the request is sent.
-final class BinaryContent {
+final class IgataBinaryContent {
   /// Content of [bytes]; [filename] and [contentType] are a multipart
   /// part's.
   new(Uint8List this.bytes, {this.filename, this.contentType})
@@ -962,7 +969,7 @@ final class BinaryContent {
   /// the rest are.
   @override
   bool operator ==(Object other) {
-    if (other is! BinaryContent ||
+    if (other is! IgataBinaryContent ||
         !identical(other.stream, stream) ||
         other.length != length ||
         other.filename != filename ||
@@ -986,14 +993,14 @@ final class BinaryContent {
   String toString() {
     final name = filename == null ? '' : ', $filename';
     final type = contentType == null ? '' : ', $contentType';
-    return 'BinaryContent(${length ?? '?'} bytes$name$type)';
+    return 'IgataBinaryContent(${length ?? '?'} bytes$name$type)';
   }
 }
 
 /// The body [content] sends: its bytes, or its stream, whose length, where
 /// it is known, goes in [headers] as `content-length`.
 (Uint8List?, Stream<List<int>>?) igataBinaryBody(
-  BinaryContent content,
+  IgataBinaryContent content,
   Map<String, String> headers,
 ) {
   final stream = content.stream;
@@ -1005,7 +1012,7 @@ final class BinaryContent {
 }
 
 /// A part of a multipart body.
-final class MultipartPart {
+final class IgataMultipartPart {
   /// A text part.
   const new text(
     this.name,
@@ -1019,7 +1026,7 @@ final class MultipartPart {
   /// type, or else [contentType], or else `application/octet-stream`.
   new file(
     this.name,
-    BinaryContent this.content, {
+    IgataBinaryContent this.content, {
     String? contentType,
     this.headers = const [],
   }) : text = null,
@@ -1028,7 +1035,7 @@ final class MultipartPart {
            content.contentType ?? contentType ?? 'application/octet-stream';
 
   /// [part] with [headers].
-  new _headed(MultipartPart part, this.headers)
+  new _headed(IgataMultipartPart part, this.headers)
     : name = part.name,
       text = part.text,
       content = part.content,
@@ -1052,7 +1059,7 @@ final class MultipartPart {
   final String? text;
 
   /// The content of a file part.
-  final BinaryContent? content;
+  final IgataBinaryContent? content;
 
   /// The file name of a file part.
   final String? filename;
@@ -1066,7 +1073,7 @@ final class MultipartPart {
 /// out. [contentType] is the media type of each part, where the field's
 /// encoding names one.
 void igataMultipartField(
-  List<MultipartPart> parts,
+  List<IgataMultipartPart> parts,
   String name,
   Object? value, {
   String? contentType,
@@ -1075,15 +1082,17 @@ void igataMultipartField(
     switch (v) {
       case null:
         return;
-      case BinaryContent():
-        parts.add(MultipartPart.file(name, v, contentType: contentType));
+      case IgataBinaryContent():
+        parts.add(IgataMultipartPart.file(name, v, contentType: contentType));
       case String():
-        parts.add(MultipartPart.text(name, v, contentType: contentType));
+        parts.add(IgataMultipartPart.text(name, v, contentType: contentType));
       case num() || bool():
-        parts.add(MultipartPart.text(name, '$v', contentType: contentType));
+        parts.add(
+          IgataMultipartPart.text(name, '$v', contentType: contentType),
+        );
       default:
         parts.add(
-          MultipartPart.text(
+          IgataMultipartPart.text(
             name,
             jsonEncode(v),
             contentType: contentType ?? 'application/json',
@@ -1106,14 +1115,14 @@ void igataMultipartField(
 /// in [style], each a text part, not percent-encoded. Binary content is a
 /// file whatever the style, as [igataMultipartField] makes it.
 void igataMultipartStyled(
-  List<MultipartPart> parts,
+  List<IgataMultipartPart> parts,
   String name,
   Object? value, {
   String style = 'form',
   bool explode = true,
 }) {
-  if (value is BinaryContent ||
-      (value is List<Object?> && value.any((v) => v is BinaryContent))) {
+  if (value is IgataBinaryContent ||
+      (value is List<Object?> && value.any((v) => v is IgataBinaryContent))) {
     igataMultipartField(parts, name, value);
     return;
   }
@@ -1121,7 +1130,7 @@ void igataMultipartStyled(
   igataQueryParameter(pairs, name, value, style: style, explode: explode);
   for (final (k, v) in pairs) {
     parts.add(
-      MultipartPart.text(Uri.decodeComponent(k), Uri.decodeComponent(v)),
+      IgataMultipartPart.text(Uri.decodeComponent(k), Uri.decodeComponent(v)),
     );
   }
 }
@@ -1134,7 +1143,7 @@ void igataMultipartStyled(
 /// names one, and the name of its position in [names], or past them
 /// [restName], where it is given (a `multipart/form-data` body's, which
 /// its Encoding Objects' `Content-Disposition` headers state).
-List<MultipartPart> igataMultipartItems(
+List<IgataMultipartPart> igataMultipartItems(
   List<Object?> items, {
   List<String?> prefix = const [],
   String? rest,
@@ -1148,10 +1157,15 @@ List<MultipartPart> igataMultipartItems(
         )
         case (final type, final name))
       switch (item) {
-        BinaryContent() => MultipartPart.file(name, item, contentType: type),
-        String() => MultipartPart.text(name, item, contentType: type),
-        num() || bool() => MultipartPart.text(name, '$item', contentType: type),
-        _ => MultipartPart.text(
+        IgataBinaryContent() => IgataMultipartPart.file(
+          name,
+          item,
+          contentType: type,
+        ),
+        String() => IgataMultipartPart.text(name, item, contentType: type),
+        num() ||
+        bool() => IgataMultipartPart.text(name, '$item', contentType: type),
+        _ => IgataMultipartPart.text(
           name,
           jsonEncode(item),
           contentType: type ?? 'application/json',
@@ -1162,7 +1176,7 @@ List<MultipartPart> igataMultipartItems(
 /// A header an Encoding Object states for parts of a multipart body: its
 /// [name], its [text] for each part it applies to, by the part's index among
 /// them (`null` for none), and whether a part must have it ([required]).
-final class const PartHeader(
+final class const IgataPartHeader(
   /// Its name.
   final String name,
 
@@ -1178,18 +1192,18 @@ final class const PartHeader(
 /// else [prefix] those of each position, and [rest] those past them, each
 /// part's by its index among those. Throws [ArgumentError] where a part has
 /// no text of a header it must have.
-List<MultipartPart> igataPartHeaders(
-  List<MultipartPart> parts, {
-  Map<String, List<PartHeader>> named = const {},
-  List<List<PartHeader>> prefix = const [],
-  List<PartHeader> rest = const [],
+List<IgataMultipartPart> igataPartHeaders(
+  List<IgataMultipartPart> parts, {
+  Map<String, List<IgataPartHeader>> named = const {},
+  List<List<IgataPartHeader>> prefix = const [],
+  List<IgataPartHeader> rest = const [],
 }) {
   final counts = <String, int>{};
   return [
     for (final (i, part) in parts.indexed)
       if (named.isNotEmpty
               ? (
-                  named[part.name] ?? const <PartHeader>[],
+                  named[part.name] ?? const <IgataPartHeader>[],
                   counts.update(
                     part.name ?? '',
                     (n) => n + 1,
@@ -1202,7 +1216,7 @@ List<MultipartPart> igataPartHeaders(
           case (final headers, final index))
         headers.isEmpty
             ? part
-            : MultipartPart._headed(part, [
+            : IgataMultipartPart._headed(part, [
                 ...part.headers,
                 ..._partHeaderTexts(headers, index),
               ]),
@@ -1212,38 +1226,40 @@ List<MultipartPart> igataPartHeaders(
 /// The names and texts of [headers] for the part of [index] among those
 /// they apply to. Throws [ArgumentError] where it has no text of one it must
 /// have.
-List<(String, String)> _partHeaderTexts(List<PartHeader> headers, int index) =>
-    [
-      for (final h in headers)
-        if (h.text(index) case final text?)
-          (h.name, text)
-        else if (h.required)
-          throw ArgumentError.notNull(h.name),
-    ];
+List<(String, String)> _partHeaderTexts(
+  List<IgataPartHeader> headers,
+  int index,
+) => [
+  for (final h in headers)
+    if (h.text(index) case final text?)
+      (h.name, text)
+    else if (h.required)
+      throw ArgumentError.notNull(h.name),
+];
 
 /// A multipart body and its content-type (with the boundary) for
 /// [mediaType] (`multipart/form-data`, `multipart/mixed`, …): bytes, or,
 /// where a part is a stream, a stream, whose length is known where every
 /// part's is.
-(BinaryContent, String) igataMultipartBody(
+(IgataBinaryContent, String) igataMultipartBody(
   String mediaType,
-  List<MultipartPart> parts, {
+  List<IgataMultipartPart> parts, {
   String? boundary,
 }) {
   final b = boundary ?? _boundary();
-  final segments = <BinaryContent>[];
+  final segments = <IgataBinaryContent>[];
   final out = BytesBuilder(copy: false);
   for (final part in parts) {
     _writePart(out, segments, b, part);
   }
   out.add(utf8.encode('--$b--\r\n'));
   final type = '$mediaType; boundary=$b';
-  final last = BinaryContent(out.takeBytes());
+  final last = IgataBinaryContent(out.takeBytes());
   if (segments.isEmpty) return (last, type);
   segments.add(last);
   final known = segments.every((s) => s.length != null);
   return (
-    BinaryContent.stream(
+    IgataBinaryContent.stream(
       _concat(segments),
       length: known ? segments.fold<int>(0, (n, s) => n + s.length!) : null,
     ),
@@ -1256,9 +1272,9 @@ List<(String, String)> _partHeaderTexts(List<PartHeader> headers, int index) =>
 /// (OpenAPI 3.2), each item, a JSON-like value and the headers its Encoding
 /// Objects state (see [igataPartHeaders]), one part as
 /// [igataMultipartItems] makes it, by its position.
-(BinaryContent, String) igataMultipartStream(
+(IgataBinaryContent, String) igataMultipartStream(
   String mediaType,
-  Stream<(Object?, List<PartHeader>)> items, {
+  Stream<(Object?, List<IgataPartHeader>)> items, {
   List<String?> prefix = const [],
   String? rest,
   List<String?> names = const [],
@@ -1269,7 +1285,7 @@ List<(String, String)> _partHeaderTexts(List<PartHeader> headers, int index) =>
   Stream<List<int>> body() async* {
     var i = 0;
     await for (final (item, headers) in items) {
-      final segments = <BinaryContent>[];
+      final segments = <IgataBinaryContent>[];
       final out = BytesBuilder(copy: false);
       final part = igataPartHeaders(
         igataMultipartItems(
@@ -1281,13 +1297,13 @@ List<(String, String)> _partHeaderTexts(List<PartHeader> headers, int index) =>
       ).single;
       i++;
       _writePart(out, segments, b, part);
-      segments.add(BinaryContent(out.takeBytes()));
+      segments.add(IgataBinaryContent(out.takeBytes()));
       yield* _concat(segments);
     }
     yield utf8.encode('--$b--\r\n');
   }
 
-  return (BinaryContent.stream(body()), '$mediaType; boundary=$b');
+  return (IgataBinaryContent.stream(body()), '$mediaType; boundary=$b');
 }
 
 /// Writes [part] of a multipart body of the boundary [b] to [out]: its
@@ -1295,9 +1311,9 @@ List<(String, String)> _partHeaderTexts(List<PartHeader> headers, int index) =>
 /// [out]'s bytes so far, then the stream, are added to [segments].
 void _writePart(
   BytesBuilder out,
-  List<BinaryContent> segments,
+  List<IgataBinaryContent> segments,
   String b,
-  MultipartPart part,
+  IgataMultipartPart part,
 ) {
   void line(String text) => out.add(utf8.encode('$text\r\n'));
   line('--$b');
@@ -1348,11 +1364,11 @@ void _writePart(
       out.add(_TransferEncoder(transfer).all(bytes));
     } else {
       segments
-        ..add(BinaryContent(out.takeBytes()))
+        ..add(IgataBinaryContent(out.takeBytes()))
         ..add(
           transfer == 'binary'
               ? content
-              : BinaryContent.stream(
+              : IgataBinaryContent.stream(
                   _TransferEncoder(transfer).bind(content.stream!),
                 ),
         );
@@ -1455,7 +1471,7 @@ final class _TransferEncoder(final String encoding) {
   }
 }
 
-Stream<List<int>> _concat(List<BinaryContent> segments) async* {
+Stream<List<int>> _concat(List<IgataBinaryContent> segments) async* {
   for (final segment in segments) {
     if (segment.stream case final stream?) {
       yield* stream;
@@ -1477,33 +1493,33 @@ String _boundary() {
 }
 
 /// The body of [response] as JSON; `null` when it is empty.
-/// Throws [ResponseBodyException] when it is not JSON.
-Object? igataReadJson(RawResponse response) {
+/// Throws [IgataResponseBodyException] when it is not JSON.
+Object? igataReadJson(IgataRawResponse response) {
   if (response.body.isEmpty) return null;
   final String text;
   try {
     text = utf8.decode(response.body);
   } on FormatException catch (e) {
-    throw ResponseBodyException(response, 'body is not UTF-8', e);
+    throw IgataResponseBodyException(response, 'body is not UTF-8', e);
   }
   try {
     return jsonDecode(text);
   } on FormatException catch (e) {
-    throw ResponseBodyException(response, 'body is not valid JSON', e);
+    throw IgataResponseBodyException(response, 'body is not valid JSON', e);
   }
 }
 
 /// The body of [response] as text (UTF-8, malformed bytes replaced).
-String igataReadText(RawResponse response) =>
+String igataReadText(IgataRawResponse response) =>
     utf8.decode(response.body, allowMalformed: true);
 
 /// Decodes a body with [decode], turning its [FormatException] into a
-/// [ResponseBodyException] for [response].
-T igataDecodeBody<T>(RawResponse response, T Function() decode) {
+/// [IgataResponseBodyException] for [response].
+T igataDecodeBody<T>(IgataRawResponse response, T Function() decode) {
   try {
     return decode();
   } on FormatException catch (e) {
-    throw ResponseBodyException(response, e.message, e);
+    throw IgataResponseBodyException(response, e.message, e);
   }
 }
 
@@ -1521,10 +1537,10 @@ T igataDecodeBody<T>(RawResponse response, T Function() decode) {
 /// name, or those of an array, a list. A field [styles] names (`(style,
 /// explode)`, OpenAPI 3.2) is read from the parts its style writes (see
 /// [igataMultipartStyled]). `null` where the body is empty. Throws
-/// [ResponseBodyException] where the body is not multipart, a part has no
+/// [IgataResponseBodyException] where the body is not multipart, a part has no
 /// name, or a value is not what it is read as.
 Map<String, Object?>? igataPartFields(
-  RawResponse response, {
+  IgataRawResponse response, {
   Map<String, Object?> fields = const {},
   Object? other = 'any',
   Map<String, (String, bool)> styles = const {},
@@ -1537,7 +1553,10 @@ Map<String, Object?>? igataPartFields(
         (
           name:
               part.name ??
-              (throw ResponseBodyException(response, 'a part without a name')),
+              (throw IgataResponseBodyException(
+                response,
+                'a part without a name',
+              )),
           part: part,
           raw: null,
         ),
@@ -1550,10 +1569,10 @@ Map<String, Object?>? igataPartFields(
 /// The items of [response]'s body, a multipart body that is an array
 /// (OpenAPI 3.2), as a JSON-like list: its parts by position, each read as
 /// the shape of its position in [prefix], or past them [rest], says.
-/// `null` where the body is empty. Throws [ResponseBodyException] where the
+/// `null` where the body is empty. Throws [IgataResponseBodyException] where the
 /// body is not multipart, or a value is not what it is read as.
 List<Object?>? igataPartItems(
-  RawResponse response, {
+  IgataRawResponse response, {
   List<Object?> prefix = const [],
   Object? rest = 'any',
 }) {
@@ -1575,10 +1594,10 @@ List<Object?>? igataPartItems(
 /// UTF-8) read as the shape of their field in [fields], or [other], says,
 /// each field in its style in [styles] (`(style, explode)`), or else
 /// `form`, exploded, as [igataQueryParameter] writes it. Throws
-/// [ResponseBodyException] where a pair is not percent-encoded, or a value
+/// [IgataResponseBodyException] where a pair is not percent-encoded, or a value
 /// is not what it is read as.
 Map<String, Object?> igataFormFields(
-  RawResponse response, {
+  IgataRawResponse response, {
   Map<String, Object?> fields = const {},
   Object? other = 'any',
   Map<String, (String, bool)> styles = const {},
@@ -1619,13 +1638,16 @@ typedef _Entry = ({String name, _Part? part, String? raw});
 
 /// The JSON-like values of a multipart or [form] response's entries, read
 /// by their shapes.
-final class _Reader(final RawResponse response, {required final bool form}) {
+final class _Reader(
+  final IgataRawResponse response, {
+  required final bool form,
+}) {
   /// [raw], a form's text, percent-decoded (`+` a space; UTF-8, malformed
   /// bytes replaced); a multipart part's text as it is.
   String decode(String raw) {
     if (!form) return raw;
     if (_malformedPercent.hasMatch(raw)) {
-      throw ResponseBodyException(
+      throw IgataResponseBodyException(
         response,
         'a form body with a malformed percent-encoding',
       );
@@ -1716,14 +1738,14 @@ final class _Reader(final RawResponse response, {required final bool form}) {
           for (final key in keys.sublist(0, keys.length - 1)) {
             node = switch (node[key] ??= <String, Object>{}) {
               final Map<String, Object> inner => inner,
-              _ => throw ResponseBodyException(
+              _ => throw IgataResponseBodyException(
                 response,
                 '$path: $key has both a value and keys',
               ),
             };
           }
           if (node.containsKey(keys.last)) {
-            throw ResponseBodyException(
+            throw IgataResponseBodyException(
               response,
               '$path: ${keys.last} has both a value and keys',
             );
@@ -1871,23 +1893,23 @@ final RegExp _deepKeys = RegExp(r'^(?:\[[^\]]*\])+$');
 final RegExp _formSpace = RegExp(r'%20|\+');
 final RegExp _formPipe = RegExp('%7C', caseSensitive: false);
 
-/// [text] as JSON. Throws [ResponseBodyException] where it is not.
-Object? _json(RawResponse response, String text, String path) {
+/// [text] as JSON. Throws [IgataResponseBodyException] where it is not.
+Object? _json(IgataRawResponse response, String text, String path) {
   try {
     return jsonDecode(text);
   } on FormatException catch (e) {
-    throw ResponseBodyException(response, '$path: not valid JSON', e);
+    throw IgataResponseBodyException(response, '$path: not valid JSON', e);
   }
 }
 
 /// The text of [part], in the `charset` of its `content-type` (UTF-8 where
-/// it names none, malformed bytes replaced). Throws [ResponseBodyException]
+/// it names none, malformed bytes replaced). Throws [IgataResponseBodyException]
 /// where it names a charset Dart does not know or the bytes are not in it.
-String _partText(RawResponse response, _Part part, String path) {
+String _partText(IgataRawResponse response, _Part part, String path) {
   final charset = _parameter(part.contentType ?? '', 'charset');
   final encoding = charset == null ? utf8 : Encoding.getByName(charset);
   if (encoding == null) {
-    throw ResponseBodyException(
+    throw IgataResponseBodyException(
       response,
       '$path: an unknown charset, $charset',
     );
@@ -1898,7 +1920,7 @@ String _partText(RawResponse response, _Part part, String path) {
   try {
     return encoding.decode(part.body);
   } on FormatException catch (e) {
-    throw ResponseBodyException(response, '$path: not $charset', e);
+    throw IgataResponseBodyException(response, '$path: not $charset', e);
   }
 }
 
@@ -1906,7 +1928,12 @@ String _partText(RawResponse response, _Part part, String path) {
 /// text ([_partText]); `json` its text as JSON; `any` its text as JSON
 /// where its media type is JSON, its text where it is text or it has none,
 /// and else its bytes. [path] is the part's, for messages.
-Object? _partValue(RawResponse response, _Part part, String kind, String path) {
+Object? _partValue(
+  IgataRawResponse response,
+  _Part part,
+  String kind,
+  String path,
+) {
   final type = part.contentType;
   final essence = type == null ? null : igataEssence(type);
   final read = switch (kind) {
@@ -1928,8 +1955,8 @@ Object? _partValue(RawResponse response, _Part part, String kind, String path) {
 
 /// The parts of [response]'s body, a multipart body, split at the boundary
 /// its `content-type` names; `null` where the body is empty. Throws
-/// [ResponseBodyException] where it is not a multipart body.
-List<_Part>? _parts(RawResponse response) {
+/// [IgataResponseBodyException] where it is not a multipart body.
+List<_Part>? _parts(IgataRawResponse response) {
   final body = response.body;
   if (body.isEmpty) return null;
   final delimiter = _delimiter(response);
@@ -1945,7 +1972,7 @@ List<_Part>? _parts(RawResponse response) {
     parts.add(part);
     start = next;
   }
-  throw ResponseBodyException(
+  throw IgataResponseBodyException(
     response,
     'a multipart body without its closing delimiter',
   );
@@ -1955,14 +1982,16 @@ List<_Part>? _parts(RawResponse response) {
 /// read as [item], its shape, says (see [igataPartFields]), at `$[i]`: a
 /// multipart body with an `itemSchema` (OpenAPI 3.2). An empty body has
 /// none. A body without a boundary or its closing delimiter, or a part not
-/// what it is read as, ends the stream with a [ResponseBodyException].
-Stream<Object?> igataPartStream(RawResponse response, {Object? item = 'any'}) =>
-    igataParts(response, item: item).map((part) => part.value);
+/// what it is read as, ends the stream with an [IgataResponseBodyException].
+Stream<Object?> igataPartStream(
+  IgataRawResponse response, {
+  Object? item = 'any',
+}) => igataParts(response, item: item).map((part) => part.value);
 
 /// As [igataPartStream], each part's value with its headers, by lower-case
 /// name.
 Stream<({Object? value, Map<String, String> headers})> igataParts(
-  RawResponse response, {
+  IgataRawResponse response, {
   Object? item = 'any',
 }) async* {
   final delimiter = _delimiter(response);
@@ -1999,18 +2028,18 @@ Stream<({Object? value, Map<String, String> headers})> igataParts(
     }
   }
   if (!received) return;
-  throw ResponseBodyException(
+  throw IgataResponseBodyException(
     response,
     'a multipart body without its closing delimiter',
   );
 }
 
 /// The delimiter of [response]'s multipart body: `--` and the boundary its
-/// `content-type` names. Throws [ResponseBodyException] where it names none.
-String _delimiter(RawResponse response) {
+/// `content-type` names. Throws [IgataResponseBodyException] where it names none.
+String _delimiter(IgataRawResponse response) {
   final boundary = _parameter(response.contentType ?? '', 'boundary');
   if (boundary == null) {
-    throw ResponseBodyException(
+    throw IgataResponseBodyException(
       response,
       'a multipart body without a boundary',
     );
@@ -2033,7 +2062,7 @@ int? _firstDelimiter(String text, String delimiter) =>
 /// starts; no part where the delimiter is the closing one; `null` where
 /// [text] does not hold it whole.
 ({_Part? part, int next})? _partAt(
-  RawResponse response,
+  IgataRawResponse response,
   String text,
   int start,
   String delimiter,
@@ -2091,10 +2120,10 @@ final RegExp _headerLine = RegExp(r'^([^:\r\n]*):(.*)$', multiLine: true);
 
 /// [bytes], a part's body, decoded from its `content-transfer-encoding`
 /// [encoding] (RFC 2045): `base64`, `quoted-printable`, or as they are
-/// (`7bit`, `8bit`, `binary`). Throws [ResponseBodyException] for another
+/// (`7bit`, `8bit`, `binary`). Throws [IgataResponseBodyException] for another
 /// encoding, or bytes not in theirs.
 Uint8List _transferDecode(
-  RawResponse response,
+  IgataRawResponse response,
   Uint8List bytes,
   String encoding,
 ) {
@@ -2106,13 +2135,16 @@ Uint8List _transferDecode(
       try {
         return base64.decode(text.replaceAll(_space, ''));
       } on FormatException catch (e) {
-        throw ResponseBodyException(response, 'a part not in base64', e);
+        throw IgataResponseBodyException(response, 'a part not in base64', e);
       }
     case 'quoted-printable':
       // Soft line breaks out; then `=XX` is a byte.
       final unbroken = text.replaceAll(_softBreak, '');
       if (_malformedQuoted.hasMatch(unbroken)) {
-        throw ResponseBodyException(response, 'a part not in quoted-printable');
+        throw IgataResponseBodyException(
+          response,
+          'a part not in quoted-printable',
+        );
       }
       return Uint8List.fromList([
         for (final m in _quotedToken.allMatches(unbroken))
@@ -2122,7 +2154,7 @@ Uint8List _transferDecode(
           },
       ]);
     default:
-      throw ResponseBodyException(
+      throw IgataResponseBodyException(
         response,
         'a part of an unknown content-transfer-encoding, $encoding',
       );
@@ -2161,7 +2193,7 @@ final RegExp _quotedPair = RegExp(r'\\(.)');
 // ---------------------------------------------------------------------------
 
 /// An event of a `text/event-stream` body, as the HTML standard reads it.
-final class const ServerSentEvent(
+final class const IgataServerSentEvent(
   /// The values of its `data` lines, joined with line feeds.
   final String data, {
 
@@ -2187,7 +2219,7 @@ final class const ServerSentEvent(
 
   @override
   bool operator ==(Object other) =>
-      other is ServerSentEvent &&
+      other is IgataServerSentEvent &&
       other.data == data &&
       other.event == event &&
       other.id == id &&
@@ -2197,22 +2229,22 @@ final class const ServerSentEvent(
   int get hashCode => Object.hash(data, event, id, retry);
 
   @override
-  String toString() => 'ServerSentEvent(${jsonEncode(toJson())})';
+  String toString() => 'IgataServerSentEvent(${jsonEncode(toJson())})';
 }
 
 /// The bytes of [response]'s body, as they arrive.
-Stream<List<int>> _bodyBytes(RawResponse response) =>
+Stream<List<int>> _bodyBytes(IgataRawResponse response) =>
     response.bodyStream ?? Stream.value(response.body);
 
 /// The text of [response]'s body, as it arrives; bytes that are not UTF-8
-/// end it with a [ResponseBodyException].
-Stream<String> _utf8(RawResponse response) async* {
+/// end it with an [IgataResponseBodyException].
+Stream<String> _utf8(IgataRawResponse response) async* {
   try {
     await for (final text in utf8.decoder.bind(_bodyBytes(response))) {
       yield text;
     }
   } on FormatException catch (e) {
-    throw ResponseBodyException(response, 'body is not UTF-8', e);
+    throw IgataResponseBodyException(response, 'body is not UTF-8', e);
   }
 }
 
@@ -2240,9 +2272,9 @@ Stream<String> _split(Stream<String> text, String separator) async* {
 /// one per line (JSON Lines, NDJSON), or, where [records], one after each
 /// record separator (JSON text sequences); white space alone is none. A
 /// body that is not UTF-8, or a value that is not JSON, ends the stream with
-/// a [ResponseBodyException].
+/// an [IgataResponseBodyException].
 Stream<Object?> igataJsonItems(
-  RawResponse response, {
+  IgataRawResponse response, {
   bool records = false,
 }) async* {
   var i = 0;
@@ -2253,7 +2285,7 @@ Stream<Object?> igataJsonItems(
     try {
       json = jsonDecode(text);
     } on FormatException catch (e) {
-      throw ResponseBodyException(response, '\$[$i]: not valid JSON', e);
+      throw IgataResponseBodyException(response, '\$[$i]: not valid JSON', e);
     }
     i++;
     yield json;
@@ -2264,7 +2296,7 @@ Stream<Object?> igataJsonItems(
 /// read as the HTML standard reads them: UTF-8 (malformed bytes replaced, a
 /// leading byte order mark dropped) in lines; an event at each empty line
 /// after `data`.
-Stream<ServerSentEvent> igataEvents(RawResponse response) async* {
+Stream<IgataServerSentEvent> igataEvents(IgataRawResponse response) async* {
   final data = StringBuffer();
   var event = '';
   var id = '';
@@ -2277,7 +2309,7 @@ Stream<ServerSentEvent> igataEvents(RawResponse response) async* {
     if (line.isEmpty) {
       if (data.isNotEmpty) {
         final text = '$data';
-        yield ServerSentEvent(
+        yield IgataServerSentEvent(
           text.substring(0, text.length - 1),
           event: event.isEmpty ? null : event,
           id: id.isEmpty ? null : id,
@@ -2314,9 +2346,9 @@ final RegExp _digits = RegExp(r'^[0-9]+$');
 
 /// [items], the JSON values of [response]'s body, decoded with [decode],
 /// each at `$[i]`; a [FormatException] of [decode] ends the stream with a
-/// [ResponseBodyException].
+/// [IgataResponseBodyException].
 Stream<T> igataItems<T, J>(
-  RawResponse response,
+  IgataRawResponse response,
   Stream<J> items,
   T Function(J json, String path) decode,
 ) async* {
@@ -2326,7 +2358,7 @@ Stream<T> igataItems<T, J>(
     try {
       value = decode(item, '\$[${i++}]');
     } on FormatException catch (e) {
-      throw ResponseBodyException(response, e.message, e);
+      throw IgataResponseBodyException(response, e.message, e);
     }
     yield value;
   }
@@ -2335,7 +2367,7 @@ Stream<T> igataItems<T, J>(
 /// Whether [response] is read as a stream: as the first of [media] (each a
 /// media type and whether it is read as one) its content-type matches, or
 /// else as the first.
-bool igataReadsStream(RawResponse response, List<(String, bool)> media) {
+bool igataReadsStream(IgataRawResponse response, List<(String, bool)> media) {
   final contentType = response.contentType ?? '';
   for (final (type, stream) in media) {
     if (igataMediaMatches(type, contentType)) return stream;
@@ -2356,7 +2388,7 @@ Stream<List<int>> igataJsonItemsBody<T>(
 );
 
 /// A `text/event-stream` body of [events], each as the object [encode]
-/// gives it (as [ServerSentEvent.toJson] does): its `event`, `id` and
+/// gives it (as [IgataServerSentEvent.toJson] does): its `event`, `id` and
 /// `retry` lines where it has them, a `data` line for each line of its
 /// `data` (its JSON text where it is not a string), and an empty line.
 Stream<List<int>> igataEventsBody<T>(
@@ -2391,9 +2423,9 @@ final RegExp _lineBreak = RegExp('\r\n|\r|\n');
 
 /// The header [name] of [response] read from its text with [decode], or
 /// `null` where the response does not have it. A [FormatException] of
-/// [decode] is a [ResponseHeaderException].
+/// [decode] is an [IgataResponseHeaderException].
 T? igataHeader<T>(
-  RawResponse response,
+  IgataRawResponse response,
   String name,
   T Function(String text) decode,
 ) {
@@ -2403,19 +2435,21 @@ T? igataHeader<T>(
 }
 
 /// As [igataHeader], for a header the document requires: a response
-/// without it throws [ResponseHeaderException].
+/// without it throws [IgataResponseHeaderException].
 T igataRequiredHeader<T>(
-  RawResponse response,
+  IgataRawResponse response,
   String name,
   T Function(String text) decode,
 ) {
   final text = response.header(name);
-  if (text == null) throw ResponseHeaderException(response, name, 'missing');
+  if (text == null) {
+    throw IgataResponseHeaderException(response, name, 'missing');
+  }
   return _readHeader(response, name, text, decode);
 }
 
 T _readHeader<T>(
-  RawResponse response,
+  IgataRawResponse response,
   String name,
   String text,
   T Function(String text) decode, [
@@ -2424,7 +2458,7 @@ T _readHeader<T>(
   try {
     return decode(text);
   } on FormatException catch (e) {
-    throw ResponseHeaderException(
+    throw IgataResponseHeaderException(
       response,
       name,
       path == null ? e.message : '${e.message}, in the part $path',
@@ -2437,9 +2471,9 @@ T _readHeader<T>(
 /// body, a multipart body (OpenAPI 3.2), with [headers] (by lower-case
 /// name), at [path], read from its text with [decode]; `null` where the
 /// part does not have it. A [FormatException] of [decode] is a
-/// [ResponseHeaderException].
+/// [IgataResponseHeaderException].
 T? igataItemHeader<T>(
-  RawResponse response,
+  IgataRawResponse response,
   Map<String, String> headers,
   String name,
   String path,
@@ -2451,9 +2485,9 @@ T? igataItemHeader<T>(
 }
 
 /// As [igataItemHeader], for a header each part must have: a part without
-/// it throws [ResponseHeaderException].
+/// it throws [IgataResponseHeaderException].
 T igataRequiredItemHeader<T>(
-  RawResponse response,
+  IgataRawResponse response,
   Map<String, String> headers,
   String name,
   String path,
@@ -2461,7 +2495,11 @@ T igataRequiredItemHeader<T>(
 ) {
   final text = headers[name.toLowerCase()];
   if (text == null) {
-    throw ResponseHeaderException(response, name, 'missing in the part $path');
+    throw IgataResponseHeaderException(
+      response,
+      name,
+      'missing in the part $path',
+    );
   }
   return _readHeader(response, name, text, decode, path);
 }
@@ -2471,7 +2509,7 @@ T igataRequiredItemHeader<T>(
 /// those named [part], or else those from the position [from] (OpenAPI
 /// 3.2). None where the body is empty, or of another media type.
 List<(Map<String, String>, String)> _headedParts(
-  RawResponse response,
+  IgataRawResponse response,
   String media, {
   String? part,
   int from = 0,
@@ -2494,9 +2532,9 @@ List<(Map<String, String>, String)> _headedParts(
 /// body of [media], states for the first part named [part], or the part at
 /// [position], read from its text with [decode]; `null` where there is no
 /// such part, or it does not have it, which, where [required], throws
-/// [ResponseHeaderException]. A [FormatException] of [decode] is one too.
+/// [IgataResponseHeaderException]. A [FormatException] of [decode] is one too.
 T? igataPartHeader<T>(
-  RawResponse response,
+  IgataRawResponse response,
   String media,
   String name,
   T Function(String text) decode, {
@@ -2515,7 +2553,7 @@ T? igataPartHeader<T>(
 /// As [igataPartHeader], the header of each part named [part], or else of
 /// each from the position [from]: `null` where it does not have it.
 List<T?> igataPartHeaderList<T>(
-  RawResponse response,
+  IgataRawResponse response,
   String media,
   String name,
   T Function(String text) decode, {
@@ -2532,9 +2570,9 @@ List<T?> igataPartHeaderList<T>(
 ];
 
 /// As [igataPartHeaderList], for a header each part must have: a part
-/// without it throws [ResponseHeaderException].
+/// without it throws [IgataResponseHeaderException].
 List<T> igataRequiredPartHeaderList<T>(
-  RawResponse response,
+  IgataRawResponse response,
   String media,
   String name,
   T Function(String text) decode, {

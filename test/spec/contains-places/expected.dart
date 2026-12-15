@@ -49,7 +49,7 @@ sealed class RestKeywordsItem { // oneOf
 }
 
 class RestKeywordsItemObject1 implements RestKeywordsItem {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
 }
 
 typedef RestKeywords = List<RestKeywordsItem>;

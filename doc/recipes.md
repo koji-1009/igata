@@ -6,7 +6,7 @@ The examples use a document with `getPet` (`GET /pets/{id}`, `200` a `Pet`) and 
 
 ## 1. Authentication, and a refresh after 401
 
-A wrapper of the `HttpFetch` adds the token to every request, and on a 401 gets a new token and sends the request once more:
+A wrapper of the `IgataHttpFetch` adds the token to every request, and on a 401 gets a new token and sends the request once more:
 
 ```dart
 abstract interface class Tokens {
@@ -14,8 +14,8 @@ abstract interface class Tokens {
   Future<String> refresh();
 }
 
-HttpFetch withAuth(HttpFetch next, Tokens tokens) => (request) async {
-  RawRequest signed(String token) => request.copyWith(
+IgataHttpFetch withAuth(IgataHttpFetch next, Tokens tokens) => (request) async {
+  IgataRawRequest signed(String token) => request.copyWith(
     // The request's own authorization (api.withHeaders) wins.
     headers: {'authorization': 'Bearer $token', ...request.headers},
   );
@@ -37,7 +37,7 @@ final api = ApiClient(
 ```
 
 - The token goes before `...request.headers`, so a request that has its own (`api.withHeaders({'authorization': 'Bearer other'})`) keeps it, and is not retried with another.
-- A request with a `bodyStream` (a `BinaryContent.stream`, a multipart body with a part of one, a JSON Lines body) can be read once: it is not sent again, and its 401 is the result.
+- A request with a `bodyStream` (an `IgataBinaryContent.stream`, a multipart body with a part of one, a JSON Lines body) can be read once: it is not sent again, and its 401 is the result.
 - `api.withFetch((next) => withAuth(next, tokens))` adds the same to a client that exists.
 
 ## 2. Timeouts
@@ -55,16 +55,16 @@ final dio = dioFetch(Dio(BaseOptions(
 )));
 
 // any adapter: the whole request
-HttpFetch withTimeout(HttpFetch next, Duration limit) =>
+IgataHttpFetch withTimeout(IgataHttpFetch next, Duration limit) =>
     (request) => next(request).timeout(limit);
 ```
 
 `Future.timeout` throws `TimeoutException` to the caller and stops waiting, but does not stop the request: to stop it, cancel it (below).
 
-For one request, pass the time as the request's context, which the client gives the `HttpFetch`:
+For one request, pass the time as the request's context, which the client gives the `IgataHttpFetch`:
 
 ```dart
-HttpFetch withRequestTimeout(HttpFetch next) => (request) => switch (request.context) {
+IgataHttpFetch withRequestTimeout(IgataHttpFetch next) => (request) => switch (request.context) {
   final Duration limit => next(request).timeout(limit),
   _ => next(request),
 };
@@ -161,18 +161,18 @@ await result; // throws http.RequestAbortedException
 
 ## 4. Retrying queries, not mutations
 
-`withSend` wraps the sending of each operation, which says whether it is safe to repeat: a `QueryOperation` (`GET`, `HEAD`, `OPTIONS`, `TRACE`, `QUERY`) is, a `MutationOperation` (`POST`, `PUT`, `PATCH`, `DELETE`, …) may not be, and is sent once.
+`withSend` wraps the sending of each operation, which says whether it is safe to repeat: an `IgataQueryOperation` (`GET`, `HEAD`, `OPTIONS`, `TRACE`, `QUERY`) is, an `IgataMutationOperation` (`POST`, `PUT`, `PATCH`, `DELETE`, …) may not be, and is sent once.
 
 ```dart
 ApiClient retrying(ApiClient api, {int attempts = 3}) => api.withSend((next) {
-  Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
-    if (operation is! QueryOperation) return next(operation);
+  Future<R> send<R>(IgataOperation<ApiSchema, R> operation) async {
+    if (operation is! IgataQueryOperation) return next(operation);
     for (var attempt = 1; ; attempt++) {
       final delay = Duration(milliseconds: 200 << (attempt - 1));
       try {
         final result = await next(operation);
         // A 503 is a result, not an exception.
-        if (result case ApiResult(status: 503) when attempt < attempts) {
+        if (result case IgataResult(status: 503) when attempt < attempts) {
           await Future<void>.delayed(delay);
           continue;
         }
@@ -202,8 +202,8 @@ test('retries a query, and sends a mutation once', () async {
     ApiClient.fake(
       (operation) => switch (operation) {
         GetPetOperation() => ++calls < 3
-            ? RawResponse(statusCode: 503)
-            : RawResponse(
+            ? IgataRawResponse(statusCode: 503)
+            : IgataRawResponse(
                 statusCode: 200,
                 body: utf8.encode('{"id": 1, "name": "Tama"}'),
               ),
@@ -226,20 +226,20 @@ test('retries a query, and sends a mutation once', () async {
 
 - An operation compares by every argument, so it is the key of a cache in memory.
 - Its `toString`, its class, method, path and query (`GetPetOperation(GET /pets/1)`), names it in a log.
-- A result is one `dataOrThrow` returns for, a 2xx status the document lists, where it is not an `ApiOtherResult`.
+- A result is one `dataOrThrow` returns for, a 2xx status the document lists, where it is not an `IgataOtherResult`.
 
 ```dart
 ApiClient logged(ApiClient api, void Function(String) log) => api.withSend((next) {
-  Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
+  Future<R> send<R>(IgataOperation<ApiSchema, R> operation) async {
     final watch = Stopwatch()..start();
     try {
       final result = await next(operation);
-      if (result case ApiResult(:final status)) {
+      if (result case IgataResult(:final status)) {
         log('$operation: $status in ${watch.elapsedMilliseconds} ms'
-            '${result is ApiOtherResult ? ' (no data)' : ''}');
+            '${result is IgataOtherResult ? ' (no data)' : ''}');
       }
       return result;
-    } on ResponseBodyException catch (e) {
+    } on IgataResponseBodyException catch (e) {
       log('$operation: ${e.message}');
       rethrow;
     }
@@ -249,8 +249,8 @@ ApiClient logged(ApiClient api, void Function(String) log) => api.withSend((next
 });
 ```
 
-- A result whose status the document does not give the data of is returned, not thrown. `ApiStatusException` is thrown later, by `dataOrThrow`, where the caller asks for the data: for the results logged above as `(no data)`, an undocumented 2xx too. Catch it where `dataOrThrow` is called (`on ApiStatusException<GetPetResultOther> catch (e)`).
-- An exception of the `HttpFetch` (a network error) passes through `next` too: catch `Object` there to log every failure.
+- A result whose status the document does not give the data of is returned, not thrown. `IgataStatusException` is thrown later, by `dataOrThrow`, where the caller asks for the data: for the results logged above as `(no data)`, an undocumented 2xx too. Catch it where `dataOrThrow` is called (`on IgataStatusException<GetPetResultOther> catch (e)`).
+- An exception of the `IgataHttpFetch` (a network error) passes through `next` too: catch `Object` there to log every failure.
 
 A cache of query results, which also sends a request once while the same one is on its way:
 
@@ -260,8 +260,8 @@ ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
   final results = <Object, (DateTime, Object?)>{};
   final pending = <Object, Future<Object?>>{};
   return api.withSend((next) {
-    Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
-      if (operation is! QueryOperation) return next(operation);
+    Future<R> send<R>(IgataOperation<ApiSchema, R> operation) async {
+      if (operation is! IgataQueryOperation) return next(operation);
       if (results[operation] case (final at, final R result)
           when DateTime.now().difference(at) < ttl) {
         return result;
@@ -269,7 +269,7 @@ ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
       final result = await (pending[operation] ??=
           next(operation).whenComplete(() => pending.remove(operation))) as R;
       // Only a result dataOrThrow returns for.
-      if (result is! ApiOtherResult) {
+      if (result is! IgataOtherResult) {
         results[operation] = (DateTime.now(), result);
       }
       return result;
@@ -280,5 +280,5 @@ ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
 }
 ```
 
-- The operation holds its own parameters, headers and cookies among them, its body (a `QUERY` operation's search) and its server. It does not hold the client's: not the host, the base URL, the headers of `withHeaders` or of the `HttpFetch`. Use one cache per client, and none for queries whose answer depends on such a header (the user of `authorization`).
+- The operation holds its own parameters, headers and cookies among them, its body (a `QUERY` operation's search) and its server. It does not hold the client's: not the host, the base URL, the headers of `withHeaders` or of the `IgataHttpFetch`. Use one cache per client, and none for queries whose answer depends on such a header (the user of `authorization`).
 - A result whose `data` is a `Stream` (`text/event-stream`, JSON Lines) can be listened to once: leave those operations out.

@@ -7,11 +7,11 @@ import 'api.dart';
 
 /// A response of `multipart/<subtype>` (with the boundary `B`, unless
 /// [contentType] is given) whose body is [text], its characters its bytes.
-RawResponse multipart(
+IgataRawResponse multipart(
   String text, {
   String subtype = 'form-data',
   String? contentType,
-}) => RawResponse(
+}) => IgataRawResponse(
   statusCode: 200,
   headers: {
     'content-type': [contentType ?? 'multipart/$subtype; boundary=B'],
@@ -30,9 +30,9 @@ String part(String? name, String body, {String? type}) => [
   '\r\n',
 ].join();
 
-/// Matches a [ResponseBodyException] whose message is [message].
-Matcher bodyException(String message) =>
-    isA<ResponseBodyException>().having((e) => e.message, 'message', message);
+/// Matches an [IgataResponseBodyException] whose message is [message].
+Matcher bodyException(String message) => isA<IgataResponseBodyException>()
+    .having((e) => e.message, 'message', message);
 
 void main() {
   group('a multipart/form-data response', () {
@@ -77,7 +77,7 @@ void main() {
           tags: const ['a'],
           kind: GetFormResponse200Kind.b,
           id: const StringOrIntInt(7),
-          note: const Present('null'),
+          note: const IgataPresent('null'),
           additionalProperties: const {'extra': 3},
         ),
       );
@@ -345,7 +345,7 @@ void main() {
   });
 
   group('an application/x-www-form-urlencoded response', () {
-    RawResponse form(String text) => RawResponse(
+    IgataRawResponse form(String text) => IgataRawResponse(
       statusCode: 200,
       headers: {
         'content-type': ['application/x-www-form-urlencoded'],

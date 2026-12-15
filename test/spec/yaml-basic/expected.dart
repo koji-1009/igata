@@ -1,7 +1,7 @@
 class User {
   required int id;
   required String name;
-  Omittable<String?> email;
+  IgataOmittable<String?> email;
   required UserRole role;
 }
 

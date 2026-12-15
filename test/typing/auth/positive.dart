@@ -2,8 +2,8 @@ import '../pets/api.dart' as pets;
 import 'api.dart';
 
 /// One fetch function serves the clients of both schemas.
-Future<RawResponse> fetch(RawRequest request) async =>
-    RawResponse(statusCode: 204);
+Future<IgataRawResponse> fetch(IgataRawRequest request) async =>
+    IgataRawResponse(statusCode: 204);
 
 final auth = AuthClient(
   baseUrl: Uri.parse('https://auth.example.com'),

@@ -159,7 +159,7 @@ sealed class UnreadablePattern { // oneOf
 
 class UnreadablePatternObject1 implements UnreadablePattern {
   /// Minimum: `0`
-  Omittable<Object?> n;
+  IgataOmittable<Object?> n;
   required Object? k;
   Map<String, Object?> additionalProperties;
 }

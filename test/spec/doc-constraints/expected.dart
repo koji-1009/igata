@@ -84,7 +84,7 @@ class Owner {
   /// M.
   ///
   /// Max length: `2`
-  Omittable<String?> maybe;
+  IgataOmittable<String?> maybe;
 }
 
 /// S.

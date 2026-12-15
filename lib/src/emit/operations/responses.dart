@@ -201,7 +201,7 @@ void writeDecodeResponse(CodeWriter w, Codec codec, OperationIR op) {
   w
     ..line('@override')
     ..block(
-      '${op.resultName} decodeResponse(RawResponse response) {',
+      '${op.resultName} decodeResponse(IgataRawResponse response) {',
       () => _dispatch(w, op, construct, '${op.unexpectedName}(response)'),
     );
   if (op.responses.any((r) => r.media.any(streamed))) {
@@ -209,7 +209,7 @@ void writeDecodeResponse(CodeWriter w, Codec codec, OperationIR op) {
       ..line()
       ..line('@override')
       ..block(
-        'bool readsStream(RawResponse response) {',
+        'bool readsStream(IgataRawResponse response) {',
         () => _dispatch(w, op, streams, 'false'),
       );
   }
@@ -218,7 +218,7 @@ void writeDecodeResponse(CodeWriter w, Codec codec, OperationIR op) {
     w
       ..line()
       ..block(
-        'static ${codec.typeName(r.dataType!)} _read${r.variant}(RawResponse response) {',
+        'static ${codec.typeName(r.dataType!)} _read${r.variant}(IgataRawResponse response) {',
         () {
           w.line("final contentType = response.contentType ?? '';");
           for (final m in r.media) {

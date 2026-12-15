@@ -4,7 +4,7 @@ typedef Tags = List<String?>?;
 
 class Point { // or null
   required num x;
-  Omittable<num?> y;
+  IgataOmittable<num?> y;
 }
 
 enum Choice { // or null

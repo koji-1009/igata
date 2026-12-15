@@ -40,7 +40,7 @@ class FormsObject1 implements Forms {
 class FormsObject2 implements Forms {
   required Object? b;
   /// any
-  Omittable<Anything> d;
+  IgataOmittable<Anything> d;
   absent 'c';
   absent 'a';
 }
@@ -177,7 +177,7 @@ class AnyObjectObject1 implements AnyObject {
 
 /// Nor do properties that admit any value.
 class Declared {
-  Omittable<Object?> a;
+  IgataOmittable<Object?> a;
   absent 'b';
 }
 
@@ -246,7 +246,7 @@ class FewerObject2 implements Fewer {
 }
 
 class FewerObject2A {
-  Omittable<Object?> x;
+  IgataOmittable<Object?> x;
   closed;
 }
 

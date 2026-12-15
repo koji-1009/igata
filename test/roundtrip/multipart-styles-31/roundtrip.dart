@@ -7,7 +7,7 @@ import 'api.dart';
 
 /// The parts of [request]'s multipart body, each as its name, its text and
 /// its content-type, parts of one name listed together.
-List<(String, String, String?)> parts(RawRequest request) {
+List<(String, String, String?)> parts(IgataRawRequest request) {
   final boundary = RegExp('boundary=(.*)')
       .firstMatch(request.headers['content-type']!)![1]!;
   final text = utf8.decode(request.body!);
@@ -27,7 +27,7 @@ List<(String, String, String?)> parts(RawRequest request) {
   return [for (final list in byName.values) ...list];
 }
 
-final png = BinaryContent(
+final png = IgataBinaryContent(
   Uint8List.fromList([1, 2]),
   filename: 'a.png',
   contentType: 'image/png',

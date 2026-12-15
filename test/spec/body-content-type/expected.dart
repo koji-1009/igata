@@ -4,7 +4,7 @@ class Note {
 
 sealed class PostImageBody { // oneOf
   PostImageBodyJson(Note),
-  PostImageBodyBytes(BinaryContent),
+  PostImageBodyBytes(IgataBinaryContent),
 }
 
 sealed class PutDraftBody { // oneOf
@@ -59,7 +59,7 @@ mutation patchNote: PatchNoteOperation -> PatchNoteResult {
 
 // PUT /images
 mutation putImage: PutImageOperation -> PutImageResult {
-  required BinaryContent body; // image/*
+  required IgataBinaryContent body; // image/*
   String? contentType; // default: none
   /// stored
   204 PutImageResult204;
@@ -92,7 +92,7 @@ mutation putAny: PutAnyOperation -> PutAnyResult {
 
 // POST /any
 mutation postAny: PostAnyOperation -> PostAnyResult {
-  required BinaryContent body; // application/*
+  required IgataBinaryContent body; // application/*
   String? contentType; // default: application/octet-stream
   /// stored
   204 PostAnyResult204;

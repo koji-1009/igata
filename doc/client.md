@@ -16,45 +16,45 @@ Future<Pet> fetchPet(int id) => api.getPet(id: id, include: 'owner').dataOrThrow
 
 The generated operations run on the runtime, `client.dart`: one file that imports only `dart:async`, `dart:convert`, `dart:math` and `dart:typed_data`. It declares:
 
-- what the operations are written against: `ApiOperation`, `QueryOperation`, `MutationOperation`, `HttpFetch`, `RawRequest`, `RawResponse`, `BinaryContent` (the bytes they send), `MultipartPart` (a part of a multipart body), `PartHeader` (a header of its parts) and `ServerSentEvent` (an event they read);
+- what the operations are written against: `IgataOperation`, `IgataQueryOperation`, `IgataMutationOperation`, `IgataHttpFetch`, `IgataRawRequest`, `IgataRawResponse`, `IgataBinaryContent` (the bytes they send), `IgataMultipartPart` (a part of a multipart body), `IgataPartHeader` (a header of its parts) and `IgataServerSentEvent` (an event they read);
 - the client that sends them: `IgataClient`, which the generated code names `ApiClient` for its document, and `IgataSend`, its send;
-- what every result is: `ApiResult`, `ApiDataResult`, `ApiOtherResult`;
+- what every result is: `IgataResult`, `IgataDataResult`, `IgataOtherResult`;
 - the exceptions;
 - the functions the generated code calls to build requests and read responses: `joinApiUri` and those named `igata…`.
 
 [Recipes](recipes.md) shows authentication, timeouts, cancellation, retries and caching with each adapter.
 
-## `HttpFetch`
+## `IgataHttpFetch`
 
 ```dart
-typedef HttpFetch = Future<RawResponse> Function(RawRequest request);
+typedef IgataHttpFetch = Future<IgataRawResponse> Function(IgataRawRequest request);
 ```
 
-Every request goes through one function, which sends a `RawRequest` and returns the `RawResponse`; any HTTP library can provide it.
+Every request goes through one function, which sends an `IgataRawRequest` and returns the `IgataRawResponse`; any HTTP library can provide it.
 
-- `RawRequest` has:
+- `IgataRawRequest` has:
   - `method`, as the document writes it (`GET`, `COPY`);
   - `url`, a `Uri`: absolute, or only the path and query when the client has no base URL;
   - `headers`, with lower-case names;
   - `body`, a `Uint8List`, or `null` for none;
-  - `bodyStream`, a `Stream<List<int>>` sent in place of `body`: a body of a `BinaryContent.stream`, or a multipart body with a part of one, its length in `content-length` where it is known (see [Binary content](#binary-content));
+  - `bodyStream`, a `Stream<List<int>>` sent in place of `body`: a body of an `IgataBinaryContent.stream`, or a multipart body with a part of one, its length in `content-length` where it is known (see [Binary content](#binary-content));
   - `streamResponse`: `true` asks for the response's body as a stream (see [Streams](#streams));
-  - `context`: any value the client passes to the `HttpFetch` with the request (see [`withContext`](#apiclient)), such as a dio `CancelToken`, a timeout or a trace ID; the runtime does not read it;
+  - `context`: any value the client passes to the `IgataHttpFetch` with the request (see [`withContext`](#apiclient)), such as a dio `CancelToken`, a timeout or a trace ID; the runtime does not read it;
   - `copyWith`.
 
-  It is a plain value, so a wrapper may change it or send it again, but not one with a `bodyStream`, which can be read once. Its `toString` is `RawRequest(GET https://api.example.com/pets/1)`.
-- `RawResponse` has:
+  It is a plain value, so a wrapper may change it or send it again, but not one with a `bodyStream`, which can be read once. Its `toString` is `IgataRawRequest(GET https://api.example.com/pets/1)`.
+- `IgataRawResponse` has:
   - `statusCode`;
   - `headers`, by lower-case name, a list of values each, since a header may be sent several times;
   - `body`, a `Uint8List`, empty when there is none;
   - `bodyStream`, a `Stream<List<int>>` of the body as it arrives, in place of `body`, where the request asked for it with `streamResponse`; it can be read once.
 
-  `header(name)` joins a header's values with `, `, and `contentType` is `header('content-type')`. Its `toString` is `RawResponse(200, 12 bytes)`, or `RawResponse(200, stream)`.
+  `header(name)` joins a header's values with `, `, and `contentType` is `header('content-type')`. Its `toString` is `IgataRawResponse(200, 12 bytes)`, or `IgataRawResponse(200, stream)`.
 
 Authentication, retries, logging and timeouts are a wrapper around it:
 
 ```dart
-HttpFetch withToken(HttpFetch fetch, Future<String> Function() token) =>
+IgataHttpFetch withToken(IgataHttpFetch fetch, Future<String> Function() token) =>
     (request) async => fetch(
       request.copyWith(
         headers: {'authorization': 'Bearer ${await token()}', ...request.headers},
@@ -62,11 +62,11 @@ HttpFetch withToken(HttpFetch fetch, Future<String> Function() token) =>
     );
 ```
 
-The wrapper puts its header before the request's, so that a request that already has one keeps it. The headers of [`withHeaders`](#apiclient) are in the request before the `HttpFetch` is called, so `api.withHeaders({'authorization': 'Bearer other'})` sends that one.
+The wrapper puts its header before the request's, so that a request that already has one keeps it. The headers of [`withHeaders`](#apiclient) are in the request before the `IgataHttpFetch` is called, so `api.withHeaders({'authorization': 'Bearer other'})` sends that one.
 
 ## Adapters
 
-`igata init -a <adapter>` writes an `HttpFetch` over an HTTP library next to the runtime. It is yours, as the runtime is (see [Owning the runtime](#owning-the-runtime)).
+`igata init -a <adapter>` writes an `IgataHttpFetch` over an HTTP library next to the runtime. It is yours, as the runtime is (see [Owning the runtime](#owning-the-runtime)).
 
 | Adapter | File | Function | Notes |
 | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ An adapter for another library is a function of that shape: send `request.method
 ```dart
 typedef ApiClient = IgataClient<ApiSchema>; // in operations.igata.dart
 
-const factory IgataClient({Uri? baseUrl, required HttpFetch fetch});
+const factory IgataClient({Uri? baseUrl, required IgataHttpFetch fetch});
 const factory IgataClient.fake(FutureOr<Object?> Function(TSchema operation) handler);
 ```
 
@@ -98,27 +98,27 @@ const factory IgataClient.fake(FutureOr<Object?> Function(TSchema operation) han
   4. reads a `bodyStream` whole where the operation does not read the response as a stream (`readsStream`);
   5. returns the result the operation reads from the response (`decodeResponse`).
 - `ApiClient.fake(handler)` answers without HTTP (see [Tests](#tests)).
-- `baseUrl` is where the operations' paths go (see [URL](#url)), but for an operation with servers of its own, which names its `server` (see [Servers](#servers)). `null` sends relative URLs, for an `HttpFetch` that resolves them (dio with its own base URL). A fake's is `null`.
+- `baseUrl` is where the operations' paths go (see [URL](#url)), but for an operation with servers of its own, which names its `server` (see [Servers](#servers)). `null` sends relative URLs, for an `IgataHttpFetch` that resolves them (dio with its own base URL). A fake's is `null`.
 - `ApiClient` sends only the operations of its document. Each document's operations extend one sealed class, `ApiOperationBase`, and `ApiSchema` is `ApiOperationBase<Object?>`. So another document's operation does not compile, nor does a client of another document (`AuthClient`, of `--name Auth`) stand in for it. Documents generated with a shared runtime (`--client`) share `IgataClient`.
 
 Each `with` method returns a client that sends otherwise. Each keeps what the others set, so they chain in any order, for one request (`api.withHeaders({…}).getPet(id: 1)`) or for a client to keep:
 
 | Method | The client returned |
 | --- | --- |
-| `withFetch((next) => …)` | sends through the `HttpFetch` the function makes of the client's own, `next` (authentication, logging, a retry of some requests) |
+| `withFetch((next) => …)` | sends through the `IgataHttpFetch` the function makes of the client's own, `next` (authentication, logging, a retry of some requests) |
 | `withHeaders(headers)` | sends `headers` with each request (names in any case, sent in lower case), over the operation's own of the same name (`accept`) |
-| `withContext(context)` | passes `context` to its `HttpFetch` as each request's `RawRequest.context`, in place of an earlier `withContext`'s; `withContext(null)` passes none |
-| `withSend((next) => …)` | sends each operation through the send the function makes of the client's own, `next` (a retry of the `QueryOperation`s only, a cache keyed by the operation) |
+| `withContext(context)` | passes `context` to its `IgataHttpFetch` as each request's `IgataRawRequest.context`, in place of an earlier `withContext`'s; `withContext(null)` passes none |
+| `withSend((next) => …)` | sends each operation through the send the function makes of the client's own, `next` (a retry of the `IgataQueryOperation`s only, a cache keyed by the operation) |
 
-- The headers of an earlier `withHeaders` stay, but where later ones name them. The headers and context are added to the request once, as it is sent: `withHeaders({'x-trace': '1'}).withHeaders({'x-trace': '2'})` sends `2`. An `HttpFetch` of `withFetch` sees the request with them.
-- The `next` of `withSend` is an `IgataSend<ApiSchema>`, `Future<R> Function<R>(ApiOperation<ApiSchema, R> operation)`. The other `with` methods keep it, and a later `withSend` wraps an earlier one.
+- The headers of an earlier `withHeaders` stay, but where later ones name them. The headers and context are added to the request once, as it is sent: `withHeaders({'x-trace': '1'}).withHeaders({'x-trace': '2'})` sends `2`. An `IgataHttpFetch` of `withFetch` sees the request with them.
+- The `next` of `withSend` is an `IgataSend<ApiSchema>`, `Future<R> Function<R>(IgataOperation<ApiSchema, R> operation)`. The other `with` methods keep it, and a later `withSend` wraps an earlier one.
 - A fake's `withFetch`, `withHeaders` and `withContext` return the fake itself, so code that calls them runs against it unchanged. Its `withSend` wraps it, as a real client's does.
 - Dart has no generic function literal, so the function of `withSend` returns a local function:
 
 ```dart
 final retrying = api.withSend((next) {
-  Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
-    if (operation is! QueryOperation) return next(operation);
+  Future<R> send<R>(IgataOperation<ApiSchema, R> operation) async {
+    if (operation is! IgataQueryOperation) return next(operation);
     try {
       return await next(operation);
     } on SocketException {
@@ -136,10 +136,10 @@ For each operation the document declares under `paths`, `operations.igata.dart` 
 
 - **A class**, `GetPetOperation`, named after the operation (see [types](types.md#names)).
   - Its `const` constructor takes these named arguments, the required ones `required`: `server`, where the operation has servers of its own (see [Servers](#servers)); its parameters; its body (`body`); and `contentType`, where the body can be sent as more than one media type (see [Headers and bodies](#headers-and-bodies)).
-  - It extends `ApiOperationBase<GetPetResult>`. It implements `QueryOperation` for the safe methods (`GET`, `HEAD`, `OPTIONS`, `TRACE`, `QUERY`) or `MutationOperation` for the others, which a client wrapper can tell apart (to cache or retry only queries).
+  - It extends `ApiOperationBase<GetPetResult>`. It implements `IgataQueryOperation` for the safe methods (`GET`, `HEAD`, `OPTIONS`, `TRACE`, `QUERY`) or `IgataMutationOperation` for the others, which a client wrapper can tell apart (to cache or retry only queries).
   - It has `method`, `pathSegments` (each percent-encoded), and `queryParametersAll` (the query's names and decoded values, in the order they are sent).
   - It has `toRawRequest(baseUrl)`, `decodeResponse(response)` and `readsStream(response)` (whether `decodeResponse` reads the response's body as a stream, see [Streams](#streams)), which `send` calls. An operation with `server` sends to it, whatever `baseUrl` is.
-  - Its `==` and `hashCode` are by its fields: lists and maps by their content, `BinaryContent` as [Binary content](#binary-content) says, a `Stream` as the same object. So a cache or deduplication in memory keys by the operation (a Riverpod family's argument).
+  - Its `==` and `hashCode` are by its fields: lists and maps by their content, `IgataBinaryContent` as [Binary content](#binary-content) says, a `Stream` as the same object. So a cache or deduplication in memory keys by the operation (a Riverpod family's argument).
   - Its `toString`, for logs, is its class, method, path and query, without the host or the base URL's path (`GetPetOperation(GET /pets/1?include=owner)`). It leaves out the headers, the cookies, the body and the server, so operations that send different requests can print alike.
 - **A method of the extension `ApiOperations` on `ApiClient`**, named after the operation in lowerCamelCase, with the same named arguments: `api.getPet(id: 1)` is `api.send(GetPetOperation(id: 1))`.
 - **A sealed result**, `GetPetResult` (see [Results](#results)).
@@ -153,7 +153,7 @@ A method of `additionalOperations` (3.2) is an operation too, sent with the meth
 
 - The base URL's path is kept, without its trailing `/`, and the operation's path goes after it: `https://api.example.com/v1` and `/pets/{id}` send `https://api.example.com/v1/pets/1`. The base URL's query is kept, before the operation's, joined with `&`.
 - Without a base URL, the URL is the operation's path and query only: `/pets/1?include=owner`.
-- A base URL without a scheme, as a relative server URL is (`/v2`, `//api.example.com/v2`), gives a URL as relative: `/v2/pets/1`, `//api.example.com/v2/pets/1`, for the `HttpFetch` to resolve.
+- A base URL without a scheme, as a relative server URL is (`/v2`, `//api.example.com/v2`), gives a URL as relative: `/v2/pets/1`, `//api.example.com/v2/pets/1`, for the `IgataHttpFetch` to resolve.
 - The path's own text is sent as written, but a character a path cannot hold as it is, which is percent-encoded from its UTF-8 bytes (`/bücher` is `/b%C3%BCcher`). Its `/`s are kept, a trailing one too: `/` sends `https://api.example.com/v1/`.
 - What follows a `?` in a path key (OpenAI's `/responses?beta=true`) is query, as OpenAPI appends the path to the server's URL, where `?` starts the query. It is sent as written, before the parameters, and is part of `queryParametersAll` and `toString`.
 
@@ -161,7 +161,7 @@ A method of `additionalOperations` (3.2) is an operation too, sent with the meth
 
 - An operation's parameters are its path item's and its own. Its own replace a path item's of the same `in` and `name`: header names are compared without case, as HTTP compares them, and an `in: querystring` one whatever its name, as a request has one query.
 - Required parameters come first, each group in document order. A path parameter is required whatever its `required` says, as the path cannot be built without it.
-- A parameter whose `in` is none of `path`, `query`, `header`, `cookie` (and `querystring` in 3.2) is left out. So are header parameters named `Accept`, `Content-Type` or `Authorization`, as OpenAPI requires: set those in `HttpFetch`.
+- A parameter whose `in` is none of `path`, `query`, `header`, `cookie` (and `querystring` in 3.2) is left out. So are header parameters named `Accept`, `Content-Type` or `Authorization`, as OpenAPI requires: set those in `IgataHttpFetch`.
 
 #### Styles
 
@@ -189,7 +189,7 @@ A method of `additionalOperations` (3.2) is an operation too, sent with the meth
 
 - A parameter left out (`null`) is not sent. Nor is a `null` item of an array or field of an object, nor an array or object left with no item or field (`[]`, `{}`, `[null]`). RFC 6570 reads them as undefined, which expands to nothing, in a path too (a path parameter whose schema admits `null`).
 - In the `matrix` style, an empty value has no `=` (`;color`), and the parameter's name is percent-encoded (`;my%20tag=a`).
-- A path segment that is empty, `.` or `..` once its parameters are put in would reach another endpoint. `toRawRequest` then throws `PathParameterError`, naming the segment's first parameter, before anything is sent.
+- A path segment that is empty, `.` or `..` once its parameters are put in would reach another endpoint. `toRawRequest` then throws `IgataPathParameterError`, naming the segment's first parameter, before anything is sent.
   - The segment is checked whole: `/files/{name}.json` with an empty `name` sends `/files/.json`.
   - A value of `allowReserved` keeps `%2e`, which a URL reads as a dot: `%2e` and `.%2E` throw too.
 
@@ -212,10 +212,10 @@ A method of `additionalOperations` (3.2) is an operation too, sent with the meth
   - JSON (`application/json`, `+json`, and the ranges `*/*` and `application/*`): the value's JSON, as UTF-8.
   - JSON Lines (`application/jsonl`, `application/x-ndjson`) and JSON text sequences (`application/json-seq`, `+json-seq`): a `Stream` of items (see [Streams](#streams)). Each is sent as the stream gives it, as its JSON and a line feed (`\n`), after a record separator (U+001E) in a JSON text sequence, in UTF-8. The body is a `bodyStream`, sent chunked.
   - Text (`text/*`, `application/xml`, `+xml`): the string as UTF-8.
-  - `text/event-stream`: a `Stream` of events (see [Streams](#streams)). Each is sent as the stream gives it, from its object (a `ServerSentEvent`'s `toJson()`, or the `itemSchema`'s type as JSON): its `event`, `id` and `retry` lines where it has them, a `data:` line for each line of its `data` (split at `\r\n`, `\n` or `\r`; its JSON text where it is not a string), and an empty line, in UTF-8. The body is a `bodyStream`, sent chunked.
+  - `text/event-stream`: a `Stream` of events (see [Streams](#streams)). Each is sent as the stream gives it, from its object (an `IgataServerSentEvent`'s `toJson()`, or the `itemSchema`'s type as JSON): its `event`, `id` and `retry` lines where it has them, a `data:` line for each line of its `data` (split at `\r\n`, `\n` or `\r`; its JSON text where it is not a string), and an empty line, in UTF-8. The body is a `bodyStream`, sent chunked.
   - `application/x-www-form-urlencoded`: each field of the object serialized as a query parameter is, by its `encoding`'s `style` and `explode` (default `form`, exploded), joined with `&`.
   - `multipart/*`: see [Multipart bodies](#multipart-bodies).
-  - Any other media type (`application/octet-stream`, `image/png`): the `BinaryContent` as it is. So is a wildcard's (`*/*`) body whose schema is binary.
+  - Any other media type (`application/octet-stream`, `image/png`): the `IgataBinaryContent` as it is. So is a wildcard's (`*/*`) body whose schema is binary.
 - A body of several media types is a sealed class with a variant per media type, named after its kind (`ReplaceItemBodyJson(item)`, `ReplaceItemBodyText(text)`; `JsonLines`, `JsonSeq`, `Form`, `Multipart`, `Bytes`). Media types of the same kind (JSON, JSON Lines, JSON text sequences, text, form, multipart, bytes), Dart type and `encoding` are one body, or one variant. The `encoding` is compared as it is read: the style and explode of a form's fields and of a multipart field serialized in its style, the media type of a multipart field's parts.
 - `content-type` is the media type the body is sent as, as written, parameters included (`text/plain; charset=utf-8`), a multipart body's with the boundary added (`multipart/form-data; boundary=…`).
 - Where the body, or a variant of it, can be sent as more than one media type (one body of several, or a range: `text/*`, `image/*`, `*/*`), the operation takes `contentType`, the one to send. It is one of its media types, or one a range of them covers (`image/png` for `image/*`), compared without parameters, in any case, and sent as written (a multipart one with the boundary).
@@ -230,8 +230,8 @@ A method of `additionalOperations` (3.2) is an operation too, sent with the meth
 ### Multipart bodies
 
 - A `multipart/*` body is one part per field, in the object's order, with `content-disposition: form-data; name="<field>"`. An array repeats the field.
-  - Binary content (`format: binary`, a `BinaryContent`) is a file part (see [Binary content](#binary-content)); a string, number or boolean a text part; any other value its JSON text with `content-type: application/json`. `null` is left out.
-  - The field's `encoding` gives its parts their `content-type` where its `contentType` is one media type, not a range or a list (`image/*`, `image/png, image/jpeg`). `encoding: { sdp: { contentType: application/sdp } }` sends the text part `sdp` with `content-type: application/sdp`. It takes the place of a text part's none and a JSON part's `application/json`, and of a file part's where its `BinaryContent` names none.
+  - Binary content (`format: binary`, an `IgataBinaryContent`) is a file part (see [Binary content](#binary-content)); a string, number or boolean a text part; any other value its JSON text with `content-type: application/json`. `null` is left out.
+  - The field's `encoding` gives its parts their `content-type` where its `contentType` is one media type, not a range or a list (`image/*`, `image/png, image/jpeg`). `encoding: { sdp: { contentType: application/sdp } }` sends the text part `sdp` with `content-type: application/sdp`. It takes the place of a text part's none and a JSON part's `application/json`, and of a file part's where its `IgataBinaryContent` names none.
 - In 3.1 and 3.2, a `multipart/form-data` field whose `encoding` states `style`, `explode` or `allowReserved` is serialized as a form's field of that style is, its `contentType` ignored, as OpenAPI says.
   - Each of its pairs is a text part, not percent-encoded (OpenAPI 3.2 says so; `allowReserved` has no effect): `encoding: { tags: { explode: false } }` sends `tags` as one part `a,b`, `deepObject` sends `meta[k]`, and an exploded object a part for each of its fields.
   - Binary content is a file part whatever the style.
@@ -264,19 +264,19 @@ The headers an Encoding Object of a multipart body states for its parts (`header
 
 ### Binary content
 
-The bytes a request sends, a binary body or a multipart part (see [types](types.md#media-types)), are a `BinaryContent`:
+The bytes a request sends, a binary body or a multipart part (see [types](types.md#media-types)), are an `IgataBinaryContent`:
 
 ```dart
-BinaryContent(bytes, filename: 'cat.png', contentType: 'image/png');
-BinaryContent.stream(file.openRead(), length: file.lengthSync(), filename: 'talk.mp3');
+IgataBinaryContent(bytes, filename: 'cat.png', contentType: 'image/png');
+IgataBinaryContent.stream(file.openRead(), length: file.lengthSync(), filename: 'talk.mp3');
 ```
 
-- `BinaryContent(bytes, {filename, contentType})` sends `bytes`, a `Uint8List`.
-- `BinaryContent.stream(stream, {length, filename, contentType})` sends what `stream`, a `Stream<List<int>>`, gives while the request is sent, without holding it all in memory. `length` is the number of bytes it gives, where known.
+- `IgataBinaryContent(bytes, {filename, contentType})` sends `bytes`, a `Uint8List`.
+- `IgataBinaryContent.stream(stream, {length, filename, contentType})` sends what `stream`, a `Stream<List<int>>`, gives while the request is sent, without holding it all in memory. `length` is the number of bytes it gives, where known.
 - `bytes`, `stream`, `length` (the bytes' length, or the stream's as given), `filename` and `contentType` read them back.
 - As a body it is sent as it is: its bytes as the request's `body`, or its stream as `bodyStream` (with `content-length` where its length is known). The media type of a body is the operation's (`contentType`, above); `filename` and `contentType` are a multipart part's.
 - As a multipart part it is a file part: `filename="<its filename>"`, or `blob` where it has none (as a browser's `FormData` names a `Blob`). Its `content-type:` is its `contentType`, or else the media type the field's `encoding` names, or else `application/octet-stream`. A part that is a stream makes the multipart body a stream (`bodyStream`), whose length is known where every part's is.
-- Two are equal where they have the same bytes (by content) or the same stream (the same object), and the same `length`, `filename` and `contentType`. `toString` is `BinaryContent(1024 bytes, cat.png, image/png)` (`? bytes` for a stream of unknown length).
+- Two are equal where they have the same bytes (by content) or the same stream (the same object), and the same `length`, `filename` and `contentType`. `toString` is `IgataBinaryContent(1024 bytes, cat.png, image/png)` (`? bytes` for a stream of unknown length).
 
 ## Results
 
@@ -293,10 +293,10 @@ BinaryContent.stream(file.openRead(), length: file.lengthSync(), filename: 'talk
 - HTTP sends a response to HEAD, and a 204, 205 or 304, without content (RFC 9110). So a HEAD operation's variants, and the variants of the codes 204, 205 and 304, have no `data`, whatever `content` the document gives them, which is not read. A 204, 205 or 304 the document does not list by its code, which a range or `default` with content would take, is `Unexpected`: it cannot carry that content.
 - The variants of a 2xx status the document lists by its code or as `2XX` extend the result.
 - Every other variant (those of the other codes and ranges, `default` and `Unexpected`) extends the sealed class `GetPetResultOther` (`<Result>Other`). There is always one, as there is always `default` or `Unexpected`.
-  - `GetPetResultOther` extends the result and implements the runtime's `ApiOtherResult` (`status`, `response`), the same for every operation. So where the operation is not known (in `withSend`), `result is! ApiOtherResult` is whether `dataOrThrow` returns.
+  - `GetPetResultOther` extends the result and implements the runtime's `IgataOtherResult` (`status`, `response`), the same for every operation. So where the operation is not known (in `withSend`), `result is! IgataOtherResult` is whether `dataOrThrow` returns.
   - A `default` or `Unexpected` of a 2xx status is one of the others: the others are the results `dataOrThrow` throws for, not the error statuses.
-- Every variant has `status` and `response` (the `RawResponse`, with its headers). Whether it is a documented 2xx is whether it is not one of the others (`is! GetPetResultOther`, `is! ApiOtherResult`). A variant whose status has content has `data`, of the content's type, and one whose response lists headers a getter for each (see [Response headers](#response-headers)).
-- `dataOrThrow` returns the `data` of a documented 2xx status (`null` for one without content). It throws `ApiStatusException<GetPetResultOther>` for any other result, `default`'s and an undocumented 2xx too (`default` describes errors, mostly). Its type is:
+- Every variant has `status` and `response` (the `IgataRawResponse`, with its headers). Whether it is a documented 2xx is whether it is not one of the others (`is! GetPetResultOther`, `is! IgataOtherResult`). A variant whose status has content has `data`, of the content's type, and one whose response lists headers a getter for each (see [Response headers](#response-headers)).
+- `dataOrThrow` returns the `data` of a documented 2xx status (`null` for one without content). It throws `IgataStatusException<GetPetResultOther>` for any other result, `default`'s and an undocumented 2xx too (`default` describes errors, mostly). Its type is:
   - the data's type, where they agree;
   - nullable, where some of those statuses have no content;
   - `void`, where none has;
@@ -305,7 +305,7 @@ BinaryContent.stream(file.openRead(), length: file.lengthSync(), filename: 'talk
 - `dataOrNull` returns the same `data`, and `null` for any other result.
   - Where `dataOrThrow` is `void`, `Never` or `Null` (or a typedef of `Never` or `Null`), the result has no `dataOrNull`, which would say nothing: calling it does not compile.
   - Where the data itself can be `null` (`Pet?`, a 2xx without content beside one with), a `null` does not tell a 2xx from the others: use `dataOrThrow` or a `switch` there.
-- Every result implements `ApiResult<T>` (`status`, `response`, `dataOrThrow`), `T` the type of `dataOrThrow`, and one with `dataOrNull` implements `ApiDataResult<T>`. On the `Future` of a result, `dataOrThrow` and `dataOrNull` are those of the result to come: `await api.getPet(id: 1).dataOrThrow`.
+- Every result implements `IgataResult<T>` (`status`, `response`, `dataOrThrow`), `T` the type of `dataOrThrow`, and one with `dataOrNull` implements `IgataDataResult<T>`. On the `Future` of a result, `dataOrThrow` and `dataOrNull` are those of the result to come: `await api.getPet(id: 1).dataOrThrow`.
 - A `switch` over the result is checked for exhaustiveness; the variant's doc comment is the response's description. A case of the others ends it without naming each, and stops compiling when the document gains a 2xx status:
 
 ```dart
@@ -320,7 +320,7 @@ switch (await api.getPet(id: 1)) {
 
 try {
   show(await api.getPet(id: 1).dataOrThrow);
-} on ApiStatusException<GetPetResultOther> catch (e) {
+} on IgataStatusException<GetPetResultOther> catch (e) {
   switch (e.result) {
     case GetPetResult404():
       showNotFound();
@@ -330,7 +330,7 @@ try {
 }
 ```
 
-- `when` calls the function of the result's variant and returns what it returns, without naming the variants' types. It takes one required function per variant, in the order of the variants: `on` and the status (`on200`, `on2XX` for `2XX` or `2xx`, `onDefault`), and `onUnexpected`. A variant's function takes its `data` where it has data, and nothing where it has none. Its result is the type parameter `TResult`. A status the document gains is a function more, so a call without it stops compiling:
+- `when` calls the function of the result's variant and returns what it returns, without naming the variants' types. It takes one required function per variant, in the order of the variants: `on` and the status (`on200`, `on2XX` for `2XX` or `2xx`, `onDefault`), and `onUnexpected`. A variant's function takes its `data` where it has data, and nothing where it has none. Its result is the type parameter `IgataTResult`. A status the document gains is a function more, so a call without it stops compiling:
 
 ```dart
 final text = (await api.getPet(id: 1)).when(
@@ -368,7 +368,7 @@ final text = (await api.getPet(id: 1)).when(
   - `part0…`: of the part at that position (`null` where there is none);
   - `items…`: of each part past `prefixEncoding` (a `List`).
 
-  A part without it is `null` in them, and there is none where the response's content-type is another media type. A part without a header the document requires, or with a text its type does not admit, throws `ResponseHeaderException` (`missing in the part $.files[1]`, `$: expected an integer, got a string, in the part $[0]`).
+  A part without it is `null` in them, and there is none where the response's content-type is another media type. A part without a header the document requires, or with a text its type does not admit, throws `IgataResponseHeaderException` (`missing in the part $.files[1]`, `$: expected an integer, got a string, in the part $[0]`).
 - And in 3.2, a field of a `multipart/form-data` response whose Encoding Object states a `style`, `explode` or `allowReserved` is read from the parts that style writes, as a request's are written:
   - an array not exploded is split from its one part at `,` (`form`), a space (`spaceDelimited`) or `|` (`pipeDelimited`); an exploded array is its parts;
   - an object not exploded is its key and value pairs split from its one part at `,`; an exploded one is the parts named by its fields that the body does not name itself; a `deepObject` is its parts named `name[key]` (`name[key][key]` for an object in it);
@@ -382,7 +382,7 @@ final text = (await api.getPet(id: 1)).when(
 
 #### Bodies that cannot be read
 
-These are a `ResponseBodyException`:
+These are an `IgataResponseBodyException`:
 
 - a multipart body without a `boundary`, or without its closing delimiter;
 - a part of an object without a name;
@@ -400,7 +400,7 @@ The content of a sequential media type, as OpenAPI 3.2 calls them, is a `Stream`
 | --- | --- | --- |
 | JSON Lines: `application/jsonl`, `application/x-ndjson` | a JSON value per line (up to `\n`); a line of white space is none | `Object?` |
 | JSON text sequences: `application/json-seq`, `+json-seq` | a JSON value after each record separator (U+001E), up to the next; white space alone is none | `Object?` |
-| `text/event-stream` | an event | `ServerSentEvent` |
+| `text/event-stream` | an event | `IgataServerSentEvent` |
 | `multipart/*` with an `itemSchema` (3.2) | a part | — |
 
 ```dart
@@ -420,7 +420,7 @@ if (result case WatchEventsResult200(:final data)) {
 - Where the Encoding Objects of such a body state headers for its parts (`headers`, as [Headers of parts](#headers-of-parts) says), each item is a record of its value and those headers, by name, read from its part or sent with it: `Stream<({Uint8List value, String contentRange})>` for `itemEncoding: { headers: { Content-Range: { required: true, … } } }`.
   - A header is the one of its name (in any case) in every Encoding Object that states it, which must read it alike (its type, `explode` and `content`), or it is an error.
   - It is `null` where the part has none, but where it is required in `itemEncoding` and in every entry of `prefixEncoding`.
-  - A part without one it requires, or with a text its type does not admit, ends the stream with a `ResponseHeaderException`.
+  - A part without one it requires, or with a text its type does not admit, ends the stream with an `IgataResponseHeaderException`.
 
 #### Events
 
@@ -430,24 +430,24 @@ if (result case WatchEventsResult200(:final data)) {
   - An empty line ends an event.
   - Fields other than `data`, `event`, `id` and `retry` are ignored.
   - An event is one where it has `data`; one the body ends before its empty line is not.
-- `ServerSentEvent(data, {event, id, retry})` has:
+- `IgataServerSentEvent(data, {event, id, retry})` has:
   - `data`: the values of its `data` lines joined with `\n`;
   - `event`: the value of its last `event` line; `null` where it has none or that is empty, which is the type `message`;
   - `id`: the last event ID, the value of the last `id` line, in this event or one before it; `null` where there is none or it is empty; a value with U+0000 is ignored;
   - `retry`: the value of its last `retry` line of digits only, as an `int`, the reconnection time in milliseconds; a value too large for an `int` is ignored.
-- `toJson()` is `{"data": …}` with `event`, `id` and `retry` where they are not `null`. `==` compares the four, and `toString` is `ServerSentEvent({"data":"hi","event":"ping"})`.
+- `toJson()` is `{"data": …}` with `event`, `id` and `retry` where they are not `null`. `==` compares the four, and `toString` is `IgataServerSentEvent({"data":"hi","event":"ping"})`.
 
 #### How a stream is read
 
 - The stream gives each item once its end has arrived, and ends with the body.
-- These end it with a `ResponseBodyException`, after the items before it:
+- These end it with an `IgataResponseBodyException`, after the items before it:
   - a value its type does not admit (`$[2].id: expected a string, got a number`, the item counted from 0);
   - a JSON sequence's item that is not JSON (`$[2]: not valid JSON`);
   - a JSON sequence that is not UTF-8 (`body is not UTF-8`);
   - a multipart body without a boundary or its closing delimiter, or a part that cannot be read (as [Bodies that cannot be read](#bodies-that-cannot-be-read) says).
 - An error of the body itself (a lost connection) ends it as it is.
 - The body is read once, when the stream is listened to. A stream that is not listened to, or whose subscription is not cancelled, keeps the response open.
-- An operation with such a response sends its request with `streamResponse: true`, which asks the `HttpFetch` for the body as it arrives (`RawResponse.bodyStream`).
+- An operation with such a response sends its request with `streamResponse: true`, which asks the `IgataHttpFetch` for the body as it arrives (`IgataRawResponse.bodyStream`).
 - `readsStream(response)` says whether `decodeResponse` reads a response as a stream, by its status and content-type, as `decodeResponse` picks the media type. Where it does not (a JSON error), `send`, of a client or a fake, reads the `bodyStream` whole first.
 - A response whose body is in `body` gives a stream of the items in it.
 
@@ -455,7 +455,7 @@ if (result case WatchEventsResult200(:final data)) {
 
 - A variant whose response lists `headers` has a getter for each (but `Content-Type`, which OpenAPI says to ignore), named as a member is from the header's name (`X-RateLimit-Limit` is `xRateLimitLimit`, see [types](types.md#names)), of its schema's type.
 - A header defined by `content` has its media type's schema's type where that is JSON (`Object?` without a schema), read from the text as JSON. For any other media type it is a `String`.
-- A getter reads the header when it is called, from `response.header(name)` (its values joined with `, `). It is `null` where the response does not have it, unless its `required` is `true`: then its type is not nullable, and a response without it throws `ResponseHeaderException`.
+- A getter reads the header when it is called, from `response.header(name)` (its values joined with `, `). It is `null` where the response does not have it, unless its `required` is `true`: then its type is not nullable, and a response without it throws `IgataResponseHeaderException`.
 - The text is read in the `simple` style, the only one OpenAPI gives headers:
   - a string is the text;
   - a number or boolean is the JSON value it writes;
@@ -465,7 +465,7 @@ if (result case WatchEventsResult200(:final data)) {
   - the value of a union, of an enum of values of several types, and of `Object?` is the text.
 - A comma inside the JSON text of an array or object does not split the text. Each part is trimmed, and an empty text is an empty array or object.
 - In 3.0 and 3.1, which percent-encode it (see [Headers, cookies and `content`](#headers-cookies-and-content)), each part, key and value is percent-decoded once the text is split (`+` is a plus sign). A text that is not percent-encoded throws (`$: not percent-encoded`). In 3.2 the text is read as it is.
-- A text its type does not admit throws `ResponseHeaderException`, which has `response`, `header` (the name) and `message` (`$: expected an integer, got a string`).
+- A text its type does not admit throws `IgataResponseHeaderException`, which has `response`, `header` (the name) and `message` (`$: expected an integer, got a string`).
 
 ## Servers
 
@@ -485,27 +485,27 @@ An operation whose `servers` are not empty, or else whose path item's are not, i
 
 ## Exceptions
 
-- **`ApiStatusException<R extends ApiOtherResult>`**: `dataOrThrow` on a result without the data asked for, `R` the operation's others (`GetPetResultOther`).
-  - It has `result` (the variant; an `ApiOtherResult` where `R` is not named, `on ApiStatusException catch (e)`), `response` (the result's) and `statusCode`.
-  - Its `toString` is `ApiStatusException: status 404`.
-- **`ResponseBodyException`**:
+- **`IgataStatusException<R extends IgataOtherResult>`**: `dataOrThrow` on a result without the data asked for, `R` the operation's others (`GetPetResultOther`).
+  - It has `result` (the variant; an `IgataOtherResult` where `R` is not named, `on IgataStatusException catch (e)`), `response` (the result's) and `statusCode`.
+  - Its `toString` is `IgataStatusException: status 404`.
+- **`IgataResponseBodyException`**:
   - a body that is not UTF-8 (`body is not UTF-8`) or not JSON (`body is not valid JSON`) where JSON is documented;
   - a multipart or form body that cannot be read (see [Bodies that cannot be read](#bodies-that-cannot-be-read)): `a multipart body without a boundary`, `a multipart body without its closing delimiter`, `a part without a name`, `a part not in base64`, `a part not in quoted-printable`, `a part of an unknown content-transfer-encoding, x-uuencode`, `$.name: an unknown charset, x-mac`, `$.name: not us-ascii`, `a form body with a malformed percent-encoding`, `$.filter: child has both a value and keys`, `$.meta: not valid JSON`;
   - a JSON value the type does not admit (`$.items[1].id: expected an integer, got a string`, see [types](types.md#decoding));
   - for a stream, the error that ends it (see [How a stream is read](#how-a-stream-is-read)).
 
-  It has `response`, `message` and `cause`. Its `toString` is `ResponseBodyException (status 200): body is not valid JSON`.
-- **`ResponseHeaderException`**: a header getter on a response without the header its document requires (`missing`), or whose text its type does not admit (`$: expected an integer, got a string`, `$: expected keys and values`, `$: expected key=value pairs`, `$: not JSON`, see [Response headers](#response-headers)).
+  It has `response`, `message` and `cause`. Its `toString` is `IgataResponseBodyException (status 200): body is not valid JSON`.
+- **`IgataResponseHeaderException`**: a header getter on a response without the header its document requires (`missing`), or whose text its type does not admit (`$: expected an integer, got a string`, `$: expected keys and values`, `$: expected key=value pairs`, `$: not JSON`, see [Response headers](#response-headers)).
   - It has `response`, `header`, `message` and `cause`.
-  - Its `toString` is `ResponseHeaderException (status 200, X-Rate-Limit): $: expected an integer, got a string`.
-- **`PathParameterError`**: a path segment that is empty, `.` or `..` once its parameters are put in (see [Values left out](#values-left-out)). It is an `ArgumentError` with `parameter` (the name of the segment's first parameter) and its value, thrown before `fetch` is called.
+  - Its `toString` is `IgataResponseHeaderException (status 200, X-Rate-Limit): $: expected an integer, got a string`.
+- **`IgataPathParameterError`**: a path segment that is empty, `.` or `..` once its parameters are put in (see [Values left out](#values-left-out)). It is an `ArgumentError` with `parameter` (the name of the segment's first parameter) and its value, thrown before `fetch` is called.
 - **`ArgumentError`**, thrown before `fetch` is called:
   - a `contentType` the body cannot be sent as (see [Headers and bodies](#headers-and-bodies));
   - a header of a part that the call does not give, or that cannot be sent (see [Headers of parts](#headers-of-parts)).
 
   A server function also throws it for a variable's value its `enum` does not list (see [Servers](#servers)).
 
-An exception the `HttpFetch` throws (a network failure, a timeout) reaches the caller as it is.
+An exception the `IgataHttpFetch` throws (a network failure, a timeout) reaches the caller as it is.
 
 ## Tests
 
@@ -514,11 +514,11 @@ import 'dart:convert';
 
 final fake = ApiClient.fake(
   (operation) => switch (operation) {
-    GetPetOperation(:final id) => RawResponse(
+    GetPetOperation(:final id) => IgataRawResponse(
       statusCode: 200,
       body: utf8.encode('{"id": $id, "name": "Tama"}'),
     ),
-    PutPetOperation() => PutPetResult204(RawResponse(statusCode: 204)),
+    PutPetOperation() => PutPetResult204(IgataRawResponse(statusCode: 204)),
   },
 );
 ```
@@ -526,8 +526,8 @@ final fake = ApiClient.fake(
 - `ApiClient.fake(handler)` answers operations without HTTP, and is an `ApiClient`: pass it where the code under test takes one.
 - Its `withHeaders`, `withContext` and `withFetch` return it as it is. Its `withSend` wraps it, so a retry or cache of `withSend` is tested against it.
 - The handler receives the operation as the document's sealed type, so its `switch` is checked for exhaustiveness and stops compiling when the document gains an operation.
-- The handler returns (or completes with) a `RawResponse`, which the operation decodes as a real one, or the operation's result itself; anything else is a `StateError`. A stream's response may have its body in `body` (`utf8.encode('data: hi\n\n')`) or in `bodyStream`.
-- To check the requests themselves, give an `ApiClient` an `HttpFetch` that records them, or call `toRawRequest(baseUrl)`.
+- The handler returns (or completes with) an `IgataRawResponse`, which the operation decodes as a real one, or the operation's result itself; anything else is a `StateError`. A stream's response may have its body in `body` (`utf8.encode('data: hi\n\n')`) or in `bodyStream`.
+- To check the requests themselves, give an `ApiClient` an `IgataHttpFetch` that records them, or call `toRawRequest(baseUrl)`.
 
 ## Owning the runtime
 

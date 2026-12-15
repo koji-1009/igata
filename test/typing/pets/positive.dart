@@ -54,7 +54,7 @@ Future<String> petName(ApiClient client) async {
   try {
     final Pet pet = await client.getPet(id: 1).dataOrThrow;
     return pet.name;
-  } on ApiStatusException<GetPetResultOther> catch (e) {
+  } on IgataStatusException<GetPetResultOther> catch (e) {
     return switch (e.result) {
       GetPetResult404() => 'no such pet',
       GetPetResultUnexpected(:final status) => 'status $status',
@@ -62,16 +62,16 @@ Future<String> petName(ApiClient client) async {
   }
 }
 
-/// Every result is an [ApiResult]; one with data an [ApiDataResult].
-ApiResult<void> stored(PutPetResult result) => result;
-ApiResult<Never> gone(GetGoneResult result) => result;
-ApiResult<Null> nothing(GetNullResult result) => result;
-ApiDataResult<Pet> found(GetPetResult result) => result;
+/// Every result is an [IgataResult]; one with data an [IgataDataResult].
+IgataResult<void> stored(PutPetResult result) => result;
+IgataResult<Never> gone(GetGoneResult result) => result;
+IgataResult<Null> nothing(GetNullResult result) => result;
+IgataDataResult<Pet> found(GetPetResult result) => result;
 
-/// The others are an [ApiOtherResult], which an exception of any operation
+/// The others are an [IgataOtherResult], which an exception of any operation
 /// holds.
-ApiOtherResult other(GetPetResultOther result) => result;
-int failed(ApiStatusException e) => e.result.status;
+IgataOtherResult other(GetPetResultOther result) => result;
+int failed(IgataStatusException e) => e.result.status;
 
 /// The write view has no readOnly id, which is not required; an optional
 /// nullable property is left out, null, or a value. A void result to come
@@ -80,7 +80,7 @@ Future<void> store(ApiClient api, int id, Pet pet) async {
   final int? read = pet.id;
   await api.putPet(
     id: read ?? id,
-    body: PetInput(name: pet.name, tag: const Present(null)),
+    body: PetInput(name: pet.name, tag: const IgataPresent(null)),
   );
   await api.send(PutPetOperation(id: id, body: PetInput(name: pet.name)));
   await api.putPet(id: id, body: PetInput(name: pet.name)).dataOrThrow;
@@ -89,28 +89,28 @@ Future<void> store(ApiClient api, int id, Pet pet) async {
 /// A fake answers each operation, by a switch Dart checks.
 final fake = ApiClient.fake(
   (operation) => switch (operation) {
-    GetPetOperation(:final id) => RawResponse(statusCode: id == 1 ? 200 : 404),
-    PutPetOperation() => RawResponse(statusCode: 204),
-    GetGoneOperation() => RawResponse(statusCode: 410),
-    GetNullOperation() => RawResponse(statusCode: 200),
+    GetPetOperation(:final id) => IgataRawResponse(statusCode: id == 1 ? 200 : 404),
+    PutPetOperation() => IgataRawResponse(statusCode: 204),
+    GetGoneOperation() => IgataRawResponse(statusCode: 410),
+    GetNullOperation() => IgataRawResponse(statusCode: 200),
   },
 );
 
 /// A server, with its variable.
 final client = ApiClient(
   baseUrl: ApiServers.server1(region: 'us'),
-  fetch: (request) async => RawResponse(statusCode: 204),
+  fetch: (request) async => IgataRawResponse(statusCode: 204),
 );
 
 /// Headers, a context, a fetch and a send of the client's own, each kept by
 /// the others.
 final ApiClient configured = client
     .withSend((next) {
-      Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
-        if (operation is! QueryOperation) return next(operation);
+      Future<R> send<R>(IgataOperation<ApiSchema, R> operation) async {
+        if (operation is! IgataQueryOperation) return next(operation);
         try {
           return await next(operation);
-        } on ResponseBodyException {
+        } on IgataResponseBodyException {
           return next(operation);
         }
       }
@@ -127,8 +127,8 @@ ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
   final results = <Object, (DateTime, Object?)>{};
   final pending = <Object, Future<Object?>>{};
   return api.withSend((next) {
-    Future<R> send<R>(ApiOperation<ApiSchema, R> operation) async {
-      if (operation is! QueryOperation) return next(operation);
+    Future<R> send<R>(IgataOperation<ApiSchema, R> operation) async {
+      if (operation is! IgataQueryOperation) return next(operation);
       if (results[operation] case (final at, final R result)
           when DateTime.now().difference(at) < ttl) {
         return result;
@@ -138,7 +138,7 @@ ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
                 operation,
               ).whenComplete(() => pending.remove(operation)))
               as R;
-      if (result is! ApiOtherResult) {
+      if (result is! IgataOtherResult) {
         results[operation] = (DateTime.now(), result);
       }
       return result;

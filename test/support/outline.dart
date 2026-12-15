@@ -20,7 +20,7 @@ import 'package:igata/src/ir/semantics_ir.dart' show Doc;
 /// class Pet implements Animal {
 ///   required int id;
 ///   String? tag;              // optional: absent is null
-///   Omittable<String?> nick;  // optional and nullable
+///   IgataOmittable<String?> nick; // optional and nullable
 ///   required String nodeId; // 'node_id'
 ///   String get kind => 'pet'; // a value it always has
 ///   Map<String, String> additionalProperties;
@@ -209,7 +209,7 @@ void _class(CodeWriter w, Codec codec, ClassDecl decl, {required bool orNull}) {
         Presence.optional =>
           '${codec.typeName(f.type.asNullable)} ${f.name};$key',
         Presence.omittable =>
-          'Omittable<${codec.typeName(f.type.asNullable)}> ${f.name};$key',
+          'IgataOmittable<${codec.typeName(f.type.asNullable)}> ${f.name};$key',
       });
     }
     if (decl.additional case final extra?) {

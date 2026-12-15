@@ -16,6 +16,8 @@
       "ServerSentEvent": { "type": "string" },
       "PartHeader": { "type": "string" },
       "TResult": { "type": "string" },
+      "IgataRawResponse": { "type": "string" },
+      "IgataTResult": { "type": "string" },
       "record": { "type": "object", "properties": { "file": { "type": "string", "format": "binary" }, "rest": { "type": "object" } } },
       "paths": { "type": "string" },
       "schemas": { "type": "string" },

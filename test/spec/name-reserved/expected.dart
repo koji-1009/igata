@@ -1,14 +1,18 @@
 typedef Blob = String;
 
-typedef BinaryContent2 = String;
+typedef BinaryContent = String;
 
 typedef Stream2 = String;
 
-typedef ServerSentEvent2 = String;
+typedef ServerSentEvent = String;
 
-typedef PartHeader2 = String;
+typedef PartHeader = String;
 
-typedef TResult2 = String;
+typedef TResult = String;
+
+typedef IgataRawResponse2 = String;
+
+typedef IgataTResult2 = String;
 
 class Record2 {
   String? file;
@@ -28,7 +32,7 @@ typedef $2fa = bool;
 typedef $ = String;
 
 class PutFilesRequest {
-  BinaryContent? file;
+  IgataBinaryContent? file;
   Map<String, Object?>? rest;
 }
 

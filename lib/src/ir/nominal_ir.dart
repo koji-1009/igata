@@ -106,7 +106,7 @@ final class const PrimType(
   int get hashCode => Object.hash(prim, nullable);
 }
 
-/// Binary content: the runtime's `BinaryContent`, which a request sends (a
+/// Binary content: the runtime's `IgataBinaryContent`, which a request sends (a
 /// body or a multipart part), or, [received], `Uint8List`, a response's
 /// body.
 final class const BytesType({
@@ -134,7 +134,7 @@ final class const BytesType({
 /// `Stream<T>`: the items of a sequential media type's content, as they
 /// arrive.
 final class const StreamType(
-  /// The items' type; `null` for the runtime's `ServerSentEvent`.
+  /// The items' type; `null` for the runtime's `IgataServerSentEvent`.
   final DartType? item, {
   super.nullable = false,
 
@@ -248,7 +248,7 @@ enum Presence {
   /// Optional, not nullable: `T?`, absent when `null`.
   optional,
 
-  /// Optional and nullable: `Omittable<T?>`.
+  /// Optional and nullable: `IgataOmittable<T?>`.
   omittable,
 }
 

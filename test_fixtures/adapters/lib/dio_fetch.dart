@@ -1,4 +1,4 @@
-// An HttpFetch over package:dio, written by `igata init -a dio`. It needs
+// An IgataHttpFetch over package:dio, written by `igata init -a dio`. It needs
 // `dio` in your pubspec.
 
 import 'dart:typed_data';
@@ -7,13 +7,13 @@ import 'package:dio/dio.dart';
 
 import 'client.dart';
 
-/// An [HttpFetch] that sends requests with [dio].
+/// An [IgataHttpFetch] that sends requests with [dio].
 ///
 /// A client without a `baseUrl` sends relative URLs, which [dio] appends to
 /// its own `BaseOptions.baseUrl`. Every status is returned as a response:
 /// the operations decode the documented ones. A [CancelToken] the client
 /// passes as the request's context (`withContext`) cancels the request.
-HttpFetch dioFetch(Dio dio) {
+IgataHttpFetch dioFetch(Dio dio) {
   return (request) async {
     final response = await dio.requestUri<Object?>(
       request.url,
@@ -32,7 +32,7 @@ HttpFetch dioFetch(Dio dio) {
       ),
     );
     final data = response.data;
-    return RawResponse(
+    return IgataRawResponse(
       statusCode: response.statusCode ?? 0,
       headers: response.headers.map,
       body: switch (data) {

@@ -64,7 +64,7 @@ void main() {
 
   tearDown(() => server.close(force: true));
 
-  final adapters = <String, HttpFetch Function()>{
+  final adapters = <String, IgataHttpFetch Function()>{
     'dart:io': () => ioFetch(HttpClient()),
     'http': () => httpFetch(http.Client()),
     'dio': () => dioFetch(Dio()),
@@ -77,7 +77,7 @@ void main() {
 
       test('sends the body and returns the response', () async {
         final response = await fetch()(
-          RawRequest(
+          IgataRawRequest(
             method: 'PUT',
             url: url('/notes'),
             headers: {'content-type': 'text/plain', 'x-a': 'b'},
@@ -98,7 +98,7 @@ void main() {
 
       test('sends a stream of a known length with it', () async {
         final response = await fetch()(
-          RawRequest(
+          IgataRawRequest(
             method: 'POST',
             url: url('/blobs'),
             headers: {'content-length': '3'},
@@ -117,7 +117,7 @@ void main() {
 
       test('sends a stream of an unknown length chunked', () async {
         final response = await fetch()(
-          RawRequest(
+          IgataRawRequest(
             method: 'POST',
             url: url('/blobs'),
             bodyStream: Stream.fromIterable([
@@ -135,7 +135,7 @@ void main() {
 
       test('returns the body as it arrives where asked', () async {
         final response = await fetch()(
-          RawRequest(method: 'GET', url: url('/stream'), streamResponse: true),
+          IgataRawRequest(method: 'GET', url: url('/stream'), streamResponse: true),
         );
         expect(response.statusCode, 200);
         expect(response.contentType, 'text/event-stream');
@@ -161,7 +161,7 @@ void main() {
     test('a CancelToken as the context cancels the request', () async {
       final token = CancelToken();
       final response = dioFetch(Dio())(
-        RawRequest(
+        IgataRawRequest(
           method: 'GET',
           url: Uri.parse('http://${server.address.host}:${server.port}/stream'),
           context: token,
@@ -182,7 +182,7 @@ void main() {
 
     test('another context is none of its', () async {
       final response = await dioFetch(Dio())(
-        RawRequest(
+        IgataRawRequest(
           method: 'PUT',
           url: Uri.parse('http://${server.address.host}:${server.port}/notes'),
           body: Uint8List.fromList([1]),

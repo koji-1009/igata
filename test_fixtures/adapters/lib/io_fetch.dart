@@ -1,14 +1,14 @@
-// An HttpFetch over dart:io, written by `igata init -a dart_io`.
+// An IgataHttpFetch over dart:io, written by `igata init -a dart_io`.
 
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'client.dart';
 
-/// An [HttpFetch] that sends requests with [client].
+/// An [IgataHttpFetch] that sends requests with [client].
 ///
 /// The requests need absolute URLs: give the client a `baseUrl`.
-HttpFetch ioFetch(HttpClient client) {
+IgataHttpFetch ioFetch(HttpClient client) {
   return (request) async {
     final outgoing = await client.openUrl(request.method, request.url);
     // A stream's content-length, where it is known, is among the headers;
@@ -26,7 +26,7 @@ HttpFetch ioFetch(HttpClient client) {
     final headers = <String, List<String>>{};
     incoming.headers.forEach((name, values) => headers[name] = values);
     if (request.streamResponse) {
-      return RawResponse(
+      return IgataRawResponse(
         statusCode: incoming.statusCode,
         headers: headers,
         bodyStream: incoming,
@@ -34,7 +34,7 @@ HttpFetch ioFetch(HttpClient client) {
     }
     final bytes = BytesBuilder(copy: false);
     await incoming.forEach(bytes.add);
-    return RawResponse(
+    return IgataRawResponse(
       statusCode: incoming.statusCode,
       headers: headers,
       body: bytes.takeBytes(),

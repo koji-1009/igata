@@ -9,8 +9,8 @@ typedef UploadInner = String;
 typedef UploadHolder = UploadInner;
 
 class PostUploadRequest {
-  BinaryContent? alias;
-  BinaryContent? held;
+  IgataBinaryContent? alias;
+  IgataBinaryContent? held;
 }
 
 // POST /upload
