@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.3
 
 - The README is shorter: what igata does, how to install it and call an API, with links to `doc/` for the rest. The details it dropped were already in `doc/`.
 - `doc/client.md` and `doc/types.md` put what most readers look for first: the client, results, servers, exceptions and tests before how requests and responses go over the wire; schemas, properties, unions, decoding and views before names and each keyword's rules. No rule changed.
