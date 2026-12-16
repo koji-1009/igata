@@ -22,7 +22,7 @@ dart run igata init -o lib/api -a http           # the runtime, and an adapter f
 dart run igata generate openapi.yaml -o lib/api  # the models, the operations and api.dart
 ```
 
-Run `generate` again when the document changes; `dart run igata generate --check` fails in CI when the generated files are stale.
+Run `generate` again when the document changes; `dart run igata generate openapi.yaml -o lib/api --check` fails in CI when the generated files are stale.
 Every command, option and `igata.yaml` key: [doc/cli.md](doc/cli.md).
 
 ## Call the API
