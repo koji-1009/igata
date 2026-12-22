@@ -131,7 +131,7 @@ A union's `fromJson` picks its variant this way:
 
    In 3.2 an object without the property, or with a value it does not list, is tried as the member `defaultMapping` names first. A value it does not list goes on to the next steps. So does one whose member does not decode it, as the `discriminator` does not change what the schema accepts. Where no other member decodes it either, the failure of the member it is tried as first is the union's.
 3. By a property every candidate fixes to its own value (`const`, an `enum` of one value).
-4. By the keys each candidate requires, and those it cannot have (absent keys, the keys a closed object does not allow).
+4. By the keys each candidate requires, and those it cannot have (absent keys, the keys a closed object does not allow). A candidate that is a union itself has those all its members that take objects have.
 5. The candidates left are tried in turn, the most specific first (one whose values another holds before that one), then in document order. One that fails passes to the next, and the last one's failure is the union's, but where the `discriminator` named a member (step 2).
 
 Where two `oneOf` variants that take objects cannot be told apart by what decoding checks (kinds, required keys, the keys a closed object allows, absent keys, fixed values), the later one gets a warning: `decoded as ValueObject2 only where #/components/schemas/Value/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart`. There is none where both have a value of the `discriminator` (or one has and `defaultMapping` names the other), nor in `anyOf`, which takes the first match anyway, nor for variants of listed values.
