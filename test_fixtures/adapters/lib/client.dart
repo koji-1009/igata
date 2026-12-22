@@ -1337,6 +1337,13 @@ void _writePart(
   IgataMultipartPart part,
 ) {
   void line(String text) => out.add(utf8.encode('$text\r\n'));
+  void header(String name, String value) {
+    if (_lineBreaks.hasMatch(value)) {
+      throw ArgumentError.value(value, name, 'a line break in a header');
+    }
+    line('$name: $value');
+  }
+
   line('--$b');
   final name = part.name;
   final content = part.content;
@@ -1345,9 +1352,6 @@ void _writePart(
   var disposition = true;
   var transfer = 'binary';
   for (final (header, value) in part.headers) {
-    if (_lineBreaks.hasMatch(value)) {
-      throw ArgumentError.value(value, header, 'a line break in a header');
-    }
     switch (header.toLowerCase()) {
       case 'content-disposition':
         disposition = false;
@@ -1363,8 +1367,9 @@ void _writePart(
     }
   }
   void headers() {
-    for (final (header, value) in part.headers) {
-      line('$header: $value');
+    if (part.contentType case final type?) header('content-type', type);
+    for (final (name, value) in part.headers) {
+      header(name, value);
     }
     line('');
   }
@@ -1379,7 +1384,6 @@ void _writePart(
                   '$filename',
       );
     }
-    line('content-type: ${part.contentType}');
     headers();
     if (content.bytes case final bytes?) {
       out.add(_TransferEncoder(transfer).all(bytes));
@@ -1399,8 +1403,6 @@ void _writePart(
     if (name != null && disposition) {
       line('content-disposition: form-data; name="${_quote(name)}"');
     }
-    final type = part.contentType;
-    if (type != null) line('content-type: $type');
     headers();
     out.add(_TransferEncoder(transfer).all(utf8.encode(part.text!)));
     line('');

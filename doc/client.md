@@ -238,7 +238,7 @@ An operation whose `servers` are not empty, or else whose path item's are not, i
 - **`IgataPathParameterError`**: a path segment that is empty, `.` or `..` once its parameters are put in (see [Values left out](#values-left-out)). It is an `ArgumentError` with `parameter` (the name of the segment's first parameter) and its value, thrown before `fetch` is called.
 - **`ArgumentError`**, thrown before `fetch` is called:
   - a `contentType` the body cannot be sent as (see [Headers and bodies](#headers-and-bodies));
-  - a header of a part that the call does not give, or that cannot be sent (see [Headers of parts](#headers-of-parts)).
+  - a header of a part that the call does not give, or that cannot be sent (see [Headers of parts](#headers-of-parts)), its `content-type` too (see [Binary content](#binary-content)).
 
   A server function also throws it for a variable's value its `enum` does not list (see [Servers](#servers)).
 
@@ -404,7 +404,7 @@ IgataBinaryContent.stream(file.openRead(), length: file.lengthSync(), filename: 
 - `IgataBinaryContent.stream(stream, {length, filename, contentType})` sends what `stream`, a `Stream<List<int>>`, gives while the request is sent, without holding it all in memory. `length` is the number of bytes it gives, where known.
 - `bytes`, `stream`, `length` (the bytes' length, or the stream's as given), `filename` and `contentType` read them back.
 - As a body it is sent as it is: its bytes as the request's `body`, or its stream as `bodyStream` (with `content-length` where its length is known). The media type of a body is the operation's (`contentType`, above); `filename` and `contentType` are a multipart part's.
-- As a multipart part it is a file part: `filename="<its filename>"`, or `blob` where it has none (as a browser's `FormData` names a `Blob`). Its `content-type:` is its `contentType`, or else the media type the field's `encoding` names, or else `application/octet-stream`. A part that is a stream makes the multipart body a stream (`bodyStream`), whose length is known where every part's is.
+- As a multipart part it is a file part: `filename="<its filename>"`, or `blob` where it has none (as a browser's `FormData` names a `Blob`). Its `content-type:` is its `contentType`, or else the media type the field's `encoding` names, or else `application/octet-stream`; one with a CR or LF throws `ArgumentError`, as [a header of a part](#headers-of-parts) does. A part that is a stream makes the multipart body a stream (`bodyStream`), whose length is known where every part's is.
 - Two are equal where they have the same bytes (by content) or the same stream (the same object), and the same `length`, `filename` and `contentType`. `toString` is `IgataBinaryContent(1024 bytes, cat.png, image/png)` (`? bytes` for a stream of unknown length).
 
 ## Responses

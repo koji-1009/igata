@@ -703,6 +703,23 @@ void main() {
       ]);
     });
 
+    test('multipart, a media type with a line break throws ArgumentError', () {
+      final request = UploadOperation(
+        body: UploadRequest(
+          file: IgataBinaryContent(
+            Uint8List(0),
+            contentType: 'text/plain\r\nX-Other: b',
+          ),
+        ),
+      );
+      expect(
+        () => request.toRawRequest(null),
+        throwsA(
+          isA<ArgumentError>().having((e) => e.name, 'name', 'content-type'),
+        ),
+      );
+    });
+
     test('multipart, with a part of a stream: a stream', () async {
       final request = UploadOperation(
         body: UploadRequest(
