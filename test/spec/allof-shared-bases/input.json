@@ -1,0 +1,53 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Resource": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } },
+      "Named": { "type": "object", "properties": { "name": { "type": "string" } } },
+      "Country": {
+        "description": "Each place says more than Resource and Named, its bases, do, which is seen in no more time for the places it refers to, however they refer to each other.",
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "regions": { "type": "array", "items": { "$ref": "#/components/schemas/Region" } } } }
+        ]
+      },
+      "Region": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "country": { "$ref": "#/components/schemas/Country" }, "cities": { "type": "array", "items": { "$ref": "#/components/schemas/City" } } } }
+        ]
+      },
+      "City": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "region": { "$ref": "#/components/schemas/Region" }, "districts": { "type": "array", "items": { "$ref": "#/components/schemas/District" } } } }
+        ]
+      },
+      "District": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "city": { "$ref": "#/components/schemas/City" }, "streets": { "type": "array", "items": { "$ref": "#/components/schemas/Street" } } } }
+        ]
+      },
+      "Street": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "district": { "$ref": "#/components/schemas/District" }, "buildings": { "type": "array", "items": { "$ref": "#/components/schemas/Building" } } } }
+        ]
+      },
+      "Building": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "street": { "$ref": "#/components/schemas/Street" } } }
+        ]
+      }
+    }
+  }
+}

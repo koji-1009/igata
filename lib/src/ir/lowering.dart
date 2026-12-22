@@ -147,7 +147,7 @@ final class Lowering {
   /// Whether the classes it declares are left without their fields.
   final bool _withoutFields;
 
-  /// The comparisons [_isTargetType] and [_says] are making, as keys.
+  /// The comparisons [_says] is making, as keys.
   final Set<String> _comparing;
 
   /// The analyzer.
@@ -870,9 +870,12 @@ final class Lowering {
   /// The first of the references met into [info] ([Info.refs]) whose
   /// target's type is, in [view], [info]'s but for `null`: what the other
   /// parts add to it is nothing of that type, so [info] is that reference.
-  /// `null` where there is none.
+  /// `null` where there is none, and in a lowering apart: its types are
+  /// compared by what they are made of ([sameType]), so [info]'s own does as
+  /// well there, and comparisons inside each comparison would multiply the
+  /// time with each schema inside another.
   Node? _sameRef(Info info, View view) {
-    if (info.refs.isEmpty) return null;
+    if (_apart || info.refs.isEmpty) return null;
     final known = _refsOf[view]!;
     if (known.containsKey(info)) return known[info];
     Node? found;
@@ -895,29 +898,18 @@ final class Lowering {
   /// for `null`: each lowered apart ([Lowering._apart]), with what that
   /// reads and says taken back. Where [info] is typed wider than it says
   /// (a note at it: the rest of a list closed, its positions differ), it is
-  /// not: it is where the note is. Compared again inside the comparison, it
-  /// is not.
-  bool _isTargetType(Info info, Node ref, View view) {
-    final key = '${analyzer.identity(info)} ${ref.key} ${view.name}';
-    if (!_comparing.add(key)) return false;
-    try {
-      return analyzer.speculate(() {
-        final apart = Lowering._apart(this);
-        final own = apart._inline(
-          info.copyWith(refs: const []),
-          view,
-          _ownName,
-        );
-        if (_diagnostics.infos.any((d) => d.at == info.node.at)) {
-          return false;
-        }
-        final target = apart._viaTarget(ref, view, _ownName);
-        return sameType(own.nonNull, target.nonNull, {});
-      });
-    } finally {
-      _comparing.remove(key);
+  /// not: it is where the note is.
+  bool _isTargetType(Info info, Node ref, View view) => analyzer.speculate(() {
+    final apart = Lowering._apart(this);
+    // A copy is written out also where it is a named schema, which would be
+    // the class that holds its value where it reaches itself.
+    final own = apart._inline(info.copyWith(), view, _ownName);
+    if (_diagnostics.infos.any((d) => d.at == info.node.at)) {
+      return false;
     }
-  }
+    final target = apart._viaTarget(ref, view, _ownName);
+    return sameType(own.nonNull, target.nonNull, {});
+  });
 
   DartType _array(Info info, View view, TypeName hint, _Slot? slot) {
     // A multipart body's items are parts; the items of those are not.
