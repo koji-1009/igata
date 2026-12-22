@@ -287,6 +287,23 @@ bool classAdmitsAll(ClassDecl a, ClassDecl b) {
   return bOthers == null || admitsAll(a.additional ?? const AnyType(), bOthers);
 }
 
+/// Has [a], the class made for a union's member, and its fields note only
+/// the constraints that the values of [b], the class of a member left out,
+/// meet too, where [a] holds those.
+void noteBoth(Decl a, Decl b) {
+  if (a is TupleDecl && b is TupleDecl && sameDecl(a, b, {})) {
+    a.doc = a.doc.either(b.doc);
+  } else if (a is ClassDecl && b is ClassDecl && classAdmitsAll(a, b)) {
+    a.doc = a.doc.either(b.doc);
+    for (final f in a.fields) {
+      final g = b.fields.where((g) => g.json == f.json).firstOrNull;
+      // No value of [b] has the key.
+      if (g == null && b.shape.excludes(f.json)) continue;
+      f.doc = f.doc.either(g?.doc ?? Doc.none);
+    }
+  }
+}
+
 /// The members a union lowered has, with their types, by the typedef
 /// made for what refers to it inside it: it admits what they admit.
 final Expando<List<(Variant, DartType)>> loweredSoFar = Expando();

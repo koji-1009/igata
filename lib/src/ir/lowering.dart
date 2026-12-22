@@ -1479,6 +1479,8 @@ final class Lowering {
     ];
     // Values of a kind another member admits whole are that member's.
     final kept = <(Variant, DartType)>[];
+    // The classes of the members left out, as another's class holds theirs.
+    final left = <Decl>[];
     // Whether the class [decl] is a member's own and another member's is
     // alike: one kept before it, or that of a schema one refers to.
     bool repeats(Decl decl, bool Function(Decl other) alike) =>
@@ -1503,6 +1505,7 @@ final class Lowering {
       // item, is that class, as the record of their items would be one type.
       if (t case RefType(decl: final TupleDecl c, nullable: false)
           when repeats(c, (o) => o is TupleDecl && sameDecl(c, o, {}))) {
+        left.add(c);
         continue;
       }
       // In anyOf, a class made for a member that another member's class is,
@@ -1512,6 +1515,7 @@ final class Lowering {
       if (t case RefType(decl: final ClassDecl c, nullable: false)
           when !exactlyOne &&
               repeats(c, (o) => o is ClassDecl && sameClass(c, o))) {
+        left.add(c);
         continue;
       }
       if (lowered.any((o) => o.$2 != t && subsumes(o.$2, t))) continue;
@@ -1539,6 +1543,7 @@ final class Lowering {
                   _ => false,
                 },
               )) {
+        left.add(c);
         continue;
       }
       if (v.info.literals != null &&
@@ -1566,6 +1571,15 @@ final class Lowering {
     }
     if (kept.isEmpty) {
       return nullable ? const NeverType(nullable: true) : const NeverType();
+    }
+    // A member's own class holds the values of those left out for it, which
+    // need not meet its constraints.
+    for (final (_, t) in kept) {
+      if (t case RefType(:final decl) when own(decl)) {
+        for (final other in left) {
+          noteBoth(decl, other);
+        }
+      }
     }
     // The one type left is the union's, but one that would make a typedef
     // refer to itself.

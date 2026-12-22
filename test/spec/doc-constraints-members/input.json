@@ -1,0 +1,68 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Tag": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "code": { "type": "string", "minLength": 1, "maxLength": 10, "pattern": "^[A-Z]" },
+              "aliases": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+              "size": { "type": "integer", "multipleOf": 3 }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "code": { "type": "string", "minLength": 2, "maxLength": 5, "allOf": [{ "pattern": "^[A-Z]" }, { "pattern": "\\d$" }] },
+              "aliases": { "type": "array", "items": { "type": "string" }, "maxItems": 3, "uniqueItems": true },
+              "size": { "type": "integer", "multipleOf": 2 },
+              "color": { "type": "string", "maxLength": 7 }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Rest": {
+        "anyOf": [
+          { "type": "object", "properties": { "id": { "type": "string" } }, "additionalProperties": { "type": "string" } },
+          {
+            "type": "object",
+            "properties": { "id": { "type": "string" }, "note": { "type": "string", "maxLength": 4 } },
+            "additionalProperties": { "type": "string" }
+          }
+        ]
+      },
+      "Mark": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": { "label": { "type": "string", "maxLength": 9 } },
+            "minProperties": 1,
+            "maxProperties": 3
+          },
+          { "type": "object", "properties": { "label": { "type": "string", "maxLength": 20 } }, "maxProperties": 5 },
+          { "type": "string" }
+        ]
+      },
+      "Pair": {
+        "anyOf": [
+          {
+            "type": "array",
+            "prefixItems": [{ "type": "string" }, { "type": "integer" }],
+            "items": false,
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
+          { "type": "string" }
+        ]
+      }
+    }
+  }
+}
