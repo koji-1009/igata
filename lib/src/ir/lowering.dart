@@ -747,7 +747,7 @@ final class Lowering {
   }
 
   DartType _lower(Info info, View view, TypeName hint, _Slot? slot) {
-    warnUnsaid(_diagnostics, info);
+    _items.warnUnsaid(info);
     final alias = info.alias;
     if (alias != null) {
       final type = _viaTarget(alias, view, hint);

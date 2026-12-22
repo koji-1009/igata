@@ -387,7 +387,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 
 - Where every item matches it (`contains: {}`), it is a count of items: `minContains` a `minItems` and `maxContains` a `maxItems` (`items: { type: string }, contains: {}, maxContains: 2` is `List<String>`).
 - Under `unevaluatedItems: false`, where the items it matches are the ones left. Its `minContains` and `maxContains` count them where it is the schema's own, and which `prefixItems` match it is told.
-- In a list of bounded length (`items: false` past `prefixItems`, or `maxItems`), where one place alone can hold an item it admits: that item is then of its type, and the list is as long as that at least.
+- In a list of bounded length (`items: false` past `prefixItems`, or `maxItems`), where it asks for one item at least (no `maxContains`, and no `minContains` but 1) and one place alone can hold an item it admits: that item is then of its type, and the list is as long as that at least.
   - `prefixItems: [{ type: number }, { type: [string, number] }], items: false, contains: { type: string }` is `(num, String)`, and `maxItems: 1, contains: { type: string }` is `List<String>`.
   - The bound counts also where an `allOf` member or a `$ref` target gives it: `{ items: { type: string }, contains: { const: a }, allOf: [{ maxItems: 1 }] }` is a list of the one item `a`.
   - Where no place can hold one, there is no array (`Never`).
@@ -395,13 +395,26 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 
 Otherwise a list does not say which items match, and `contains` is ignored with a warning, as is `maxContains`.
 
-- A `contains` that every array the schema admits meets says nothing, without a warning. That is told from the items by class (each value they list, `null`, the booleans, each kind), within these limits:
+- One that every array the other keywords admit meets says nothing, without a warning.
+- So does one that says no more than a length, which is not typed: every array of some lengths meets it, and none of the others does. `{ prefixItems: [{ type: string }], items: { type: integer }, contains: { type: string }, maxContains: 1 }` leaves out the empty array alone.
+- `{ items: { type: integer }, contains: { type: string } }`, which no array meets, is `List<int>` with the warning, as the type does not say so.
+
+Which of these it is, is told from the items by place (each of `prefixItems`, and those past them):
+
+- Every item at a place matches where one of these holds:
+  - it is of a kind that the `type` of the `contains` names, with nothing but annotations beside that `type`;
+  - its schema is that of the `contains`, keyword for keyword, and what they refer to is the same;
+  - its schema lists its values, and the `contains` admits each.
+- None does where it is of no kind the `contains` admits, or its schema lists its values and the `contains` rejects each.
+- What the `contains` says by other schemas (a `$ref`, `allOf`, `anyOf`, `oneOf`, `if`, or those of a value's keys or items) is read for its kinds alone: `{ items: { type: string }, minItems: 1, contains: { $ref: Str } }` is warned of.
+- Under an `unevaluatedItems` it is told from the items by class too (each value they list, `null`, the booleans, each kind), within these limits:
   - at most six of the item schemas say more of an item than its kind (`minLength`);
   - the prefix is 30 items long at most, with 30 classes at most past it;
   - the arrays to read (as long as the counts and lengths the schema asks tell apart) are 20,000 at most.
 
-  Past them it is not told, and the `contains` is warned of.
-- `minContains` above `maxContains` admits no array. So does `maxContains: 0` without `minContains: 0`, as `minContains` is 1 where it is not given.
+  Past them it is told by place alone.
+
+`minContains` above `maxContains` admits no array. So does `maxContains: 0` without `minContains: 0`, as `minContains` is 1 where it is not given.
 
 ## Values
 

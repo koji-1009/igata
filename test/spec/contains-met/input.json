@@ -1,0 +1,52 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Both": { "description": "The first item matches and the second does not: both keywords are met.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2, "contains": { "type": "string" }, "maxContains": 1 },
+      "Either": { "description": "Each of the two items matches.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "string" }], "items": false, "minItems": 2, "contains": { "type": "string" } },
+      "OfPrefix": { "description": "The first item is there and matches, and no other does.", "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "integer" }, "minItems": 1, "contains": { "type": "string" }, "maxContains": 1 },
+      "NoneNeeded": { "description": "The first item may be left out, as none need match.", "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "integer" }, "contains": { "type": "string" }, "minContains": 0, "maxContains": 1 },
+      "Alike": { "description": "Every item is of the schema contains gives.", "type": "array", "items": { "type": "string", "minLength": 2 }, "minItems": 1, "contains": { "type": "string", "minLength": 2 } },
+      "OfLength": { "description": "No more than maxItems match, but none may.", "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 3, "contains": { "minLength": 2 }, "maxContains": 3 },
+      "NotEmpty": { "description": "The empty array alone does not meet it: a length, which is no warning.", "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "integer" }, "contains": { "type": "string" }, "maxContains": 1 },
+      "NoneMatches": { "description": "No item matches false: no array is admitted, which the type does not say.", "type": "array", "items": { "type": "integer" }, "contains": false },
+      "NoSecond": { "description": "No item is second, so none is an integer: no array is admitted, which the type does not say.", "type": "array", "prefixItems": [{ "type": "string" }, false], "items": { "type": "integer" }, "contains": { "type": "integer" } },
+      "NoThird": { "description": "No item is third, as no array has three items at least and two at most.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "string" }, { "type": "array", "minItems": 3, "maxItems": 2 }], "items": { "type": "integer" }, "contains": { "type": "integer" } },
+      "Unmet": { "description": "None may match, and more than two.", "type": "array", "items": { "type": ["string", "integer"] }, "contains": { "type": "string" }, "maxContains": 2 },
+      "Scoped": {
+        "description": "An item is a string or an integer and contains asks for an integer: the same $dynamicRef reaches another schema.",
+        "allOf": [
+          { "$id": "https://example.com/mixed", "$ref": "https://example.com/lists#/$defs/of", "$defs": { "t": { "$dynamicAnchor": "T", "type": ["string", "integer"] } } },
+          { "$id": "https://example.com/integers", "$ref": "https://example.com/lists#/$defs/has", "$defs": { "t": { "$dynamicAnchor": "T", "type": "integer" } } }
+        ],
+        "$defs": {
+          "lists": {
+            "$id": "https://example.com/lists",
+            "$defs": {
+              "any": { "$dynamicAnchor": "T" },
+              "of": { "type": "array", "items": { "$dynamicRef": "#T" }, "minItems": 1 },
+              "has": { "type": "array", "contains": { "$dynamicRef": "#T" } }
+            }
+          }
+        }
+      },
+      "OneInteger": {
+        "$id": "https://example.com/one-integer",
+        "description": "Two items may be integers, and one alone may match.",
+        "$ref": "https://example.com/at-most-one",
+        "$defs": { "t": { "$dynamicAnchor": "T", "type": "integer" } }
+      },
+      "AtMostOne": {
+        "$id": "https://example.com/at-most-one",
+        "description": "No item is a boolean, which contains asks for here.",
+        "type": "array",
+        "items": { "type": ["string", "integer"] },
+        "contains": { "$dynamicRef": "#T" },
+        "minContains": 0,
+        "maxContains": 1,
+        "$defs": { "any": { "$dynamicAnchor": "T", "type": "boolean" } }
+      }
+    }
+  }
+}

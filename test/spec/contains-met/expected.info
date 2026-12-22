@@ -1,0 +1,3 @@
+#/components/schemas/OfPrefix: a list whose items differ by position is List<Object?> where its length varies
+#/components/schemas/NoneNeeded: a list whose items differ by position is List<Object?> where its length varies
+#/components/schemas/NotEmpty: a list whose items differ by position is List<Object?> where its length varies

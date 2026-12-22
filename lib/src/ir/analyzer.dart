@@ -57,7 +57,8 @@ final class Analyzer(
 
   late final Evaluations _evaluations = Evaluations(document, _conditionals);
 
-  late final Contains _contains = Contains(refuter, _evaluations);
+  /// What `contains` says of arrays.
+  late final Contains contains = Contains(refuter, _evaluations);
 
   late final UnionMembers _unionMembers = UnionMembers(document, _references);
 
@@ -778,7 +779,7 @@ final class Analyzer(
       }
       final read = asks && unread == null && !many;
       unevaluated = read ? [node.child('unevaluatedItems')] : const [];
-      if (read) said = _contains.unowedCounts(node);
+      if (read) said = contains.unowedCounts(node);
     }
     final own = ArrayFacet(
       items: items,
@@ -793,7 +794,7 @@ final class Analyzer(
       maxItems: maxItems,
     );
     if (!_version.isJsonSchema || !m.containsKey('contains')) return own;
-    return _contains.facet(node, m, own);
+    return contains.facet(node, m, own);
   }
 
   // `oneOf`: the values two members admit left out ([withoutShared]).
@@ -1872,7 +1873,7 @@ final class Analyzer(
     }
     if (info.array case final array? when array.unevaluated != null) {
       info = _counted(
-        info.copyWith(array: _contains.evaluated(array), meets: info.meets),
+        info.copyWith(array: contains.evaluated(array), meets: info.meets),
       );
     }
     final object = info.object;
@@ -2351,7 +2352,7 @@ final class Analyzer(
       if (ta == null) return true;
       if (ba.prefix.isNotEmpty || ba.closed) return true;
       // A maxItems that makes the target's contains said ([_mergeArrays]).
-      if (ba.maxItems != null && ta.unsaid.any(_contains.once)) return true;
+      if (ba.maxItems != null && ta.unsaid.any(contains.once)) return true;
       if (ba.contains.isNotEmpty ||
           ba.within.isNotEmpty ||
           ba.anyOf.isNotEmpty ||
@@ -2578,7 +2579,7 @@ final class Analyzer(
     }
     final minItems = atLeast(a.minItems, b.minItems);
     var unsaid = ArrayFacet.joinNodes(a.unsaid, b.unsaid);
-    var contains = [...a.contains, ...b.contains];
+    var matched = [...a.contains, ...b.contains];
     // A contains of one item at least that its schema's own keywords left
     // unsaid is said in the closed tuple they make met (see
     // [Contains.facet]).
@@ -2589,8 +2590,8 @@ final class Analyzer(
         !(maxItems != null && maxItems < (minItems ?? 0)) &&
         !(closed && (minItems ?? 0) > prefix.length);
     if (tuple) {
-      contains = [...contains, ...unsaid.where(_contains.once)];
-      unsaid = [...unsaid.where((c) => !_contains.once(c))];
+      matched = [...matched, ...unsaid.where(contains.once)];
+      unsaid = [...unsaid.where((c) => !contains.once(c))];
     }
     return ArrayFacet(
       items: items,
@@ -2607,7 +2608,7 @@ final class Analyzer(
       anyOf: [...a.anyOf, ...b.anyOf],
       minItems: minItems,
       maxItems: maxItems,
-      contains: contains,
+      contains: matched,
       within: [...a.within, ...b.within],
       matchless: matchless,
     );

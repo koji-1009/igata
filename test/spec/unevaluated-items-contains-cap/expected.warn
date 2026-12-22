@@ -15,6 +15,9 @@
 #/components/schemas/Many/anyOf/14/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/Many/anyOf/15/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/Many/anyOf/16/contains: contains is ignored: a Dart list does not say which items match
-#/components/schemas/Wide/contains: contains is ignored: a Dart list does not say which items match
-#/components/schemas/ManyPrefixes/contains: contains is ignored: a Dart list does not say which items match
-#/components/schemas/ManyLengths/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Wide/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Wide/anyOf/1/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ManyPrefixes/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ManyPrefixes/anyOf/1/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ManyLengths/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ManyLengths/anyOf/1/contains: contains is ignored: a Dart list does not say which items match

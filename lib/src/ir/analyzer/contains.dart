@@ -28,9 +28,10 @@ final class Contains(
 
   Listing get _listing => refuter.listing;
 
-  /// The keys of the `contains` [facet] leaves unsaid that ask for one
-  /// matching item at least, with no `maxContains` beside them.
-  final _once = <String>{};
+  /// What the `contains` and `maxContains` that [facet] leaves to the
+  /// lowering ask, by key ([Document.scopedKey]): the `contains`, and how many
+  /// items match it, from `minContains` to `maxContains`.
+  final _asked = <String, (Node contains, int min, int? max)>{};
 
   /// [own], the array the keywords of the schema [m] at [node] say, with
   /// what its `contains` asks: from `minContains` (1 where it is not given)
@@ -74,8 +75,9 @@ final class Contains(
       // No Dart type says it here; an `unevaluatedItems` around it can say
       // it, which the lowering warns where none does.
       unsaid = [containsNode, if (max != null) node.child('maxContains')];
-      // Said in a closed tuple the parts it is met with make.
-      if (min == 1 && max == null) _once.add(containsNode.key);
+    }
+    for (final keyword in contains.followedBy(unsaid)) {
+      _asked[document.scopedKey(keyword)] = (containsNode, min, max);
     }
     return ArrayFacet(
       items: own.items,
@@ -96,8 +98,66 @@ final class Contains(
   }
 
   /// Whether [keyword], a `contains` [ArrayFacet.unsaid] lists, asks for one
-  /// matching item at least, with no `maxContains` beside it ([_once]).
-  bool once(Node keyword) => _once.contains(keyword.key);
+  /// matching item at least, with no `maxContains` beside it: it is said in a
+  /// closed tuple the parts it is met with make.
+  bool once(Node keyword) {
+    final (_, min, max) = _asked[document.scopedKey(keyword)]!;
+    return min == 1 && max == null;
+  }
+
+  /// Whether [keyword], a `contains` or `maxContains` of [array], says no more
+  /// than a length, which is no warning: every array of some lengths meets it,
+  /// and none of the others does, as whether an item matches is told by its
+  /// place. ([ItemCounts] tells it by what the items are, for an
+  /// `unevaluatedItems`.) A `contains` says more where its `maxContains` does.
+  bool lengthOnly(ArrayFacet array, Node keyword) {
+    final (contains, min, max) = _asked[document.scopedKey(keyword)]!;
+    final marks = [for (final p in array.prefix) _marked(p, contains)];
+    final rest = array.closed ? false : _marked(array.items, contains);
+    final shortest = array.minItems ?? 0;
+    final longest = array.maxItems;
+    // From which length on [count] items match in every array ([sure]) or
+    // may in one; `null` where they do at none.
+    int? lengthOf(int count, {required bool sure}) {
+      bool matches(bool? mark) => sure ? mark == true : mark != false;
+      var length = 0;
+      var left = count;
+      while (left > 0 && length < marks.length) {
+        if (matches(marks[length])) left--;
+        length++;
+      }
+      return left == 0 || matches(rest) ? length + left : null;
+    }
+
+    if (max != null) {
+      final more = lengthOf(max + 1, sure: false);
+      if (more != null &&
+          (shortest >= more ||
+              (longest == null || longest >= more) &&
+                  lengthOf(max + 1, sure: true) != more)) {
+        return false;
+      }
+    }
+    if (keyword.key != contains.key) return true;
+    final enough = lengthOf(min, sure: true);
+    return enough != null &&
+        (longest == null || longest >= enough) &&
+        (shortest >= enough || lengthOf(min, sure: false) == enough);
+  }
+
+  /// Whether an item that meets [schemas] matches the schema [contains]:
+  /// also where one of them says the same, a `$ref` and a `$dynamicRef` in it
+  /// reaching the same; `null` where that is not told.
+  bool? _marked(List<Node> schemas, Node contains) {
+    if (contains.value == false) return false;
+    final same = schemas.any(
+      (s) =>
+          s.base == contains.base &&
+          (!document.readsScope || jsonEquals(s.scope, contains.scope)) &&
+          jsonEquals(s.value, contains.value),
+    );
+    return same ? true : _itemMark(schemas, contains);
+  }
 
   /// [a], the array facet of a schema whose parts are met, as the schemas
   /// it is met with see it: its `unevaluatedItems` types the items past
@@ -233,42 +293,43 @@ final class Contains(
   }
 
   /// Whether each item of [prefix] (the schemas each meets) matches the
-  /// schema [contains], where that is told: as [contains] admits every value
-  /// or none, as the kinds the item and it admit meet nowhere, as
-  /// [contains] says only kinds the item's are within, or as every value an
-  /// item's schema lists is or is not admitted. `null` where some is not
-  /// told. It reads no schema's type, which can be the array's own, still
-  /// being read. [contains] is not `false`, which matches no item:
-  /// `maxContains: 0` beside it says nothing ([_notContained]).
+  /// schema [contains] ([_itemMark]); `null` where some is not told.
   List<bool>? _itemMarks(List<List<Node>> prefix, Node contains) {
-    if (refuter.admitsEvery(contains)) return List.filled(prefix.length, true);
-    final s = document.enter(contains).map!;
-    final kinds = _listing.kindsAtMost(contains);
-    final kindOnly = s.keys.every((k) => k == 'type' || isAnnotation(k));
-    bool? mark(List<Node> schemas) {
-      var itemKinds = Kind.all;
-      for (final n in schemas) {
-        itemKinds &= _listing.kindsAtMost(n);
-      }
-      if (itemKinds & kinds == 0) return false;
-      if (kindOnly && itemKinds & ~kinds == 0) return true;
-      for (final n in schemas) {
-        final values = _listing.listed(n);
-        if (values == null) continue;
-        final verdicts = [for (final v in values) _acceptance.accepts(s, v)];
-        if (verdicts.every((v) => v == true)) return true;
-        if (verdicts.every((v) => v == false)) return false;
-      }
-      return null;
-    }
-
     final marks = <bool>[];
     for (final schemas in prefix) {
-      final m = mark(schemas);
+      final m = _itemMark(schemas, contains);
       if (m == null) return null;
       marks.add(m);
     }
     return marks;
+  }
+
+  /// Whether an item that meets [schemas] matches the schema [contains],
+  /// where that is told: as [contains] admits every value or none, as the
+  /// kinds the item and it admit meet nowhere, as [contains] says only kinds
+  /// the item's are within, or as every value an item's schema lists is or is
+  /// not admitted. It reads no schema's type, which can be the array's own,
+  /// still being read. [contains] is not `false`, which matches no item:
+  /// `maxContains: 0` beside it says nothing ([_notContained]).
+  bool? _itemMark(List<Node> schemas, Node contains) {
+    if (refuter.admitsEvery(contains)) return true;
+    final s = document.enter(contains).map!;
+    final kinds = _listing.kindsAtMost(contains);
+    var itemKinds = Kind.all;
+    for (final n in schemas) {
+      itemKinds &= _listing.kindsAtMost(n);
+    }
+    if (itemKinds & kinds == 0) return false;
+    final kindOnly = s.keys.every((k) => k == 'type' || isAnnotation(k));
+    if (kindOnly && itemKinds & ~kinds == 0) return true;
+    for (final n in schemas) {
+      final values = _listing.listed(n);
+      if (values == null) continue;
+      final verdicts = [for (final v in values) _acceptance.accepts(s, v)];
+      if (verdicts.every((v) => v == true)) return true;
+      if (verdicts.every((v) => v == false)) return false;
+    }
+    return null;
   }
 
   /// Of the schema at [node], whose `unevaluatedItems` is read: the
