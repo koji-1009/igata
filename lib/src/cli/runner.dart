@@ -399,9 +399,9 @@ final class _InitCommand(final _Runner app) extends Command<int> {
   }
 }
 
-/// Writes [files] (path → content), then prints `wrote <path>` for each.
+/// Writes [files] (path → content), printing `wrote <path>` for each as it
+/// is written, so that those before one that cannot be are named.
 int _write(CliIo io, Map<String, String> files) {
-  final written = <String>[];
   for (final entry in files.entries) {
     final shown = p.relative(entry.key, from: io.currentDirectory);
     try {
@@ -409,10 +409,7 @@ int _write(CliIo io, Map<String, String> files) {
     } on CliIoException catch (e) {
       throw _Failure(ExitCode.ioError.code, e.message, at: shown);
     }
-    written.add(shown);
-  }
-  for (final path in written) {
-    io.out.writeln('wrote $path');
+    io.out.writeln('wrote $shown');
   }
   return ExitCode.success.code;
 }

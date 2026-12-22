@@ -507,6 +507,9 @@ void main() {
         ..failingWrites.add('out/models.igata.dart');
       expect(await io.run(['generate', 'openapi.json', '-o', 'out']), 74);
       expect(io.stderr, 'out/models.igata.dart: permission denied\n');
+      // The files written before it are named.
+      expect(io.writtenByCommand.keys, ['out/api.dart']);
+      expect(io.stdout, 'wrote out/api.dart\n');
     });
   });
 

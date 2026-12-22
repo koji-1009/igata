@@ -11,7 +11,7 @@ igata init -o lib/api -a http                        # client.dart and http_fetc
 
 ### `generate`
 
-`generate` writes `api.dart`, `models.igata.dart` and `operations.igata.dart` in the output directory, making it as needed, and prints `wrote <path>` for each file on stdout (paths relative to the working directory).
+`generate` writes `api.dart`, `models.igata.dart` and `operations.igata.dart` in the output directory, making it as needed, and prints `wrote <path>` on stdout for each file once it is written (paths relative to the working directory).
 
 | Option | `igata.yaml` | Meaning |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 
 | 65 | an error in the document: syntax, a `$ref` that does not resolve, an unsupported version, a field OpenAPI requires that is missing or of the wrong kind, a referenced file that cannot be read |
 | 70 | a bug in igata |
 | 73 | `init` would overwrite a file |
-| 74 | a file cannot be written |
+| 74 | a file cannot be written; the files written before it are named on stdout |
 | 78 | the config file or the input document cannot be read: missing, not UTF-8, or (the config file) not valid |
 
 ## Messages
