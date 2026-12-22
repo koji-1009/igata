@@ -124,7 +124,7 @@ void main() {
       );
     });
 
-    test('by the keys the members of a member that is a union have', () {
+    test('by the member of a union it holds that admits it', () {
       expect(
         decode('{"target": {"name": "a", "size": 1}}').target,
         const IgataPresent<Target?>(Team(name: 'a', size: 1)),
@@ -135,7 +135,7 @@ void main() {
       );
     });
 
-    test('by them where the union is held: by another name, or in itself', () {
+    test('by it where the union is held: by another name, or in itself', () {
       for (final json in [
         {
           'owner': {'name': 'a', 'size': 1},
@@ -155,6 +155,18 @@ void main() {
       ]) {
         expect(encode(decode(jsonEncode(json))), json);
       }
+    });
+
+    test('by the keys of an object before a union that takes a string too', () {
+      // The objects of Named take it too, without its email.
+      final json = {
+        'contact': {'name': 'a', 'email': 'e'},
+      };
+      expect(encode(decode(jsonEncode(json))), json);
+      expect(
+        decode('{"contact": {"name": "a", "size": 1}}').contact,
+        const NamedObject2(name: 'a'),
+      );
     });
 
     test('by the keys the union of a property of it allows', () {

@@ -34,8 +34,17 @@
           "target": { "$ref": "#/components/schemas/Target" },
           "code": { "$ref": "#/components/schemas/Code" },
           "rule": { "$ref": "#/components/schemas/Rule" },
-          "message": { "$ref": "#/components/schemas/Message" }
+          "message": { "$ref": "#/components/schemas/Message" },
+          "contact": { "$ref": "#/components/schemas/Contact" }
         }
+      },
+      "Contact": { "anyOf": [{ "$ref": "#/components/schemas/Named" }, { "$ref": "#/components/schemas/Reachable" }] },
+      "Named": { "oneOf": [{ "type": "string" }, { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }] },
+      "Reachable": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "email": { "type": "string" }, "phone": { "type": "string" } },
+        "additionalProperties": false,
+        "oneOf": [{ "required": ["email"] }, { "required": ["phone"] }]
       },
       "Rule": { "oneOf": [{ "$ref": "#/components/schemas/UserRule" }, { "$ref": "#/components/schemas/TeamRule" }] },
       "UserRule": { "type": "object", "required": ["target"], "properties": { "target": { "$ref": "#/components/schemas/PlainUser" } } },
