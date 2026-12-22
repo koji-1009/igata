@@ -261,7 +261,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
   - an operation's request body: `CreateItemRequest`; its response: `GetReportResponse200` (`DeleteThingsResponseDefault`); the items of a stream: `WatchEventsResponse200Item`; a response header: `GetReportResponse200XMode`; a parameter: `ListOrgItemsFilter`; a body of several media types: `ReplaceItemBody`.
 
   An inline class or union that differs by view is, in the write view, the read view's name with `Input` where the read view is declared: `LoginDeviceInput` for the `device` of `LoginInput`. One that is the same in both views is named after where the read view has it (`LoginSize`). These are named after where they are in the write view all the same:
-  - an `enum`: `LoginInputMode`;
+  - an `enum`, but one made of a `oneOf` or `anyOf`: `LoginInputMode`;
   - a class or union that several schemas make, as of a property two `allOf` members declare, or one of several that one schema makes, as the object of `type: [object, string]`: `LoginInputOwnerObject1`;
   - an operation's body, and what is in it, made before a response refers to it: `AddNoteRequest`, `AddNoteRequestBy`.
 - **Members** (properties, parameters, response headers, server variables) are lowerCamelCase: `user_id` is `userId`, `ID` is `id`, `HTMLBody` is `htmlBody`, `+1` is `plus1`.
