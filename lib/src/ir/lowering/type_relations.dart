@@ -143,6 +143,12 @@ DartType unaliased(DartType type) {
   }
 }
 
+/// [type], a typedef of a declared type as that type.
+DartType declaredType(DartType type) => switch (unaliased(type)) {
+  final RefType declared => declared,
+  _ => type,
+};
+
 /// Whether [a] and [b] are alike, as [sameType] says.
 bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
   if (identical(a, b)) return true;
@@ -286,6 +292,18 @@ bool classAdmitsAll(ClassDecl a, ClassDecl b) {
   }
   return bOthers == null || admitsAll(a.additional ?? const AnyType(), bOthers);
 }
+
+/// Whether every object of the type [b], of a member of a union, is one of
+/// [a], another's: the same type, a map of any values, or a class that admits
+/// every object of a class.
+bool holdsObjects(DartType a, DartType b) =>
+    a == b ||
+    subsumes(a, b) ||
+    switch ((a, b)) {
+      (RefType(decl: final ClassDecl p), RefType(decl: final ClassDecl q)) =>
+        classAdmitsAll(p, q),
+      _ => false,
+    };
 
 /// The members a union lowered has, with their types, by the typedef
 /// made for what refers to it inside it: it admits what they admit.

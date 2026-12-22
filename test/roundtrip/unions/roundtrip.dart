@@ -56,6 +56,14 @@ void main() {
       );
     });
 
+    test('by the mapping where it names a member whose class is that of '
+        'another', () {
+      expect(
+        decode('{"sign": {"kind": "plain", "text": "a"}}').sign,
+        const Board(kind: 'plain', text: 'a'),
+      );
+    });
+
     test('by the keys it has where the mapping names no member', () {
       expect(
         decode('{"shape": {"kind": "triangle", "side": 2}}').shape,

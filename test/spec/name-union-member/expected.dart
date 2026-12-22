@@ -8,6 +8,7 @@ class Account {
   AccountFrame? frame;
   Look? look;
   History? history;
+  AccountSettingsCover? print;
 }
 
 class AccountSettingsTheme implements AccountSettingsThemeOrString {
@@ -52,6 +53,10 @@ sealed class AccountCoverOrString { // oneOf
   AccountCoverOrStringString(String),
 }
 
+class AccountSettingsCover {
+  int? pages;
+}
+
 /// Settings
 class AccountInput {
   AccountSettingsTheme? theme;
@@ -61,6 +66,7 @@ class AccountInput {
   AccountFrameInput? frame;
   Look? look;
   History? history;
+  AccountSettingsCover? print;
 }
 
 enum AccountInputMode {
@@ -76,6 +82,8 @@ class AccountFrameInput {
 class Page {
   PageLayoutGridOrString? grid;
   String? note;
+  PageMargin? margin;
+  PageScale? scale;
 }
 
 sealed class PageLayoutGridOrString { // oneOf
@@ -90,6 +98,27 @@ class PageLayout {
 class PageLayoutGrid implements PageLayoutGridOrString {
   int? columns;
 }
+
+class PageMargin {
+  int? left;
+}
+
+sealed class PageScale { // oneOf
+  PageScaleObject1,
+  PageScaleObject2,
+}
+
+class PageScaleObject1 implements PageScale {
+  /// Minimum: `1`
+  int? by;
+}
+
+class PageScaleObject2 implements PageScale {
+  /// Maximum: `9`
+  int? by;
+}
+
+typedef PageLayoutMargin = int;
 
 class Person {
   String? name;
@@ -115,7 +144,12 @@ class Step {
 
 class Plan {
   Step? step;
-  String? note;
+  PlanMode? mode;
+}
+
+enum PlanMode {
+  walk('walk'),
+  ride('ride'),
 }
 
 class AuthorObject1 {
@@ -187,3 +221,32 @@ class LabelObject2 implements Label {
 }
 
 typedef LabelInput = LabelObject1;
+
+/// Cell
+class RowItem {
+  String? id;
+  String? text;
+}
+
+typedef Row = List<RowItem>;
+
+/// Cell
+class RowItemInput {
+  String? text;
+}
+
+typedef RowInput = List<RowItemInput>;
+
+class Turn(TurnItem1 item1, Robot item2);
+
+enum TurnItem1 {
+  left('left'),
+  right('right'),
+}
+
+class TurnInput(TurnInputItem1 item1, RobotInput item2);
+
+enum TurnInputItem1 {
+  left('left'),
+  right('right'),
+}
