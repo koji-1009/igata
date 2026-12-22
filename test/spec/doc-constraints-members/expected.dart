@@ -48,6 +48,63 @@ class Entry {
 /// Min properties: `1`
 typedef EntryInput = Entry;
 
+sealed class Parcel { // anyOf
+  ParcelObject1,
+  ParcelObject3,
+}
+
+class ParcelObject1 implements Parcel {
+  String? code;
+  IgataOmittable<Object?> id;
+}
+
+class ParcelObject3 implements Parcel {
+  String? code;
+  String? at;
+}
+
+typedef ParcelInput = ParcelObject1;
+
+class Stop {
+  StopPlace? place;
+}
+
+class StopPlace {
+  String? code;
+}
+
+sealed class Leg { // anyOf
+  LegList1,
+  LegList2,
+}
+
+/// Min items: `1`
+class LegList1(LegList1Item1 item1) implements Leg;
+
+class LegList1Item1 {
+  LegList1Item1Place? place;
+}
+
+class LegList1Item1Place {
+  String? code;
+  String? zone;
+}
+
+/// Min items: `1`
+class LegList2(LegList2Item1 item1) implements Leg;
+
+class LegList2Item1 {
+  LegList2Item1Place? place;
+  String? at;
+}
+
+class LegList2Item1Place {
+  String? code;
+  String? zone;
+}
+
+typedef LegInput = LegList1;
+
 class Route(RouteItem1 item1, List<RouteItem2Item> item2, RouteItem3 item3, Person item4);
 
 class RouteItem1 {
