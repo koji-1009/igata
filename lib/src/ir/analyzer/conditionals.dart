@@ -39,15 +39,15 @@ final class Conditionals(
 
   /// How the schema [m] at [node] reads its `if` / `then` / `else`: the
   /// value is as `then` says where `if` admits it, and as `else` says where
-  /// it does not (kanagata's `conditionalParts`), where a Dart type says the
-  /// values `if` does not admit ([Refuter.refuted]) of the kinds the schema
-  /// and `else` are (`Analyzer.restrict`); else `else` is read for every
-  /// value. Where both parts can be objects, or both arrays, Dart has no
-  /// type for them apart (no union of the shapes of one kind made from
-  /// them); there, and where `if` and `then` are all there is and the
-  /// values `if` does not admit are not said, it is ignored (`null`;
-  /// [warn]). Read from the kinds the schema, `if`, `then` and `else` admit
-  /// at most ([Listing.kindsAtMost]), before they are read.
+  /// it does not, where a Dart type says the values `if` does not admit
+  /// ([Refuter.refuted]) of the kinds the schema and `else` are
+  /// (`Analyzer.restrict`); else `else` is read for every value. Where both
+  /// parts can be objects, or both arrays, Dart has no type for them apart
+  /// (no union of the shapes of one kind made from them); there, and where
+  /// `if` and `then` are all there is and the values `if` does not admit are
+  /// not said, it is ignored (`null`; [warn]). Read from the kinds the
+  /// schema, `if`, `then` and `else` admit at most ([Listing.kindsAtMost]),
+  /// before they are read.
   Conditional? of(Node node, Map<String, Object?> m) {
     if (!asks(m)) return null;
     final here = document.enter(node);

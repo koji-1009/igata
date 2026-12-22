@@ -36,12 +36,12 @@ final class Contains(
   /// what its `contains` asks: from `minContains` (1 where it is not given)
   /// to `maxContains` items that match it. A Dart type says how many where
   /// every item matches; that none does where what `contains` admits is
-  /// said (kanagata's `notContained`); with `maxContains: 0`, how long the
-  /// array is where its `unevaluatedItems: false` closes it past the prefix
-  /// and which prefix items match is told; and which where one item matches
-  /// it in a closed tuple, which the lowering reads. An `unevaluatedItems:
-  /// false` beside it, with nothing else that evaluates, makes the items
-  /// past the prefix those `contains` admits. A warning where it says more.
+  /// said; with `maxContains: 0`, how long the array is where its
+  /// `unevaluatedItems: false` closes it past the prefix and which prefix
+  /// items match is told; and which where one item matches it in a closed
+  /// tuple, which the lowering reads. An `unevaluatedItems: false` beside
+  /// it, with nothing else that evaluates, makes the items past the prefix
+  /// those `contains` admits. A warning where it says more.
   ArrayFacet facet(Node node, Map<String, Object?> m, ArrayFacet own) {
     final containsNode = node.child('contains');
     final min = countOf(m['minContains']) ?? 1;
@@ -106,10 +106,10 @@ final class Contains(
   /// them and the keyword admits none, they match that `contains`, and
   /// where the `contains` is one of the schema's (not another `anyOf`
   /// member's) and whether each item before them matches it is told, its
-  /// `minContains` and `maxContains` bound the length (kanagata's
-  /// `unevaluatedItems`). The facet evaluates every item then: the
-  /// `contains` it has are nothing to an `unevaluatedItems` around it, and
-  /// those the keyword says are no warning.
+  /// `minContains` and `maxContains` bound the length. The facet evaluates
+  /// every item then: the `contains` it has are nothing to an
+  /// `unevaluatedItems` around it, and those the keyword says are no
+  /// warning.
   ArrayFacet evaluated(ArrayFacet a) {
     final schemas = a.unevaluated!;
     var items = a.items;
@@ -233,14 +233,13 @@ final class Contains(
   }
 
   /// Whether each item of [prefix] (the schemas each meets) matches the
-  /// schema [contains], where that is told (kanagata's `prefixMarks`): as
-  /// [contains] admits every value or none, as the kinds the item and it
-  /// admit meet nowhere, as [contains] says only kinds the item's are
-  /// within, or as every value an item's schema lists is or is not
-  /// admitted. `null` where some is not told. It reads no schema's type,
-  /// which can be the array's own, still being read. [contains] is not
-  /// `false`, which matches no item: `maxContains: 0` beside it says
-  /// nothing ([_notContained]).
+  /// schema [contains], where that is told: as [contains] admits every value
+  /// or none, as the kinds the item and it admit meet nowhere, as
+  /// [contains] says only kinds the item's are within, or as every value an
+  /// item's schema lists is or is not admitted. `null` where some is not
+  /// told. It reads no schema's type, which can be the array's own, still
+  /// being read. [contains] is not `false`, which matches no item:
+  /// `maxContains: 0` beside it says nothing ([_notContained]).
   List<bool>? _itemMarks(List<List<Node>> prefix, Node contains) {
     if (refuter.admitsEvery(contains)) return List.filled(prefix.length, true);
     final s = document.enter(contains).map!;
@@ -475,7 +474,7 @@ bool _sameBools(List<bool> a, List<bool> b) {
 
 /// The fewest and most items of the arrays whose matching items are from
 /// [min] to [max], where [marks] say which of the first items match and
-/// every item past them does (kanagata's `containsCount`).
+/// every item past them does.
 (int, int?) _containsCount(List<bool> marks, int min, int? max) {
   final length = marks.length;
   int matching(int n) => marks.take(n).where((m) => m).length;

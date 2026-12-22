@@ -43,8 +43,8 @@ bool asksOfRest(Object? schema) =>
 /// Whether keyword [k] says nothing of the values a schema admits.
 bool isAnnotation(String k) => _annotations.contains(k) || k.startsWith('x-');
 
-/// Whether keyword [k] is an annotation in kanagata's narrow sense: one
-/// that neither identifies a schema nor chooses a view.
+/// Whether keyword [k] is an annotation that neither identifies a schema
+/// nor chooses a view.
 bool isPlainAnnotation(String k) =>
     _plainAnnotations.contains(k) || k.startsWith('x-');
 
@@ -234,7 +234,7 @@ const _arrayAsking31 = [
 ];
 
 /// The keywords of objects that make a schema of several kinds an object
-/// too, though not one of one kind (kanagata's `makes: member`).
+/// too, though not one of one kind.
 const objectMemberKeywords = [
   'dependentRequired',
   'dependentSchemas',

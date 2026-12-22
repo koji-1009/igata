@@ -1,8 +1,8 @@
-// Generates clients for public OpenAPI documents at pinned commits, those
-// kanagata checks, with the CLI compiled ahead of time, and prints how long
-// each run takes; checks that each document's YAML form gives the files its
-// JSON form gives, and that those have no diagnostics in a package with the
-// recommended lints and strict analysis, but HTML in doc comments.
+// Generates clients for public OpenAPI documents at pinned commits, with the
+// CLI compiled ahead of time, and prints how long each run takes; checks that
+// each document's YAML form gives the files its JSON form gives, and that
+// those have no diagnostics in a package with the recommended lints and
+// strict analysis, but HTML in doc comments.
 //
 //   dart run tool/real_specs.dart
 //

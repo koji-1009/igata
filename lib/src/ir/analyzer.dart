@@ -255,8 +255,7 @@ final class Analyzer(
   /// What the schema at [node] admits, with the `if` / `then` / `else` that
   /// decides what is left to its `unevaluatedProperties` /
   /// `unevaluatedItems` read part by part, each part with what it
-  /// evaluates (design: if / then / else): `null` where they are not read so
-  /// ([_decided]).
+  /// evaluates: `null` where they are not read so ([_decided]).
   Info? _readPerPart(Node node) {
     final key = cacheKey(node);
     _perPart.add(key);
@@ -765,7 +764,7 @@ final class Analyzer(
         );
       }
       // The cases of what evaluates the items are read, past those of
-      // `contains` (kanagata's `itemCases`), where they are not too many.
+      // `contains`, where they are not too many.
       final ev = asks && unread == null
           ? _evaluations.itemsEvaluated(node, top: true)
           : null;
@@ -1192,17 +1191,16 @@ final class Analyzer(
 
   /// [met], what the schema at [node] admits, with the `if` / `then` /
   /// `else` of the schema at [c] read where its parts, each met with [met]
-  /// and with what it evaluates ([_evaluated]), make one Dart type (design:
-  /// if / then / else): the other where one admits no value, as an anyOf
-  /// where they are lists of one list type ([listsMerge]), and as a union
-  /// of a class each where they and [met] are objects alone
-  /// ([objectsAlone]), documented by `then` and `else`. The part
-  /// of `else` has the values `if` does not admit ([refuted]); where no
-  /// Dart type says them, every value, with a warning where it has one `if`
-  /// may admit ([_ifAdmitsNoneOf]), which without `else` is the schema: not
-  /// read. Each said by a Dart type (nothing in them is ignored with a
-  /// warning); `null` where they do not make one. Checked without keeping
-  /// what it reads.
+  /// and with what it evaluates ([_evaluated]), make one Dart type: the
+  /// other where one admits no value, as an anyOf where they are lists of
+  /// one list type ([listsMerge]), and as a union of a class each where they
+  /// and [met] are objects alone ([objectsAlone]), documented by `then` and
+  /// `else`. The part of `else` has the values `if` does not admit
+  /// ([refuted]); where no Dart type says them, every value, with a warning
+  /// where it has one `if` may admit ([_ifAdmitsNoneOf]), which without
+  /// `else` is the schema: not read. Each said by a Dart type (nothing in
+  /// them is ignored with a warning); `null` where they do not make one.
+  /// Checked without keeping what it reads.
   Info? _partsRead(Node node, Node c, Info met, ValueSet? refuted) {
     final m = c.map!;
     final ifNode = c.child('if');
@@ -1892,12 +1890,12 @@ final class Analyzer(
     );
   }
 
-  // `dependentRequired` and `dependentSchemas` (design: キーの依存).
+  // `dependentRequired` and `dependentSchemas`.
 
   /// [info], what the schema [m] admits, without the keys its
   /// `dependentRequired` makes require a key no object has ([_neverHas]):
   /// no object has them either, nor, where one is required, is there an
-  /// object (design: キーの依存).
+  /// object.
   Info _dependentAbsent(Map<String, Object?> m, Info info) {
     final required = m['dependentRequired'];
     if (!_version.isJsonSchema ||
@@ -1930,19 +1928,19 @@ final class Analyzer(
 
   /// [info], what the schema [m] at [node] admits, with what its
   /// `dependentRequired` and then its `dependentSchemas` ask of the objects
-  /// with each key (design: キーの依存): of each case of which keys are
-  /// there, in order and those without a key first, a class of the objects
-  /// without the keys it leaves out and with those it has as they ask (the
-  /// keys listed, the schema met), in an anyOf; a case that requires a key
-  /// it leaves out is none, and one whose objects another's are among by
-  /// what the keys ask is left out (the first of those alike kept). A key
-  /// every object has asks of every object. A key asks nothing where no
-  /// object has it ([_neverHas]), where every object has the keys it lists,
-  /// and where its schema admits every object or says only what no Dart
-  /// type says ([_asksNothingOf]). A key that makes the cases more than 1000
-  /// is not read, nor is any after it, with a note at each. The values of
-  /// other kinds pass the keys: with them, a union of the classes and those
-  /// values, which says its kinds where [info] does.
+  /// with each key: of each case of which keys are there, in order and those
+  /// without a key first, a class of the objects without the keys it leaves
+  /// out and with those it has as they ask (the keys listed, the schema
+  /// met), in an anyOf; a case that requires a key it leaves out is none,
+  /// and one whose objects another's are among by what the keys ask is left
+  /// out (the first of those alike kept). A key every object has asks of
+  /// every object. A key asks nothing where no object has it ([_neverHas]),
+  /// where every object has the keys it lists, and where its schema admits
+  /// every object or says only what no Dart type says ([_asksNothingOf]). A
+  /// key that makes the cases more than 1000 is not read, nor is any after
+  /// it, with a note at each. The values of other kinds pass the keys: with
+  /// them, a union of the classes and those values, which says its kinds
+  /// where [info] does.
   Info _dependentKeys(Node node, Map<String, Object?> m, Info info) {
     if (!_version.isJsonSchema) return info;
     // Each key: its keyword, where it is, the keys it lists (of

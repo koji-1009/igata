@@ -85,10 +85,10 @@ final class ArrayItems(
   }
 
   /// [array], [info]'s, where an item at least matches each of its
-  /// `contains` (kanagata's `matchedOne`): the tuple of the one place such
-  /// an item can be at, where its tuple is closed and there is one; `null`
-  /// where there is none, which no array is. Where it is at one of several,
-  /// which no Dart type says, that `contains` is ignored, with a warning.
+  /// `contains`: the tuple of the one place such an item can be at, where
+  /// its tuple is closed and there is one; `null` where there is none, which
+  /// no array is. Where it is at one of several, which no Dart type says,
+  /// that `contains` is ignored, with a warning.
   ArrayFacet? matchedOne(Info info, ArrayFacet array) {
     var current = ArrayFacet(
       items: array.items,

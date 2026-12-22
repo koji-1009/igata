@@ -1,9 +1,8 @@
 /// Which counts of `contains` an array schema's Dart type owes a warning:
-/// those but for which the schema admits an array of a length it admits
-/// (design.md: contains / maxContains は意味で帰属させる). Read over arrays
-/// whose items are of classes: what a value of each matches of the item
-/// schemas (`prefixItems`, `items`, `contains` and `unevaluatedItems`
-/// items), by the schemas' ids.
+/// those but for which the schema admits an array of a length it admits.
+/// Read over arrays whose items are of classes: what a value of each matches
+/// of the item schemas (`prefixItems`, `items`, `contains` and
+/// `unevaluatedItems` items), by the schemas' ids.
 library;
 
 /// What a schema asks of arrays and what it evaluates of their items.

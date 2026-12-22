@@ -305,7 +305,7 @@ final class Acceptance(
   /// values (`enum`, `const`), each with where it is: those it lists that
   /// its other keywords admit, where they decide each ([accepts]; `not: {
   /// const: a, type: string }`). `not: { not: { not: X } }` is `not: X`.
-  /// `null` for any other `not` (kanagata's `excluded`).
+  /// `null` for any other `not`.
   List<(Object?, Node)>? notValues(Node node) {
     var notNode = node.child('not');
     var n = notNode.value;

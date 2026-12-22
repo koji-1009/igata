@@ -79,8 +79,8 @@ final class Evaluations(
   /// wherever they do ([_keysAnyway]); in it or in a schema its `allOf`,
   /// `oneOf`, `anyOf`, references and the part of an `if` / `then` /
   /// `else` every object matches ([Conditionals.parts]) reach (not past one
-  /// that evaluates every key); `null` where none does (kanagata's
-  /// `ifAdds`). Read [perPart] as [unreadKeys] says.
+  /// that evaluates every key); `null` where none does. Read [perPart] as
+  /// [unreadKeys] says.
   String? _unreadKeys(
     Node node,
     Set<String> named,
@@ -244,8 +244,8 @@ final class Evaluations(
   /// that apply wherever they do evaluate ([itemsEvaluated]); in it or in
   /// a schema its `allOf`, `oneOf`, `anyOf`, references and the part of an
   /// `if` / `then` / `else` every array matches ([Conditionals.parts])
-  /// reach (not past one that evaluates every item); `null` where none does
-  /// (kanagata's `ifAdds`). Read [perPart] as [unreadKeys] says.
+  /// reach (not past one that evaluates every item); `null` where none
+  /// does. Read [perPart] as [unreadKeys] says.
   String? _unreadItems(
     Node node,
     Set<String> visiting, {
@@ -335,9 +335,8 @@ final class Evaluations(
   }
 
   /// What the schema at [node] evaluates of the items of an array wherever
-  /// it matches (kanagata's `evaluates`, for items): its own
-  /// `unevaluatedItems` too unless it is the schema they are read for
-  /// ([top]).
+  /// it matches: its own `unevaluatedItems` too unless it is the schema they
+  /// are read for ([top]).
   ItemsEvaluated itemsEvaluated(Node node, {required bool top}) {
     final ev = ItemsEvaluated();
     final here = document.enter(node);
@@ -385,11 +384,10 @@ final class Evaluations(
   }
 }
 
-/// What a schema evaluates of the items of an array wherever it matches
-/// (kanagata's `Evaluated`, for items): the first [length], every one
-/// ([rest]), those the `contains` of the schemas [contained] match; and
-/// what its `oneOf` / `anyOf` members evaluate where they match
-/// ([branches]).
+/// What a schema evaluates of the items of an array wherever it matches:
+/// the first [length], every one ([rest]), those the `contains` of the
+/// schemas [contained] match; and what its `oneOf` / `anyOf` members
+/// evaluate where they match ([branches]).
 final class ItemsEvaluated {
   /// How many items from the first it evaluates.
   int length = 0;
@@ -420,9 +418,8 @@ final class ItemsEvaluated {
       branches.any((b) => b.evaluatesPast(prefix));
 
   /// Whether what evaluates the items of a value it is read for makes more
-  /// than 1000 cases (kanagata's `itemCases`): where it matches, and where
-  /// each set of branches whose `contains` evaluates and one other branch
-  /// match.
+  /// than 1000 cases: where it matches, and where each set of branches whose
+  /// `contains` evaluates and one other branch match.
   bool get manyCases {
     final branches = _branchCounting(this, contained: false);
     final counting = branches.where((c) => c).length;
@@ -437,7 +434,7 @@ final class ItemsEvaluated {
 
 /// Each branch of [ev], at any depth, as whether a `contains` evaluates
 /// where it matches: its own, or one of the branches it is in
-/// ([contained]) (kanagata's `evaluatingItems`).
+/// ([contained]).
 List<bool> _branchCounting(ItemsEvaluated ev, {required bool contained}) => [
   for (final b in ev.branches) ...[
     contained || b.contained.isNotEmpty,
