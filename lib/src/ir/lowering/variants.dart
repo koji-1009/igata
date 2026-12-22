@@ -10,6 +10,7 @@ import '../nominal_ir.dart';
 import '../semantics_ir.dart';
 import '../value_sets.dart';
 import 'object_keys.dart';
+import 'type_relations.dart';
 import 'view.dart';
 
 /// Reads the members of unions.
@@ -310,6 +311,39 @@ DecodeShape commonShape(List<DecodeShape> shapes) {
     fixed: fixed ?? const {},
     forbidden: forbidden ?? const {},
   );
+}
+
+/// Whether a value may be tried as two variants of [union] that both hold
+/// values of [union]: of one kind, and not told apart by their keys, or one
+/// the discriminator names, which is tried whatever its keys are.
+bool holdsItselfTwice(UnionDecl union) {
+  final values = {for (final v in union.variants) ...v.discriminatorValues};
+  // Whether an object the discriminator names [v] for may be of [w]'s keys.
+  bool named(VariantDecl v, VariantDecl w) {
+    final value = w.shape.fixed[union.discriminator];
+    return value == null
+        ? v.discriminatorValues.isNotEmpty || v.discriminatorDefault
+        : v.discriminatorValues.contains(value) ||
+              v.discriminatorDefault && !values.contains(value);
+  }
+
+  return const [Kind.object, Kind.array].any((kind) {
+    bool together(VariantDecl v, VariantDecl w) =>
+        !identical(v, w) &&
+        (kind != Kind.object ||
+            !v.shape.apart(w.shape) ||
+            named(v, w) ||
+            named(w, v));
+    final ofKind = [
+      for (final v in union.variants)
+        if (v.shape.kinds & kind != 0) v,
+    ];
+    final holding = [
+      for (final v in ofKind)
+        if (ofKind.any((w) => together(v, w)) && holds(v.type, union)) v,
+    ];
+    return holding.any((v) => holding.any((w) => together(v, w)));
+  });
 }
 
 /// [variants] with each before those it is within, else in document

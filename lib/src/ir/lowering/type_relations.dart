@@ -13,6 +13,26 @@ List<Decl> declsReached(
   Iterable<DartType> used,
   List<Decl> decls,
 ) {
+  final reached = Set<Decl>.identity()
+    ..addAll(_reached(roots, used, implemented: true));
+  return [
+    for (final d in decls)
+      if (reached.contains(d)) d,
+  ];
+}
+
+/// Whether a value of [type] may hold one of [union], or be one.
+bool holds(DartType type, UnionDecl union) =>
+    _reached(const [], [type], implemented: false).contains(union);
+
+/// The declarations [roots] and the types [used] reach, as they are found:
+/// what their values hold and, where [implemented], the unions they are
+/// variants of.
+Iterable<Decl> _reached(
+  Iterable<Decl> roots,
+  Iterable<DartType> used, {
+  required bool implemented,
+}) sync* {
   final seen = Set<Decl>.identity();
   final queue = [...roots];
   void visit(DartType type) {
@@ -34,6 +54,7 @@ List<Decl> declsReached(
   while (queue.isNotEmpty) {
     final decl = queue.removeLast();
     if (!seen.add(decl)) continue;
+    yield decl;
     switch (decl) {
       case ClassDecl():
         for (final f in decl.fields) {
@@ -41,12 +62,12 @@ List<Decl> declsReached(
         }
         if (decl.additional case final additional?) visit(additional);
         // The unions it is a variant of are what it implements.
-        queue.addAll(decl.unions);
+        if (implemented) queue.addAll(decl.unions);
       case UnionDecl():
         for (final v in decl.variants) {
           visit(v.type);
         }
-        queue.addAll(decl.unions);
+        if (implemented) queue.addAll(decl.unions);
       case AliasDecl():
         visit(decl.target);
       case HolderDecl():
@@ -54,13 +75,9 @@ List<Decl> declsReached(
       case TupleDecl():
         decl.items.forEach(visit);
       case EnumDecl():
-        queue.addAll(decl.unions);
+        if (implemented) queue.addAll(decl.unions);
     }
   }
-  return [
-    for (final d in decls)
-      if (seen.contains(d)) d,
-  ];
 }
 
 /// [type], nullable as [nullable] says.

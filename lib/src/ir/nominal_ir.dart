@@ -373,6 +373,21 @@ final class const DecodeShape({
     }
     return true;
   }
+
+  /// Whether no object passes the checks of both this and [other]: they fix a
+  /// key to different values, or one requires a key the other does not allow.
+  bool apart(DecodeShape other) =>
+      fixed.entries.any(
+        (e) =>
+            other.fixed.containsKey(e.key) &&
+            !jsonEquals(e.value, other.fixed[e.key]),
+      ) ||
+      required.any(other._excludes) ||
+      other.required.any(_excludes);
+
+  /// Whether an object with [key] does not pass the checks.
+  bool _excludes(String key) =>
+      forbidden.contains(key) || !(allowed?.contains(key) ?? true);
 }
 
 /// A variant of a union.
@@ -423,6 +438,11 @@ final class UnionDecl(
 
   /// The discriminator's property, if any.
   String? discriminator;
+
+  /// Whether a value may be tried as two variants that both hold values of
+  /// the union: decoding then keeps what it decoded those to, as decoding
+  /// them again for each variant, at each level, would never end.
+  bool keepsDecoded = false;
 
   /// Unions it is a variant of: its variants are theirs too.
   final List<UnionDecl> unions = [];
