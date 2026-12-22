@@ -209,7 +209,7 @@ final class Codec({
         return '{for (final MapEntry(key: $k, value: $x) in $value.entries) '
             '$k: ${encode(item, x)}}';
       case RefType(:final decl):
-        if (decl is AliasDecl) return encode(decl.target, value);
+        if (decl is AliasDecl) return encode(_nonNull(decl.target), value);
         return '$value.toJson()';
       default:
         return value;

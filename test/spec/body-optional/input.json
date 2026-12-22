@@ -22,6 +22,27 @@
         "requestBody": { "required": false, "content": { "application/json": {} } },
         "responses": { "204": { "description": "ok" } }
       }
+    },
+    "/renames": {
+      "post": {
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Renames" } } } },
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Rename": {
+        "type": "object",
+        "required": ["from", "to"],
+        "properties": { "from": { "type": "string" }, "to": { "type": "string" } }
+      },
+      "Renames": {
+        "description": "A typedef that admits null says ? itself.",
+        "type": "array",
+        "nullable": true,
+        "items": { "$ref": "#/components/schemas/Rename" }
+      }
     }
   }
 }

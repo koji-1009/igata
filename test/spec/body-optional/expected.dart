@@ -1,3 +1,11 @@
+class Rename {
+  required String from;
+  required String to;
+}
+
+/// A typedef that admits null says ? itself.
+typedef Renames = List<Rename>?;
+
 class PutItemsRequest {
   String? name;
 }
@@ -32,5 +40,16 @@ mutation patchItems: PatchItemsOperation -> PatchItemsResult {
   unexpected PatchItemsResultUnexpected;
   other PatchItemsResultOther;
   future PatchItemsResultFuture;
+  dataOrThrow: void;
+}
+
+// POST /renames
+mutation postRenames: PostRenamesOperation -> PostRenamesResult {
+  Renames body; // application/json
+  /// ok
+  204 PostRenamesResult204;
+  unexpected PostRenamesResultUnexpected;
+  other PostRenamesResultOther;
+  future PostRenamesResultFuture;
   dataOrThrow: void;
 }

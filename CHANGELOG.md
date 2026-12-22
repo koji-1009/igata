@@ -1,3 +1,7 @@
+## Unreleased
+
+- An optional request body whose schema is a named one that admits `null` and is a `typedef` (`typedef Names = List<Name>?`) is encoded without a check for `null` that `dart analyze` reports.
+
 ## 0.2.3
 
 - The README is shorter: what igata does, how to install it and call an API, with links to `doc/` for the rest. The details it dropped were already in `doc/`.
