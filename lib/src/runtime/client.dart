@@ -101,9 +101,12 @@ final class IgataRawResponse({
   final Uint8List body = body ?? Uint8List(0);
 
   /// The values of a header joined with `, `, or `null` when it was not sent.
+  /// Those of `set-cookie`, which hold commas, are lines of their own.
   String? header(String name) {
-    final values = headers[name.toLowerCase()];
-    return values == null || values.isEmpty ? null : values.join(', ');
+    final key = name.toLowerCase();
+    final values = headers[key];
+    if (values == null || values.isEmpty) return null;
+    return values.join(key == 'set-cookie' ? '\n' : ', ');
   }
 
   /// The media type of the body (`content-type`), or `null`.
@@ -2595,12 +2598,21 @@ List<T> igataRequiredPartHeaderList<T>(
 /// The parts of a header's text between commas, each trimmed: `1, 2` is
 /// `1` and `2`. A comma inside the JSON text of an array or object does not
 /// split it (`["a","b,c"],[]` is two parts), and an empty text has none.
-/// Where [decode] (OpenAPI 3.0 and 3.1), each part is percent-decoded.
-List<String> igataHeaderParts(String text, {bool decode = false}) {
+/// Where [lines] (`Set-Cookie`), its parts are its lines. Where [decode]
+/// (OpenAPI 3.0 and 3.1), each part is percent-decoded.
+List<String> igataHeaderParts(
+  String text, {
+  bool lines = false,
+  bool decode = false,
+}) {
   if (decode) {
-    return [for (final part in igataHeaderParts(text)) igataHeaderDecode(part)];
+    return [
+      for (final part in igataHeaderParts(text, lines: lines))
+        igataHeaderDecode(part),
+    ];
   }
   if (text.trim().isEmpty) return [];
+  if (lines) return text.split('\n');
   final parts = <String>[];
   var depth = 0;
   var quoted = false;
@@ -2630,15 +2642,17 @@ List<String> igataHeaderParts(String text, {bool decode = false}) {
 
 /// The keys and values of a header's text: its parts in pairs
 /// (`R,100,G,200`), or, where [explode], its `key=value` parts
-/// (`R=100,G=200`); each key and value percent-decoded where [decode]
-/// (OpenAPI 3.0 and 3.1, whose `simple` style is RFC 6570's).
+/// (`R=100,G=200`), its parts as [igataHeaderParts] makes them; each key and
+/// value percent-decoded where [decode] (OpenAPI 3.0 and 3.1, whose `simple`
+/// style is RFC 6570's).
 Map<String, String> igataHeaderFields(
   String text, {
   bool explode = false,
+  bool lines = false,
   bool decode = false,
 }) {
   String dec(String s) => decode ? igataHeaderDecode(s) : s;
-  final parts = igataHeaderParts(text);
+  final parts = igataHeaderParts(text, lines: lines);
   final fields = <String, String>{};
   if (explode) {
     for (final part in parts) {

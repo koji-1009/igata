@@ -57,6 +57,8 @@ void main() {
       request.response
         ..statusCode = 201
         ..headers.set('x-echo', 'a')
+        ..headers.add('set-cookie', 'a=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT')
+        ..headers.add('set-cookie', 'b=2; Path=/')
         ..add(body);
       await request.response.close();
     });
@@ -94,6 +96,16 @@ void main() {
         expect(request.headers['x-a'], 'b');
         expect(request.headers['content-length'], '6');
         expect(utf8.decode(request.body), 'héllo');
+      });
+
+      test('returns each set-cookie of several, whose dates have a comma', () async {
+        final response = await fetch()(
+          IgataRawRequest(method: 'GET', url: url('/session')),
+        );
+        expect(response.headers['set-cookie'], [
+          'a=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT',
+          'b=2; Path=/',
+        ]);
       });
 
       test('sends a stream of a known length with it', () async {

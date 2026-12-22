@@ -49,7 +49,7 @@ Every request goes through one function, which sends an `IgataRawRequest` and re
   - `body`, a `Uint8List`, empty when there is none;
   - `bodyStream`, a `Stream<List<int>>` of the body as it arrives, in place of `body`, where the request asked for it with `streamResponse`; it can be read once.
 
-  `header(name)` joins a header's values with `, `, and `contentType` is `header('content-type')`. Its `toString` is `IgataRawResponse(200, 12 bytes)`, or `IgataRawResponse(200, stream)`.
+  `header(name)` joins a header's values with `, `, but `set-cookie`'s, which hold commas, with `\n`. `contentType` is `header('content-type')`. Its `toString` is `IgataRawResponse(200, 12 bytes)`, or `IgataRawResponse(200, stream)`.
 
 Authentication, retries, logging and timeouts are a wrapper around it:
 
@@ -71,7 +71,7 @@ The wrapper puts its header before the request's, so that a request that already
 | Adapter | File | Function | Notes |
 | --- | --- | --- | --- |
 | `dart_io` | `io_fetch.dart` | `ioFetch(HttpClient client)` | needs an absolute URL: give the `ApiClient` a `baseUrl` |
-| `http` | `http_fetch.dart` | `httpFetch(http.Client client)` | needs `http`, and an absolute URL; `package:http` joins the values of a header sent several times into one |
+| `http` | `http_fetch.dart` | `httpFetch(http.Client client)` | needs `http` 1.2.0 or later, and an absolute URL; `package:http` joins the values of a header sent several times into one, but `set-cookie`'s |
 | `dio` | `dio_fetch.dart` | `dioFetch(Dio dio)` | needs `dio`; see below |
 
 - With dio, an `ApiClient` without `baseUrl` sends relative URLs, which dio puts under its own `BaseOptions.baseUrl`. Every status is returned as a response (`validateStatus: (_) => true`), and the body is read as bytes. A `CancelToken` as the request's `context` (`api.withContext(token)`) is the request's `cancelToken`, and any other context is none.
@@ -524,7 +524,7 @@ if (result case WatchEventsResult200(:final data)) {
 
 - A variant whose response lists `headers` has a getter for each (but `Content-Type`, which OpenAPI says to ignore), named as a member is from the header's name (`X-RateLimit-Limit` is `xRateLimitLimit`, see [types](types.md#names)), of its schema's type.
 - A header defined by `content` has its media type's schema's type where that is JSON (`Object?` without a schema), read from the text as JSON. For any other media type it is a `String`.
-- A getter reads the header when it is called, from `response.header(name)` (its values joined with `, `). It is `null` where the response does not have it, unless its `required` is `true`: then its type is not nullable, and a response without it throws `IgataResponseHeaderException`.
+- A getter reads the header when it is called, from `response.header(name)` (its values joined with `, `, `Set-Cookie`'s one a line). It is `null` where the response does not have it, unless its `required` is `true`: then its type is not nullable, and a response without it throws `IgataResponseHeaderException`.
 - The text is read in the `simple` style, the only one OpenAPI gives headers:
   - a string is the text;
   - a number or boolean is the JSON value it writes;
@@ -533,5 +533,6 @@ if (result case WatchEventsResult200(:final data)) {
   - an array or object inside one of them is its JSON text (`[1,2],[3]`), as the request side writes it;
   - the value of a union, of an enum of values of several types, and of `Object?` is the text.
 - A comma inside the JSON text of an array or object does not split the text. Each part is trimmed, and an empty text is an empty array or object.
+- `Set-Cookie`, whose values hold commas and are each sent in a header of their own, is split into those values, as OpenAPI 3.2 says: `lang=en-US; Expires=Wed, 09 Jun 2021 10:18:14 GMT` is one item of an array, or the field `lang` of an object with `explode: true`. A string is the values, one a line.
 - In 3.0 and 3.1, which percent-encode it (see [Headers, cookies and `content`](#headers-cookies-and-content)), each part, key and value is percent-decoded once the text is split (`+` is a plus sign). A text that is not percent-encoded throws (`$: not percent-encoded`). In 3.2 the text is read as it is.
 - A text its type does not admit throws `IgataResponseHeaderException`, which has `response`, `header` (the name) and `message` (`$: expected an integer, got a string`).

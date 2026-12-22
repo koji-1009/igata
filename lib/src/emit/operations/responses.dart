@@ -241,6 +241,8 @@ String readHeader(Codec codec, HeaderIR h) {
           h.type,
           'text',
           explode: h.explode,
+          // Its values hold commas, and each is sent in a header of its own.
+          lines: h.header.toLowerCase() == 'set-cookie',
           decode: h.percentEncoded,
         );
   if (json == 'text' && h.type.nonNull == const PrimType(Prim.string)) {
@@ -251,14 +253,16 @@ String readHeader(Codec codec, HeaderIR h) {
 
 /// An expression for the JSON value that a header's [text] (an expression)
 /// writes in the `simple` style, for [type] to decode: an array is its
-/// parts, an object its keys and values (its `key=value` parts where
-/// [explode]), each read by its type, and an array or object that is a
-/// [part] of one is its JSON text. A union's value, an enum's of values of
-/// several types and `Object?`'s are the text.
+/// parts (its [lines], where those are the header's values), an object its
+/// keys and values (its `key=value` parts where [explode]), each read by its
+/// type, and an array or object that is a [part] of one is its JSON text. A
+/// union's value, an enum's of values of several types and `Object?`'s are
+/// the text.
 String _headerJson(
   DartType type,
   String text, {
   bool explode = false,
+  bool lines = false,
   bool part = false,
   bool decode = false,
 }) {
@@ -266,10 +270,14 @@ String _headerJson(
   // Where the text is percent-encoded (3.0, 3.1), each part is decoded once
   // it is split, and a whole text that is not split is decoded.
   final whole = decode ? 'igataHeaderDecode($text)' : text;
-  final decoded = decode ? ', decode: true' : '';
+  final split = [
+    if (lines) ', lines: true',
+    if (decode) ', decode: true',
+  ].join();
   String scalar(String kind) => "igataHeaderScalar($whole, '$kind')";
+  final parts = 'igataHeaderParts($text$split)';
   final fields =
-      "igataHeaderFields($text${explode ? ', explode: true' : ''}$decoded)";
+      "igataHeaderFields($text${explode ? ', explode: true' : ''}$split)";
   switch (t) {
     case ListType() || MapType() || RefType(decl: TupleDecl() || ClassDecl())
         when part:
@@ -287,7 +295,7 @@ String _headerJson(
         _ => whole,
       };
     case ListType(:final item):
-      return '[for (final p in igataHeaderParts($text$decoded)) '
+      return '[for (final p in $parts) '
           '${_headerJson(item, 'p', part: true)}]';
     case RefType(decl: TupleDecl(:final items)):
       final arms = [
@@ -295,7 +303,7 @@ String _headerJson(
           '$i => ${_headerJson(item, 'p', part: true)}',
         '_ => p',
       ];
-      return '[for (final (i, p) in igataHeaderParts($text$decoded).indexed) '
+      return '[for (final (i, p) in $parts.indexed) '
           'switch (i) { ${arms.join(', ')} }]';
     case MapType(:final value):
       return '{for (final MapEntry(key: k, value: v) in $fields.entries) '

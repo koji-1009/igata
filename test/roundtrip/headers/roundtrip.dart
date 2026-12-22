@@ -151,6 +151,34 @@ void main() {
     },
   );
 
+  test('Set-Cookie, whose values hold commas, is its values, one a line', () {
+    const lang = 'lang=en-US; Expires=Wed, 09 Jun 2021 10:18:14 GMT';
+    const foo = 'foo=bar; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Path=/';
+    IgataRawResponse cookies(List<String> values) =>
+        IgataRawResponse(statusCode: 204, headers: {'Set-Cookie': values});
+    List<String>? list(List<String> values) =>
+        (const GetSessionOperation().decodeResponse(
+          cookies(values),
+        ) as GetSessionResult204).setCookie;
+    expect(list([lang, foo]), [lang, foo]);
+    expect(list([lang]), [lang]);
+    expect(list(['']), isEmpty);
+    final started = const StartSessionOperation().decodeResponse(
+      cookies([lang, foo]),
+    ) as StartSessionResult204;
+    expect(
+      started.setCookie,
+      const StartSessionResponse204SetCookie(
+        lang: 'en-US; Expires=Wed, 09 Jun 2021 10:18:14 GMT',
+        foo: 'bar; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Path=/',
+      ),
+    );
+    final ended = const EndSessionOperation().decodeResponse(
+      cookies([lang, foo]),
+    ) as EndSessionResult204;
+    expect(ended.setCookie, '$lang\n$foo');
+  });
+
   test("an enum's value is read as its values are", () {
     final result = items({
       'X-Mode': ['slow'],
