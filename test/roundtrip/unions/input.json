@@ -17,6 +17,8 @@
       "Bag": {
         "type": "object",
         "properties": {
+          "owner": { "$ref": "#/components/schemas/Owner" },
+          "members": { "$ref": "#/components/schemas/Members" },
           "scalar": { "$ref": "#/components/schemas/Scalar" },
           "shape": { "$ref": "#/components/schemas/Shape" },
           "choice": { "$ref": "#/components/schemas/Choice" },
@@ -34,6 +36,16 @@
         }
       },
       "Target": { "oneOf": [{ "$ref": "#/components/schemas/UserTarget" }, { "$ref": "#/components/schemas/TeamTarget" }] },
+      "PlainUser": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/User" }] },
+      "Author": { "$ref": "#/components/schemas/PlainUser" },
+      "Owner": { "oneOf": [{ "$ref": "#/components/schemas/Author" }, { "$ref": "#/components/schemas/TeamTarget" }] },
+      "Members": {
+        "oneOf": [
+          { "type": "string" },
+          { "$ref": "#/components/schemas/User" },
+          { "type": "array", "items": { "anyOf": [{ "$ref": "#/components/schemas/Members" }, { "$ref": "#/components/schemas/Team" }] } }
+        ]
+      },
       "UserTarget": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/User" }, { "type": "null" }] },
       "TeamTarget": { "oneOf": [{ "type": "integer" }, { "$ref": "#/components/schemas/Team" }] },
       "User": {
