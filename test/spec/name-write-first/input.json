@@ -1,0 +1,76 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/parts": {
+      "post": {
+        "operationId": "addPart",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Part" } } } },
+        "responses": {
+          "200": { "description": "The part", "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Part" } } } }
+        }
+      }
+    },
+    "/items": {
+      "post": {
+        "operationId": "addItem",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "items.json#/Item" } } } },
+        "responses": {
+          "200": { "description": "The item", "content": { "application/json": { "schema": { "$ref": "items.json#/Item" } } } }
+        }
+      }
+    },
+    "/notes": {
+      "post": {
+        "operationId": "addNote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "The body of an operation is named after it, whatever its read view is named.",
+                "type": "object",
+                "properties": {
+                  "rev": { "type": "integer", "readOnly": true },
+                  "place": { "type": "object", "properties": { "page": { "type": "integer" } } },
+                  "by": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" } } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The note",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/paths/~1notes/post/requestBody/content/application~1json/schema" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "login": { "$ref": "#/components/schemas/Login", "writeOnly": true } }
+      },
+      "Login": {
+        "description": "User reaches its write view first.",
+        "type": "object",
+        "properties": {
+          "device": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "os": { "enum": ["ios", "android"] } } }
+        }
+      }
+    },
+    "x-parts": {
+      "Part": {
+        "type": "object",
+        "properties": {
+          "rev": { "type": "integer", "readOnly": true },
+          "sizes": { "type": "array", "items": { "type": "object", "properties": { "width": { "type": "integer" } } } },
+          "maker": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" } } }
+        }
+      }
+    }
+  }
+}

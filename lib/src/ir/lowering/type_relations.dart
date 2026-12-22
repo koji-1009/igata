@@ -143,6 +143,12 @@ DartType unaliased(DartType type) {
   }
 }
 
+/// [type], a typedef of a declared type as that type.
+DartType declaredType(DartType type) => switch (unaliased(type)) {
+  final RefType declared => declared,
+  _ => type,
+};
+
 /// Whether [a] and [b] are alike, as [sameType] says.
 bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
   if (identical(a, b)) return true;
@@ -286,6 +292,82 @@ bool classAdmitsAll(ClassDecl a, ClassDecl b) {
   }
   return bOthers == null || admitsAll(a.additional ?? const AnyType(), bOthers);
 }
+
+/// Has [a], the class made for a union's member, and its fields note only
+/// the constraints that the values of [b], the class of a member left out,
+/// meet too, where [a] holds those. So do the classes made for the items of a
+/// tuple's: those [own] says are the member's. Of a key [b] has no field for,
+/// [at] is what the member says.
+void noteBoth(
+  Decl a,
+  Decl b,
+  bool Function(Decl decl) own,
+  Doc Function(String key) at,
+) {
+  if (a is TupleDecl && b is TupleDecl && sameDecl(a, b, {})) {
+    _noteAlike(a, b, own, {});
+  } else if (a is ClassDecl && b is ClassDecl && classAdmitsAll(a, b)) {
+    a.doc = a.doc.either(b.doc);
+    for (final f in a.fields) {
+      final g = b.fields.where((g) => g.json == f.json).firstOrNull;
+      // No value of [b] has the key.
+      if (g == null && b.shape.excludes(f.json)) continue;
+      f.doc = f.doc.either(g?.doc ?? at(f.json));
+    }
+  }
+}
+
+/// [noteBoth] of [a] and [b], alike ([sameDecl]), and of what is declared
+/// inside them. [noted] holds those it was called with before.
+void _noteAlike(
+  Decl a,
+  Decl b,
+  bool Function(Decl decl) own,
+  Set<(Decl, Decl)> noted,
+) {
+  if (!own(a) || !noted.add((a, b))) return;
+  a.doc = a.doc.either(b.doc);
+  if (a is ClassDecl && b is ClassDecl) {
+    for (final (i, f) in a.fields.indexed) {
+      f.doc = f.doc.either(b.fields[i].doc);
+    }
+  }
+  void types(DartType a, DartType b) {
+    switch ((unaliased(a), unaliased(b))) {
+      case (ListType(item: final p), ListType(item: final q)) ||
+          (MapType(value: final p), MapType(value: final q)):
+        types(p, q);
+      case (RefType(decl: final p), RefType(decl: final q)):
+        _noteAlike(p, q, own, noted);
+      case _:
+    }
+  }
+
+  final others = _typesIn(b);
+  for (final (i, type) in _typesIn(a).indexed) {
+    types(type, others[i]);
+  }
+}
+
+/// The types of the values [decl] holds, in order.
+List<DartType> _typesIn(Decl decl) => switch (decl) {
+  ClassDecl() => [for (final f in decl.fields) f.type, ?decl.additional],
+  UnionDecl() => [for (final v in decl.variants) v.type],
+  TupleDecl() => decl.items,
+  _ => const [],
+};
+
+/// Whether every object of the type [b], of a member of a union, is one of
+/// [a], another's: the same type, a map of any values, or a class that admits
+/// every object of a class.
+bool holdsObjects(DartType a, DartType b) =>
+    a == b ||
+    subsumes(a, b) ||
+    switch ((a, b)) {
+      (RefType(decl: final ClassDecl p), RefType(decl: final ClassDecl q)) =>
+        classAdmitsAll(p, q),
+      _ => false,
+    };
 
 /// The members a union lowered has, with their types, by the typedef
 /// made for what refers to it inside it: it admits what they admit.

@@ -94,7 +94,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 - `oneOf`, `anyOf` and `type` of several kinds are a sealed class, `Pet`, with a variant per member, in the members' order. A `switch` over it is checked for exhaustiveness.
 - These members are their own declaration, which implements the union (`final class Cat implements Pet`), with no wrapper:
   - a named object schema, or a named union or `enum` (but a union reached inside itself, see [Cycles](#cycles));
-  - a tuple's class (see [Arrays](#arrays)). A member whose tuple's class is another member's, item for item, is that member.
+  - a tuple's class (see [Arrays](#arrays)). An inline member whose tuple's class is another member's, item for item, is that member.
 - Any other member is a variant that holds the member's value as `value`, made with it as the one positional argument (`ScalarString('a')`).
 - Variants are named after the union and the member's `title`, or else what it is:
   - `Object1`, `Object2`: by the position of the member in its `oneOf` or `anyOf`. This holds also where that is an `allOf` member's, and where a member of several kinds makes variants of other kinds before it: `type: [object, string], anyOf: [{ required: [b] }, { required: [a] }]` with no object requiring `b` is `String` and `Object2`.
@@ -104,8 +104,8 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
   - A word that starts with the union's name and goes on with another word or a digit is the variant's name alone: `JsonList` (a list of `Json`) in `Json`, `Pet2List` in `Pet`.
   - Names that would be the same are numbered.
 - Members of the same Dart type are one (two `typedef`s of one type too).
-- A member whose values another member's type holds is left out: `int` beside `num`, a string `enum` beside `String`, a list beside `List<Object?>`, a map or class beside `Map<String, Object?>` (`oneOf: [integer, number]` is `num`). In `anyOf`, so are a list whose items another list's hold, and a class whose every value another class holds field by field.
-- One member left is the type itself, also where a member refers to the union (`anyOf: [{ $ref: Tree }, {}]` is `Object?` though `Tree` refers to it). But where that type would make a `typedef` refer to itself, the union is declared, with that one variant: `Chain: { anyOf: [{ type: array, items: { $ref: Chain } }, { type: array, items: { $ref: Chain }, minItems: 1 }] }` is `sealed class Chain` with `ChainList`.
+- A member whose values another member's type holds is left out: `int` beside `num`, a string `enum` beside `String`, a list beside `List<Object?>`, a map or class beside `Map<String, Object?>` (`oneOf: [integer, number]` is `num`). In `anyOf`, so are a list whose items another list's hold, and a class whose every value another class holds field by field. Of two classes that are the same field for field, an inline member's is left out, before or after the other; those of two schemas the members refer to both stay. (In a multipart body, a member with binary content is written out, as an inline one. Of a schema the union is inside, the fields are not known yet, so an inline member stays beside it.)
+- One member left is the type itself (`Owner: { anyOf: [{ $ref: Person }, { $ref: Person }] }` is `typedef Owner = Person`), also where a member refers to the union (`anyOf: [{ $ref: Tree }, {}]` is `Object?` though `Tree` refers to it). But where that type would make a `typedef` refer to itself, the union is declared, with that one variant: `Chain: { anyOf: [{ type: array, items: { $ref: Chain } }, { type: array, items: { $ref: Chain }, minItems: 1 }] }` is `sealed class Chain` with `ChainList`.
 - Members that only list values are one `enum` of them all.
 - A union outside a named schema whose members are primitives or references to named schemas, with no `discriminator`, is named after them, `StringOrNum`. One declaration serves every union of the same members. Where its members are of kinds apart (one number type at most), one member admits a value at most, so an `anyOf` of them is that `oneOf`.
 - `type: [object, array, string, number, boolean]` variants come in that order; `oneOf` / `anyOf` ones in the members'. A member of several kinds is a variant of each, in that order, also one of every kind whose objects or arrays it says something of (a closed object, a required key): its kinds are not a union of their own in the union.
@@ -132,7 +132,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 A union's `fromJson` picks its variant this way:
 
 1. By the JSON value's kind (null, boolean, integer, number, string, array, object): where one variant takes that kind, it is that one, and its failure is the union's. Where that one is a closed object, an object with a key it does not allow is no variant's: `$.label: expected a value of Label, got an object`. A value that is not JSON, of a variant that takes none, is that variant: an `IgataBinaryContent` the variant of binary content (`Bytes`), a `Stream` the first variant whose `Stream` type it is (`Stream<Item>`, as Dart's `is` tells).
-2. Among objects, by the `discriminator`'s property. Its value selects a member where it is in its `mapping` (naming the schema a member refers to, or an inline member by its URI, `#/components/schemas/Pet/oneOf/2`), or where it is the name of the schema a member refers to (`Cat` for `{ $ref: '#/components/schemas/Cat' }`, keywords beside the `$ref` or not). A name selects its schema:
+2. Among objects, by the `discriminator`'s property. Its value selects a member where it is in its `mapping` (naming the schema a member refers to, or an inline member by its URI, `#/components/schemas/Pet/oneOf/2`), or where it is the name of the schema a member refers to (`Cat` for `{ $ref: '#/components/schemas/Cat' }`, keywords beside the `$ref` or not). One that selects a member left out as another's type holds its values (see [Unions](#unions)) selects that other; one that selects a member a `oneOf` leaves out, as other members admit each of its values (see [`oneOf`](#oneof)), selects none. A name selects its schema:
    - in 3.1 and 3.2, unless `mapping` has that value, so `mapping: { Cat: Dog }` makes `Cat` select `Dog`;
    - in 3.0, where no value of `mapping` names `Cat`.
 
@@ -143,7 +143,7 @@ A union's `fromJson` picks its variant this way:
 
 Variants tried in turn that both hold the union (`Sum` and `Product`, each with `terms`, a list of `Expression`) do not decode the values inside again at every level, so the time does not double with each level a value is deep.
 
-Where two `oneOf` variants that take objects cannot be told apart by what decoding checks (kinds, required keys, the keys a closed object allows, absent keys, fixed values), the later one gets a warning: `decoded as ValueObject2 only where #/components/schemas/Value/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart`. There is none where both have a value of the `discriminator` (or one has and `defaultMapping` names the other), nor in `anyOf`, which takes the first match anyway, nor for variants of listed values.
+Where two `oneOf` variants that take objects cannot be told apart by what decoding checks (kinds, required keys, the keys a closed object allows, absent keys, fixed values), the later one gets a warning: `decoded as ValueObject2 only where #/components/schemas/Value/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart`. There is none where both have a value of the `discriminator` (or one has and `defaultMapping` names the other), nor in `anyOf`, which takes the first match anyway, nor for variants of listed values, nor in a union that is not declared (of a member left out).
 
 ## Decoding
 
@@ -236,6 +236,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 
 - **Types** are PascalCase from the schema's name (`simple-user` is `SimpleUser`). One that would start with a digit gets `$` (`$200Response`), and one without letters or digits is `$`.
   - A name that is taken or reserved gets the smallest number from 2 that frees it (`List2`, `User2`). The names free as they are are given first, in document order, so `User2` keeps its name beside `user` and `User`.
+  - A type that is left out takes no name: with the member titled `Settings` of a union `Account` left out (see [Unions](#unions)), the type of a property `settings` of the one left is `AccountSettings`. A type inside it that something else refers to is named after it all the same, `AccountSettingsTheme`.
   - A schema of `components.schemas` numbered because another one there has its name is warned of, as adding a schema before it renames it (`named User3, as user is named User`). Other names are numbered without a warning.
 - **Reserved** type names are:
   - the types the generated code names: `Object`, `String`, `List`, `Map`, `MapEntry`, `Never`, `Null`, `FormatException`, `Uint8List`, `Iterable`, `Future`, `FutureOr`, `Uri`, `Deprecated`, `Function`, `Record`, `Enum`, `StateError`, `Set`, `UnsupportedError`, `ArgumentError`, `Exception`, `StringBuffer`, `Type`, `Stream`, and `IgataTResult`, the type parameter of the results' `when`;
@@ -256,10 +257,13 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 - **Inline declarations** are named after where they are, from the owner's Dart name:
   - a property's: `UserRole`;
   - an array's items: `TagsItem` (a reserved `List` is `List2`, its items `List2Item`); a `prefixItems` position, by its number from 1: `PairItem1`;
-  - a union member's: by its `title`, or else by its kind and its number from 1 among the members (an object `PetObject1`, the items of a list `PetList2Item`);
+  - a union member's: by its `title`, or else by its kind and its number from 1 among the members (an object `PetObject1`, the items of a list `PetList2Item`), but those of the one member left (see [Unions](#unions)) as the schema's own: `AccountTheme` for the `theme` of `Account: { anyOf: [{ title: Settings, properties: { theme: … } }, …] }`;
   - an operation's request body: `CreateItemRequest`; its response: `GetReportResponse200` (`DeleteThingsResponseDefault`); the items of a stream: `WatchEventsResponse200Item`; a response header: `GetReportResponse200XMode`; a parameter: `ListOrgItemsFilter`; a body of several media types: `ReplaceItemBody`.
 
-  A write view's inline declaration is the read view's name with `Input` where the read view has a declaration; otherwise it is named after where it is.
+  An inline class or union that differs by view is, in the write view, the read view's name with `Input` where the read view is declared: `LoginDeviceInput` for the `device` of `LoginInput`. One that is the same in both views is named after where the read view has it (`LoginSize`). These are named after where they are in the write view all the same:
+  - an `enum`, but one made of a `oneOf` or `anyOf`: `LoginInputMode`;
+  - a class or union that several schemas make, as of a property two `allOf` members declare, or one of several that one schema makes, as the object of `type: [object, string]`: `LoginInputOwnerObject1`;
+  - an operation's body, and what is in it, made before a response refers to it: `AddNoteRequest`, `AddNoteRequestBy`.
 - **Members** (properties, parameters, response headers, server variables) are lowerCamelCase: `user_id` is `userId`, `ID` is `id`, `HTMLBody` is `htmlBody`, `+1` is `plus1`.
   - These get `$` (`default$`): a Dart word (`default`, `new`, `class`, …, and `dynamic`, `int`, `double`, `num`, `bool`, `await`, `yield`); a member every class has or the generated code declares (`hashCode`, `runtimeType`, `toString`, `noSuchMethod`, `toJson`, `fromJson`, `copyWith`); `identical`, which `==` calls; and `override`, which annotates the members.
   - Names that would be the same are numbered. So is a parameter named as a member of the operation's class (`server`, `body`, `contentType`, `method`, `pathSegments`, `queryParametersAll`, `toRawRequest`, `decodeResponse`, `readsStream`, `send`): `content_type` is `contentType2`. So is a response header named as a member of its result's variant (`status`, `response`, `data`, `dataOrThrow`, `dataOrNull`, `when`, `maybeWhen`): `Status` is `status2`.
@@ -301,6 +305,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
   - Of a keyword several state, the one that admits fewest values is noted: the greatest `minimum`, `exclusiveMinimum`, `minLength`, `minItems` and `minProperties`, the least `maximum`, `exclusiveMaximum`, `maxLength`, `maxItems` and `maxProperties`.
   - Each different `pattern` and `multipleOf` is noted, in that order, on a line of its own: `{ type: string, minLength: 1, allOf: [{ minLength: 3, pattern: "^a" }, { pattern: "b$" }] }` notes `` Min length: `3` ``, `` Pattern: `^a` `` and `` Pattern: `b$` ``.
 - Where its type is the class made for one member, the types of the others left out (see [Unions](#unions)), that member's title, description and default are the schema's where it states none. Its value constraints are not, as the values of the others need not meet them.
+- So of each field of a class made for a member that holds the values of members left out for it, in what is read or in what is sent, only the value constraints that these state of it too, as a property or by a pattern, `additionalProperties` or `unevaluatedProperties`, are noted: of a keyword, the one that admits most values, and each `pattern` and `multipleOf` they share. `anyOf: [{ type: object, properties: { a: { type: string } } }, { type: object, properties: { a: { type: string, minLength: 1 } } }]` notes nothing of `a`. A field that their objects cannot have (they are closed, or have `not: { required: [a] }`) notes its own. The class itself, where it is one variant of several, notes its constraints as a field does, and so do the classes made for the items of a tuple's and their fields. The class of a component that a member refers to notes that component's. One that is named after the union, as may be that of a schema in its `$defs` (`RecipientObject1`), is noted as one made for a member.
 - A field that several of the schemas met declare (see [Properties](#properties)) is documented the same way: by the first of its declarations, in the order of its fields, that states each annotation, and by the value constraints of all of them.
 - A `$ref` target's own annotations document the target's declaration, not what refers to it.
 
@@ -479,9 +484,10 @@ Otherwise a list does not say which items match, and `contains` is ignored with 
 
 ### Names of reached schemas
 
-- A schema reached outside the named schemas by a JSON Pointer is named after the pointer's last token (`#/components/x-parts/Part` is `Part`) where it is a declaration (a class, union or `enum`). One reached by an `$anchor` is named after where it is reached.
-- A schema in another file is named after the first component that is only a `$ref` to it (a `title` beside the `$ref` too), or else after its file or the last token of the pointer into it.
+- A schema reached outside the named schemas by a JSON Pointer is named after the pointer's last token (`#/components/x-parts/Part` is `Part`) where it is a declaration (a class, union or `enum`). Its write view is named as an inline declaration's is ([Names](#names)): `PartInput` where `Part` is declared too, or else `Part`. One reached by an `$anchor` is named after where it is reached first, also where the union it is a member of is left with it.
+- A schema in another file is named after the first component that is only a `$ref` to it (a `title` beside the `$ref` too), or else after its file or the last token of the pointer into it. The name is its own also where only its write view is declared: beside such an `ItemInput`, another schema `Item` is `Item2`.
 - So is a schema inside a named schema (a property's, an item's) where it is a declaration: `ShipTo: { $ref: '#/components/schemas/Order/properties/shipTo' }` makes `Order`'s `shipTo` a `ShipTo`. Where it is not, the component is a `typedef` of its type.
+- One that no component names keeps the name it has where it is, if it is made there before a `$ref` reaches it: a property of a schema in another file made before (`ItemSize`), the body of an operation (`AddNoteRequest`).
 
 ## `not`, `if` / `then` / `else`, `unevaluated*`
 

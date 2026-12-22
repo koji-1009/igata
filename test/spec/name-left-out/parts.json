@@ -1,0 +1,8 @@
+{
+  "Item": {
+    "description": "Only sent, it is declared as ItemInput alone, and Item is its name all the same.",
+    "type": "object",
+    "properties": { "rev": { "type": "integer", "readOnly": true }, "name": { "type": "string" } }
+  },
+  "old": { "Item": { "type": "object", "properties": { "size": { "type": "integer" } } } }
+}

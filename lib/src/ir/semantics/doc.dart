@@ -79,6 +79,27 @@ final class const Doc({
         _ => (a as num) > (b as num) ? b : a,
       };
 
+  /// These annotations, of a value that may be [other]'s instead: with the
+  /// constraints it meets whichever it is. Of a keyword both state, that is
+  /// the one that admits most values, and each `pattern` and `multipleOf` of
+  /// both.
+  Doc either(Doc other) => withConstraints({
+    for (final MapEntry(:key, :value) in constraints.entries)
+      key: ?_looser(key, value, other.constraints[key]),
+  });
+
+  /// Of [a] and [b], the values of the constraint [keyword] two schemas state
+  /// ([b] `null` where one does not), what a value of either meets, if
+  /// anything.
+  static Object? _looser(String keyword, Object? a, Object? b) {
+    if (b == null) return null;
+    if (a is List<Object?>) {
+      final both = a.where((b as List<Object?>).contains).toList();
+      return both.isEmpty ? null : both;
+    }
+    return _tighter(keyword, a, b) == b ? a : b;
+  }
+
   /// These annotations with [constraints] for theirs.
   Doc withConstraints(Map<String, Object?> constraints) => Doc(
     title: title,

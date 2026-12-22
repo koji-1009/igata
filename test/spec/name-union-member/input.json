@@ -1,0 +1,224 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Account": {
+        "anyOf": [
+          {
+            "title": "Settings",
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "readOnly": true },
+              "theme": { "$ref": "#/components/schemas/AccountSettingsTheme" },
+              "font": { "oneOf": [{ "$ref": "#/components/schemas/AccountSettingsTheme" }, { "type": "string" }] },
+              "mode": { "enum": ["light", "dark"] },
+              "cover": { "type": "object", "properties": { "url": { "type": "string" } } },
+              "frame": {
+                "type": "object",
+                "properties": { "rev": { "type": "integer", "readOnly": true }, "width": { "type": "integer" } }
+              },
+              "look": { "$ref": "#/components/schemas/Look" },
+              "history": { "$ref": "#/components/schemas/History" },
+              "print": { "$ref": "print.json#/AccountSettingsCover" }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["theme"],
+            "properties": { "theme": { "$ref": "#/components/schemas/AccountSettingsTheme" } },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "AccountSettingsTheme": { "type": "object", "properties": { "accent": { "enum": ["red", "blue"] } } },
+      "Look": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/Account/anyOf/0/properties/cover" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Account/anyOf/0/properties/cover" } }
+        ]
+      },
+      "History": {
+        "type": "object",
+        "properties": {
+          "last": { "oneOf": [{ "$ref": "#/components/schemas/Account/anyOf/0/properties/cover" }, { "type": "string" }] }
+        }
+      },
+      "Page": {
+        "anyOf": [
+          {
+            "title": "Layout",
+            "type": "object",
+            "properties": {
+              "grid": { "oneOf": [{ "$ref": "#/components/schemas/PageLayout/properties/grid" }, { "type": "string" }] },
+              "note": { "type": "string" },
+              "margin": { "type": "object", "properties": { "left": { "type": "integer" } } },
+              "scale": {
+                "oneOf": [
+                  { "type": "object", "properties": { "by": { "type": "integer", "minimum": 1 } } },
+                  { "type": "object", "properties": { "by": { "type": "integer", "maximum": 9 } } }
+                ]
+              }
+            }
+          },
+          { "type": "object", "required": ["note"], "properties": { "note": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "PageLayoutMargin": { "type": "integer" },
+      "PageLayout": {
+        "type": "object",
+        "properties": { "grid": { "type": "object", "properties": { "columns": { "type": "integer" } } } }
+      },
+      "Owner": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Person" },
+          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "Person": { "type": "object", "properties": { "name": { "type": "string" }, "email": { "type": "string" } } },
+      "Tree": {
+        "anyOf": [
+          {
+            "title": "Node",
+            "type": "object",
+            "properties": {
+              "child": { "oneOf": [{ "$ref": "#/components/schemas/Tree/anyOf/0" }, { "type": "string" }] },
+              "label": { "type": "string" }
+            }
+          },
+          { "type": "object", "required": ["label"], "properties": { "label": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "Plan": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": ["step"],
+            "properties": { "step": { "$ref": "#/components/schemas/Step" } },
+            "additionalProperties": false
+          },
+          { "type": "object", "properties": { "step": { "$ref": "#/components/schemas/Step" }, "mode": { "enum": ["walk", "ride"] } } }
+        ]
+      },
+      "Step": { "type": "object", "properties": { "plan": { "$ref": "#/components/schemas/Plan/anyOf/1" } } },
+      "Author": {
+        "anyOf": [{ "type": "object", "properties": { "pen": { "type": "string" } } }, { "$ref": "#/components/schemas/Writer" }]
+      },
+      "Writer": { "type": "object", "properties": { "pen": { "type": "string" } } },
+      "Book": { "type": "object", "properties": { "by": { "$ref": "#/components/schemas/Author/anyOf/0" } } },
+      "Signer": {
+        "anyOf": [
+          { "type": "object", "properties": { "pen": { "type": "string" } } },
+          { "$ref": "#/components/schemas/Writer" },
+          { "$ref": "#/components/schemas/Robot" }
+        ]
+      },
+      "Robot": {
+        "type": "object",
+        "required": ["model"],
+        "properties": { "id": { "type": "string", "readOnly": true }, "model": { "type": "string" } }
+      },
+      "Route": {
+        "anyOf": [
+          {
+            "type": "array",
+            "prefixItems": [{ "type": "array", "items": { "type": "string" } }, { "type": "integer" }],
+            "items": false,
+            "minItems": 2
+          },
+          { "$ref": "#/components/schemas/Leg" }
+        ]
+      },
+      "Leg": {
+        "type": "array",
+        "prefixItems": [{ "type": "array", "items": { "type": "string" } }, { "type": "integer" }],
+        "items": false,
+        "minItems": 2
+      },
+      "Trip": { "type": "object", "properties": { "first": { "$ref": "#/components/schemas/Route/anyOf/0" } } },
+      "Cover": {
+        "anyOf": [
+          { "$ref": "#/components/x-images/Image" },
+          { "type": "object", "required": ["url"], "properties": { "url": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "Label": {
+        "anyOf": [
+          { "type": "object", "properties": { "text": { "type": "string" }, "color": { "type": "string" } } },
+          {
+            "type": "object",
+            "properties": { "text": { "type": "string" }, "id": { "type": "string", "readOnly": true } },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Row": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "title": "Cell",
+              "type": "object",
+              "properties": { "id": { "type": "string", "readOnly": true }, "text": { "type": "string" } }
+            },
+            { "type": "object", "required": ["text"], "properties": { "text": { "type": "string" } }, "additionalProperties": false }
+          ]
+        }
+      },
+      "Turn": {
+        "anyOf": [
+          {
+            "type": "array",
+            "prefixItems": [{ "enum": ["left", "right"] }, { "$ref": "#/components/schemas/Robot" }],
+            "items": false,
+            "minItems": 2
+          },
+          {
+            "type": "array",
+            "prefixItems": [{ "enum": ["left", "right"] }, { "$ref": "#/components/schemas/Robot" }],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        ]
+      },
+      "Parcel": {
+        "type": "object",
+        "properties": {
+          "weight": { "type": "integer" },
+          "stamp": { "$ref": "#/components/schemas/Stamp", "writeOnly": true },
+          "seal": { "$ref": "#/components/schemas/Seal", "writeOnly": true }
+        }
+      },
+      "Stamp": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": { "text": { "type": "string" }, "by": {}, "color": { "enum": ["red", "blue"] } }
+          },
+          {
+            "type": "object",
+            "required": ["text"],
+            "properties": {
+              "text": { "type": "string" },
+              "by": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true } } }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Seal": {
+        "anyOf": [
+          { "type": "object", "properties": { "text": { "type": "string" }, "color": { "enum": ["red", "blue"] } } },
+          {
+            "type": "object",
+            "properties": { "text": { "type": "string" }, "id": { "type": "string", "readOnly": true } },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "x-images": {
+      "Image": { "type": "object", "properties": { "url": { "type": "string" }, "width": { "type": "integer" } } }
+    }
+  }
+}

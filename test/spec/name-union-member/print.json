@@ -1,0 +1,3 @@
+{
+  "AccountSettingsCover": { "type": "object", "properties": { "pages": { "type": "integer" } } }
+}

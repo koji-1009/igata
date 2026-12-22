@@ -1,0 +1,10 @@
+{
+  "Item": {
+    "type": "object",
+    "properties": {
+      "rev": { "type": "integer", "readOnly": true },
+      "size": { "type": "object", "properties": { "width": { "type": "integer" } } },
+      "maker": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" } } }
+    }
+  }
+}
