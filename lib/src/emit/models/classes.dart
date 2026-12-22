@@ -207,13 +207,9 @@ void _fromJson(
         w.line('${f.name}: $value,');
       }
       if (extra != null) {
-        final names = c.fields.map((f) => dartString(f.json)).join(', ');
-        final filter = c.fields.isEmpty
-            ? ''
-            : 'if (!const <String>{$names}.contains(k\$)) ';
         w.line(
           'additionalProperties: {for (final MapEntry(key: k\$, value: v\$) '
-          'in o.entries) ${filter}k\$: '
+          'in o.entries) ${_undeclared(c)}k\$: '
           '${codec.decode(extra, r'v$', r'$path.${k$}')}},',
         );
       }
@@ -302,17 +298,21 @@ void _toJson(
       }
     }
     if (c.additional case final extra?) {
-      if (codec.isIdentity(extra)) {
-        w.line('...additionalProperties,');
-      } else {
-        w.line(
-          'for (final MapEntry(key: k\$, value: v\$) in '
-          'additionalProperties.entries) '
-          'k\$: ${codec.encode(extra, r'v$')},',
-        );
-      }
+      w.line(
+        'for (final MapEntry(key: k\$, value: v\$) in '
+        'additionalProperties.entries) '
+        '${_undeclared(c)}k\$: ${codec.encode(extra, r'v$')},',
+      );
     }
   }, '};');
+}
+
+/// The condition of a collection that `k$`, a key of an object, is none of
+/// [c]'s fields'.
+String _undeclared(ClassDecl c) {
+  if (c.fields.isEmpty) return '';
+  final names = c.fields.map((f) => dartString(f.json)).join(', ');
+  return 'if (!const <String>{$names}.contains(k\$)) ';
 }
 
 /// Writes [c]'s `copyWith`, of [params].

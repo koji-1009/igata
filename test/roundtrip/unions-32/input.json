@@ -1,0 +1,36 @@
+{
+  "openapi": "3.2.0",
+  "info": { "title": "Unions of OpenAPI 3.2", "version": "1" },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Event": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/PushEvent" },
+          { "$ref": "#/components/schemas/ReleaseEvent" },
+          { "$ref": "#/components/schemas/OtherEvent" }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": { "push": "PushEvent", "release": "ReleaseEvent" },
+          "defaultMapping": "OtherEvent"
+        }
+      },
+      "PushEvent": {
+        "type": "object",
+        "required": ["type", "commits"],
+        "properties": { "type": { "type": "string" }, "commits": { "type": "integer" } }
+      },
+      "ReleaseEvent": {
+        "type": "object",
+        "required": ["type", "tag"],
+        "properties": { "type": { "type": "string" }, "tag": { "type": "string" } }
+      },
+      "OtherEvent": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "type": { "type": "string" }, "id": { "type": "integer" } }
+      }
+    }
+  }
+}

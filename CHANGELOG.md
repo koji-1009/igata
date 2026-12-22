@@ -3,6 +3,11 @@
 - A schema without `type` whose `items` or `additionalProperties` reach the schema itself (`children: { items: { $ref: Category } }` in `Category`), and a schema that admits `null` with a union inside it that has the schema as a member, are typed as others are. `generate` ended with an internal error (exit code 70). Where it did not, the variant that holds such a schema (`Dict: { type: [object, 'null'], additionalProperties: { anyOf: [{ type: string }, { $ref: Dict }] } }`) holds it without `null`: `DictValueDict.value` is a `Map<String, DictValue?>`, not a `Dict`, which admits `null`.
 - A `oneOf` of many objects told apart by their required keys takes no longer than other schemas. With 3 required keys each, 8 members took 3 seconds and 9 took 45.
 - An optional request body whose schema is a named one that admits `null` and is a `typedef` (`typedef Names = List<Name>?`) is encoded without a check for `null` that `dart analyze` reports.
+- A union whose `discriminator` names a member that does not decode the value fails as that member does (`$.shape.radius: expected a number, got a string`), where no other member decodes it. It said `$.shape: expected a value of Shape, got an object`. A union without one fails as the last member tried does, even where that is not its last one.
+- A union reads the member its `discriminator` names once. It read it twice where the member failed, so a value 22 levels deep in members of its own union took 50 seconds to fail.
+- Where one member of a union takes objects, a string or another kind, the value is that member, as `doc/types.md` said: a closed object there accepts a key it does not declare, as elsewhere, and an error says what is missing.
+- A union that is a member of another is told apart from the other members by the keys its own members that take objects have, where it takes a string or another kind too.
+- `toJson` writes no entry of `additionalProperties` under a key a property declares, as `fromJson` puts none there. It wrote the entry in place of the property's value.
 
 ## 0.2.3
 
