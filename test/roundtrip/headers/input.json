@@ -34,6 +34,40 @@
           }
         }
       }
+    },
+    "/session": {
+      "get": {
+        "operationId": "getSession",
+        "responses": {
+          "204": {
+            "description": "The cookies, one an item.",
+            "headers": { "Set-Cookie": { "schema": { "type": "array", "items": { "type": "string" } } } }
+          }
+        }
+      },
+      "post": {
+        "operationId": "startSession",
+        "responses": {
+          "204": {
+            "description": "The cookies by name.",
+            "headers": {
+              "Set-Cookie": {
+                "explode": true,
+                "schema": { "type": "object", "required": ["lang"], "properties": { "lang": { "type": "string" }, "foo": { "type": "string" } } }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "endSession",
+        "responses": {
+          "204": {
+            "description": "The cookies as text.",
+            "headers": { "set-cookie": { "content": { "text/plain": { "schema": { "type": "string" } } } } }
+          }
+        }
+      }
     }
   },
   "components": {

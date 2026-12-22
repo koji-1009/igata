@@ -31,9 +31,11 @@ IgataHttpFetch httpFetch(http.Client client) {
       outgoing = whole;
     }
     final incoming = await client.send(outgoing);
-    // package:http joins the values of a header sent several times.
+    // package:http joins the values of a header sent several times, and tells
+    // those of set-cookie apart, which hold commas.
     final headers = {
-      for (final entry in incoming.headers.entries) entry.key: [entry.value],
+      for (final MapEntry(:key, :value) in incoming.headers.entries)
+        key: key == 'set-cookie' ? incoming.headersSplitValues[key]! : [value],
     };
     if (request.streamResponse) {
       return IgataRawResponse(

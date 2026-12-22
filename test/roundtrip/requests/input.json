@@ -211,10 +211,13 @@
                 "properties": {
                   "name": { "type": "string" },
                   "tags": { "type": "array", "items": { "type": "string" } },
-                  "ids": { "type": "array", "items": { "type": "integer" } }
+                  "ids": { "type": "array", "items": { "type": "integer" } },
+                  "owner": { "$ref": "#/components/schemas/Filter" },
+                  "points": { "type": "array", "items": { "$ref": "#/components/schemas/Point" } },
+                  "color": { "$ref": "#/components/schemas/Color" }
                 }
               },
-              "encoding": { "ids": { "style": "form", "explode": false } }
+              "encoding": { "ids": { "style": "form", "explode": false }, "color": { "explode": true } }
             }
           }
         },

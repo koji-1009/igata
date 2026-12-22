@@ -544,33 +544,34 @@ String _partHeaderArguments(Codec codec, MediaIR media) {
 }
 
 /// Writes the loop that adds the members of `fields`, a form's object, to
-/// the pairs [into], each with the style, explode and allowReserved
-/// [encoding] gives it (form, exploded, not kept, where it names none).
+/// the pairs [into]: one [encoding] gives a style as a query parameter of
+/// it, an object without one as its JSON, and an array as its items.
 void _formFields(
   CodeWriter w,
   String into,
   Map<String, FieldEncoding> encoding,
 ) {
   w.block('for (final MapEntry(:key, value: field) in fields.entries) {', () {
-    if (encoding.isEmpty) {
-      w.line('igataQueryParameter($into, key, field);');
-      return;
+    if (encoding.isNotEmpty) {
+      final styles = [
+        for (final MapEntry(:key, value: (style, explode, allowReserved))
+            in encoding.entries)
+          '${dartString(key)}: (${dartString(style)}, $explode, $allowReserved)',
+      ].join(', ');
+      w.block('if (const <String, (String, bool, bool)>{$styles}[key] '
+          'case (final style, final explode, final allowReserved)) {', () {
+        w
+          ..line(
+            'igataQueryParameter($into, key, field, style: style, '
+            'explode: explode, allowReserved: allowReserved);',
+          )
+          ..line('continue;');
+      });
     }
-    final entries = [
-      for (final MapEntry(:key, value: (style, explode, allowReserved))
-          in encoding.entries)
-        '${dartString(key)}: (${dartString(style)}, $explode, $allowReserved)',
-    ].join(', ');
-    w
-      ..line(
-        'final (style, explode, allowReserved) = '
-        'const <String, (String, bool, bool)>'
-        "{$entries}[key] ?? ('form', true, false);",
-      )
-      ..line(
-        'igataQueryParameter($into, key, field, style: style, '
-        'explode: explode, allowReserved: allowReserved);',
-      );
+    w.line(
+      'igataQueryParameter($into, key, '
+      'field is Map<String, Object?> ? igataScalar(field) : field);',
+    );
   });
 }
 

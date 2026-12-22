@@ -206,7 +206,7 @@
       "get": {
         "responses": {
           "200": {
-            "description": "A form body: its fields, form and exploded but where its encoding states another style.",
+            "description": "A form body: its fields by their types, but where its encoding states a style.",
             "content": {
               "application/x-www-form-urlencoded": {
                 "schema": {
@@ -219,6 +219,11 @@
                     "ids": { "type": "array", "items": { "type": "integer" } },
                     "words": { "type": "array", "items": { "type": "string" } },
                     "point": { "type": "object", "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } } },
+                    "corners": {
+                      "type": "array",
+                      "items": { "type": "object", "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } } }
+                    },
+                    "offset": { "type": "object", "properties": { "dx": { "type": "integer" }, "dy": { "type": "integer" } } },
                     "size": { "type": "object", "properties": { "w": { "type": "integer" }, "h": { "type": "string" } } },
                     "filter": { "$ref": "#/components/schemas/Node" }
                   },
@@ -227,9 +232,25 @@
                 "encoding": {
                   "ids": { "style": "pipeDelimited", "explode": false },
                   "words": { "style": "spaceDelimited", "explode": false },
+                  "point": { "contentType": "application/json" },
+                  "offset": { "style": "form" },
                   "size": { "explode": false },
                   "filter": { "style": "deepObject", "explode": true }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owned": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A form body of declared fields only.",
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": { "type": "object", "properties": { "owner": { "$ref": "#/components/schemas/Node" } } }
               }
             }
           }

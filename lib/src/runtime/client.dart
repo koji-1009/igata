@@ -56,8 +56,11 @@ final class const IgataRawRequest({
   /// The runtime does not read it.
   final Object? context,
 }) {
-  /// A copy with other values.
-  IgataRawRequest copyWith({
+  /// A copy with other values: one left out is kept, and a [body],
+  /// [bodyStream] or [context] of `null` is none. As [bodyStream] is sent in
+  /// place of [body], `copyWith(body: bytes, bodyStream: null)` sends the
+  /// bytes of a stream read.
+  IgataRawRequest Function({
     String? method,
     Uri? url,
     Map<String, String>? headers,
@@ -65,14 +68,29 @@ final class const IgataRawRequest({
     Stream<List<int>>? bodyStream,
     bool? streamResponse,
     Object? context,
+  })
+  get copyWith => _copyWith;
+
+  /// [copyWith], whose type has no [_keep]: what it is given where a value
+  /// is left out.
+  IgataRawRequest _copyWith({
+    String? method,
+    Uri? url,
+    Map<String, String>? headers,
+    Object? body = _keep,
+    Object? bodyStream = _keep,
+    bool? streamResponse,
+    Object? context = _keep,
   }) => IgataRawRequest(
     method: method ?? this.method,
     url: url ?? this.url,
     headers: headers ?? this.headers,
-    body: body ?? this.body,
-    bodyStream: bodyStream ?? this.bodyStream,
+    body: identical(body, _keep) ? this.body : body as Uint8List?,
+    bodyStream: identical(bodyStream, _keep)
+        ? this.bodyStream
+        : bodyStream as Stream<List<int>>?,
     streamResponse: streamResponse ?? this.streamResponse,
-    context: context ?? this.context,
+    context: identical(context, _keep) ? this.context : context,
   );
 
   @override
@@ -101,9 +119,12 @@ final class IgataRawResponse({
   final Uint8List body = body ?? Uint8List(0);
 
   /// The values of a header joined with `, `, or `null` when it was not sent.
+  /// Those of `set-cookie`, which hold commas, are lines of their own.
   String? header(String name) {
-    final values = headers[name.toLowerCase()];
-    return values == null || values.isEmpty ? null : values.join(', ');
+    final key = name.toLowerCase();
+    final values = headers[key];
+    if (values == null || values.isEmpty) return null;
+    return values.join(key == 'set-cookie' ? '\n' : ', ');
   }
 
   /// The media type of the body (`content-type`), or `null`.
@@ -272,7 +293,7 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   IgataClient<TSchema> withContext(Object? context) => _with(context: context);
 }
 
-/// The context [_HttpClient._with] keeps.
+/// A value a copy keeps: one left out, not `null`.
 const Object _keep = Object();
 
 /// A client that answers with a handler, without HTTP.
@@ -1316,6 +1337,13 @@ void _writePart(
   IgataMultipartPart part,
 ) {
   void line(String text) => out.add(utf8.encode('$text\r\n'));
+  void header(String name, String value) {
+    if (_lineBreaks.hasMatch(value)) {
+      throw ArgumentError.value(value, name, 'a line break in a header');
+    }
+    line('$name: $value');
+  }
+
   line('--$b');
   final name = part.name;
   final content = part.content;
@@ -1324,9 +1352,6 @@ void _writePart(
   var disposition = true;
   var transfer = 'binary';
   for (final (header, value) in part.headers) {
-    if (_lineBreaks.hasMatch(value)) {
-      throw ArgumentError.value(value, header, 'a line break in a header');
-    }
     switch (header.toLowerCase()) {
       case 'content-disposition':
         disposition = false;
@@ -1342,8 +1367,9 @@ void _writePart(
     }
   }
   void headers() {
-    for (final (header, value) in part.headers) {
-      line('$header: $value');
+    if (part.contentType case final type?) header('content-type', type);
+    for (final (name, value) in part.headers) {
+      header(name, value);
     }
     line('');
   }
@@ -1358,7 +1384,6 @@ void _writePart(
                   '$filename',
       );
     }
-    line('content-type: ${part.contentType}');
     headers();
     if (content.bytes case final bytes?) {
       out.add(_TransferEncoder(transfer).all(bytes));
@@ -1378,8 +1403,6 @@ void _writePart(
     if (name != null && disposition) {
       line('content-disposition: form-data; name="${_quote(name)}"');
     }
-    final type = part.contentType;
-    if (type != null) line('content-type: $type');
     headers();
     out.add(_TransferEncoder(transfer).all(utf8.encode(part.text!)));
     line('');
@@ -1591,11 +1614,11 @@ List<Object?>? igataPartItems(
 
 /// The fields of [response]'s body, an `application/x-www-form-urlencoded`
 /// body, as a JSON-like object: its pairs (`+` a space, percent-encoded
-/// UTF-8) read as the shape of their field in [fields], or [other], says,
-/// each field in its style in [styles] (`(style, explode)`), or else
-/// `form`, exploded, as [igataQueryParameter] writes it. Throws
-/// [IgataResponseBodyException] where a pair is not percent-encoded, or a value
-/// is not what it is read as.
+/// UTF-8) read as the shape of their field in [fields], or [other], says;
+/// several pairs of a name, or those of an array, a list. A field [styles]
+/// names (`(style, explode)`) is read from the pairs its style writes (see
+/// [igataQueryParameter]). Throws [IgataResponseBodyException] where a pair is
+/// not percent-encoded, or a value is not what it is read as.
 Map<String, Object?> igataFormFields(
   IgataRawResponse response, {
   Map<String, Object?> fields = const {},
@@ -1663,8 +1686,7 @@ final class _Reader(
   }
 
   /// The object of [entries], of the object [shape], each field in its
-  /// style in [styles], or else unstyled (a multipart part each) or, in a
-  /// form, `form`, exploded.
+  /// style in [styles], or else unstyled.
   Map<String, Object?> fields(
     List<_Entry> entries,
     ({Map<String, Object?> fields, Object? other}) shape,
@@ -1677,7 +1699,7 @@ final class _Reader(
     final claimed = <String>{};
     final out = <String, Object?>{};
     for (final MapEntry(key: name, value: field) in shape.fields.entries) {
-      final style = styles[name] ?? (form ? ('form', true) : null);
+      final style = styles[name];
       final value = style == null
           ? _unstyled(byName, claimed, name, field)
           : _styled(byName, claimed, name, field, style, shape.fields.keys);
@@ -1997,23 +2019,25 @@ Stream<({Object? value, Map<String, String> headers})> igataParts(
   final delimiter = _delimiter(response);
   final reader = _Reader(response, form: false);
   // The bytes not read yet, each one character.
-  var text = '';
-  var received = false;
-  int? start;
+  final unread = StringBuffer();
+  // The last of them (a line break before the first), as long as a
+  // delimiter with all but the last of the two characters that say whether
+  // it is the closing one.
+  var tail = '\r\n';
   var i = 0;
   await for (final chunk in _bodyBytes(response)) {
-    if (chunk.isEmpty) continue;
-    received = true;
-    text += latin1.decode(chunk);
-    start ??= _firstDelimiter(text, delimiter);
-    while (start != null) {
+    final arrived = latin1.decode(chunk);
+    unread.write(arrived);
+    // Without a delimiter here the part goes on. It is not read again, so
+    // that a long one takes the time of its length.
+    final seam = '$tail$arrived';
+    tail = seam.substring(max(0, seam.length - delimiter.length - 3));
+    if (!seam.contains('\r\n$delimiter')) continue;
+    final text = '$unread';
+    var start = _firstDelimiter(text, delimiter)!;
+    while (true) {
       final found = _partAt(response, text, start, delimiter);
-      if (found == null) {
-        // Its end has not arrived: what is before it is read.
-        text = text.substring(start);
-        start = 0;
-        break;
-      }
+      if (found == null) break;
       final (:part, :next) = found;
       if (part == null) return;
       yield (
@@ -2026,8 +2050,11 @@ Stream<({Object? value, Map<String, String> headers})> igataParts(
       );
       start = next;
     }
+    unread
+      ..clear()
+      ..write(text.substring(start));
   }
-  if (!received) return;
+  if (unread.isEmpty) return;
   throw IgataResponseBodyException(
     response,
     'a multipart body without its closing delimiter',
@@ -2591,12 +2618,21 @@ List<T> igataRequiredPartHeaderList<T>(
 /// The parts of a header's text between commas, each trimmed: `1, 2` is
 /// `1` and `2`. A comma inside the JSON text of an array or object does not
 /// split it (`["a","b,c"],[]` is two parts), and an empty text has none.
-/// Where [decode] (OpenAPI 3.0 and 3.1), each part is percent-decoded.
-List<String> igataHeaderParts(String text, {bool decode = false}) {
+/// Where [lines] (`Set-Cookie`), its parts are its lines. Where [decode]
+/// (OpenAPI 3.0 and 3.1), each part is percent-decoded.
+List<String> igataHeaderParts(
+  String text, {
+  bool lines = false,
+  bool decode = false,
+}) {
   if (decode) {
-    return [for (final part in igataHeaderParts(text)) igataHeaderDecode(part)];
+    return [
+      for (final part in igataHeaderParts(text, lines: lines))
+        igataHeaderDecode(part),
+    ];
   }
   if (text.trim().isEmpty) return [];
+  if (lines) return text.split('\n');
   final parts = <String>[];
   var depth = 0;
   var quoted = false;
@@ -2626,15 +2662,17 @@ List<String> igataHeaderParts(String text, {bool decode = false}) {
 
 /// The keys and values of a header's text: its parts in pairs
 /// (`R,100,G,200`), or, where [explode], its `key=value` parts
-/// (`R=100,G=200`); each key and value percent-decoded where [decode]
-/// (OpenAPI 3.0 and 3.1, whose `simple` style is RFC 6570's).
+/// (`R=100,G=200`), its parts as [igataHeaderParts] makes them; each key and
+/// value percent-decoded where [decode] (OpenAPI 3.0 and 3.1, whose `simple`
+/// style is RFC 6570's).
 Map<String, String> igataHeaderFields(
   String text, {
   bool explode = false,
+  bool lines = false,
   bool decode = false,
 }) {
   String dec(String s) => decode ? igataHeaderDecode(s) : s;
-  final parts = igataHeaderParts(text);
+  final parts = igataHeaderParts(text, lines: lines);
   final fields = <String, String>{};
   if (explode) {
     for (final part in parts) {

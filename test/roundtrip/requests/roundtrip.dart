@@ -428,7 +428,21 @@ void main() {
     expect(mirrored.body, request.body);
     expect(mirrored.bodyStream, isNull);
     final stream = Stream.value([1]);
-    expect(request.copyWith(bodyStream: stream).bodyStream, same(stream));
+    final streaming = request.copyWith(bodyStream: stream, context: 'c');
+    expect(streaming.bodyStream, same(stream));
+    expect(streaming.context, 'c');
+    // `null` takes a value away; one left out is kept.
+    final buffered = streaming.copyWith(
+      body: Uint8List.fromList([1]),
+      bodyStream: null,
+    );
+    expect(buffered.body, [1]);
+    expect(buffered.bodyStream, isNull);
+    expect(buffered.context, 'c');
+    final empty = buffered.copyWith(body: null, context: null);
+    expect(empty.body, isNull);
+    expect(empty.context, isNull);
+    expect(empty.headers, request.headers);
   });
 
   test('operations that differ in a header, a cookie or the body are not '
@@ -559,6 +573,24 @@ void main() {
       );
     });
 
+    test("a form's object is its JSON, but where its encoding states a "
+        'style', () {
+      const operation = PostFormOperation(
+        body: PostFormRequest(
+          owner: Filter(name: 'a b', tags: ['x']),
+          points: [Point(x: 1, y: 2), Point(x: 3, y: 4)],
+          color: color,
+        ),
+      );
+      expect(
+        text(operation.toRawRequest(null)),
+        'owner=%7B%22name%22%3A%22a%20b%22%2C%22tags%22%3A%5B%22x%22%5D%7D'
+        '&points=%7B%22x%22%3A1%2C%22y%22%3A2%7D'
+        '&points=%7B%22x%22%3A3%2C%22y%22%3A4%7D'
+        '&R=100&G=200&B=150',
+      );
+    });
+
     test('multipart', () {
       final request = UploadOperation(
         body: UploadRequest(
@@ -669,6 +701,23 @@ void main() {
           'PDF',
         ],
       ]);
+    });
+
+    test('multipart, a media type with a line break throws ArgumentError', () {
+      final request = UploadOperation(
+        body: UploadRequest(
+          file: IgataBinaryContent(
+            Uint8List(0),
+            contentType: 'text/plain\r\nX-Other: b',
+          ),
+        ),
+      );
+      expect(
+        () => request.toRawRequest(null),
+        throwsA(
+          isA<ArgumentError>().having((e) => e.name, 'name', 'content-type'),
+        ),
+      );
     });
 
     test('multipart, with a part of a stream: a stream', () async {

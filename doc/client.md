@@ -40,7 +40,7 @@ Every request goes through one function, which sends an `IgataRawRequest` and re
   - `bodyStream`, a `Stream<List<int>>` sent in place of `body`: a body of an `IgataBinaryContent.stream`, or a multipart body with a part of one, its length in `content-length` where it is known (see [Binary content](#binary-content));
   - `streamResponse`: `true` asks for the response's body as a stream (see [Streams](#streams));
   - `context`: any value the client passes to the `IgataHttpFetch` with the request (see [`withContext`](#apiclient)), such as a dio `CancelToken`, a timeout or a trace ID; the runtime does not read it;
-  - `copyWith`.
+  - `copyWith`, a copy with the values given. One left out is kept, and a `body`, `bodyStream` or `context` of `null` is none: `copyWith(body: bytes, bodyStream: null)` sends the bytes a wrapper read from the stream.
 
   It is a plain value, so a wrapper may change it or send it again, but not one with a `bodyStream`, which can be read once. Its `toString` is `IgataRawRequest(GET https://api.example.com/pets/1)`.
 - `IgataRawResponse` has:
@@ -49,7 +49,7 @@ Every request goes through one function, which sends an `IgataRawRequest` and re
   - `body`, a `Uint8List`, empty when there is none;
   - `bodyStream`, a `Stream<List<int>>` of the body as it arrives, in place of `body`, where the request asked for it with `streamResponse`; it can be read once.
 
-  `header(name)` joins a header's values with `, `, and `contentType` is `header('content-type')`. Its `toString` is `IgataRawResponse(200, 12 bytes)`, or `IgataRawResponse(200, stream)`.
+  `header(name)` joins a header's values with `, `, but `set-cookie`'s, which hold commas, with `\n`. `contentType` is `header('content-type')`. Its `toString` is `IgataRawResponse(200, 12 bytes)`, or `IgataRawResponse(200, stream)`.
 
 Authentication, retries, logging and timeouts are a wrapper around it:
 
@@ -71,7 +71,7 @@ The wrapper puts its header before the request's, so that a request that already
 | Adapter | File | Function | Notes |
 | --- | --- | --- | --- |
 | `dart_io` | `io_fetch.dart` | `ioFetch(HttpClient client)` | needs an absolute URL: give the `ApiClient` a `baseUrl` |
-| `http` | `http_fetch.dart` | `httpFetch(http.Client client)` | needs `http`, and an absolute URL; `package:http` joins the values of a header sent several times into one |
+| `http` | `http_fetch.dart` | `httpFetch(http.Client client)` | needs `http` 1.2.0 or later, and an absolute URL; `package:http` joins the values of a header sent several times into one, but `set-cookie`'s |
 | `dio` | `dio_fetch.dart` | `dioFetch(Dio dio)` | needs `dio`; see below |
 
 - With dio, an `ApiClient` without `baseUrl` sends relative URLs, which dio puts under its own `BaseOptions.baseUrl`. Every status is returned as a response (`validateStatus: (_) => true`), and the body is read as bytes. A `CancelToken` as the request's `context` (`api.withContext(token)`) is the request's `cancelToken`, and any other context is none.
@@ -238,7 +238,7 @@ An operation whose `servers` are not empty, or else whose path item's are not, i
 - **`IgataPathParameterError`**: a path segment that is empty, `.` or `..` once its parameters are put in (see [Values left out](#values-left-out)). It is an `ArgumentError` with `parameter` (the name of the segment's first parameter) and its value, thrown before `fetch` is called.
 - **`ArgumentError`**, thrown before `fetch` is called:
   - a `contentType` the body cannot be sent as (see [Headers and bodies](#headers-and-bodies));
-  - a header of a part that the call does not give, or that cannot be sent (see [Headers of parts](#headers-of-parts)).
+  - a header of a part that the call does not give, or that cannot be sent (see [Headers of parts](#headers-of-parts)), its `content-type` too (see [Binary content](#binary-content)). Of a body sent item by item (a multipart body with an `itemSchema`), the body's stream throws it as it reaches the part, while the request is sent.
 
   A server function also throws it for a variable's value its `enum` does not list (see [Servers](#servers)).
 
@@ -340,10 +340,12 @@ How `toRawRequest` builds the request an operation sends.
   - JSON Lines (`application/jsonl`, `application/x-ndjson`) and JSON text sequences (`application/json-seq`, `+json-seq`): a `Stream` of items (see [Streams](#streams)). Each is sent as the stream gives it, as its JSON and a line feed (`\n`), after a record separator (U+001E) in a JSON text sequence, in UTF-8. The body is a `bodyStream`, sent chunked.
   - Text (`text/*`, `application/xml`, `+xml`): the string as UTF-8.
   - `text/event-stream`: a `Stream` of events (see [Streams](#streams)). Each is sent as the stream gives it, from its object (an `IgataServerSentEvent`'s `toJson()`, or the `itemSchema`'s type as JSON): its `event`, `id` and `retry` lines where it has them, a `data:` line for each line of its `data` (split at `\r\n`, `\n` or `\r`; its JSON text where it is not a string), and an empty line, in UTF-8. The body is a `bodyStream`, sent chunked.
-  - `application/x-www-form-urlencoded`: each field of the object serialized as a query parameter is, by its `encoding`'s `style` and `explode` (default `form`, exploded), joined with `&`.
+  - `application/x-www-form-urlencoded`: the pairs of each field of the object, joined with `&`, as OpenAPI 3.0.4, 3.1.1 and 3.2 say:
+    - a string, number or boolean is its text, an object its JSON (`address=%7B%22city%22%3A%22Oslo%22%7D`), and an array a pair for each of its items, an object or array in it as its JSON. `null` is left out. A `contentType` its `encoding` states is not read;
+    - a field whose `encoding` states `style`, `explode` or `allowReserved` is serialized as a query parameter is, by them (`form`, exploded, where it does not state them).
   - `multipart/*`: see [Multipart bodies](#multipart-bodies).
   - Any other media type (`application/octet-stream`, `image/png`): the `IgataBinaryContent` as it is. So is a wildcard's (`*/*`) body whose schema is binary.
-- A body of several media types is a sealed class with a variant per media type, named after its kind (`ReplaceItemBodyJson(item)`, `ReplaceItemBodyText(text)`; `JsonLines`, `JsonSeq`, `Form`, `Multipart`, `Bytes`). Media types of the same kind (JSON, JSON Lines, JSON text sequences, text, form, multipart, bytes), Dart type and `encoding` are one body, or one variant. The `encoding` is compared as it is read: the style and explode of a form's fields and of a multipart field serialized in its style, the media type of a multipart field's parts.
+- A body of several media types is a sealed class with a variant per media type, named after its kind (`ReplaceItemBodyJson(item)`, `ReplaceItemBodyText(text)`; `JsonLines`, `JsonSeq`, `Form`, `Multipart`, `Bytes`). Media types of the same kind (JSON, JSON Lines, JSON text sequences, text, form, multipart, bytes), Dart type and `encoding` are one body, or one variant. The `encoding` is compared as it is read: the style and explode of a form's or multipart field serialized in its style, the media type of a multipart field's parts.
 - `content-type` is the media type the body is sent as, as written, parameters included (`text/plain; charset=utf-8`), a multipart body's with the boundary added (`multipart/form-data; boundary=…`).
 - Where the body, or a variant of it, can be sent as more than one media type (one body of several, or a range: `text/*`, `image/*`, `*/*`), the operation takes `contentType`, the one to send. It is one of its media types, or one a range of them covers (`image/png` for `image/*`), compared without parameters, in any case, and sent as written (a multipart one with the boundary).
   - Left out (`null`), it is the first media type, or for a range: `application/json` for JSON (`*/*`, `application/*`), `application/octet-stream` for bytes under `*/*` or `application/*`, `text/plain` for `text/*`, `multipart/form-data` for `multipart/*`. Another range (`image/*`) has none.
@@ -402,7 +404,7 @@ IgataBinaryContent.stream(file.openRead(), length: file.lengthSync(), filename: 
 - `IgataBinaryContent.stream(stream, {length, filename, contentType})` sends what `stream`, a `Stream<List<int>>`, gives while the request is sent, without holding it all in memory. `length` is the number of bytes it gives, where known.
 - `bytes`, `stream`, `length` (the bytes' length, or the stream's as given), `filename` and `contentType` read them back.
 - As a body it is sent as it is: its bytes as the request's `body`, or its stream as `bodyStream` (with `content-length` where its length is known). The media type of a body is the operation's (`contentType`, above); `filename` and `contentType` are a multipart part's.
-- As a multipart part it is a file part: `filename="<its filename>"`, or `blob` where it has none (as a browser's `FormData` names a `Blob`). Its `content-type:` is its `contentType`, or else the media type the field's `encoding` names, or else `application/octet-stream`. A part that is a stream makes the multipart body a stream (`bodyStream`), whose length is known where every part's is.
+- As a multipart part it is a file part: `filename="<its filename>"`, or `blob` where it has none (as a browser's `FormData` names a `Blob`). Its `content-type:` is its `contentType`, or else the media type the field's `encoding` names, or else `application/octet-stream`; one with a CR or LF throws `ArgumentError`, as [a header of a part](#headers-of-parts) does. A part that is a stream makes the multipart body a stream (`bodyStream`), whose length is known where every part's is.
 - Two are equal where they have the same bytes (by content) or the same stream (the same object), and the same `length`, `filename` and `contentType`. `toString` is `IgataBinaryContent(1024 bytes, cat.png, image/png)` (`? bytes` for a stream of unknown length).
 
 ## Responses
@@ -445,7 +447,7 @@ How `decodeResponse` reads a response into its result's `data` and header getter
 
 - A form response (`application/x-www-form-urlencoded`) is decoded into the schema's type (`Map<String, Object?>` without one; an empty body has no fields).
 - Its pairs are split at `&`, and each name and value is percent-decoded (`+` a space, UTF-8 with malformed bytes replaced; a pair without `=` an empty value).
-- Each field is read as a multipart part without a `content-type` is, in `form` style, exploded (several pairs of one name an array). In 3.2 it is read in the style its Encoding Object states, as above (the delimiters as written: `%20` or `+`, `%7C`, before the pieces are decoded); 3.0 and 3.1 apply Encoding Objects to requests only.
+- Each field is read as a multipart part without a `content-type` is: an object from its JSON, and several pairs of one name as an array. In 3.2 one whose Encoding Object states `style`, `explode` or `allowReserved` is read in that style, as above (the delimiters as written: `%20` or `+`, `%7C`, before the pieces are decoded); 3.0 and 3.1 apply Encoding Objects to requests only.
 
 #### Bodies that cannot be read
 
@@ -522,7 +524,7 @@ if (result case WatchEventsResult200(:final data)) {
 
 - A variant whose response lists `headers` has a getter for each (but `Content-Type`, which OpenAPI says to ignore), named as a member is from the header's name (`X-RateLimit-Limit` is `xRateLimitLimit`, see [types](types.md#names)), of its schema's type.
 - A header defined by `content` has its media type's schema's type where that is JSON (`Object?` without a schema), read from the text as JSON. For any other media type it is a `String`.
-- A getter reads the header when it is called, from `response.header(name)` (its values joined with `, `). It is `null` where the response does not have it, unless its `required` is `true`: then its type is not nullable, and a response without it throws `IgataResponseHeaderException`.
+- A getter reads the header when it is called, from `response.header(name)` (its values joined with `, `, `Set-Cookie`'s one a line). It is `null` where the response does not have it, unless its `required` is `true`: then its type is not nullable, and a response without it throws `IgataResponseHeaderException`.
 - The text is read in the `simple` style, the only one OpenAPI gives headers:
   - a string is the text;
   - a number or boolean is the JSON value it writes;
@@ -531,5 +533,6 @@ if (result case WatchEventsResult200(:final data)) {
   - an array or object inside one of them is its JSON text (`[1,2],[3]`), as the request side writes it;
   - the value of a union, of an enum of values of several types, and of `Object?` is the text.
 - A comma inside the JSON text of an array or object does not split the text. Each part is trimmed, and an empty text is an empty array or object.
+- `Set-Cookie`, whose values hold commas and are each sent in a header of their own, is split into those values, as OpenAPI 3.2 says: `lang=en-US; Expires=Wed, 09 Jun 2021 10:18:14 GMT` is one item of an array, or the field `lang` of an object with `explode: true`. A string is the values, one a line.
 - In 3.0 and 3.1, which percent-encode it (see [Headers, cookies and `content`](#headers-cookies-and-content)), each part, key and value is percent-decoded once the text is split (`+` is a plus sign). A text that is not percent-encoded throws (`$: not percent-encoded`). In 3.2 the text is read as it is.
 - A text its type does not admit throws `IgataResponseHeaderException`, which has `response`, `header` (the name) and `message` (`$: expected an integer, got a string`).

@@ -81,6 +81,29 @@ void main() {
       );
     });
 
+    test('a part of many chunks is read once, not again at each', () async {
+      // 8 MB in chunks of 1 KB: read again at each, they take minutes.
+      final chunk = latin1.encode('a' * 1024);
+      final response = IgataRawResponse(
+        statusCode: 200,
+        headers: {
+          'content-type': ['multipart/related; boundary=B'],
+        },
+        bodyStream: Stream.fromIterable([
+          latin1.encode('--B\r\ncontent-type: text/plain\r\n\r\n'),
+          for (var i = 0; i < 8192; i++) chunk,
+          latin1.encode('\r\n--B--'),
+          // Each an event of its own, so that the test can time out.
+        ]).asyncMap((chunk) => Future(() => chunk)),
+      );
+      final result = const GetFilesOperation().decodeResponse(response);
+      final items = await (result as GetFilesResult200).data.toList();
+      expect(
+        (items.single as GetFilesResponse200ItemString).value.length,
+        8192 * 1024,
+      );
+    });
+
     test('empty is no items', () async {
       expect(await images(multipart(const [])), isEmpty);
       expect(await images(multipart(const ['', ''])), isEmpty);

@@ -57,6 +57,8 @@ void main() {
       request.response
         ..statusCode = 201
         ..headers.set('x-echo', 'a')
+        ..headers.add('set-cookie', 'a=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT')
+        ..headers.add('set-cookie', 'b=2; Path=/')
         ..add(body);
       await request.response.close();
     });
@@ -94,6 +96,16 @@ void main() {
         expect(request.headers['x-a'], 'b');
         expect(request.headers['content-length'], '6');
         expect(utf8.decode(request.body), 'héllo');
+      });
+
+      test('returns each set-cookie of several, whose dates have a comma', () async {
+        final response = await fetch()(
+          IgataRawRequest(method: 'GET', url: url('/session')),
+        );
+        expect(response.headers['set-cookie'], [
+          'a=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT',
+          'b=2; Path=/',
+        ]);
       });
 
       test('sends a stream of a known length with it', () async {
@@ -156,6 +168,27 @@ void main() {
       });
     });
   }
+
+  group('dart:io', () {
+    test('a header that cannot be sent leaves no connection open', () async {
+      // Its one connection is the next request's too.
+      final fetch = ioFetch(HttpClient()..maxConnectionsPerHost = 1);
+      final url = Uri.parse('http://${server.address.host}:${server.port}/');
+      await expectLater(
+        fetch(
+          IgataRawRequest(
+            method: 'GET',
+            url: url,
+            // A token read from a file, with its line feed.
+            headers: {'authorization': 'Bearer t\n'},
+          ),
+        ),
+        throwsFormatException,
+      );
+      final response = await fetch(IgataRawRequest(method: 'GET', url: url));
+      expect(response.statusCode, 201);
+    }, timeout: const Timeout(Duration(seconds: 10)));
+  });
 
   group('dio', () {
     test('a CancelToken as the context cancels the request', () async {
