@@ -45,15 +45,6 @@ void main() {
       expect(decode('{"label": "bug"}').label, LabelString.bug);
     });
 
-    test('by its kind alone, where it is the one member of that kind', () {
-      // The keys a closed object does not declare are not checked, as
-      // elsewhere.
-      expect(
-        decode('{"label": {"name": "a", "color": "red"}}').label,
-        const LabelObject2(name: 'a'),
-      );
-    });
-
     test('by the discriminator', () {
       expect(
         decode('{"shape": {"kind": "circle", "radius": 1}}').shape,
@@ -164,6 +155,29 @@ void main() {
       ]) {
         expect(encode(decode(jsonEncode(json))), json);
       }
+    });
+
+    test('by the keys the union of a property of it allows', () {
+      expect(
+        decode('{"rule": {"target": {"name": "a", "size": 1}}}').rule,
+        const TeamRule(target: Team(name: 'a', size: 1)),
+      );
+      expect(
+        decode('{"rule": {"target": {"name": "a"}}}').rule,
+        const UserRule(target: User(name: 'a')),
+      );
+    });
+
+    test('by the others where the value has a key the union it names does not '
+        'allow', () {
+      expect(
+        decode('{"message": {"kind": "text", "url": "u"}}').message,
+        const Link(kind: 'text', url: 'u'),
+      );
+      expect(
+        decode('{"message": {"kind": "text", "text": "t"}}').message,
+        const Text(kind: 'text', text: 't'),
+      );
     });
 
     test('by the values it lists before a union that has every one', () {
@@ -277,6 +291,11 @@ void main() {
       expect(
         failure('{"label": 1}'),
         r'$.label: expected a value of Label, got a number',
+      );
+      // It is closed: an object with another key is no value of the union.
+      expect(
+        failure('{"label": {"name": "a", "color": "red"}}'),
+        r'$.label: expected a value of Label, got an object',
       );
     });
 
