@@ -137,6 +137,21 @@
         "responses": { "204": { "description": "Stored." } }
       }
     },
+    "/labels": {
+      "put": {
+        "operationId": "putLabels",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "type": ["array", "null"], "items": { "type": "string" } } },
+            "application/merge-patch+json": {
+              "schema": { "type": ["object", "null"], "additionalProperties": { "type": "string" } }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
     "/blobs": {
       "put": {
         "operationId": "putBlob",

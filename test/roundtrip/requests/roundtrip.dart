@@ -876,6 +876,10 @@ void main() {
       expect(text(plain), 'hi');
     });
 
+    test('of several media types, null is the first that admits it', () {
+      expect(PutLabelsBody.fromJson(null), const PutLabelsBodyJson(null));
+    });
+
     test('one not required may be left out', () {
       final request = const PostNoteOperation().toRawRequest(null);
       expect(request.method, 'POST');
