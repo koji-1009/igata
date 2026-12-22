@@ -1996,23 +1996,25 @@ Stream<({Object? value, Map<String, String> headers})> igataParts(
   final delimiter = _delimiter(response);
   final reader = _Reader(response, form: false);
   // The bytes not read yet, each one character.
-  var text = '';
-  var received = false;
-  int? start;
+  final unread = StringBuffer();
+  // The last of them (a line break before the first), as long as a
+  // delimiter with all but the last of the two characters that say whether
+  // it is the closing one.
+  var tail = '\r\n';
   var i = 0;
   await for (final chunk in _bodyBytes(response)) {
-    if (chunk.isEmpty) continue;
-    received = true;
-    text += latin1.decode(chunk);
-    start ??= _firstDelimiter(text, delimiter);
-    while (start != null) {
+    final arrived = latin1.decode(chunk);
+    unread.write(arrived);
+    // Without a delimiter here the part goes on. It is not read again, so
+    // that a long one takes the time of its length.
+    final seam = '$tail$arrived';
+    tail = seam.substring(max(0, seam.length - delimiter.length - 3));
+    if (!seam.contains('\r\n$delimiter')) continue;
+    final text = '$unread';
+    var start = _firstDelimiter(text, delimiter)!;
+    while (true) {
       final found = _partAt(response, text, start, delimiter);
-      if (found == null) {
-        // Its end has not arrived: what is before it is read.
-        text = text.substring(start);
-        start = 0;
-        break;
-      }
+      if (found == null) break;
       final (:part, :next) = found;
       if (part == null) return;
       yield (
@@ -2025,8 +2027,11 @@ Stream<({Object? value, Map<String, String> headers})> igataParts(
       );
       start = next;
     }
+    unread
+      ..clear()
+      ..write(text.substring(start));
   }
-  if (!received) return;
+  if (unread.isEmpty) return;
   throw IgataResponseBodyException(
     response,
     'a multipart body without its closing delimiter',

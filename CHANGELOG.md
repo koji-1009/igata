@@ -8,6 +8,7 @@
 - Where one member of a union takes objects, a string or another kind, the value is that member, as `doc/types.md` said: a closed object there accepts a key it does not declare, as elsewhere, and an error says what is missing.
 - `toJson` writes no entry of `additionalProperties` under a key a property declares, as `fromJson` puts none there. It wrote the entry in place of the property's value.
 - A field of an `application/x-www-form-urlencoded` body that is an object is sent as its JSON (`owner=%7B%22name%22%3A%22a%22%7D`), as OpenAPI 3.0.4, 3.1.1 and 3.2 say, but where its `encoding` states `style`, `explode` or `allowReserved`. So is one of a parameter of that media type, and a form response is read so. Its own fields were sent, and read, without its name (`name=a`).
+- A multipart response with an `itemSchema` (3.2) is read in the time its length takes. Each part was read again from its start at every chunk of it: one of 16 MB in chunks of 64 KB took 4 seconds, and takes 0.1.
 
 ## 0.2.3
 
