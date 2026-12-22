@@ -206,10 +206,10 @@ final class Variants(
     return analyzer.document.resolve(member, ref);
   }
 
-  /// Warns of each of [variants], a `oneOf`'s, that decodes only where one
-  /// before it does not: what decoding checks of them is alike, and the
-  /// discriminator does not tell them apart.
-  void warnAlike(List<VariantDecl> variants) {
+  /// Warns, in [turn], of each of [variants], a `oneOf`'s, that decodes only
+  /// where one before it does not: what decoding checks of them is alike, and
+  /// the discriminator does not tell them apart.
+  void warnAlike(List<VariantDecl> variants, (int, int) turn) {
     for (var i = 0; i < variants.length; i++) {
       for (var j = 0; j < i; j++) {
         final a = variants[j];
@@ -227,6 +227,7 @@ final class Variants(
             b.at,
             'decoded as ${b.name} only where ${a.at} does not decode: the '
             'keys and values Dart checks do not tell them apart',
+            turn: turn,
           );
         }
       }

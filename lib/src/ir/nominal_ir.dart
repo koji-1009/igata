@@ -225,9 +225,9 @@ final class const RefType(
 }
 
 /// The name of a declaration, or what one is named after. It is told when it
-/// is first read, once the schema it is of is lowered: until then a union may
-/// be left with one member, whose types are named after the union (see
-/// `Lowering`).
+/// is first read, once all schemas are lowered: until then it is not known
+/// what is declared, nor which union is left with one member, whose types are
+/// named after the union (see `Lowering`).
 final class TypeName(final String Function() _tell) {
   /// The name [text].
   new of(String text) : this(() => text);

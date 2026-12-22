@@ -170,9 +170,8 @@ final class BodyIR({
   /// Its documentation.
   required final Doc doc,
 
-  /// When there are several [groups]: the sealed class's variant for each,
-  /// by name.
-  final List<String> variants = const [],
+  /// When there are several [groups]: the sealed class's variant for each.
+  final List<VariantDecl> variants = const [],
 }) {
   /// Whether the call names the media type to send (`contentType`): the
   /// body, or a variant of it, can be sent as more than one.

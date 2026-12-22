@@ -448,13 +448,12 @@ final class OperationReader(
       );
     }
     final decl = UnionDecl(
-      TypeName.of(types.allocate(union)),
+      lowering.ask(TypeName.of(union)),
       doc,
       at,
       exactlyOne: true,
     );
     lowering.decls.add(decl);
-    final variantNames = <String>[];
     final used = NameAllocator();
     for (final group in groups) {
       final m = group.first;
@@ -468,11 +467,9 @@ final class OperationReader(
         MediaKind.text => 'Text',
         MediaKind.events => 'Events',
       };
-      final name = types.allocate('${decl.name}${used.allocate(word)}');
-      variantNames.add(name);
       decl.variants.add(
         VariantDecl(
-          wrapper: TypeName.of(name),
+          wrapper: lowering.ask(decl.inside(used.allocate(word))),
           type: m.type,
           shape: DecodeShape.any,
           at: content.child(m.mediaType).at,
@@ -486,7 +483,7 @@ final class OperationReader(
       groups: groups,
       type: required ? type : type.asNullable,
       doc: doc,
-      variants: variantNames,
+      variants: decl.variants,
     );
   }
 
