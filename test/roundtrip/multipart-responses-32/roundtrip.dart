@@ -389,6 +389,15 @@ void main() {
       );
     });
 
+    test('has an object under its name', () {
+      expect(
+        const GetOwnedOperation()
+            .decodeResponse(form('owner=%7B%22name%22%3A%22a%22%7D'))
+            .dataOrThrow,
+        const GetOwnedResponse200(owner: Node(name: 'a')),
+      );
+    });
+
     test('empty is no fields', () {
       expect(
         const GetUrlencodedOperation().decodeResponse(form('')).dataOrThrow,

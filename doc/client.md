@@ -238,7 +238,7 @@ An operation whose `servers` are not empty, or else whose path item's are not, i
 - **`IgataPathParameterError`**: a path segment that is empty, `.` or `..` once its parameters are put in (see [Values left out](#values-left-out)). It is an `ArgumentError` with `parameter` (the name of the segment's first parameter) and its value, thrown before `fetch` is called.
 - **`ArgumentError`**, thrown before `fetch` is called:
   - a `contentType` the body cannot be sent as (see [Headers and bodies](#headers-and-bodies));
-  - a header of a part that the call does not give, or that cannot be sent (see [Headers of parts](#headers-of-parts)), its `content-type` too (see [Binary content](#binary-content)).
+  - a header of a part that the call does not give, or that cannot be sent (see [Headers of parts](#headers-of-parts)), its `content-type` too (see [Binary content](#binary-content)). Of a body sent item by item (a multipart body with an `itemSchema`), the body's stream throws it as it reaches the part, while the request is sent.
 
   A server function also throws it for a variable's value its `enum` does not list (see [Servers](#servers)).
 
