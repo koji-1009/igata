@@ -16,8 +16,9 @@ abstract interface class Tokens {
 }
 
 IgataHttpFetch withAuth(IgataHttpFetch next, Tokens tokens) {
-  // The refresh on its way, shared by the requests that wait for it.
-  Future<String>? refreshing;
+  // The new token on its way for each one refused, shared by the requests that
+  // were sent with it.
+  final refreshing = <String, Future<String>>{};
   Future<String> newerThan(String token) async {
     // Another request may have refreshed it since this one was sent.
     final current = await tokens.current();
@@ -38,8 +39,10 @@ IgataHttpFetch withAuth(IgataHttpFetch next, Tokens tokens) {
     }
     // A response asked for as a stream is still open: read it to its end.
     await response.bodyStream?.drain<void>();
-    final newer = refreshing ??= newerThan(token).whenComplete(() {
-      refreshing = null;
+    final newer = refreshing[token] ??= newerThan(token).whenComplete(() {
+      // A block: whenComplete waits for a future its function returns, and
+      // remove returns this one.
+      refreshing.remove(token);
     });
     return next(signed(await newer));
   };
@@ -97,8 +100,17 @@ final class Rotated implements Tokens {
   /// Whether the server gives none.
   bool refuses = false;
 
+  /// What reading the token in use waits for.
+  Completer<void>? reading;
+
+  /// Has the server take the last one it gave no more.
+  void revoke() => _taken++;
+
   @override
-  Future<String> current() async => 'token$_held';
+  Future<String> current() async {
+    await reading?.future;
+    return 'token$_held';
+  }
 
   @override
   Future<String> refresh() async {
@@ -153,6 +165,34 @@ void main() {
       late.complete();
       expect((await second).id, 2);
       expect(tokens.refreshes, 1);
+    });
+
+    test('gets one for the token refused, not for an earlier one', () async {
+      final tokens = Rotated();
+      final late = {2: Completer<void>(), 3: Completer<void>()};
+      final api = ApiClient(
+        fetch: withAuth((request) async {
+          final response = tokens.answer(request);
+          if (response.statusCode == 401) await late[idOf(request)]?.future;
+          return response;
+        }, tokens),
+      );
+      final second = api.getPet(id: 2);
+      expect((await api.getPet(id: 1).dataOrThrow).id, 1);
+      // The new token is refused too, while the second request, sent with the
+      // first one, asks which is in use.
+      tokens.revoke();
+      final third = api.getPet(id: 3);
+      await pumpEventQueue();
+      final reading = tokens.reading = Completer<void>();
+      late[2]!.complete();
+      await pumpEventQueue();
+      late[3]!.complete();
+      await pumpEventQueue();
+      reading.complete();
+      expect((await third.dataOrThrow).id, 3);
+      await second;
+      expect(tokens.refreshes, 2);
     });
 
     test('asks again where it got none', () async {

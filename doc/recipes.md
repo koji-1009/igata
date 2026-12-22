@@ -18,8 +18,9 @@ abstract interface class Tokens {
 }
 
 IgataHttpFetch withAuth(IgataHttpFetch next, Tokens tokens) {
-  // The refresh on its way, shared by the requests that wait for it.
-  Future<String>? refreshing;
+  // The new token on its way for each one refused, shared by the requests that
+  // were sent with it.
+  final refreshing = <String, Future<String>>{};
   Future<String> newerThan(String token) async {
     // Another request may have refreshed it since this one was sent.
     final current = await tokens.current();
@@ -40,8 +41,10 @@ IgataHttpFetch withAuth(IgataHttpFetch next, Tokens tokens) {
     }
     // A response asked for as a stream is still open: read it to its end.
     await response.bodyStream?.drain<void>();
-    final newer = refreshing ??= newerThan(token).whenComplete(() {
-      refreshing = null;
+    final newer = refreshing[token] ??= newerThan(token).whenComplete(() {
+      // A block: whenComplete waits for a future its function returns, and
+      // remove returns this one.
+      refreshing.remove(token);
     });
     return next(signed(await newer));
   };
