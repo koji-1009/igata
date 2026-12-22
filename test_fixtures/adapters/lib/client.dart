@@ -1306,29 +1306,37 @@ List<(String, String)> _partHeaderTexts(
   String? boundary,
 }) {
   final b = boundary ?? _boundary();
-  Stream<List<int>> body() async* {
-    var i = 0;
-    await for (final (item, headers) in items) {
-      final segments = <IgataBinaryContent>[];
-      final out = BytesBuilder(copy: false);
-      final part = igataPartHeaders(
-        igataMultipartItems(
-          [item],
-          prefix: [i < prefix.length ? prefix[i] : rest],
-          names: [i < names.length ? names[i] : restName],
-        ),
-        rest: headers,
-      ).single;
-      i++;
-      _writePart(out, segments, b, part);
-      segments.add(IgataBinaryContent(out.takeBytes()));
-      yield* _concat(segments);
-    }
-    yield utf8.encode('--$b--\r\n');
+  var i = 0;
+  // The segments of the next item's part.
+  List<IgataBinaryContent> next(Object? item, List<IgataPartHeader> headers) {
+    final segments = <IgataBinaryContent>[];
+    final out = BytesBuilder(copy: false);
+    final part = igataPartHeaders(
+      igataMultipartItems(
+        [item],
+        prefix: [i < prefix.length ? prefix[i] : rest],
+        names: [i < names.length ? names[i] : restName],
+      ),
+      rest: headers,
+    ).single;
+    i++;
+    _writePart(out, segments, b, part);
+    return segments..add(IgataBinaryContent(out.takeBytes()));
   }
 
-  return (IgataBinaryContent.stream(body()), '$mediaType; boundary=$b');
+  final parts = _reading<_Item, List<IgataBinaryContent>>(
+    items,
+    (item, out) => out.add(next(item.$1, item.$2)),
+    done: (out) => out.add([IgataBinaryContent(utf8.encode('--$b--\r\n'))]),
+  );
+  return (
+    IgataBinaryContent.stream(parts.asyncExpand(_concat)),
+    '$mediaType; boundary=$b',
+  );
 }
+
+/// An item of a multipart body sent as a stream, and its part's headers.
+typedef _Item = (Object?, List<IgataPartHeader>);
 
 /// Writes [part] of a multipart body of the boundary [b] to [out]: its
 /// delimiter, headers and content, where it is bytes; where it is a stream,
@@ -1442,12 +1450,11 @@ final class _TransferEncoder(final String encoding) {
   List<int> all(List<int> bytes) => [...add(bytes), ...close()];
 
   /// [stream]'s bytes encoded as they come.
-  Stream<List<int>> bind(Stream<List<int>> stream) async* {
-    await for (final chunk in stream) {
-      yield add(chunk);
-    }
-    yield close();
-  }
+  Stream<List<int>> bind(Stream<List<int>> stream) => _reading(
+    stream,
+    (chunk, out) => out.add(add(chunk)),
+    done: (out) => out.add(close()),
+  );
 
   /// The encoding of [bytes], after those before them.
   List<int> add(List<int> bytes) {
@@ -2018,8 +2025,8 @@ Stream<Object?> igataPartStream(
 Stream<({Object? value, Map<String, String> headers})> igataParts(
   IgataRawResponse response, {
   Object? item = 'any',
-}) async* {
-  final delimiter = _delimiter(response);
+}) {
+  late final delimiter = _delimiter(response);
   final reader = _Reader(response, form: false);
   // The bytes not read yet, each one character.
   final unread = StringBuffer();
@@ -2028,39 +2035,46 @@ Stream<({Object? value, Map<String, String> headers})> igataParts(
   // it is the closing one.
   var tail = '\r\n';
   var i = 0;
-  await for (final chunk in _bodyBytes(response)) {
-    final arrived = latin1.decode(chunk);
-    unread.write(arrived);
-    // Without a delimiter here the part goes on. It is not read again, so
-    // that a long one takes the time of its length.
-    final seam = '$tail$arrived';
-    tail = seam.substring(max(0, seam.length - delimiter.length - 3));
-    if (!seam.contains('\r\n$delimiter')) continue;
-    final text = '$unread';
-    var start = _firstDelimiter(text, delimiter)!;
-    while (true) {
-      final found = _partAt(response, text, start, delimiter);
-      if (found == null) break;
-      final (:part, :next) = found;
-      if (part == null) return;
-      yield (
-        value: reader.entry(
-          (name: part.name ?? '', part: part, raw: null),
-          item,
-          '\$[${i++}]',
-        ),
-        headers: part.headers,
+  return _reading(
+    _bodyBytes(response),
+    (chunk, out) {
+      // An empty body has no parts, with a boundary or without.
+      if (chunk.isEmpty) return;
+      final arrived = latin1.decode(chunk);
+      unread.write(arrived);
+      // Without a delimiter here the part goes on. It is not read again, so
+      // that a long one takes the time of its length.
+      final seam = '$tail$arrived';
+      tail = seam.substring(max(0, seam.length - delimiter.length - 3));
+      if (!seam.contains('\r\n$delimiter')) return;
+      final text = '$unread';
+      var start = _firstDelimiter(text, delimiter)!;
+      while (true) {
+        final found = _partAt(response, text, start, delimiter);
+        if (found == null) break;
+        final (:part, :next) = found;
+        if (part == null) return out.close();
+        out.add((
+          value: reader.entry(
+            (name: part.name ?? '', part: part, raw: null),
+            item,
+            '\$[${i++}]',
+          ),
+          headers: part.headers,
+        ));
+        start = next;
+      }
+      unread
+        ..clear()
+        ..write(text.substring(start));
+    },
+    done: (_) {
+      if (unread.isEmpty) return;
+      throw IgataResponseBodyException(
+        response,
+        'a multipart body without its closing delimiter',
       );
-      start = next;
-    }
-    unread
-      ..clear()
-      ..write(text.substring(start));
-  }
-  if (unread.isEmpty) return;
-  throw IgataResponseBodyException(
-    response,
-    'a multipart body without its closing delimiter',
+    },
   );
 }
 
@@ -2266,22 +2280,55 @@ final class const IgataServerSentEvent(
 Stream<List<int>> _bodyBytes(IgataRawResponse response) =>
     response.bodyStream ?? Stream.value(response.body);
 
+/// What [data] gives of each event of [source], and [done] at its end; an
+/// error, of [source] or thrown, ends the stream. Cancelling it cancels
+/// [source] at once, where an `await for` would wait for its next event
+/// first.
+Stream<T> _reading<S, T>(
+  Stream<S> source,
+  void Function(S event, EventSink<T> out) data, {
+  void Function(EventSink<T> out)? done,
+}) async* {
+  yield* source.transform(
+    StreamTransformer.fromHandlers(
+      handleData: (event, out) {
+        try {
+          data(event, out);
+        } catch (e, s) {
+          out
+            ..addError(e, s)
+            ..close();
+        }
+      },
+      handleError: (e, s, out) => out
+        ..addError(e, s)
+        ..close(),
+      handleDone: (out) {
+        try {
+          done?.call(out);
+        } catch (e, s) {
+          out.addError(e, s);
+        }
+        out.close();
+      },
+    ),
+  );
+}
+
 /// The text of [response]'s body, as it arrives; bytes that are not UTF-8
-/// end it with an [IgataResponseBodyException].
-Stream<String> _utf8(IgataRawResponse response) async* {
-  try {
-    await for (final text in utf8.decoder.bind(_bodyBytes(response))) {
-      yield text;
-    }
-  } on FormatException catch (e) {
-    throw IgataResponseBodyException(response, 'body is not UTF-8', e);
-  }
+/// are an [IgataResponseBodyException].
+Stream<String> _utf8(IgataRawResponse response) {
+  Never fail(Object error) =>
+      throw IgataResponseBodyException(response, 'body is not UTF-8', error);
+  return utf8.decoder
+      .bind(_bodyBytes(response))
+      .handleError(fail, test: (e) => e is FormatException);
 }
 
 /// The parts of [text] between [separator]s, each once it has ended.
-Stream<String> _split(Stream<String> text, String separator) async* {
+Stream<String> _split(Stream<String> text, String separator) {
   final part = StringBuffer();
-  await for (final chunk in text) {
+  return _reading(text, (chunk, out) {
     var start = 0;
     for (
       var end = chunk.indexOf(separator);
@@ -2289,13 +2336,12 @@ Stream<String> _split(Stream<String> text, String separator) async* {
       end = chunk.indexOf(separator, start)
     ) {
       part.write(chunk.substring(start, end));
-      yield '$part';
+      out.add('$part');
       part.clear();
       start = end + 1;
     }
     part.write(chunk.substring(start));
-  }
-  yield '$part';
+  }, done: (out) => out.add('$part'));
 }
 
 /// The JSON values of [response]'s body, a JSON sequence, as they arrive:
@@ -2306,11 +2352,11 @@ Stream<String> _split(Stream<String> text, String separator) async* {
 Stream<Object?> igataJsonItems(
   IgataRawResponse response, {
   bool records = false,
-}) async* {
+}) {
   var i = 0;
   final texts = _split(_utf8(response), records ? '\u001E' : '\n');
-  await for (final text in texts) {
-    if (text.trim().isEmpty) continue;
+  return _reading(texts, (text, out) {
+    if (text.trim().isEmpty) return;
     final Object? json;
     try {
       json = jsonDecode(text);
@@ -2318,15 +2364,15 @@ Stream<Object?> igataJsonItems(
       throw IgataResponseBodyException(response, '\$[$i]: not valid JSON', e);
     }
     i++;
-    yield json;
-  }
+    out.add(json);
+  });
 }
 
 /// The events of [response]'s body, a `text/event-stream`, as they arrive,
 /// read as the HTML standard reads them: UTF-8 (malformed bytes replaced, a
 /// leading byte order mark dropped) in lines; an event at each empty line
 /// after `data`.
-Stream<IgataServerSentEvent> igataEvents(IgataRawResponse response) async* {
+Stream<IgataServerSentEvent> igataEvents(IgataRawResponse response) {
   final data = StringBuffer();
   var event = '';
   var id = '';
@@ -2335,23 +2381,25 @@ Stream<IgataServerSentEvent> igataEvents(IgataRawResponse response) async* {
   final lines = const LineSplitter().bind(
     const Utf8Decoder(allowMalformed: true).bind(_bodyBytes(response)),
   );
-  await for (final line in lines) {
+  return _reading(lines, (line, out) {
     if (line.isEmpty) {
       if (data.isNotEmpty) {
         final text = '$data';
-        yield IgataServerSentEvent(
-          text.substring(0, text.length - 1),
-          event: event.isEmpty ? null : event,
-          id: id.isEmpty ? null : id,
-          retry: retry,
+        out.add(
+          IgataServerSentEvent(
+            text.substring(0, text.length - 1),
+            event: event.isEmpty ? null : event,
+            id: id.isEmpty ? null : id,
+            retry: retry,
+          ),
         );
       }
       data.clear();
       event = '';
       retry = null;
-      continue;
+      return;
     }
-    if (line.startsWith(':')) continue;
+    if (line.startsWith(':')) return;
     final colon = line.indexOf(':');
     final name = colon < 0 ? line : line.substring(0, colon);
     var value = colon < 0 ? '' : line.substring(colon + 1);
@@ -2369,7 +2417,7 @@ Stream<IgataServerSentEvent> igataEvents(IgataRawResponse response) async* {
         // ASCII digits only; a number too large for an int is none.
         if (_digits.hasMatch(value)) retry = int.tryParse(value) ?? retry;
     }
-  }
+  });
 }
 
 final RegExp _digits = RegExp(r'^[0-9]+$');
@@ -2381,17 +2429,17 @@ Stream<T> igataItems<T, J>(
   IgataRawResponse response,
   Stream<J> items,
   T Function(J json, String path) decode,
-) async* {
+) {
   var i = 0;
-  await for (final item in items) {
+  return _reading(items, (item, out) {
     final T value;
     try {
       value = decode(item, '\$[${i++}]');
     } on FormatException catch (e) {
       throw IgataResponseBodyException(response, e.message, e);
     }
-    yield value;
-  }
+    out.add(value);
+  });
 }
 
 /// Whether [response] is read as a stream: as the first of [media] (each a

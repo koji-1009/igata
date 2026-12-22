@@ -74,11 +74,11 @@ The wrapper puts its header before the request's, so that a request that already
 | `http` | `http_fetch.dart` | `httpFetch(http.Client client)` | needs `http` 1.2.0 or later, and an absolute URL; `package:http` joins the values of a header sent several times into one, but `set-cookie`'s |
 | `dio` | `dio_fetch.dart` | `dioFetch(Dio dio)` | needs `dio`; see below |
 
-- With dio, an `ApiClient` without `baseUrl` sends relative URLs, which dio puts under its own `BaseOptions.baseUrl`. Every status is returned as a response (`validateStatus: (_) => true`), and the body is read as bytes. A `CancelToken` as the request's `context` (`api.withContext(token)`) is the request's `cancelToken`, and any other context is none.
+- With dio, an `ApiClient` without `baseUrl` sends relative URLs, which dio puts under its own `BaseOptions.baseUrl`. Every status is returned as a response (`validateStatus: (_) => true`), and the body is read as bytes. A `CancelToken` as the request's `context` (`api.withContext(token)`) cancels the request, and any other context is none.
 - Each adapter sends a `bodyStream` as it arrives (dart:io `addStream`, `http.StreamedRequest`, dio's `Stream` data), with the `content-length` the request has, or else chunked.
-- Where the request has `streamResponse`, each returns the body as it arrives, as `bodyStream` (dart:io's `HttpClientResponse`, `http.StreamedResponse`'s `stream`, dio's `ResponseType.stream`).
+- Where the request has `streamResponse`, each returns the body as it arrives, as `bodyStream` (dart:io's `HttpClientResponse`, `http.StreamedResponse`'s `stream`, dio's `ResponseType.stream`), and closes the response where its subscription is cancelled.
 
-An adapter for another library is a function of that shape: send `request.method` to `request.url` with `request.headers` and `request.body` or `request.bodyStream`, and return the status, headers and body bytes. Where `request.streamResponse` is `true`, return the body as `bodyStream`; an adapter that returns the bytes there works too, but gives a stream only once the body has ended.
+An adapter for another library is a function of that shape: send `request.method` to `request.url` with `request.headers` and `request.body` or `request.bodyStream`, and return the status, headers and body bytes. Where `request.streamResponse` is `true`, return the body as `bodyStream`, a stream that closes the response where its subscription is cancelled; an adapter that returns the bytes there works too, but gives a stream only once the body has ended.
 
 ## `ApiClient`
 
@@ -515,7 +515,7 @@ if (result case WatchEventsResult200(:final data)) {
   - a JSON sequence that is not UTF-8 (`body is not UTF-8`);
   - a multipart body without a boundary or its closing delimiter, or a part that cannot be read (as [Bodies that cannot be read](#bodies-that-cannot-be-read) says).
 - An error of the body itself (a lost connection) ends it as it is.
-- The body is read once, when the stream is listened to. A stream that is not listened to, or whose subscription is not cancelled, keeps the response open.
+- The body is read once, when the stream is listened to. Cancelling the subscription closes the response at once, also while no item arrives. A stream that is not listened to keeps the response open.
 - An operation with such a response sends its request with `streamResponse: true`, which asks the `IgataHttpFetch` for the body as it arrives (`IgataRawResponse.bodyStream`).
 - `readsStream(response)` says whether `decodeResponse` reads a response as a stream, by its status and content-type, as `decodeResponse` picks the media type. Where it does not (a JSON error), `send`, of a client or a fake, reads the `bodyStream` whole first.
 - A response whose body is in `body` gives a stream of the items in it.

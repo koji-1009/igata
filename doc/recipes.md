@@ -93,16 +93,24 @@ IgataHttpFetch withRequestTimeout(IgataHttpFetch next) => (request) => switch (r
 final pet = await api.withContext(const Duration(seconds: 2)).getPet(id: 1).dataOrThrow;
 ```
 
-With dio, `dio_fetch.dart` can take a record of a `CancelToken` and a timeout, and pass both to dio. Replace its `cancelToken:` argument:
+With dio, `dio_fetch.dart` can take a record of a `CancelToken` and a timeout, and pass both to dio. Replace its `if (request.context case …)`, and give the `Options` the `receiveTimeout`:
 
 ```dart
-    final (cancelToken, receiveTimeout) = switch (request.context) {
+    final cancelToken = CancelToken();
+    final (token, receiveTimeout) = switch (request.context) {
       final CancelToken token => (token, null),
       final Duration timeout => (null, timeout),
       (:final CancelToken? cancelToken, :final Duration? receiveTimeout) =>
         (cancelToken, receiveTimeout),
       _ => (null, null),
     };
+    if (token != null) {
+      unawaited(
+        token.whenCancel.then((e) {
+          if (!cancelToken.isCancelled) cancelToken.cancel(e.error);
+        }),
+      );
+    }
     final response = await dio.requestUri<Object?>(
       request.url,
       data: request.bodyStream ?? request.body,
@@ -128,7 +136,7 @@ await api
 
 ### dio
 
-`dio_fetch.dart` as `igata init` writes it passes a `CancelToken` context to dio:
+`dio_fetch.dart` as `igata init` writes it cancels the request where a `CancelToken` context is cancelled:
 
 ```dart
 final token = CancelToken();
