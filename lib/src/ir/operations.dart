@@ -447,7 +447,12 @@ final class OperationReader(
         doc: doc,
       );
     }
-    final decl = UnionDecl(types.allocate(union), doc, at, exactlyOne: true);
+    final decl = UnionDecl(
+      TypeName.of(types.allocate(union)),
+      doc,
+      at,
+      exactlyOne: true,
+    );
     lowering.decls.add(decl);
     final variantNames = <String>[];
     final used = NameAllocator();
@@ -467,7 +472,7 @@ final class OperationReader(
       variantNames.add(name);
       decl.variants.add(
         VariantDecl(
-          wrapper: name,
+          wrapper: TypeName.of(name),
           type: m.type,
           shape: DecodeShape.any,
           at: content.child(m.mediaType).at,

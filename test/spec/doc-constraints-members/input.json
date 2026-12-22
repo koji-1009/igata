@@ -11,7 +11,7 @@
               "label": { "type": "string" },
               "code": { "type": "string", "minLength": 1, "maxLength": 10, "pattern": "^[A-Z]" },
               "aliases": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
-              "size": { "type": "integer", "multipleOf": 3 }
+              "size": { "type": "integer", "multipleOf": 3, "minimum": 1.0 }
             },
             "additionalProperties": false
           },
@@ -21,7 +21,7 @@
               "label": { "type": "string", "minLength": 1 },
               "code": { "type": "string", "minLength": 2, "maxLength": 5, "allOf": [{ "pattern": "^[A-Z]" }, { "pattern": "\\d$" }] },
               "aliases": { "type": "array", "items": { "type": "string" }, "maxItems": 3, "uniqueItems": true },
-              "size": { "type": "integer", "multipleOf": 2 },
+              "size": { "type": "integer", "multipleOf": 2, "minimum": 1 },
               "color": { "type": "string", "maxLength": 7 }
             },
             "additionalProperties": false
@@ -62,7 +62,58 @@
           { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
           { "type": "string" }
         ]
-      }
+      },
+      "Entry": {
+        "minProperties": 1,
+        "anyOf": [
+          { "type": "object", "properties": { "a": { "type": "string" }, "id": { "maxLength": 3 } } },
+          {
+            "type": "object",
+            "properties": { "a": { "type": "string" }, "id": { "type": "string", "maxLength": 3, "readOnly": true } }
+          }
+        ]
+      },
+      "Route": {
+        "anyOf": [
+          {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "object",
+                "properties": { "name": { "type": "string", "minLength": 5 } },
+                "additionalProperties": { "type": "object", "properties": { "n": { "type": "integer", "minimum": 1 } } }
+              },
+              { "type": "array", "items": { "type": "object", "properties": { "x": { "type": "string", "maxLength": 2 } } } },
+              { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "y": { "type": "string", "minLength": 1 } } }] },
+              { "$ref": "#/components/schemas/Person" }
+            ],
+            "items": false,
+            "minItems": 4
+          },
+          {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "object",
+                "properties": { "name": { "type": "string", "maxLength": 4 } },
+                "additionalProperties": { "type": "object", "properties": { "n": { "type": "integer" } } }
+              },
+              { "type": "array", "items": { "type": "object", "properties": { "x": { "type": "string", "maxLength": 8 } } } },
+              { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "y": { "type": "string" } } }] },
+              { "type": "object", "properties": { "name": { "type": "string" } } }
+            ],
+            "items": false,
+            "minItems": 4
+          }
+        ]
+      },
+      "Owner": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Person" },
+          { "type": "object", "properties": { "name": { "type": "string" } } }
+        ]
+      },
+      "Person": { "type": "object", "properties": { "name": { "type": "string", "minLength": 1 } } }
     }
   }
 }

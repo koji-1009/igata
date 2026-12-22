@@ -22,7 +22,7 @@ export 'lowering/view.dart';
 /// A place for the declaration of a named schema (or a schema `$ref`s
 /// reach), filled while the schema is lowered.
 final class _Slot(
-  final String Function() _name, {
+  final TypeName Function() _name, {
 
   /// Whether the schema is named (a component, or in another file): one
   /// that is not a declaration is a typedef.
@@ -36,10 +36,8 @@ final class _Slot(
   /// a union shared by its members' types stays shared.
   final bool guard = false,
 }) {
-  String? _allocated;
-
   /// The declaration's name.
-  String get name => _allocated ??= _name();
+  late final TypeName name = _name();
 
   /// The declaration made for it, once there is one.
   Decl? decl;
@@ -56,8 +54,8 @@ final class _Slot(
   /// it.
   int position = 0;
 
-  /// The declarations made where it began to be lowered whose names follow
-  /// the hint of the schema it is reached in (see [Lowering._hinted]).
+  /// The declarations made where it began to be lowered that are of the
+  /// schema it is reached in (see [Lowering._hinted]).
   Set<Decl> hinted = const {};
 
   /// While a union is lowered for it: makes the typedef a variant that
@@ -167,16 +165,20 @@ final class Lowering {
   final Map<String, _Slot> _slots = {};
 
   /// Names of named schemas, by node key.
-  final Map<String, String> _names = {};
+  final Map<String, TypeName> _names = {};
 
   /// Names of the write views of named schemas, by node key.
-  final Map<String, String> _inputNames = {};
+  final Map<String, TypeName> _inputNames = {};
+
+  /// The names asked for ([_ask]) and not given yet, in that order.
+  final Set<TypeName> _asked = {};
 
   /// The unions named after their members.
   final Map<_Shared, UnionDecl> _shared = {};
 
-  /// The unions declared, in the order they are made.
-  final List<UnionDecl> _unions = [];
+  /// The `oneOf` unions declared since names were given: a warning that
+  /// decoding does not tell two of their variants apart names them.
+  final List<UnionDecl> _oneOfs = [];
 
   /// The classes and unions whose members are being lowered, innermost
   /// last.
@@ -184,13 +186,16 @@ final class Lowering {
 
   /// What is declared so far by a name that follows the hint the schema
   /// being lowered was given: not what is of a schema with a name of its
-  /// own, nor a union named after its members. Where that schema is the
-  /// member a union is left with, it is renamed after the union.
+  /// own, nor a union named after its members.
   Set<Decl> _hinted = Set.identity();
 
   /// The schema (its key) each declaration was made for, where that has no
   /// name of its own, and the view it was made in.
   final Map<Decl, (String, View)> _madeFor = Map.identity();
+
+  /// The classes that note what the members left out for them do too
+  /// ([noteBoth]), each with the union (its schema's key).
+  final Set<(Decl, String)> _notesBoth = {};
 
   /// Docs of named schemas, by node key, where what names them documents
   /// them: a component that is only a `$ref` to them.
@@ -200,7 +205,7 @@ final class Lowering {
   /// [doc] where it is given, and by its own annotations where that lacks
   /// them.
   void name(Node node, String name, {Doc? doc}) {
-    _names[node.key] = name;
+    _names[node.key] = TypeName.of(name);
     _namedNodes[node.key] = node;
     if (doc != null) _docs[node.key] = doc;
   }
@@ -209,7 +214,8 @@ final class Lowering {
   final Map<String, Node> _namedNodes = {};
 
   /// Names the write view of [node].
-  void nameInput(Node node, String name) => _inputNames[node.key] = name;
+  void nameInput(Node node, String name) =>
+      _inputNames[node.key] = TypeName.of(name);
 
   /// Whether [node] is named.
   bool isNamed(Node node) => _names.containsKey(node.key);
@@ -220,7 +226,6 @@ final class Lowering {
   /// another admits whole) is not declared. Each union knows whether decoding
   /// it keeps what it has decoded, which all the types it reaches tell.
   List<Decl> reached(Iterable<DartType> used) {
-    _nameUnions();
     final reached = declsReached(
       [
         for (final slot in _slots.values)
@@ -235,26 +240,27 @@ final class Lowering {
     return reached;
   }
 
-  /// Names what is named after a union's members, the shared unions and the
-  /// wrappers, by the names those have now: one may have been renamed since.
-  void _nameUnions() {
-    final shared = Set<UnionDecl>.identity()..addAll(_shared.values);
-    for (final union in _unions) {
-      final variants = union.variants;
-      if (shared.contains(union)) {
-        types.release(union.name);
-        union.name = types.allocate(sharedName(variants.map((v) => v.type)));
-      }
-      for (var i = 0; i < variants.length; i++) {
-        final variant = variants[i];
-        final wrapper = variant.wrapper;
-        if (wrapper == null) continue;
-        types.release(wrapper);
-        variant.wrapper = types.allocate(
-          wrapperName(union.name, variant.type, i),
-        );
-      }
+  /// A name for a declaration: what [hint] says, or that with a number where
+  /// it is taken by one asked for before.
+  TypeName _ask(TypeName hint) {
+    final name = TypeName(() => types.allocate(hint.text));
+    _asked.add(name);
+    return name;
+  }
+
+  /// [type], once what is declared for it has its names: they are given when
+  /// all of it is lowered, as until then a union may be left with one member,
+  /// whose types are named after the union.
+  DartType _given(DartType type) {
+    for (final name in _asked) {
+      name.give();
     }
+    _asked.clear();
+    for (final union in _oneOfs) {
+      _variants.warnAlike(union.variants);
+    }
+    _oneOfs.clear();
+    return type;
   }
 
   /// Declares [decl], whose name follows the hint its schema was given:
@@ -265,8 +271,10 @@ final class Lowering {
   }
 
   /// The type of the named schema [node] in [view].
-  DartType named(Node node, View view) =>
-      _viaTarget(node, view, _names[node.key] ?? 'Schema');
+  DartType named(Node node, View view) => _given(_named(node, view));
+
+  DartType _named(Node node, View view) =>
+      _viaTarget(node, view, _names[node.key]!);
 
   /// The declarations of named schemas (components, schemas in other files)
   /// that admit `null` too, which their uses say (`Pet?`).
@@ -285,6 +293,10 @@ final class Lowering {
   /// The type of [info] in [view]; a declaration it needs is named after
   /// [hint].
   DartType lower(Info info, View view, String hint) =>
+      _given(_inline(info, view, TypeName.of(hint)));
+
+  /// The type of [info] in [view], a schema inside one being lowered.
+  DartType _inline(Info info, View view, TypeName hint) =>
       _lower(info, view, hint, null);
 
   /// The type of a multipart body's schema in [view]: an object whose
@@ -298,21 +310,23 @@ final class Lowering {
     final union = target.union;
     if (union != null &&
         union.variants.any((v) => _multipart.bodyHasBytes(v.info, view))) {
-      return nullableAs(
-        _unionOf(
-          target,
-          union.variants,
-          exactlyOne: union.exactlyOne,
-          discriminator: union.discriminator,
-          view: view,
-          hint: hint,
-          slot: null,
-          lowerMember: _multipartObject,
+      return _given(
+        nullableAs(
+          _unionOf(
+            target,
+            union.variants,
+            exactlyOne: union.exactlyOne,
+            discriminator: union.discriminator,
+            view: view,
+            hint: TypeName.of(hint),
+            slot: null,
+            lowerMember: _multipartObject,
+          ),
+          info.admitsNull,
         ),
-        info.admitsNull,
       );
     }
-    return _multipartObject(info, view, hint);
+    return _given(_multipartObject(info, view, TypeName.of(hint)));
   }
 
   /// The type of [info], a multipart body that is an array (OpenAPI 3.2),
@@ -331,7 +345,12 @@ final class Lowering {
       return lower(info, view, hint);
     }
     _parts = true;
-    return nullableAs(_array(target, view, hint, null), info.admitsNull);
+    return _given(
+      nullableAs(
+        _array(target, view, TypeName.of(hint), null),
+        info.admitsNull,
+      ),
+    );
   }
 
   /// Whether the next [_array] lowers its items as parts ([_lowerPart]).
@@ -339,22 +358,22 @@ final class Lowering {
 
   /// The type of [info], a multipart body or a member of one, in [view], as
   /// [lowerMultipart] says of an object.
-  DartType _multipartObject(Info info, View view, String hint) {
+  DartType _multipartObject(Info info, View view, TypeName hint) {
     final target = info.alias == null
         ? info
         : analyzer.analyze(info.alias!).copyWith(clearAlias: true);
     if (target.object == null ||
         target.effectiveKinds & ~Kind.nul != Kind.object) {
-      return lower(info, view, hint);
+      return _inline(info, view, hint);
     }
     final keys = _keys.inView(target, view);
     if (!_multipart.partsHaveBytes(target, keys)) {
-      return lower(info, view, hint);
+      return _inline(info, view, hint);
     }
     if (keys.isEmpty) {
       return nullableAs(_map(target, view, hint, parts: true), info.admitsNull);
     }
-    final decl = ClassDecl(types.allocate(hint), target.noted, target.node.at);
+    final decl = ClassDecl(_ask(hint), target.noted, target.node.at);
     _declare(decl);
     _fields(decl, target, view, keys, bytes: true);
     return RefType(decl);
@@ -363,7 +382,7 @@ final class Lowering {
   /// The type of [info], an item of a multipart body with an `itemSchema`
   /// (OpenAPI 3.2), one part, in [view] ([_lowerPart]).
   DartType lowerPart(Info info, View view, String hint) =>
-      _lowerPart(info, view, hint);
+      _given(_lowerPart(info, view, TypeName.of(hint)));
 
   /// Whether [info] is binary content (`format: binary` strings).
   bool isBinary(Info info) => _multipart.isBinary(info);
@@ -373,7 +392,7 @@ final class Lowering {
   /// [View.read]), a list of bytes for a list of it; a union with a member
   /// that has bytes is written out here with them. Any other part (an
   /// object part is JSON text) is as elsewhere.
-  DartType _lowerPart(Info p, View view, String hint) {
+  DartType _lowerPart(Info p, View view, TypeName hint) {
     final bytes = BytesType(
       nullable: p.admitsNull,
       received: view == View.read,
@@ -401,11 +420,11 @@ final class Lowering {
         p.admitsNull,
       );
     }
-    return lower(p, view, hint);
+    return _inline(p, view, hint);
   }
 
   /// The type of [target].
-  DartType _viaTarget(Node target, View view, String hint) {
+  DartType _viaTarget(Node target, View view, TypeName hint) {
     _views.see(target);
     final v = view == View.write && differs(target) ? View.write : View.read;
     final key = '${target.key}|${v.name}';
@@ -426,13 +445,13 @@ final class Lowering {
         _Slot(
             () {
               if (namedName == null && !hoisted) {
-                return types.allocate(
+                return _ask(
                   _writeName(v, target.key) ?? _pointedName(target) ?? hint,
                 );
               }
               final name = namedName ?? _hoistedName(target);
               if (v == View.read) return name;
-              return _inputNames[target.key] ?? types.allocate('${name}Input');
+              return _inputNames[target.key] ?? _ask(name + 'Input');
             },
             named: namedName != null || hoisted,
             nullable: info.admitsNull,
@@ -456,8 +475,8 @@ final class Lowering {
 
   /// [_settle] for the schema [target], lowered in [view] since [slot] was
   /// made. What is made for one with a name of its own, a named one or one a
-  /// JSON Pointer reaches, and inside it, follows that name, not the hint of
-  /// the schema it is reached in.
+  /// JSON Pointer reaches, and inside it, is not of the schema it is reached
+  /// in.
   DartType _settleTarget(
     _Slot slot,
     Info info,
@@ -478,31 +497,29 @@ final class Lowering {
 
   /// The name of the write view of the schema whose slots [key] keys, where
   /// its read view has a declaration: `Input` after that.
-  String? _writeName(View view, String key) {
-    if (view != View.write) return null;
-    final decl = _slots['$key|${View.read.name}']?.decl;
-    if (decl == null) return null;
-    return '${decl.name}Input';
-  }
+  TypeName? _writeName(View view, String key) => view == View.write
+      ? _slots['$key|${View.read.name}']?.decl?.inside('Input')
+      : null;
 
   /// The name of [target], a schema in no named schema of this document,
   /// where a `$ref` reaches it by a JSON Pointer: the pointer's last token
   /// (`#/components/x-parts/Part` is `Part`).
-  String? _pointedName(Node target) {
+  TypeName? _pointedName(Node target) {
     if (target.file != _document.main ||
         !analyzer.pointedAt.contains(target.key) ||
         _ownerOf(target) != null) {
       return null;
     }
     final pointer = target.pointer;
-    final name = pascalCase(
-      unescapeToken(pointer.substring(pointer.lastIndexOf('/') + 1)),
+    return TypeName.of(
+      pascalCase(
+        unescapeToken(pointer.substring(pointer.lastIndexOf('/') + 1)),
+      ),
     );
-    return name.isEmpty ? null : name;
   }
 
   /// Names of schemas in other files that no component names, by node key.
-  final Map<String, String> _hoisted = {};
+  final Map<String, TypeName> _hoisted = {};
 
   /// Property keys in PascalCase, as the names of their types end.
   final Map<String, String> _keyWords = {};
@@ -511,9 +528,9 @@ final class Lowering {
   /// names: the file's name without its extension (`Order.yaml` is
   /// `Order`), or the last token of the pointer into it (`common.json#/Error`
   /// is `Error`); a taken name gets a number.
-  String _hoistedName(Node target) => _hoisted.putIfAbsent(
+  TypeName _hoistedName(Node target) => _hoisted.putIfAbsent(
     target.key,
-    () => types.allocate(pascalCase(hoistedWord(target))),
+    () => _ask(TypeName.of(pascalCase(hoistedWord(target)))),
   );
 
   /// The type of the schema of [known], reached again: its type, once
@@ -544,15 +561,14 @@ final class Lowering {
   DartType _settle(_Slot slot, Info info, DartType type, String at) {
     final decl = slot.decl;
     if (decl is AliasDecl && reaches(type, decl)) {
+      // What refers to the typedef refers to the class, by the same name.
       final holder = HolderDecl(
-        decl.name,
+        decl.typeName,
         decl.doc,
         decl.at,
         nullableAs(type, false),
       );
-      decl
-        ..holder = holder
-        ..target = RefType(holder);
+      decl.target = RefType(holder);
       slot.decl = holder;
       _declare(holder, slot.position);
       slot.type = RefType(holder, nullable: type.nullable);
@@ -588,7 +604,7 @@ final class Lowering {
 
   /// [info] lowered with a guard: reached again inside itself, it refers
   /// to the declaration made for it.
-  DartType _guarded(Info info, View view, String hint) {
+  DartType _guarded(Info info, View view, TypeName hint) {
     final origin = _origin[info] ?? info;
     final meets = origin.meets;
     // A schema as it reads itself (not several met into one, nor one read
@@ -610,7 +626,7 @@ final class Lowering {
     }
     final slot =
         _Slot(
-            () => types.allocate(hint),
+            () => _ask(hint),
             named: false,
             nullable: info.admitsNull,
             guard: true,
@@ -638,7 +654,7 @@ final class Lowering {
   /// `$ref` to it reaches too ([_viaTarget]), and named where it is (see
   /// [_lowerOwner]), else after [hint]. Its write view is named after its
   /// read view, where that is lowered: `Input` after it.
-  DartType _own(Info origin, Info info, View view, String hint) {
+  DartType _own(Info origin, Info info, View view, TypeName hint) {
     final node = origin.node;
     _views.see(node);
     final v = view == View.write && differs(node) ? View.write : View.read;
@@ -649,7 +665,7 @@ final class Lowering {
     if (known != null) return _again(known, info, node.at);
     final slot =
         _Slot(
-            () => types.allocate(_writeName(v, cached) ?? hint),
+            () => _ask(_writeName(v, cached) ?? hint),
             named: false,
             nullable: info.admitsNull,
             guard: true,
@@ -670,7 +686,7 @@ final class Lowering {
     final owner = _ownerOf(node);
     if (owner == null) return;
     final v = view == View.write && differs(owner) ? View.write : View.read;
-    if (!_slots.containsKey('${owner.key}|${v.name}')) named(owner, v);
+    if (!_slots.containsKey('${owner.key}|${v.name}')) _named(owner, v);
   }
 
   /// The nearest named schema [node] is in, if any.
@@ -689,12 +705,12 @@ final class Lowering {
   }
 
   /// Claims [slot] for a declaration named after [hint].
-  String _declName(_Slot? slot, String hint) {
+  TypeName _declName(_Slot? slot, TypeName hint) {
     if (slot != null && slot.decl == null) return slot.name;
-    return types.allocate(hint);
+    return _ask(hint);
   }
 
-  DartType _lower(Info info, View view, String hint, _Slot? slot) {
+  DartType _lower(Info info, View view, TypeName hint, _Slot? slot) {
     warnUnsaid(_diagnostics, info);
     final alias = info.alias;
     if (alias != null) {
@@ -746,6 +762,9 @@ final class Lowering {
     return nullable ? type.asNullable : type;
   }
 
+  /// What a schema lowered apart is named after: the name is never read.
+  static final TypeName _ownName = TypeName.of('Own');
+
   /// Whether [info] says of its objects what a map of any values does not:
   /// keys they have, lack or are closed to, or values at them (as what a
   /// `not` leaves does), or else where their type in [view], lowered apart
@@ -765,7 +784,7 @@ final class Lowering {
       info,
       Kind.object,
       view,
-      (lowering, objects) => lowering._object(objects, view, 'Own', null),
+      (lowering, objects) => lowering._object(objects, view, _ownName, null),
       const MapType(AnyType()),
     );
   }
@@ -780,7 +799,7 @@ final class Lowering {
       info,
       Kind.array,
       view,
-      (lowering, arrays) => lowering._array(arrays, view, 'Own', null),
+      (lowering, arrays) => lowering._array(arrays, view, _ownName, null),
       const ListType(AnyType()),
     );
   }
@@ -848,16 +867,15 @@ final class Lowering {
     try {
       return analyzer.speculate(() {
         final apart = Lowering._apart(this);
-        final own = apart._lower(
+        final own = apart._inline(
           info.copyWith(refs: const []),
           view,
-          'Own',
-          null,
+          _ownName,
         );
         if (_diagnostics.infos.any((d) => d.at == info.node.at)) {
           return false;
         }
-        final target = apart._viaTarget(ref, view, 'Target');
+        final target = apart._viaTarget(ref, view, _ownName);
         return sameType(own.nonNull, target.nonNull, {});
       });
     } finally {
@@ -865,9 +883,9 @@ final class Lowering {
     }
   }
 
-  DartType _array(Info info, View view, String hint, _Slot? slot) {
+  DartType _array(Info info, View view, TypeName hint, _Slot? slot) {
     // A multipart body's items are parts; the items of those are not.
-    final lower = _parts ? _lowerPart : this.lower;
+    final lower = _parts ? _lowerPart : _inline;
     _parts = false;
     var facet = info.array;
     if (facet == null) return const ListType(AnyType());
@@ -883,7 +901,7 @@ final class Lowering {
         : lower(
             _items.item(info, array, array.items, null),
             view,
-            '${hint}Item',
+            hint + 'Item',
           );
     // No item is past maxItems, nor at a position that admits no value:
     // prefixItems they end are cut there.
@@ -918,7 +936,7 @@ final class Lowering {
       _classes.add(_Boundary());
       try {
         for (var i = 0; i < count; i++) {
-          decl.items.add(lower(infos[i], view, '${hint}Item${i + 1}'));
+          decl.items.add(lower(infos[i], view, decl.inside('Item${i + 1}')));
         }
       } finally {
         _classes.removeLast();
@@ -927,7 +945,7 @@ final class Lowering {
     }
     final prefix = [
       for (var i = 0; i < count; i++)
-        lower(infos[i], view, '${hint}Item${i + 1}'),
+        lower(infos[i], view, hint + 'Item${i + 1}'),
     ];
     final rest = closed ? null : itemsType();
     final all = [...prefix, ?rest];
@@ -943,7 +961,7 @@ final class Lowering {
       'a list whose items differ by position is List<Object?> where its '
       'length varies';
 
-  DartType _object(Info info, View view, String hint, _Slot? slot) {
+  DartType _object(Info info, View view, TypeName hint, _Slot? slot) {
     if (info.object == null) return _map(info, view, hint);
     // What a case of its counts is: it, with the keys the case says.
     final whole = info;
@@ -1116,12 +1134,12 @@ final class Lowering {
           })
         >[];
     for (final (:key, :p, :isRequired, :constant) in read) {
-      final propertyHint = '${decl.name}${_keyWords[key] ??= pascalCase(key)}';
+      final propertyHint = decl.inside(_keyWords[key] ??= pascalCase(key));
       final type = constant != null
           ? constantType(constant)
           : bytes
           ? _lowerPart(p, view, propertyHint)
-          : lower(p, view, propertyHint);
+          : _inline(p, view, propertyHint);
       final nullable = type.nullable;
       final Presence presence;
       if (isRequired) {
@@ -1140,7 +1158,13 @@ final class Lowering {
       ));
     }
     decl.additional =
-        _otherValues(object, view, decl.name, info.node.at, parts: bytes) ??
+        _otherValues(
+          object,
+          view,
+          decl.inside('Value'),
+          info.node.at,
+          parts: bytes,
+        ) ??
         (others ? const AnyType() : null);
     // The field of the other keys keeps its name.
     if (decl.additional != null) members.allocate('additionalProperties');
@@ -1162,12 +1186,12 @@ final class Lowering {
   /// An object without properties: a map of the values its other keys have.
   /// The map [info] admits (its values parts of a multipart body where
   /// [parts] is set).
-  DartType _map(Info info, View view, String hint, {bool parts = false}) {
+  DartType _map(Info info, View view, TypeName hint, {bool parts = false}) {
     final object = info.object;
     if (object == null) return const MapType(AnyType());
     if (object.closed) return const MapType(NeverType());
     return MapType(
-      _otherValues(object, view, hint, info.node.at, parts: parts) ??
+      _otherValues(object, view, hint + 'Value', info.node.at, parts: parts) ??
           const AnyType(),
     );
   }
@@ -1185,7 +1209,7 @@ final class Lowering {
   DartType? _otherValues(
     ObjectFacet object,
     View view,
-    String hint,
+    TypeName hint,
     String at, {
     bool parts = false,
   }) {
@@ -1196,9 +1220,7 @@ final class Lowering {
     DartType value(List<Node> schemas) {
       if (schemas.isEmpty) return const AnyType();
       final info = analyzer.meetNodes(schemas.first, schemas);
-      return parts
-          ? _lowerPart(info, view, '${hint}Value')
-          : lower(info, view, '${hint}Value');
+      return parts ? _lowerPart(info, view, hint) : _inline(info, view, hint);
     }
 
     final others = object.closedBeyondPatterns
@@ -1242,7 +1264,7 @@ final class Lowering {
   DartType _literals(
     Info info,
     List<Object?> literals,
-    String hint,
+    TypeName hint,
     _Slot? slot,
   ) {
     final nullable = literals.contains(null);
@@ -1264,7 +1286,7 @@ final class Lowering {
     Doc doc,
     String at,
     List<Object?> values,
-    String hint,
+    TypeName hint,
     _Slot? slot,
     List<String?>? titles,
   ) {
@@ -1280,7 +1302,7 @@ final class Lowering {
     Info info,
     int kinds,
     View view,
-    String hint,
+    TypeName hint,
     _Slot? slot,
   ) {
     final variants = <(Info, Node)>[];
@@ -1310,7 +1332,7 @@ final class Lowering {
     );
   }
 
-  DartType _union(Info info, View view, String hint, _Slot? slot) {
+  DartType _union(Info info, View view, TypeName hint, _Slot? slot) {
     final union = info.union!;
     return _unionOf(
       info,
@@ -1329,11 +1351,11 @@ final class Lowering {
     required bool exactlyOne,
     required Discriminator? discriminator,
     required View view,
-    required String hint,
+    required TypeName hint,
     required _Slot? slot,
     // How a member is lowered where not as elsewhere: as a part of a
     // multipart body, or as such a body.
-    DartType Function(Info info, View view, String hint)? lowerMember,
+    DartType Function(Info info, View view, TypeName hint)? lowerMember,
   }) {
     var variants = [
       for (final v in all)
@@ -1420,10 +1442,11 @@ final class Lowering {
     // A variant that refers to the union refers to a typedef that names
     // what the union is, which admits what the members lowered so far do.
     final lowered = <(Variant, DartType)>[];
-    // The hint each was given, and the declarations whose names follow it.
-    final madeBy = <(String, Set<Decl>)>[];
-    final made = Set<Decl>.identity();
+    // The member the union is left with, if it is: the types made for it are
+    // named as the schema's.
+    Variant? alone;
     final outer = _hinted;
+    final made = _hinted = Set.identity();
     AliasDecl? early;
     if (slot != null && slot.decl == null) {
       final s = slot;
@@ -1452,14 +1475,15 @@ final class Lowering {
           final match? when ofKind[kindOf(v)] == 1 => int.parse(match[1]!),
           _ => i,
         };
-        final memberHint = '$hint${variantHint(v, position)}';
-        _hinted = Set.identity();
+        final memberHint = TypeName(
+          () => identical(v, alone)
+              ? hint.text
+              : '${hint.text}${variantHint(v, position)}',
+        );
         final type = lowerMember != null
             ? lowerMember(vInfo, view, memberHint)
-            : _lower(vInfo, view, memberHint, null);
+            : _inline(vInfo, view, memberHint);
         lowered.add((v, type.nonNull));
-        madeBy.add((memberHint, _hinted));
-        made.addAll(_hinted);
       }
     } finally {
       _hinted = outer..addAll(made);
@@ -1473,8 +1497,10 @@ final class Lowering {
     bool own(Decl decl) =>
         made.contains(decl) ||
         (_madeFor[decl]?.$1.startsWith('${info.node.key}/') ?? false);
+    // Each member with its type, a typedef of a declared type as that.
+    final plain = [for (final (v, t) in lowered) (v, declaredType(t))];
     final referredTo = [
-      for (final (_, t) in lowered)
+      for (final (_, t) in plain)
         if (t case RefType(:final decl) when !own(decl)) decl,
     ];
     // Values of a kind another member admits whole are that member's.
@@ -1492,18 +1518,21 @@ final class Lowering {
                 _ => false,
               },
             ));
-    for (final (v, t) in lowered) {
+    for (final (i, (v, t)) in plain.indexed) {
       // A member admitting no value adds none.
       if (t is NeverType) continue;
+      final written = lowered[i].$2;
       // Typedefs of one type are that type.
       final same = kept.indexWhere((k) => unaliased(k.$2) == unaliased(t));
       if (same >= 0) {
-        if (kept[same].$2 != t) kept[same] = (kept[same].$1, unaliased(t));
+        if (kept[same].$2 != written) {
+          kept[same] = (kept[same].$1, unaliased(t));
+        }
         continue;
       }
       // A tuple's class made for a member that another member's is, item for
       // item, is that class, as the record of their items would be one type.
-      if (t case RefType(decl: final TupleDecl c, nullable: false)
+      if (t case RefType(decl: final TupleDecl c)
           when repeats(c, (o) => o is TupleDecl && sameDecl(c, o, {}))) {
         left.add(c);
         continue;
@@ -1512,18 +1541,18 @@ final class Lowering {
       // field for field, is that class. (In oneOf, a value both admit is in
       // neither, but the same class does not say the members admit the same
       // values.)
-      if (t case RefType(decl: final ClassDecl c, nullable: false)
+      if (t case RefType(decl: final ClassDecl c)
           when !exactlyOne &&
               repeats(c, (o) => o is ClassDecl && sameClass(c, o))) {
         left.add(c);
         continue;
       }
-      if (lowered.any((o) => o.$2 != t && subsumes(o.$2, t))) continue;
+      if (plain.any((o) => o.$2 != t && subsumes(o.$2, t))) continue;
       // In anyOf, a list of items another list's items are a part of adds
       // none.
       if (!exactlyOne &&
           t is ListType &&
-          lowered.any(
+          plain.any(
             (o) =>
                 o.$2 is ListType &&
                 o.$2 != t &&
@@ -1534,9 +1563,9 @@ final class Lowering {
       }
       // So does a class of objects another member's class admits every one
       // of.
-      if (t case RefType(decl: final ClassDecl c, nullable: false)
+      if (t case RefType(decl: final ClassDecl c)
           when !exactlyOne &&
-              lowered.any(
+              plain.any(
                 (o) => switch (o.$2) {
                   RefType(decl: final ClassDecl d) =>
                     d != c && classAdmitsAll(d, c) && !classAdmitsAll(c, d),
@@ -1547,7 +1576,7 @@ final class Lowering {
         continue;
       }
       if (v.info.literals != null &&
-          lowered.any(
+          plain.any(
             (o) =>
                 o.$2 is PrimType &&
                 o.$1.info.literals == null &&
@@ -1559,7 +1588,7 @@ final class Lowering {
             when !_slots.values.any((s) => identical(s.decl, e))) {
           decls.remove(e);
           _hinted.remove(e);
-          types.release(e.name);
+          _asked.remove(e.typeName);
         }
         continue;
       }
@@ -1567,17 +1596,22 @@ final class Lowering {
         // A member admitting anything makes the union any value.
         return nullable ? const AnyType() : const AnyType(nullable: false);
       }
-      kept.add((v, t));
+      kept.add((v, written));
     }
     if (kept.isEmpty) {
       return nullable ? const NeverType(nullable: true) : const NeverType();
     }
     // A member's own class holds the values of those left out for it, which
-    // need not meet its constraints.
-    for (final (_, t) in kept) {
-      if (t case RefType(:final decl) when own(decl)) {
-        for (final other in left) {
-          noteBoth(decl, other);
+    // need not meet its constraints. (Lowered again, in the other view or as
+    // a body, the union may have the class it had, which may be the schema's
+    // by then, with the constraints of that.)
+    if (left.isNotEmpty) {
+      for (final (_, t) in kept) {
+        if (t case RefType(:final decl)
+            when own(decl) && _notesBoth.add((decl, info.node.key))) {
+          for (final other in left) {
+            noteBoth(decl, other, own);
+          }
         }
       }
     }
@@ -1585,9 +1619,7 @@ final class Lowering {
     // refer to itself.
     if (kept.length == 1 && !cyclic(kept.single.$2, referred)) {
       final type = kept.single.$2;
-      final i = lowered.indexWhere((l) => identical(l.$1, kept.single.$1));
-      var (from, inside) = madeBy[i];
-      var to = hint;
+      alone = kept.single.$1;
       // A class made for the one member left is the schema's, by its name
       // (but one made for the read view, which has its name there, in the
       // write view); the member's constraints are not those of the values
@@ -1598,18 +1630,14 @@ final class Lowering {
               (slot.decl == null || slot.decl == referred) &&
               own(decl) &&
               (made.contains(decl) || _madeFor[decl]?.$2 == view)) {
-        from = decl.name;
-        to = slot.name;
+        _asked.remove(decl.typeName);
         decl
-          ..name = to
+          ..typeName = slot.name
           ..doc = info.noted.orElse(decl.doc.withConstraints(const {}));
         slot.decl = decl;
         referred?.target = RefType(decl);
-        inside.remove(decl);
         _hinted.add(decl);
       }
-      // So are the types made inside it.
-      renameAfter(types, inside, from, to);
       return oneType(nullable ? type.asNullable : type);
     }
     final shapes = [for (final (v, _) in kept) _variants.shape(v.info, view)];
@@ -1621,9 +1649,7 @@ final class Lowering {
         (slot == null || slot.guard) &&
         discriminator == null &&
         kept.every(
-          (k) =>
-              typeWord(k.$2) != null &&
-              (k.$1.info.alias != null || k.$2 is PrimType),
+          (k) => hasWord(k.$2) && (k.$1.info.alias != null || k.$2 is PrimType),
         );
     // Of members of kinds apart, one admits a value at most: oneOf and
     // anyOf are the same union then, in any order.
@@ -1665,9 +1691,9 @@ final class Lowering {
       }
     }
     final decl = UnionDecl(
-      referred?.name ??
+      referred?.typeName ??
           (structural
-              ? types.allocate(sharedName(members))
+              ? _ask(TypeName(() => sharedName(members)))
               : _declName(slot, hint)),
       info.noted,
       info.node.at,
@@ -1675,7 +1701,6 @@ final class Lowering {
     );
     // What refers to the union inside it refers to its declaration.
     referred?.target = RefType(decl);
-    _unions.add(decl);
     if (key != null) {
       _shared[key] = decl;
       decls.insert(position, decl);
@@ -1686,6 +1711,18 @@ final class Lowering {
       _declare(decl, position);
     }
     decl.discriminator = discriminator?.propertyName;
+    // The members of each type left: its own, and those left out whose
+    // objects it holds, for which the discriminator selects it.
+    final membersOf = [
+      for (final (v, _) in kept) [v],
+    ];
+    if (discriminator != null) {
+      for (final (v, t) in plain) {
+        if (kept.any((k) => identical(k.$1, v))) continue;
+        final holder = kept.indexWhere((k) => holdsObjects(unaliased(k.$2), t));
+        if (holder >= 0) membersOf[holder].add(v);
+      }
+    }
     for (var i = 0; i < kept.length; i++) {
       final (v, type) = kept[i];
       // A class, tuple's class, enum or union implements the union itself,
@@ -1706,7 +1743,7 @@ final class Lowering {
         VariantDecl(
           wrapper: direct
               ? null
-              : types.allocate(wrapperName(decl.name, type, i)),
+              : _ask(TypeName(() => wrapperName(decl.name, type, i))),
           type: type,
           shape: switch (type) {
             RefType(decl: ClassDecl(:final shape)) when direct => shape,
@@ -1715,16 +1752,18 @@ final class Lowering {
             _ => shapes[i],
           },
           at: v.member.at,
-          discriminatorValues: _variants.discriminatorValues(discriminator, v),
-          discriminatorDefault: _variants.namesMember(
-            discriminator?.defaultMapping,
-            v,
+          discriminatorValues: {
+            for (final m in membersOf[i])
+              ..._variants.discriminatorValues(discriminator, m),
+          }.toList(),
+          discriminatorDefault: membersOf[i].any(
+            (m) => _variants.namesMember(discriminator?.defaultMapping, m),
           ),
         ),
       );
     }
     decl.decodeOrder = bySpecificity(decl.variants);
-    if (exactlyOne) _variants.warnAlike(decl.variants);
+    if (exactlyOne) _oneOfs.add(decl);
     final type = RefType(decl);
     return nullable ? type.asNullable : type;
   }

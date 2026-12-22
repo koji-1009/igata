@@ -37,8 +37,27 @@
           "message": { "$ref": "#/components/schemas/Message" },
           "contact": { "$ref": "#/components/schemas/Contact" },
           "expression": { "$ref": "#/components/schemas/Expression" },
-          "block": { "$ref": "#/components/schemas/Block" }
+          "block": { "$ref": "#/components/schemas/Block" },
+          "sign": { "$ref": "#/components/schemas/Sign" }
         }
+      },
+      "Sign": {
+        "anyOf": [
+          { "type": "object", "required": ["kind"], "properties": { "kind": { "type": "string" }, "text": { "type": "string" } } },
+          { "$ref": "#/components/schemas/Arrow" },
+          { "$ref": "#/components/schemas/Board" }
+        ],
+        "discriminator": { "propertyName": "kind", "mapping": { "plain": "#/components/schemas/Sign/anyOf/0" } }
+      },
+      "Arrow": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "type": "string" }, "angle": { "type": "integer" } }
+      },
+      "Board": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "type": "string" }, "text": { "type": "string" } }
       },
       "Block": {
         "oneOf": [{ "$ref": "#/components/schemas/Section" }, { "$ref": "#/components/schemas/Group" }],

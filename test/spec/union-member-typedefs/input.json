@@ -1,0 +1,36 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Person": { "type": "object", "properties": { "name": { "type": "string" }, "email": { "type": "string" } } },
+      "Owner": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Person" },
+          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "OwnerOrMap": { "anyOf": [{ "$ref": "#/components/schemas/Owner" }, { "type": "object" }] },
+      "OwnerOrAlike": {
+        "anyOf": [
+          { "type": "object", "properties": { "name": { "type": "string" }, "email": { "type": "string" } } },
+          { "$ref": "#/components/schemas/Owner" }
+        ]
+      },
+      "OwnerOrClosed": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Owner" },
+          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "Pair": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
+      "PairAlias": { "$ref": "#/components/schemas/Pair" },
+      "PairOrAlike": {
+        "anyOf": [
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
+          { "$ref": "#/components/schemas/PairAlias" }
+        ]
+      }
+    }
+  }
+}

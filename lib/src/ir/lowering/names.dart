@@ -1,6 +1,6 @@
 /// The words declarations and members are named by: enum values, the
-/// variants of a union, the types in a union's name, schemas in other
-/// files, and the declarations a union's member made renamed after it.
+/// variants of a union, the types in a union's name, and schemas in other
+/// files.
 library;
 
 import '../../loader/document.dart';
@@ -72,23 +72,6 @@ String enumValueName(
     valueType = 'Object';
   }
   return (enumValues, valueType);
-}
-
-/// The declarations of [made] named after [from], the name a member of a
-/// union (or its class) was lowered by, named after [to] instead, the
-/// union's, in [types]: of the member the union is left with, the types
-/// made inside it are the schema's. One named after its read view, which has
-/// its name by then, keeps its own.
-void renameAfter(
-  NameAllocator types,
-  Iterable<Decl> made,
-  String from,
-  String to,
-) {
-  for (final d in made) {
-    if (!d.name.startsWith(from)) continue;
-    d.name = types.allocate('$to${d.name.substring(from.length)}');
-  }
 }
 
 /// The name of a union named after its members, of the types [members], each
@@ -165,6 +148,15 @@ bool namedAfter(String word, String name) {
   return next.toUpperCase() == next && next.toLowerCase() != next ||
       '0123456789'.contains(next);
 }
+
+/// Whether [type], of a JSON value, has a [typeWord], which this does not
+/// read: a name in it may not be known yet.
+bool hasWord(DartType type) => switch (type) {
+  PrimType() || RefType() => true,
+  ListType(item: final inner) ||
+  MapType(value: final inner) => inner is AnyType || hasWord(inner),
+  _ => false,
+};
 
 /// A word naming [type] in a union's name (`String`, `IntList`), or
 /// `null` where it has none.

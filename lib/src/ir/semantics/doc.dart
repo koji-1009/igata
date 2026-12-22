@@ -97,7 +97,7 @@ final class const Doc({
       final both = a.where((b as List<Object?>).contains).toList();
       return both.isEmpty ? null : both;
     }
-    return _tighter(keyword, a, b) == a ? b : a;
+    return _tighter(keyword, a, b) == b ? a : b;
   }
 
   /// These annotations with [constraints] for theirs.

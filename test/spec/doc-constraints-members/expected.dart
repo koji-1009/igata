@@ -6,6 +6,7 @@ class Tag {
   String? code;
   /// Unique items
   List<String>? aliases;
+  /// Minimum: `1`
   int? size;
   /// Max length: `7`
   String? color;
@@ -36,3 +37,45 @@ sealed class Pair { // anyOf
 
 /// Min items: `2`
 class PairList1(String item1, int item2) implements Pair;
+
+/// Min properties: `1`
+class Entry {
+  String? a;
+  /// Max length: `3`
+  IgataOmittable<Object?> id;
+}
+
+/// Min properties: `1`
+typedef EntryInput = Entry;
+
+class Route(RouteItem1 item1, List<RouteItem2Item> item2, RouteItem3 item3, Person item4);
+
+class RouteItem1 {
+  String? name;
+  Map<String, RouteItem1Value> additionalProperties;
+}
+
+class RouteItem1Value {
+  int? n;
+}
+
+class RouteItem2Item {
+  /// Max length: `8`
+  String? x;
+}
+
+sealed class RouteItem3 { // oneOf
+  RouteItem3String(String),
+  RouteItem3Object2,
+}
+
+class RouteItem3Object2 implements RouteItem3 {
+  String? y;
+}
+
+class Person {
+  /// Min length: `1`
+  String? name;
+}
+
+typedef Owner = Person;
