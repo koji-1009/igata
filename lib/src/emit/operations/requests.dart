@@ -30,7 +30,7 @@ String contentTypeDoc(BodyIR body) {
   return [
     intro,
     for (var i = 0; i < body.variants.length; i++)
-      '- [${body.variants[i]}]: ${choices(body.groups[i])}',
+      '- [${body.variants[i].name}]: ${choices(body.groups[i])}',
   ].join('\n');
 }
 
@@ -293,7 +293,7 @@ void writeToRawRequest(CodeWriter w, Codec codec, OperationIR op) {
           w.block('switch ($value) {', () {
             for (var i = 0; i < body.variants.length; i++) {
               final group = body.groups[i];
-              w.line('case ${body.variants[i]}(value: final value):');
+              w.line('case ${body.variants[i].name}(value: final value):');
               w.indent(
                 () => _encodeBody(
                   w,

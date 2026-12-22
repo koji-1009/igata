@@ -48,48 +48,52 @@ final class Diagnostics {
   /// diagnostics added then are of it ([order]).
   int declaration = 0;
 
-  /// The declaration each diagnostic is of ([declaration]).
-  final Expando<int> _declarations = Expando();
+  /// The turn of each diagnostic ([turn]).
+  final Expando<(int, int)> _turns = Expando();
+
+  int _taken = 0;
+
+  /// The turn of a diagnostic added now: it is of [declaration], and after
+  /// those whose turn was taken before. One added later may take it ([warn]).
+  (int, int) turn() => (declaration, _taken++);
 
   /// Puts [warnings] and [infos] in the order of the declarations they are
   /// of: those of each of the first [schemas] (the named schemas') in
   /// document order, by where [placeOf] says they are (see
-  /// `Document.placeOf`), the others in the order they were added (the
+  /// `Document.placeOf`), the others in the order of their turns (the
   /// operations', in their order).
   void order(List<int> Function(String at) placeOf, int schemas) {
     void sort(List<Diagnostic> list) {
-      final indexed = [
-        for (var i = 0; i < list.length; i++)
+      final placed = [
+        for (final (i, d) in list.indexed)
           (
-            list[i],
-            i,
-            (_declarations[list[i]] ?? 0) < schemas
-                ? placeOf(list[i].at)
-                : const <int>[],
+            diagnostic: d,
+            of: _turns[d]!.$1,
+            place: _turns[d]!.$1 < schemas ? placeOf(d.at) : const <int>[],
+            // Those of one turn are in the order they were added.
+            turn: [_turns[d]!.$2, i],
           ),
       ];
-      indexed.sort((a, b) {
-        final c = (_declarations[a.$1] ?? 0).compareTo(
-          _declarations[b.$1] ?? 0,
-        );
+      placed.sort((a, b) {
+        final c = a.of.compareTo(b.of);
         if (c != 0) return c;
-        final p = comparePlaces(a.$3, b.$3);
-        return p != 0 ? p : a.$2.compareTo(b.$2);
+        final p = comparePlaces(a.place, b.place);
+        return p != 0 ? p : comparePlaces(a.turn, b.turn);
       });
       list
         ..clear()
-        ..addAll([for (final (d, _, _) in indexed) d]);
+        ..addAll([for (final p in placed) p.diagnostic]);
     }
 
     sort(warnings);
     sort(infos);
   }
 
-  /// Adds a warning once.
-  void warn(String at, String message) {
+  /// Adds a warning once, in its turn: [turn], where that was taken for it.
+  void warn(String at, String message, {(int, int)? turn}) {
     final d = Diagnostic(at, message);
     if (!_seen.add(d)) return;
-    _declarations[d] = declaration;
+    _turns[d] = turn ?? this.turn();
     warnings.add(d);
     _undo?.add(() {
       _seen.remove(d);
@@ -100,10 +104,9 @@ final class Diagnostics {
   /// Takes back a warning added before, where what it said is not so after
   /// all: the schema around the part it is of says it.
   void retract(String at, String message) {
-    final d = Diagnostic(at, message);
+    final i = warnings.indexOf(Diagnostic(at, message));
+    final d = warnings.removeAt(i);
     _seen.remove(d);
-    final i = warnings.indexOf(d);
-    warnings.removeAt(i);
     _undo?.add(() {
       _seen.add(d);
       warnings.insert(i, d);
@@ -115,7 +118,7 @@ final class Diagnostics {
     final key = Diagnostic('$at\u0000info', message);
     if (!_seen.add(key)) return;
     final d = Diagnostic(at, message);
-    _declarations[d] = declaration;
+    _turns[d] = turn();
     infos.add(d);
     _undo?.add(() {
       _seen.remove(key);

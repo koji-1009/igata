@@ -1,0 +1,107 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/parts": {
+      "get": {
+        "operationId": "getParts",
+        "responses": {
+          "200": {
+            "description": "Parts",
+            "content": {
+              "application/json": { "schema": { "type": "object", "properties": { "first": { "$ref": "#part" } } } }
+            }
+          }
+        }
+      }
+    },
+    "/part": {
+      "get": {
+        "operationId": "getPart",
+        "responses": {
+          "200": {
+            "description": "A part",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$anchor": "part",
+                      "description": "Reached first by its $anchor, it is named after where that is, also where its union is left with it.",
+                      "type": "object",
+                      "properties": {
+                        "note": { "type": "string" },
+                        "frame": { "type": "object", "properties": { "width": { "type": "integer" } } }
+                      }
+                    },
+                    { "type": "object", "required": ["note"], "properties": { "note": { "type": "string" } }, "additionalProperties": false }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Account": {
+        "description": "The member titled Settings is left out, so its class takes no name: the settings of the one left are AccountSettings.",
+        "anyOf": [
+          {
+            "title": "Settings",
+            "type": "object",
+            "required": ["note"],
+            "properties": { "note": { "type": "string" } },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "note": { "type": "string" },
+              "settings": { "type": "object", "properties": { "size": { "type": "integer" } } }
+            }
+          }
+        ]
+      },
+      "Stock": {
+        "description": "The list titled Info is left out, and the class of its items with it: StockInfo's items are StockInfoItem.",
+        "anyOf": [
+          { "title": "Info", "type": "array", "items": { "type": "object", "properties": { "code": { "type": "string" } } } },
+          { "type": "array" }
+        ]
+      },
+      "StockInfo": { "type": "array", "items": { "type": "object", "properties": { "count": { "type": "integer" } } } },
+      "Order": {
+        "description": "The class with a union of two objects alike is left out, so nothing decodes that union: no warning.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "tax": {
+                "oneOf": [
+                  { "type": "object", "properties": { "rate": { "type": "integer", "minimum": 1 } } },
+                  { "type": "object", "properties": { "rate": { "type": "integer", "maximum": 9 } } }
+                ]
+              }
+            }
+          },
+          { "type": "object" }
+        ]
+      },
+      "Entry": {
+        "description": "The member titled Named is left out of what is read, which has no code, not of what is sent. With no read view declared, its write view is named after where it is.",
+        "anyOf": [
+          { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" } } },
+          {
+            "title": "Named",
+            "type": "object",
+            "required": ["id"],
+            "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "code": { "type": "string", "writeOnly": true } }
+          },
+          { "type": "string" }
+        ]
+      }
+    }
+  }
+}
