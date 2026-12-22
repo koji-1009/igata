@@ -173,6 +173,10 @@ final class Lowering {
   /// The names asked for ([ask]), in that order.
   final List<TypeName> _asked = [];
 
+  /// Those that are taken: the names of schemas in other files and, once all
+  /// is lowered, of what is declared ([reached]).
+  final Set<TypeName> _taken = Set.identity();
+
   /// What is declared, once all is lowered ([reached]).
   final Set<Decl> _declared = Set.identity();
 
@@ -192,9 +196,9 @@ final class Lowering {
   /// own, nor a union named after its members.
   Set<Decl> _hinted = Set.identity();
 
-  /// The schema (its key) each declaration was made for, where that has no
-  /// name of its own.
-  final Map<Decl, String> _madeFor = Map.identity();
+  /// The schema (its key) each declaration was made for, and the view, where
+  /// that has no name of its own.
+  final Map<Decl, (String, View)> _madeFor = Map.identity();
 
   /// What [_hinted] was for each union (its schema's key), once its members
   /// were lowered, in each view it was.
@@ -247,15 +251,15 @@ final class Lowering {
     for (final union in reached.whereType<UnionDecl>()) {
       union.keepsDecoded = holdsItselfTwice(union);
     }
-    final names = {
+    _taken.addAll([
       for (final decl in reached) ...[
         decl.typeName,
         if (decl is UnionDecl)
           for (final v in decl.variants) ?v.wrapper,
       ],
-    };
+    ]);
     for (final name in _asked) {
-      if (names.contains(name)) name.give();
+      if (_taken.contains(name)) name.give();
     }
     for (final (union, turn) in _oneOfs) {
       if (_declared.contains(union)) _variants.warnAlike(union.variants, turn);
@@ -265,9 +269,13 @@ final class Lowering {
 
   /// A name for a declaration: what [hint] says, or that with a number where
   /// it is taken by one asked for before. It is given once all is lowered
-  /// ([reached]).
+  /// ([reached]). What is then not declared takes none: what is inside it is
+  /// named after [hint].
   TypeName ask(TypeName hint) {
-    final name = TypeName(() => types.allocate(hint.text));
+    late final TypeName name;
+    name = TypeName(
+      () => _taken.contains(name) ? types.allocate(hint.text) : hint.text,
+    );
     _asked.add(name);
     return name;
   }
@@ -492,7 +500,7 @@ final class Lowering {
     final decl = slot.decl;
     if (decl == null || !slot.named && _pointedName(target) == null) {
       _hinted.addAll(made);
-      if (decl != null) _madeFor[decl] = target.key;
+      if (decl != null) _madeFor[decl] = (target.key, view);
     }
     return settled;
   }
@@ -535,11 +543,13 @@ final class Lowering {
   /// The name of [target], a schema in another file that no component
   /// names: the file's name without its extension (`Order.yaml` is
   /// `Order`), or the last token of the pointer into it (`common.json#/Error`
-  /// is `Error`); a taken name gets a number.
-  TypeName _hoistedName(Node target) => _hoisted.putIfAbsent(
-    target.key,
-    () => ask(TypeName.of(pascalCase(hoistedWord(target)))),
-  );
+  /// is `Error`); a taken name gets a number. It takes its name also where
+  /// only its write view, named after it, is declared.
+  TypeName _hoistedName(Node target) => _hoisted.putIfAbsent(target.key, () {
+    final name = ask(TypeName.of(pascalCase(hoistedWord(target))));
+    _taken.add(name);
+    return name;
+  });
 
   /// The type of the schema of [known], reached again: its type, once
   /// lowered; while it is lowered, its declaration, the typedef made for the
@@ -682,7 +692,7 @@ final class Lowering {
           ..position = decls.length;
     _slots[key] = slot;
     final type = _settle(slot, info, _lower(info, v, hint, slot), node.at);
-    if (slot.decl case final decl?) _madeFor[decl] = node.key;
+    if (slot.decl case final decl?) _madeFor[decl] = (node.key, v);
     return type;
   }
 
@@ -1506,7 +1516,7 @@ final class Lowering {
     // in the other view, not for a schema a member refers to.
     bool own(Decl decl) =>
         madeIn.contains(decl) ||
-        (_madeFor[decl]?.startsWith('${info.node.key}/') ?? false);
+        (_madeFor[decl]?.$1.startsWith('${info.node.key}/') ?? false);
     // Each member with its type, a typedef of a declared type as that.
     final plain = [for (final (v, t) in lowered) (v, declaredType(t))];
     final referredTo = [
@@ -1629,16 +1639,18 @@ final class Lowering {
       final type = kept.single.$2;
       alone = kept.single.$1;
       // A class made for the one member left is the schema's, by its name,
-      // but one made before the union was lowered, which has a name (of what
-      // refers to it by its anchor, or of the read view); the member's
-      // constraints are not those of the values of the others, which it
-      // holds.
+      // but one that has a name: made before the union was lowered, for what
+      // refers to the member by its anchor, or for the union's read view,
+      // which its write view may reach first. The member's constraints are
+      // not those of the values of the others, which it holds.
       if (type case RefType(:final decl)
           when (decl is ClassDecl || decl is TupleDecl) &&
               slot != null &&
               (slot.decl == null || slot.decl == referred) &&
               own(decl) &&
-              decls.indexOf(decl, position) >= 0) {
+              (made.contains(decl) ||
+                  _madeFor[decl]?.$2 == view &&
+                      decls.indexOf(decl, position) >= 0)) {
         decl
           ..typeName = slot.name
           ..doc = info.noted.orElse(decl.doc.withConstraints(const {}));

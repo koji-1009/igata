@@ -236,7 +236,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 
 - **Types** are PascalCase from the schema's name (`simple-user` is `SimpleUser`). One that would start with a digit gets `$` (`$200Response`), and one without letters or digits is `$`.
   - A name that is taken or reserved gets the smallest number from 2 that frees it (`List2`, `User2`). The names free as they are are given first, in document order, so `User2` keeps its name beside `user` and `User`.
-  - A type that is left out takes no name: with the member titled `Settings` of a union `Account` left out (see [Unions](#unions)), the type of a property `settings` of the one left is `AccountSettings`.
+  - A type that is left out takes no name: with the member titled `Settings` of a union `Account` left out (see [Unions](#unions)), the type of a property `settings` of the one left is `AccountSettings`. A type inside it that something else refers to is named after it all the same, `AccountSettingsTheme`.
   - A schema of `components.schemas` numbered because another one there has its name is warned of, as adding a schema before it renames it (`named User3, as user is named User`). Other names are numbered without a warning.
 - **Reserved** type names are:
   - the types the generated code names: `Object`, `String`, `List`, `Map`, `MapEntry`, `Never`, `Null`, `FormatException`, `Uint8List`, `Iterable`, `Future`, `FutureOr`, `Uri`, `Deprecated`, `Function`, `Record`, `Enum`, `StateError`, `Set`, `UnsupportedError`, `ArgumentError`, `Exception`, `StringBuffer`, `Type`, `Stream`, and `IgataTResult`, the type parameter of the results' `when`;
@@ -480,7 +480,7 @@ Otherwise a list does not say which items match, and `contains` is ignored with 
 ### Names of reached schemas
 
 - A schema reached outside the named schemas by a JSON Pointer is named after the pointer's last token (`#/components/x-parts/Part` is `Part`) where it is a declaration (a class, union or `enum`). One reached by an `$anchor` is named after where it is reached first, also where the union it is a member of is left with it.
-- A schema in another file is named after the first component that is only a `$ref` to it (a `title` beside the `$ref` too), or else after its file or the last token of the pointer into it.
+- A schema in another file is named after the first component that is only a `$ref` to it (a `title` beside the `$ref` too), or else after its file or the last token of the pointer into it. The name is its own also where only its write view is declared: beside such an `ItemInput`, another schema `Item` is `Item2`.
 - So is a schema inside a named schema (a property's, an item's) where it is a declaration: `ShipTo: { $ref: '#/components/schemas/Order/properties/shipTo' }` makes `Order`'s `shipTo` a `ShipTo`. Where it is not, the component is a `typedef` of its type.
 
 ## `not`, `if` / `then` / `else`, `unevaluated*`
