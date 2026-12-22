@@ -866,26 +866,39 @@ final class Analyzer(
         )) {
       return false;
     }
-    // The values of [v] no other admits: of each part, those the others
-    // leave, set by set, where one set does not say what they leave.
-    var parts = [v.info];
-    for (final other in variants) {
-      if (other.member.key == v.member.key) continue;
+    // The sets of values each other leaves, where one set does not say what
+    // it leaves: those that have a value of [v].
+    List<ValueSet>? leaves(Variant other) {
       final left = refuter.refuted(other.member, [node]);
       final sets = left == null
           ? refuter.refutedTerms(other.member, [node])
           : [left];
-      if (sets == null) continue;
-      parts = [
-        for (final part in parts)
-          for (final set in sets)
-            if (restrict(part, set) ?? part case final kept when !kept.isNever)
-              kept,
+      if (sets == null) return null;
+      return [
+        for (final set in sets)
+          if (!_kept(v.info, set).isNever) set,
       ];
-      if (parts.isEmpty) return true;
     }
-    return false;
+
+    // The others that leave the fewest first: one that leaves none admits
+    // every value of [v].
+    final others = [
+      for (final other in variants)
+        if (other.member.key != v.member.key) ?leaves(other),
+    ]..sort((a, b) => a.length - b.length);
+    // Whether the others from [from] on leave a value of [part]: it is in a
+    // set of each, and the first found is enough.
+    bool left(Info part, int from) =>
+        from == others.length ||
+        others[from].any((set) {
+          final kept = _kept(part, set);
+          return !kept.isNever && left(kept, from + 1);
+        });
+    return !left(v.info, 0);
   }
+
+  /// [info] kept to [set], where a Dart type says that ([restrict]).
+  Info _kept(Info info, ValueSet set) => restrict(info, set) ?? info;
 
   // `if` / `then` / `else` where a Dart type says it ([Conditionals.of]).
 
