@@ -261,10 +261,13 @@ final class _GenerateCommand(final _Runner app) extends Command<int> {
       binaryFormat: flag('binary-format', config.binaryFormat, false),
       version: packageVersion,
     );
-    if (!RegExp(r'^[A-Z][A-Za-z0-9]*$').hasMatch(options.name)) {
+    if (!isTypeName(options.name)) {
       usageException(
         '--name must be a Dart type name in PascalCase, not ${options.name}.',
       );
+    }
+    if (options.client.isEmpty) {
+      usageException('--client must be a non-empty URI.');
     }
 
     final GenerateResult result;
@@ -399,9 +402,9 @@ final class _InitCommand(final _Runner app) extends Command<int> {
   }
 }
 
-/// Writes [files] (path → content), then prints `wrote <path>` for each.
+/// Writes [files] (path → content), printing `wrote <path>` for each as it
+/// is written, so that those before one that cannot be are named.
 int _write(CliIo io, Map<String, String> files) {
-  final written = <String>[];
   for (final entry in files.entries) {
     final shown = p.relative(entry.key, from: io.currentDirectory);
     try {
@@ -409,10 +412,7 @@ int _write(CliIo io, Map<String, String> files) {
     } on CliIoException catch (e) {
       throw _Failure(ExitCode.ioError.code, e.message, at: shown);
     }
-    written.add(shown);
-  }
-  for (final path in written) {
-    io.out.writeln('wrote $path');
+    io.out.writeln('wrote $shown');
   }
   return ExitCode.success.code;
 }

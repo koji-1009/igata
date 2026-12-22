@@ -84,6 +84,17 @@ final class const Config({
       return value;
     }
 
+    String? typeName(String key) {
+      final value = string(key);
+      if (value != null && !isTypeName(value)) {
+        throw ConfigException(
+          at(key),
+          '$key must be a Dart type name in PascalCase, not $value',
+        );
+      }
+      return value;
+    }
+
     bool? boolean(String key) {
       final value = map[key];
       if (value == null) return null;
@@ -112,7 +123,7 @@ final class const Config({
       serializer: choice('serializer', Serializer.parse, [
         for (final s in Serializer.values) s.cliName,
       ]),
-      name: string('name'),
+      name: typeName('name'),
       client: string('client'),
       looseNullable: boolean('loose_nullable'),
       binaryFormat: boolean('binary_format'),

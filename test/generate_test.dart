@@ -32,6 +32,47 @@ void main() {
     }
   });
 
+  test('a name that is no PascalCase type name is an ArgumentError', () {
+    for (final name in ['my api', 'api', '']) {
+      expect(
+        () => generate(
+          '{"openapi": "3.1.0", "paths": {}}',
+          url: url,
+          options: GenerateOptions(name: name),
+        ),
+        throwsA(
+          isA<ArgumentError>()
+              .having((e) => e.name, 'name', 'options.name')
+              .having((e) => e.invalidValue, 'invalidValue', name),
+        ),
+      );
+    }
+  });
+
+  test('an empty URI of the runtime is an ArgumentError', () {
+    expect(
+      () => generate(
+        '{"openapi": "3.1.0", "paths": {}}',
+        url: url,
+        options: const GenerateOptions(client: ''),
+      ),
+      throwsA(
+        isA<ArgumentError>().having((e) => e.name, 'name', 'options.client'),
+      ),
+    );
+  });
+
+  test("the runtime's URI is a Dart string wherever it is written", () {
+    final files = generate(
+      '{"openapi": "3.1.0", "paths": {}}',
+      url: url,
+      options: const GenerateOptions(client: r"../it's/$api/client.dart"),
+    ).files;
+    const uri = r"'../it\'s/\$api/client.dart'";
+    expect(files[barrelFile], contains('export $uri;'));
+    expect(files[operationsFile], contains('import $uri;'));
+  });
+
   test('a warning prints as at: message', () {
     final result = generate(
       '{"openapi": "3.1.0", "paths": {}, "components": {"schemas": '

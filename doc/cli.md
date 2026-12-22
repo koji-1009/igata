@@ -11,7 +11,7 @@ igata init -o lib/api -a http                        # client.dart and http_fetc
 
 ### `generate`
 
-`generate` writes `api.dart`, `models.igata.dart` and `operations.igata.dart` in the output directory, making it as needed, and prints `wrote <path>` for each file on stdout (paths relative to the working directory).
+`generate` writes `api.dart`, `models.igata.dart` and `operations.igata.dart` in the output directory, making it as needed, and prints `wrote <path>` on stdout for each file once it is written (paths relative to the working directory).
 
 | Option | `igata.yaml` | Meaning |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 
 
 - `generate` reads `igata.yaml` from the working directory when there is one, or the file `--config` names.
 - `input` and `output` are relative to the config file. Every key is optional; the command line wins over the file, and the file over the defaults.
-- A key not listed here, a value of the wrong kind (a string for `loose_nullable`), an empty string, or a name not among the choices is an error at its line: `igata.yaml:3:13: serializer must be one of plain, freezed, equatable, not json`.
+- A key not listed here, a value of the wrong kind (a string for `loose_nullable`), an empty string, a choice not among those offered, or a `name` that is no Dart type name in PascalCase is an error at its line: `igata.yaml:3:13: serializer must be one of plain, freezed, equatable, not json`.
 
 ## Output files
 
@@ -91,11 +91,11 @@ binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 
 | --- | --- |
 | 0 | success |
 | 1 | `generate --check` found a file that differs |
-| 64 | a usage error: an unknown option or value, a missing input or output, `--name` not a PascalCase name |
+| 64 | a usage error: an unknown option or value, a missing input or output, `--name` not a PascalCase name, `--client` empty |
 | 65 | an error in the document: syntax, a `$ref` that does not resolve, an unsupported version, a field OpenAPI requires that is missing or of the wrong kind, a referenced file that cannot be read |
 | 70 | a bug in igata |
 | 73 | `init` would overwrite a file |
-| 74 | a file cannot be written |
+| 74 | a file cannot be written; the files written before it are named on stdout |
 | 78 | the config file or the input document cannot be read: missing, not UTF-8, or (the config file) not valid |
 
 ## Messages
@@ -151,7 +151,7 @@ void main() {
   - `files`: `api.dart`, `models.igata.dart` and `operations.igata.dart` by name (`barrelFile`, `modelsFile` and `operationsFile`);
   - `warnings` and `infos`: `Diagnostic`s with `at` and `message`, as the CLI prints them.
 
-  It throws `GenerateError` (`at`, `message`) for a document it cannot generate from. Both print as `<at>: <message>`. It does not write the runtime: the CLI does, or `init`.
+  It throws `GenerateError` (`at`, `message`) for a document it cannot generate from. Both print as `<at>: <message>`. A `name` of the options that is no Dart type name in PascalCase, or an empty `client`, is an `ArgumentError`. It does not write the runtime: the CLI does, or `init`.
 - `url` is where the document was read, against which `$ref`s to other files resolve.
 - `read(url)` returns the text of such a file, which is always a `file:` URL. What it throws is reported as text (`cannot read common.json: Exception: gone`). Without `read`, a `$ref` to another file is an error (`cannot read common.json: no read function was given`).
 - `GenerateOptions` has the CLI's options as fields: `serializer` (`Serializer.plain`, `.freezed`, `.equatable`), `name`, `client`, `looseNullable`, `binaryFormat`, and `version`, the version the first line of each file names (default: this package's, `packageVersion`).

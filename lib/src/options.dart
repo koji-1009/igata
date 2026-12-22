@@ -27,12 +27,17 @@ enum Serializer(
   }
 }
 
+/// Whether [name] is one [GenerateOptions.name] may be: a Dart type name in
+/// PascalCase.
+bool isTypeName(String name) => RegExp(r'^[A-Z][A-Za-z0-9]*$').hasMatch(name);
+
 /// Options of [generate]; every one has a default.
 final class const GenerateOptions({
   /// How models are written.
   final Serializer serializer = Serializer.plain,
 
-  /// The prefix of the schema's own names (`ApiSchema`, `ApiServers`).
+  /// The prefix of the schema's own names (`ApiSchema`, `ApiServers`): a
+  /// Dart type name in PascalCase.
   final String name = 'Api',
 
   /// The import URI of client.dart from the output directory.

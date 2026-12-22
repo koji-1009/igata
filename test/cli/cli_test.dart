@@ -374,6 +374,16 @@ void main() {
       );
     });
 
+    test('an empty --client is a usage error', () async {
+      final io = MemoryIo(files: {'openapi.json': document});
+      expect(
+        await io.run(['generate', 'openapi.json', '-o', 'out', '--client', '']),
+        64,
+      );
+      expect(io.stderr, startsWith('--client must be a non-empty URI.\n\n'));
+      expect(io.writtenByCommand, isEmpty);
+    });
+
     test('an input that is not there exits 78', () async {
       final io = MemoryIo();
       expect(await io.run(['generate', 'nope.json', '-o', 'out']), 78);
@@ -474,6 +484,22 @@ void main() {
       );
     });
 
+    test('a name in igata.yaml that is no PascalCase type name exits 78, '
+        'located', () async {
+      final io = MemoryIo(
+        files: {
+          'igata.yaml': 'input: openapi.json\noutput: out\nname: my api\n',
+          'openapi.json': document,
+        },
+      );
+      expect(await io.run(['generate']), 78);
+      expect(
+        io.stderr,
+        'igata.yaml:3:7: name must be a Dart type name in PascalCase, not my '
+        'api\n',
+      );
+    });
+
     test(
       'an option of the wrong kind in igata.yaml exits 78, located',
       () async {
@@ -491,6 +517,9 @@ void main() {
         ..failingWrites.add('out/models.igata.dart');
       expect(await io.run(['generate', 'openapi.json', '-o', 'out']), 74);
       expect(io.stderr, 'out/models.igata.dart: permission denied\n');
+      // The files written before it are named.
+      expect(io.writtenByCommand.keys, ['out/api.dart']);
+      expect(io.stdout, 'wrote out/api.dart\n');
     });
   });
 
