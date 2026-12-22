@@ -344,5 +344,14 @@ void main() {
       final json = nested('1');
       expect(encode(decode(json)), jsonDecode(json));
     });
+
+    test('however deep it is in a member the discriminator does not name', () {
+      // `Section`, named, reads `children` before the `title` it lacks:
+      // `Group`, which has none, read them again at each level.
+      final json =
+          '{"block": '
+          '${'{"type": "Section", "children": [' * 40}${']}' * 40}}';
+      expect(encode(decode(json)), jsonDecode(json));
+    });
   });
 }

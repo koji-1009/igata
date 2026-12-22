@@ -36,8 +36,31 @@
           "rule": { "$ref": "#/components/schemas/Rule" },
           "message": { "$ref": "#/components/schemas/Message" },
           "contact": { "$ref": "#/components/schemas/Contact" },
-          "expression": { "$ref": "#/components/schemas/Expression" }
+          "expression": { "$ref": "#/components/schemas/Expression" },
+          "block": { "$ref": "#/components/schemas/Block" }
         }
+      },
+      "Block": {
+        "oneOf": [{ "$ref": "#/components/schemas/Section" }, { "$ref": "#/components/schemas/Group" }],
+        "discriminator": { "propertyName": "type" }
+      },
+      "Section": {
+        "type": "object",
+        "required": ["type", "title"],
+        "properties": {
+          "type": { "type": "string" },
+          "children": { "type": "array", "items": { "$ref": "#/components/schemas/Block" } },
+          "title": { "type": "string" }
+        }
+      },
+      "Group": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": { "type": "string" },
+          "children": { "type": "array", "items": { "$ref": "#/components/schemas/Block" } }
+        },
+        "additionalProperties": false
       },
       "Expression": { "oneOf": [{ "$ref": "#/components/schemas/Sum" }, { "$ref": "#/components/schemas/Product" }, { "type": "number" }] },
       "Sum": {
