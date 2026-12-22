@@ -308,7 +308,7 @@ final class Field({
   final bool hasConstant = false,
 
   /// Its documentation.
-  final Doc doc = Doc.none,
+  var Doc doc = Doc.none,
 });
 
 /// A class for an object schema.
@@ -416,11 +416,11 @@ final class const DecodeShape({
             other.fixed.containsKey(e.key) &&
             !jsonEquals(e.value, other.fixed[e.key]),
       ) ||
-      required.any(other._excludes) ||
-      other.required.any(_excludes);
+      required.any(other.excludes) ||
+      other.required.any(excludes);
 
   /// Whether an object with [key] does not pass the checks.
-  bool _excludes(String key) =>
+  bool excludes(String key) =>
       forbidden.contains(key) || !(allowed?.contains(key) ?? true);
 }
 

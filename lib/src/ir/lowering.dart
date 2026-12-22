@@ -204,6 +204,14 @@ final class Lowering {
   /// that has no name of its own.
   final Map<Decl, (String, View)> _madeFor = Map.identity();
 
+  /// What [_hinted] was for each union (its schema's key), once its members
+  /// were lowered, in each view it was.
+  final Map<String, Set<Decl>> _madeIn = {};
+
+  /// The members left out (their schemas' keys) whose constraints each class
+  /// made for another member has been noted with ([noteBoth]).
+  final Map<Decl, Set<String>> _notedWith = Map.identity();
+
   /// Docs of named schemas, by node key, where what names them documents
   /// them: a component that is only a `$ref` to them.
   final Map<String, Doc> _docs = {};
@@ -1105,16 +1113,7 @@ final class Lowering {
     final fixed = <String, Object?>{};
     final read = <({String key, Info p, bool isRequired, Object? constant})>[];
     for (final key in keys) {
-      final property = object.properties[key];
-      final Info p;
-      if (property != null) {
-        p = analyzer.propertyInfo(property);
-      } else {
-        // A required key without a property: the value additional
-        // properties or patterns give it, else any (also where a pattern
-        // Dart cannot read may match it).
-        p = analyzer.meetNodes(info.node, othersAt(object, key) ?? const []);
-      }
+      final p = _valueAt(info, key);
       final isRequired =
           object.required.contains(key) || required.contains(key);
       final literals = p.literals;
@@ -1209,6 +1208,17 @@ final class Lowering {
         ),
       );
     }
+  }
+
+  /// The value [info]'s objects have at [key]: that of its property, also one
+  /// a view leaves out, else the one additional properties or patterns give
+  /// it, or any (also where a pattern Dart cannot read may match it).
+  Info _valueAt(Info info, String key) {
+    final object = info.object ?? ObjectFacet();
+    return switch (object.properties[key]) {
+      final property? => analyzer.propertyInfo(property),
+      null => analyzer.meetNodes(info.node, othersAt(object, key) ?? const []),
+    };
   }
 
   /// An object without properties: a map of the values its other keys have.
@@ -1520,11 +1530,13 @@ final class Lowering {
       slot?.union = null;
     }
     final referred = early;
+    final madeIn = _madeIn.putIfAbsent(info.node.key, Set.identity)
+      ..addAll(made);
     // Whether [decl] is a member's own: made for one written in the union,
     // also where a `$ref` reached it first or it was lowered with the union
     // in the other view, not for a schema a member refers to.
     bool own(Decl decl) =>
-        made.contains(decl) ||
+        madeIn.contains(decl) ||
         (_madeFor[decl]?.$1.startsWith('${info.node.key}/') ?? false);
     // Each member with its type, a typedef of a declared type as that.
     final plain = [for (final (v, t) in lowered) (v, declaredType(t))];
@@ -1534,6 +1546,9 @@ final class Lowering {
     ];
     // Values of a kind another member admits whole are that member's.
     final kept = <(Variant, DartType)>[];
+    // The members left out as another's class holds their values, each with
+    // its class.
+    final left = <(Variant, Decl)>[];
     // Whether the class [decl] is a member's own and another member's is
     // alike: one kept before it, or that of a schema one refers to.
     bool repeats(Decl decl, bool Function(Decl other) alike) =>
@@ -1561,6 +1576,7 @@ final class Lowering {
       // item, is that class, as the record of their items would be one type.
       if (t case RefType(decl: final TupleDecl c)
           when repeats(c, (o) => o is TupleDecl && sameDecl(c, o, {}))) {
+        left.add((v, c));
         continue;
       }
       // In anyOf, a class made for a member that another member's class is,
@@ -1570,6 +1586,7 @@ final class Lowering {
       if (t case RefType(decl: final ClassDecl c)
           when !exactlyOne &&
               repeats(c, (o) => o is ClassDecl && sameClass(c, o))) {
+        left.add((v, c));
         continue;
       }
       if (plain.any((o) => o.$2 != t && subsumes(o.$2, t))) continue;
@@ -1597,6 +1614,7 @@ final class Lowering {
                   _ => false,
                 },
               )) {
+        left.add((v, c));
         continue;
       }
       if (v.info.literals != null &&
@@ -1616,6 +1634,25 @@ final class Lowering {
     }
     if (kept.isEmpty) {
       return nullable ? const NeverType(nullable: true) : const NeverType();
+    }
+    // A member's own class holds the values of those left out for it, which
+    // need not meet its constraints. Lowered again, in the other view or as a
+    // body, the union may have the class it had, which may be documented as
+    // the schema by then: only those not left out before are read.
+    if (left.isNotEmpty) {
+      for (final (_, t) in kept) {
+        if (t case RefType(:final decl) when own(decl)) {
+          final before = _notedWith[decl] ?? const {};
+          for (final (v, other) in left) {
+            if (before.contains(v.member.key)) continue;
+            noteBoth(decl, other, own, (key) => _valueAt(v.info, key).noted);
+          }
+          _notedWith[decl] = {
+            ...before,
+            for (final (v, _) in left) v.member.key,
+          };
+        }
+      }
     }
     // The one type left is the union's, but one that would make a typedef
     // refer to itself.
