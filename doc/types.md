@@ -141,6 +141,8 @@ A union's `fromJson` picks its variant this way:
 4. By the keys each candidate requires, and those it cannot have (absent keys, the keys a closed object does not allow). A candidate that is a union itself has those all its members have. Where one of them takes another kind, or a variant holds the union (of a `typedef` of one), it has none, so the next step tries it after those that have some.
 5. The candidates left are tried in turn, the most specific first (one whose values another holds before that one), then in document order. One that fails passes to the next, and the last one's failure is the union's, but where the `discriminator` named a member (step 2).
 
+Variants tried in turn that both hold the union (`Sum` and `Product`, each with `terms`, a list of `Expression`) do not decode the values inside again at every level, so the time does not double with each level a value is deep.
+
 Where two `oneOf` variants that take objects cannot be told apart by what decoding checks (kinds, required keys, the keys a closed object allows, absent keys, fixed values), the later one gets a warning: `decoded as ValueObject2 only where #/components/schemas/Value/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart`. There is none where both have a value of the `discriminator` (or one has and `defaultMapping` names the other), nor in `anyOf`, which takes the first match anyway, nor for variants of listed values.
 
 ## Decoding

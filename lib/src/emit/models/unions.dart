@@ -53,6 +53,15 @@ void writeUnion(CodeWriter w, Codec codec, UnionDecl u, Serializer serializer) {
       ..line('    _decode(json, path);')
       ..line();
     w.block('static ${u.name} _decode(Object? json, String path) {', () {
+      if (u.keepsDecoded) {
+        codec.use('_keep');
+        w
+          ..line(
+            'if (_decoded == null) return _outermost(_decode, json, path);',
+          )
+          ..line('final kept = _kept(${u.name}, json, path);')
+          ..line('if (kept is ${u.name}) return kept;');
+      }
       _decodeUnion(w, codec, u);
     });
     w
@@ -191,7 +200,7 @@ void _decodeUnion(CodeWriter w, Codec codec, UnionDecl u) {
             ];
             w.line(_when(checks, decode));
           } else {
-            _decodeAmong(w, codec, candidates, kind, u.discriminator);
+            _decodeAmong(w, codec, u, candidates, kind);
           }
         });
     }
@@ -200,36 +209,46 @@ void _decodeUnion(CodeWriter w, Codec codec, UnionDecl u) {
 }
 
 /// Writes how a value of [kind] is decoded as one of [candidates], the
-/// variants that take it: the one [discriminator] names first, then each
-/// whose checks it passes, in turn. Where none decodes it, it fails as the
-/// one named did, or else as the last one tried.
+/// variants of [u] that take it: the one the discriminator names first, then
+/// each whose checks it passes, in turn. Where none decodes it, it fails as
+/// the one named did, or else as the last one tried.
 void _decodeAmong(
   CodeWriter w,
   Codec codec,
+  UnionDecl u,
   List<VariantDecl> candidates,
   int kind,
-  String? discriminator,
 ) {
   final checks = [for (final v in candidates) _checks(codec, v.shape, kind)];
-  String attempt(VariantDecl v, String caught) =>
-      'try { return ${_wrap(codec, v)}; } on FormatException catch $caught';
+  // Where the union keeps what it decodes, what the first one tried decodes
+  // need not be: decoded again, it is tried as that one alone.
+  String kept(String value) =>
+      u.keepsDecoded ? '_keep(${u.name}, json, path, $value)' : value;
+  String attempt(String value, String caught) =>
+      'try { return $value; } on FormatException catch $caught';
   const keep = '(e) { failure = e; }';
   const drop = '(_) {}';
+  // Throws `failure`, where there is one: [always], where one candidate is
+  // tried whatever the value is.
+  void throwFailure({required bool always}) => w.line(
+    '${always ? '' : 'if (failure != null) '}throw ${kept('failure')};',
+  );
 
   bool named(VariantDecl v) =>
       v.discriminatorValues.isNotEmpty || v.discriminatorDefault;
   if (kind != Kind.object || !candidates.any(named)) {
-    // The last one's failure is thrown as it is, but where the last may not
-    // be tried.
-    final keeps = checks.last.isNotEmpty;
+    // The last one's failure is thrown as it is, but where it is kept or the
+    // last may not be tried.
+    final keeps = u.keepsDecoded || checks.last.isNotEmpty;
     if (keeps) w.line('FormatException? failure;');
     for (final (i, v) in candidates.indexed) {
-      final statement = i == candidates.length - 1
-          ? 'return ${_wrap(codec, v)};'
-          : attempt(v, keeps ? keep : drop);
+      final value = i == 0 ? _wrap(codec, v) : kept(_wrap(codec, v));
+      final statement = i == candidates.length - 1 && !u.keepsDecoded
+          ? 'return $value;'
+          : attempt(value, keeps ? keep : drop);
       w.line(_when(checks[i], statement));
     }
-    if (keeps) _throwFailure(w, always: checks.any((c) => c.isEmpty));
+    if (keeps) throwFailure(always: checks.any((c) => c.isEmpty));
     return;
   }
 
@@ -240,11 +259,11 @@ void _decodeAmong(
     ..line('var named = -1;')
     ..line('FormatException? failure;');
   final fallback = candidates.indexWhere((v) => v.discriminatorDefault);
-  w.block('switch (json[${dartString(discriminator!)}]) {', () {
+  w.block('switch (json[${dartString(u.discriminator!)}]) {', () {
     void first(String pattern, int i) => w
       ..line('case $pattern:')
       ..line('  named = $i;')
-      ..line('  ${attempt(candidates[i], keep)}');
+      ..line('  ${attempt(_wrap(codec, candidates[i]), keep)}');
 
     for (final (i, v) in candidates.indexed) {
       final values = v.discriminatorValues;
@@ -257,19 +276,14 @@ void _decodeAmong(
       _when(
         [if (named(v)) 'named != $i', ...checks[i]],
         attempt(
-          v,
+          kept(_wrap(codec, v)),
           fallback >= 0 ? drop : '(e) { if (named < 0) failure = e; }',
         ),
       ),
     );
   }
-  _throwFailure(w, always: fallback >= 0);
+  throwFailure(always: fallback >= 0);
 }
-
-/// Writes that `failure` is thrown, where there is one: [always], where one
-/// candidate is tried whatever the value is.
-void _throwFailure(CodeWriter w, {required bool always}) =>
-    w.line('${always ? '' : 'if (failure != null) '}throw failure;');
 
 /// [statement] where [conditions] hold.
 String _when(List<String> conditions, String statement) => conditions.isEmpty
