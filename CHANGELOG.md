@@ -1,5 +1,6 @@
 ## Unreleased
 
+- A schema without `type` whose `items` or `additionalProperties` reach the schema itself (`children: { items: { $ref: Category } }` in `Category`), and a schema that admits `null` with a union inside it that has the schema as a member, are typed as others are. `generate` ended with an internal error (exit code 70).
 - An optional request body whose schema is a named one that admits `null` and is a `typedef` (`typedef Names = List<Name>?`) is encoded without a check for `null` that `dart analyze` reports.
 
 ## 0.2.3

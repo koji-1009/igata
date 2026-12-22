@@ -67,9 +67,8 @@ List<Decl> declsReached(
 DartType nullableAs(DartType type, bool nullable) {
   if (nullable) return type.asNullable;
   if (!type.nullable) return type;
-  if (type is RefType) {
-    final decl = type.decl;
-    if (decl is AliasDecl) return nullableAs(decl.target, false);
+  if (type case RefType(decl: final AliasDecl alias) when alias.settled) {
+    return nullableAs(alias.target, false);
   }
   return type.nonNull;
 }

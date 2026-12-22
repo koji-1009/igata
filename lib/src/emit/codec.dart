@@ -63,7 +63,11 @@ final class Codec({
       case MapType(:final value):
         return 'Map<String, ${typeName(value)}>$q';
       case RefType(:final decl):
-        if (decl is AliasDecl && decl.target.nullable) return decl.name;
+        // A typedef that admits `null` says so itself: without it, it is the
+        // type it names.
+        if (decl is AliasDecl && decl.target.nullable) {
+          return type.nullable ? decl.name : typeName(_nonNull(type));
+        }
         return '${decl.name}$q';
     }
   }
@@ -136,7 +140,9 @@ final class Codec({
             '_object($json, $path).entries) '
             '$k: $valueCode}';
       case RefType(:final decl):
-        if (decl is AliasDecl) return decode(decl.target, json, pathBody);
+        if (decl is AliasDecl) {
+          return decode(_nonNull(decl.target), json, pathBody);
+        }
         if (inModels) return '${decl.name}._decode($json, $path)';
         return pathBody == r'\$'
             ? '${decl.name}.fromJson($json)'

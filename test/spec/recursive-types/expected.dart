@@ -39,3 +39,27 @@ typedef Outer = List<Inner>;
 
 /// Not without one: there it is a class that holds its value.
 class Nested(List<Nested>);
+
+/// A union inside it that has it as a member holds it.
+sealed class RichText { // oneOf, or null
+  RichTextString(String),
+  RichTextLinkOrRichTextList(List<LinkOrRichText?>),
+}
+
+sealed class LinkOrRichText { // anyOf
+  Link,
+  LinkOrRichTextRichText(RichText),
+}
+
+class Link implements LinkOrRichText {
+  required String url;
+  IgataOmittable<RichText?> text;
+}
+
+sealed class LinesItem { // anyOf
+  LinesItemString(String),
+  LinesItemLines(List<LinesItem?>),
+}
+
+/// A union inside it that has this typedef as a member holds what is not null of it.
+typedef Lines = List<LinesItem?>?;

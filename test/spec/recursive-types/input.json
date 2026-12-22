@@ -50,6 +50,24 @@
         "description": "Not without one: there it is a class that holds its value.",
         "type": "array",
         "items": { "$ref": "#/components/schemas/Nested" }
+      },
+      "RichText": {
+        "description": "A union inside it that has it as a member holds it.",
+        "oneOf": [
+          { "type": "null" },
+          { "type": "string" },
+          { "type": "array", "items": { "anyOf": [{ "$ref": "#/components/schemas/Link" }, { "$ref": "#/components/schemas/RichText" }] } }
+        ]
+      },
+      "Link": {
+        "type": "object",
+        "required": ["url"],
+        "properties": { "url": { "type": "string" }, "text": { "$ref": "#/components/schemas/RichText" } }
+      },
+      "Lines": {
+        "description": "A union inside it that has this typedef as a member holds what is not null of it.",
+        "type": ["array", "null"],
+        "items": { "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Lines" }] }
       }
     }
   }
