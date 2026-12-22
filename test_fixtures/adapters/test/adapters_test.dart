@@ -169,6 +169,27 @@ void main() {
     });
   }
 
+  group('dart:io', () {
+    test('a header that cannot be sent leaves no connection open', () async {
+      // Its one connection is the next request's too.
+      final fetch = ioFetch(HttpClient()..maxConnectionsPerHost = 1);
+      final url = Uri.parse('http://${server.address.host}:${server.port}/');
+      await expectLater(
+        fetch(
+          IgataRawRequest(
+            method: 'GET',
+            url: url,
+            // A token read from a file, with its line feed.
+            headers: {'authorization': 'Bearer t\n'},
+          ),
+        ),
+        throwsFormatException,
+      );
+      final response = await fetch(IgataRawRequest(method: 'GET', url: url));
+      expect(response.statusCode, 201);
+    }, timeout: const Timeout(Duration(seconds: 10)));
+  });
+
   group('dio', () {
     test('a CancelToken as the context cancels the request', () async {
       final token = CancelToken();
