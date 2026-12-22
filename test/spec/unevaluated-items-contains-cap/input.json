@@ -52,39 +52,44 @@
         "unevaluatedItems": false
       },
       "Wide": {
+        "description": "Every array has a string or an integer, so a member matches; with 31 items by position that is not told, and both contains are warned of.",
         "type": "array",
         "prefixItems": [
-          { "type": "string" }, { "type": "string" }, { "type": "string" }, { "type": "string" },
-          { "type": "string" }, { "type": "string" }, { "type": "string" }, { "type": "string" },
-          { "type": "string" }, { "type": "string" }, { "type": "string" }, { "type": "string" },
-          { "type": "string" }, { "type": "string" }, { "type": "string" }, { "type": "string" },
-          { "type": "string" }, { "type": "string" }, { "type": "string" }, { "type": "string" },
-          { "type": "string" }, { "type": "string" }, { "type": "string" }, { "type": "string" },
-          { "type": "string" }, { "type": "string" }, { "type": "string" }, { "type": "string" },
-          { "type": "string" }, { "type": "string" }, { "type": "string" }
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }
         ],
         "minItems": 1,
-        "contains": { "type": "string" },
+        "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }],
         "unevaluatedItems": false
       },
       "ManyPrefixes": {
+        "description": "So with 16, each a string or an integer: 65,536 arrays, more than the 20,000 read.",
         "type": "array",
         "prefixItems": [
-          { "type": "string" },
           { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
           { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
           { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
           { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
-          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] }
+          { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
+          { "type": ["string", "integer"] }
         ],
         "minItems": 1,
-        "contains": { "type": "string" },
+        "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }],
         "unevaluatedItems": false
       },
       "ManyLengths": {
+        "description": "And with 14: 16,384 arrays, times the lengths past them.",
         "type": "array",
         "prefixItems": [
-          { "type": "string" },
           { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
           { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
           { "type": ["string", "integer"] }, { "type": ["string", "integer"] }, { "type": ["string", "integer"] },
@@ -92,7 +97,7 @@
           { "type": ["string", "integer"] }, { "type": ["string", "integer"] }
         ],
         "minItems": 1,
-        "contains": { "type": "string" },
+        "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }],
         "unevaluatedItems": false
       }
     }

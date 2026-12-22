@@ -4,16 +4,22 @@ typedef Plain = List<String>;
 /// Any set of the 17 members can match together: 131,072 cases, more than the 1000 read, so unevaluatedItems is not typed, with a note.
 typedef Many = List<Object?>;
 
-/// Min items: `1`
-typedef Wide = List<String>;
-
 sealed class StringOrInt { // oneOf
   StringOrIntString(String),
   StringOrIntInt(int),
 }
 
+/// Every array has a string or an integer, so a member matches; with 31 items by position that is not told, and both contains are warned of.
+///
+/// Min items: `1`
+typedef Wide = List<StringOrInt>;
+
+/// So with 16, each a string or an integer: 65,536 arrays, more than the 20,000 read.
+///
 /// Min items: `1`
 typedef ManyPrefixes = List<StringOrInt>;
 
+/// And with 14: 16,384 arrays, times the lengths past them.
+///
 /// Min items: `1`
 typedef ManyLengths = List<StringOrInt>;

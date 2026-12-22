@@ -390,7 +390,9 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 
 Otherwise a list does not say which items match, and `contains` is ignored with a warning, as is `maxContains`.
 
-- A `contains` that every array the schema admits meets says nothing, without a warning. That is told from the items by class (each value they list, `null`, the booleans, each kind), within these limits:
+- One that every array the schema admits meets says nothing, without a warning. So does one that says no more than a length, which is not typed: one that every array of some lengths meets and none of the others does. `{ prefixItems: [{ type: string }], items: { type: integer }, contains: { type: string }, maxContains: 1 }` leaves out the empty array alone.
+- That is told from the items by place (each of `prefixItems`, and those past them), where all that can be at a place match (they are of the kinds `contains` says and it says no more, of the same schema, or each of a value listed that it admits) or none does (they are of no kind it admits, or each of a value listed that it rejects).
+- Under an `unevaluatedItems` it is told from the items by class too (each value they list, `null`, the booleans, each kind), within these limits:
   - at most six of the item schemas say more of an item than its kind (`minLength`);
   - the prefix is 30 items long at most, with 30 classes at most past it;
   - the arrays to read (as long as the counts and lengths the schema asks tell apart) are 20,000 at most.

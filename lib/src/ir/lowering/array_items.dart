@@ -8,24 +8,6 @@ import '../../loader/document.dart';
 import '../analyzer.dart';
 import '../semantics_ir.dart';
 
-/// Warns of the `contains` of the arrays of [info] no Dart type says, but
-/// those an `unevaluatedItems` around them leaves owed nothing; of a
-/// union, of those of its variants too, which a typedef of it met with
-/// them does not lower.
-void warnUnsaid(Diagnostics diagnostics, Info info) {
-  if (info.union case final union?) {
-    for (final v in union.variants) {
-      warnUnsaid(diagnostics, v.info);
-    }
-  }
-  if (info.array case final array?
-      when array.unsaid.isNotEmpty && info.effectiveKinds & Kind.array != 0) {
-    for (final keyword in array.unsaid) {
-      if (!array.said.contains(keyword.key)) _warnKeyword(diagnostics, keyword);
-    }
-  }
-}
-
 /// The warning of a `contains` or `maxContains` [keyword] no Dart type
 /// says (see [ArrayFacet.unsaid]).
 void _warnKeyword(Diagnostics diagnostics, Node keyword) {
@@ -36,20 +18,38 @@ void _warnKeyword(Diagnostics diagnostics, Node keyword) {
       'match',
     );
   } else {
-    diagnostics.warn(keyword.at, _containsIgnored);
+    diagnostics.warn(
+      keyword.at,
+      'contains is ignored: a Dart list does not say which items match',
+    );
   }
 }
-
-/// The warning where a Dart list does not say which items match a
-/// `contains`.
-const _containsIgnored =
-    'contains is ignored: a Dart list does not say which items match';
 
 /// Reads the items of arrays.
 final class ArrayItems(
   /// The analyzer.
   final Analyzer analyzer,
 ) {
+  /// Warns of the `contains` of the arrays of [info] no Dart type says, but
+  /// those that say no more than a length (`Contains.lengthOnly`) and those an
+  /// `unevaluatedItems` around them leaves owed nothing; of a union, of those
+  /// of its variants too, which a typedef of it met with them does not lower.
+  void warnUnsaid(Info info) {
+    if (info.union case final union?) {
+      for (final v in union.variants) {
+        warnUnsaid(v.info);
+      }
+    }
+    if (info.array case final array?
+        when info.effectiveKinds & Kind.array != 0) {
+      for (final keyword in array.unsaid) {
+        if (array.said.contains(keyword.key)) continue;
+        if (analyzer.contains.lengthOnly(array, keyword)) continue;
+        _warnKeyword(analyzer.document.diagnostics, keyword);
+      }
+    }
+  }
+
   /// The item at [index] of [info]'s arrays ([array]), of [schemas]: the
   /// items past the prefix where [index] is `null`. Within what its
   /// `maxContains: 0` leaves, where a Dart type says it, else with a
@@ -88,7 +88,8 @@ final class ArrayItems(
   /// `contains`: the tuple of the one place such an item can be at, where
   /// its tuple is closed and there is one; `null` where there is none, which
   /// no array is. Where it is at one of several, which no Dart type says,
-  /// that `contains` is ignored, with a warning.
+  /// that `contains` is ignored, with a warning where it says more than a
+  /// length (`Contains.lengthOnly`).
   ArrayFacet? matchedOne(Info info, ArrayFacet array) {
     var current = ArrayFacet(
       items: array.items,
@@ -104,7 +105,9 @@ final class ArrayItems(
       final next = _oneMatch(info, current, c);
       if (next == null) return null;
       if (identical(next, current)) {
-        analyzer.document.diagnostics.warn(c.at, _containsIgnored);
+        if (!analyzer.contains.lengthOnly(current, c)) {
+          _warnKeyword(analyzer.document.diagnostics, c);
+        }
         continue;
       }
       current = next;

@@ -1,0 +1,17 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Both": { "description": "The first item matches and the second does not: both keywords are met.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2, "contains": { "type": "string" }, "maxContains": 1 },
+      "Either": { "description": "Each of the two items matches.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "string" }], "items": false, "minItems": 2, "contains": { "type": "string" } },
+      "OfPrefix": { "description": "The first item is there and matches, and no other does.", "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "integer" }, "minItems": 1, "contains": { "type": "string" }, "maxContains": 1 },
+      "NoneNeeded": { "description": "The first item may be left out, as none need match.", "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "integer" }, "contains": { "type": "string" }, "minContains": 0, "maxContains": 1 },
+      "Alike": { "description": "Every item is of the schema contains gives.", "type": "array", "items": { "type": "string", "minLength": 2 }, "minItems": 1, "contains": { "type": "string", "minLength": 2 } },
+      "OfLength": { "description": "No more than maxItems match, but none may.", "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 3, "contains": { "minLength": 2 }, "maxContains": 3 },
+      "NotEmpty": { "description": "The empty array alone does not meet it: a length, which is no warning.", "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "integer" }, "contains": { "type": "string" }, "maxContains": 1 },
+      "NoneMatches": { "description": "No item matches false: no array is admitted, which the type does not say.", "type": "array", "items": { "type": "integer" }, "contains": false },
+      "Unmet": { "description": "None may match, and more than two.", "type": "array", "items": { "type": ["string", "integer"] }, "contains": { "type": "string" }, "maxContains": 2 }
+    }
+  }
+}
