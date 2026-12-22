@@ -353,12 +353,14 @@ void main() {
       body: utf8.encode(text),
     );
 
-    test('is its fields, form and exploded, or in the style its encoding '
-        'states', () {
+    test('is its fields by their types, an object its JSON, or in the style '
+        'its encoding states', () {
       final result = const GetUrlencodedOperation().decodeResponse(
         form(
           'name=Zo%C3%AB+%26&flag&n=1&tags=a&tags=b&ids=1%7C2'
-          '&words=x+y%20z&x=3&y=4&size=w,5,h,a%2Cb'
+          '&words=x+y%20z&point=%7B%22x%22%3A3%2C+%22y%22%3A4%7D'
+          '&corners=%7B%22x%22%3A1%7D&corners=%7B%22y%22%3A2%7D'
+          '&dx=7&dy=8&size=w,5,h,a%2Cb'
           '&filter%5Bname%5D=f&filter[child][tags]=c&extra=6&&',
         ),
       );
@@ -372,6 +374,11 @@ void main() {
           ids: [1, 2],
           words: ['x', 'y', 'z'],
           point: GetUrlencodedResponse200Point(x: 3, y: 4),
+          corners: [
+            GetUrlencodedResponse200CornersItem(x: 1),
+            GetUrlencodedResponse200CornersItem(y: 2),
+          ],
+          offset: GetUrlencodedResponse200Offset(dx: 7, dy: 8),
           size: GetUrlencodedResponse200Size(w: 5, h: 'a,b'),
           filter: Node(
             name: 'f',
@@ -398,6 +405,10 @@ void main() {
       expect(
         () => const GetUrlencodedOperation().decodeResponse(form('n=a')),
         throwsA(bodyException(r'$.n: not valid JSON')),
+      );
+      expect(
+        () => const GetUrlencodedOperation().decodeResponse(form('point=x,3')),
+        throwsA(bodyException(r'$.point: not valid JSON')),
       );
     });
   });

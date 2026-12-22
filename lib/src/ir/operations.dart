@@ -359,7 +359,7 @@ final class OperationReader(
     // it ignores are reported.
     final read = s == null ? null : analyzer.analyze(s);
     if (mediaKind(mediaType) == MediaKind.form && read != null) {
-      return (lowering.lower(read, view, hint), encodingOf(media));
+      return (lowering.lower(read, view, hint), stylesOf(media));
     }
     // The call passes the serialized text.
     return (const PrimType(Prim.string), null);
@@ -582,12 +582,12 @@ final class OperationReader(
             if (_v32) {
               positionalTypes(media);
               if (essence(mediaType) == 'multipart/form-data') {
-                encoding = encodingOf(media, styledOnly: true);
+                encoding = stylesOf(media);
               }
             }
           } else if (kind == MediaKind.form && side == _Side.response) {
             type = lowering.lower(read, view, hint);
-            if (_v32) encoding = encodingOf(media);
+            if (_v32) encoding = stylesOf(media);
           } else if (kind == MediaKind.multipart) {
             if (_v32) positionalTypes(media);
             type = lowering.lowerMultipart(read, view, hint);
@@ -596,7 +596,7 @@ final class OperationReader(
             // style, its contentType ignored.
             if (_document.version.isJsonSchema &&
                 essence(mediaType) == 'multipart/form-data') {
-              encoding = encodingOf(media, styledOnly: true);
+              encoding = stylesOf(media);
             }
             partTypes = {
               for (final MapEntry(:key, :value) in partTypesOf(media).entries)
@@ -604,7 +604,7 @@ final class OperationReader(
             };
           } else {
             type = lowering.lower(read, view, hint);
-            encoding = encodingOf(media);
+            encoding = stylesOf(media);
           }
       }
       var partHeaders = const <PartHeaderIR>[];

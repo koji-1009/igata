@@ -31,7 +31,7 @@ query getItems: GetItemsOperation -> GetItemsResult {
 
 // GET /search
 query search: SearchOperation -> SearchResult {
-  SearchFilter? filter; // querystring form 'ids': pipeDelimited 'range': deepObject explode 'q': form explode
+  SearchFilter? filter; // querystring form 'ids': pipeDelimited 'range': deepObject explode
   /// Done.
   204 SearchResult204;
   unexpected SearchResultUnexpected;

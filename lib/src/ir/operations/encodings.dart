@@ -86,14 +86,14 @@ Map<String, Node> encodingsOf(Node media) {
   };
 }
 
-/// A form's encoding of each property its `encoding` names; where
-/// [styledOnly], of each whose encoding states `style`, `explode` or
-/// `allowReserved`.
-Map<String, FieldEncoding> encodingOf(Node media, {bool styledOnly = false}) {
+/// The style of each property of [media], a form or multipart/form-data
+/// body, whose Encoding Object states `style`, `explode` or
+/// `allowReserved`, the others by default. Any other property has none: it
+/// is encoded by its media type.
+Map<String, FieldEncoding> stylesOf(Node media) {
   final out = <String, FieldEncoding>{};
   for (final MapEntry(:key, value: v) in encodingsOf(media).entries) {
-    if (styledOnly &&
-        v.member('style') == null &&
+    if (v.member('style') == null &&
         v.member('explode') == null &&
         v.member('allowReserved') == null) {
       continue;

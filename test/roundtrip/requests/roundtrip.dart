@@ -559,6 +559,24 @@ void main() {
       );
     });
 
+    test("a form's object is its JSON, but where its encoding states a "
+        'style', () {
+      const operation = PostFormOperation(
+        body: PostFormRequest(
+          owner: Filter(name: 'a b', tags: ['x']),
+          points: [Point(x: 1, y: 2), Point(x: 3, y: 4)],
+          color: color,
+        ),
+      );
+      expect(
+        text(operation.toRawRequest(null)),
+        'owner=%7B%22name%22%3A%22a%20b%22%2C%22tags%22%3A%5B%22x%22%5D%7D'
+        '&points=%7B%22x%22%3A1%2C%22y%22%3A2%7D'
+        '&points=%7B%22x%22%3A3%2C%22y%22%3A4%7D'
+        '&R=100&G=200&B=150',
+      );
+    });
+
     test('multipart', () {
       final request = UploadOperation(
         body: UploadRequest(

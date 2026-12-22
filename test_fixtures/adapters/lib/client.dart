@@ -1591,11 +1591,11 @@ List<Object?>? igataPartItems(
 
 /// The fields of [response]'s body, an `application/x-www-form-urlencoded`
 /// body, as a JSON-like object: its pairs (`+` a space, percent-encoded
-/// UTF-8) read as the shape of their field in [fields], or [other], says,
-/// each field in its style in [styles] (`(style, explode)`), or else
-/// `form`, exploded, as [igataQueryParameter] writes it. Throws
-/// [IgataResponseBodyException] where a pair is not percent-encoded, or a value
-/// is not what it is read as.
+/// UTF-8) read as the shape of their field in [fields], or [other], says;
+/// several pairs of a name, or those of an array, a list. A field [styles]
+/// names (`(style, explode)`) is read from the pairs its style writes (see
+/// [igataQueryParameter]). Throws [IgataResponseBodyException] where a pair is
+/// not percent-encoded, or a value is not what it is read as.
 Map<String, Object?> igataFormFields(
   IgataRawResponse response, {
   Map<String, Object?> fields = const {},
@@ -1663,8 +1663,7 @@ final class _Reader(
   }
 
   /// The object of [entries], of the object [shape], each field in its
-  /// style in [styles], or else unstyled (a multipart part each) or, in a
-  /// form, `form`, exploded.
+  /// style in [styles], or else unstyled.
   Map<String, Object?> fields(
     List<_Entry> entries,
     ({Map<String, Object?> fields, Object? other}) shape,
@@ -1677,7 +1676,7 @@ final class _Reader(
     final claimed = <String>{};
     final out = <String, Object?>{};
     for (final MapEntry(key: name, value: field) in shape.fields.entries) {
-      final style = styles[name] ?? (form ? ('form', true) : null);
+      final style = styles[name];
       final value = style == null
           ? _unstyled(byName, claimed, name, field)
           : _styled(byName, claimed, name, field, style, shape.fields.keys);
