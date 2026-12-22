@@ -425,9 +425,9 @@ const _helpers = <(String, List<String>)>[
   (
     '_keep',
     [
-      '/// What unions were decoded to once a variant had failed, by type and path:',
-      '/// the JSON, and its value or failure. The variants tried in turn around',
-      '/// them read them again. `null` outside of such a union.',
+      '/// What unions were decoded to, where that may take several variants, by',
+      '/// type and path: the JSON, and its value or failure. The variants tried in',
+      '/// turn around them read them again. `null` outside of such a union.',
       'Map<(Type, String), (Object?, Object)>? _decoded;',
       '',
       '/// [json] at [path] as [decode] decodes it, a union inside no other that',

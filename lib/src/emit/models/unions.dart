@@ -220,9 +220,8 @@ void _decodeAmong(
   int kind,
 ) {
   final checks = [for (final v in candidates) _checks(codec, v.shape, kind)];
-  // What is decoded or fails after another variant failed is kept, where the
-  // union keeps that. What the first one tried decodes need not be: decoded
-  // again, it is tried as that one alone.
+  // Where the union keeps what it decodes, what the first one tried decodes
+  // need not be: decoded again, it is tried as that one alone.
   String kept(String value) =>
       u.keepsDecoded ? '_keep(${u.name}, json, path, $value)' : value;
   String attempt(String value, String caught) =>
