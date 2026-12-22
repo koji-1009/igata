@@ -300,6 +300,38 @@ void main() {
     });
   });
 
+  test(
+    'a stream cancelled while no item arrives lets go of its body',
+    () async {
+      Future<void> check(
+        String first,
+        Stream<Object?> Function(IgataRawResponse response) read,
+      ) async {
+        final body = StreamController<List<int>>();
+        final items = StreamIterator(
+          read(IgataRawResponse(statusCode: 200, bodyStream: body.stream)),
+        );
+        body.add(utf8.encode(first));
+        expect(await items.moveNext(), isTrue);
+        // It waits for the next item, which does not come.
+        unawaited(items.moveNext());
+        await pumpEventQueue();
+        expect(body.hasListener, isTrue);
+        await items.cancel().timeout(const Duration(seconds: 5));
+        expect(body.hasListener, isFalse);
+      }
+
+      await check('data: a\n\n', (response) {
+        final result = const WatchEventsOperation().decodeResponse(response);
+        return (result as WatchEventsResult200).data;
+      });
+      await check('{"id": 1}\n', (response) {
+        final result = const ListItemsOperation().decodeResponse(response);
+        return (result as ListItemsResult200).data;
+      });
+    },
+  );
+
   test('a JSON text sequence is a value after each record separator', () async {
     final result = const ListItemsOperation().decodeResponse(
       response(

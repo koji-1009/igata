@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -253,6 +254,21 @@ void main() {
         ),
         expected,
       );
+    });
+
+    test('a stream encoded so is let go of once the request is cancelled, '
+        'while nothing comes', () async {
+      final file = StreamController<List<int>>();
+      final request = SendEncodedOperation(
+        body: SendEncodedRequest(file: IgataBinaryContent.stream(file.stream)),
+        fileContentTransferEncoding: 'base64',
+      ).toRawRequest(null);
+      final body = request.bodyStream!.listen((_) {});
+      file.add([1]);
+      await pumpEventQueue();
+      expect(file.hasListener, isTrue);
+      await body.cancel().timeout(const Duration(seconds: 5));
+      expect(file.hasListener, isFalse);
     });
 
     test('7bit, 8bit and binary are as they are, and a stream of them as '

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -107,6 +108,10 @@ void main() {
     test('empty is no items', () async {
       expect(await images(multipart(const [])), isEmpty);
       expect(await images(multipart(const ['', ''])), isEmpty);
+      expect(
+        await images(multipart(const [''], contentType: 'multipart/mixed')),
+        isEmpty,
+      );
     });
 
     test('ends with an exception where it cannot be read', () async {
@@ -126,6 +131,48 @@ void main() {
         images(multipart(['${part('{"id":"a"}')}--B--'])),
         bodyException(r'$[0].id: expected an integer, got a string'),
       );
+    });
+
+    test('lets go of the body once cancelled, though no part arrives, and '
+        'without a boundary', () async {
+      var released = false;
+      final body = StreamController<List<int>>(onCancel: () => released = true);
+      final result = const GetImagesOperation().decodeResponse(
+        IgataRawResponse(
+          statusCode: 200,
+          headers: {
+            'content-type': ['multipart/mixed; boundary=B'],
+          },
+          bodyStream: body.stream,
+        ),
+      );
+      final items = StreamIterator((result as GetImagesResult200).data);
+      body.add(latin1.encode('${part('{"id":1}')}--B'));
+      expect(await items.moveNext(), isTrue);
+      // It waits for the next part, which does not come.
+      unawaited(items.moveNext());
+      await pumpEventQueue();
+      expect(released, isFalse);
+      await items.cancel().timeout(const Duration(seconds: 5));
+      expect(released, isTrue);
+
+      released = false;
+      final unnamed = StreamController<List<int>>(
+        onCancel: () => released = true,
+      )..add(latin1.encode(part('{"id":1}')));
+      await expectLater(
+        images(
+          IgataRawResponse(
+            statusCode: 200,
+            headers: {
+              'content-type': ['multipart/mixed'],
+            },
+            bodyStream: unnamed.stream,
+          ),
+        ),
+        bodyException('a multipart body without a boundary'),
+      );
+      expect(released, isTrue);
     });
 
     test('a part that may be bytes or text is read by its media '
@@ -175,6 +222,17 @@ void main() {
         '\x02\x03\r\n'
         '--B--\r\n',
       );
+    });
+
+    test('lets go of its items once cancelled, though no item comes', () async {
+      final notes = StreamController<String>();
+      final request = PostNotesOperation(body: notes.stream).toRawRequest(null);
+      final body = request.bodyStream!.listen((_) {});
+      notes.add('a');
+      await pumpEventQueue();
+      expect(notes.hasListener, isTrue);
+      await body.cancel().timeout(const Duration(seconds: 5));
+      expect(notes.hasListener, isFalse);
     });
 
     test('of multipart/form-data, each named as its itemEncoding '

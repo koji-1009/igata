@@ -4,7 +4,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:http/http.dart' as http;
+import 'package:dio/io.dart';
+import 'package:http/io_client.dart';
 import 'package:test/test.dart';
 import 'package:igata_adapters_fixture/client.dart';
 import 'package:igata_adapters_fixture/dio_fetch.dart';
@@ -66,16 +67,22 @@ void main() {
 
   tearDown(() => server.close(force: true));
 
-  final adapters = <String, IgataHttpFetch Function()>{
-    'dart:io': () => ioFetch(HttpClient()),
-    'http': () => httpFetch(http.Client()),
-    'dio': () => dioFetch(Dio()),
+  final adapters = <String, IgataHttpFetch Function(HttpClient client)>{
+    'dart:io': ioFetch,
+    'http': (client) => httpFetch(IOClient(client)),
+    'dio': (client) => dioFetch(
+      Dio()
+        ..httpClientAdapter = IOHttpClientAdapter(
+          createHttpClient: () => client,
+        ),
+    ),
   };
 
-  for (final MapEntry(key: name, value: fetch) in adapters.entries) {
+  for (final MapEntry(key: name, value: adapter) in adapters.entries) {
     group(name, () {
       Uri url(String path) =>
           Uri.parse('http://${server.address.host}:${server.port}$path');
+      IgataHttpFetch fetch() => adapter(HttpClient());
 
       test('sends the body and returns the response', () async {
         final response = await fetch()(
@@ -166,6 +173,33 @@ void main() {
         }
         expect('$text', 'data: 1\n\ndata: 2\n\n');
       });
+
+      test('a stream cancelled while nothing arrives leaves no connection '
+          'open', () async {
+        // Its one connection is the next request's too.
+        final fetch = adapter(HttpClient()..maxConnectionsPerHost = 1);
+        final events = StreamIterator(
+          igataEvents(
+            await fetch(
+              IgataRawRequest(
+                method: 'GET',
+                url: url('/stream'),
+                streamResponse: true,
+              ),
+            ),
+          ),
+        );
+        expect(await events.moveNext(), isTrue);
+        // It waits for another event, which the server does not send.
+        final another = events.moveNext();
+        await pumpEventQueue();
+        await events.cancel();
+        expect(await another, isFalse);
+        final response = await fetch(
+          IgataRawRequest(method: 'GET', url: url('/')),
+        );
+        expect(response.statusCode, 201);
+      }, timeout: const Timeout(Duration(seconds: 10)));
     });
   }
 
