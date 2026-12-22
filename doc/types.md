@@ -86,7 +86,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 
 - `oneOf`, `anyOf` and `type` of several kinds are a sealed class, `Pet`, with a variant per member, in the members' order. A `switch` over it is checked for exhaustiveness.
 - These members are their own declaration, which implements the union (`final class Cat implements Pet`), with no wrapper:
-  - a named object schema, or a named union or `enum`;
+  - a named object schema, or a named union or `enum` (but a union reached inside itself, see [Cycles](#cycles));
   - a tuple's class (see [Arrays](#arrays)). A member whose tuple's class is another member's, item for item, is that member.
 - Any other member is a variant that holds the member's value as `value`, made with it as the one positional argument (`ScalarString('a')`).
 - Variants are named after the union and the member's `title`, or else what it is:
@@ -445,6 +445,9 @@ Otherwise a list does not say which items match, and `contains` is ignored with 
   - Where the schema admits `null` too, it holds the rest, and its uses are `Nested?`.
   - In a union it is a member as a `typedef` is, which a variant holds.
 - Each schema is told so once its type is made, which is after the types of the schemas it reaches that are not being made already. Of `A: { type: array, items: { $ref: B } }` and `B: { type: array, items: { $ref: A } }`, B, made inside A, is `typedef B = List<A>;`. A, which then reaches itself through it, is `class A` of `final List<B> value`.
+- A named union reached inside itself is not declared yet then, so a union there that has it as a member has a variant that holds it: `RichText: { oneOf: [{ type: string }, { type: array, items: { anyOf: [{ $ref: Link }, { $ref: RichText }] } }] }` makes `LinkOrRichText` of `Link` and `LinkOrRichTextRichText`, whose `value` is a `RichText`.
+- A union that has the `typedef` it is in as a member is named by where it is, not by its members, and serves no other: `Lines: { type: array, items: { anyOf: [{ type: string }, { $ref: Lines }] } }` is `typedef Lines = List<LinesItem>;`, with `LinesItemString` and `LinesItemLines`.
+- A schema without `type` that says of its items or values only that they are of the schema itself says nothing of any value: `Folders: { additionalProperties: { $ref: Folders } }` is `Object?`.
 
 ### Keywords next to `$ref`
 

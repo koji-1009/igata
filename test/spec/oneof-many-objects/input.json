@@ -1,0 +1,37 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Event": {
+        "description": "Objects told apart by the keys each requires: that none is another's is seen without trying every combination of those keys, however many there are.",
+        "oneOf": [
+          { "$ref": "#/components/schemas/OrderPlaced" },
+          { "$ref": "#/components/schemas/OrderCancelled" },
+          { "$ref": "#/components/schemas/PaymentReceived" },
+          { "$ref": "#/components/schemas/PaymentFailed" },
+          { "$ref": "#/components/schemas/ParcelShipped" },
+          { "$ref": "#/components/schemas/ParcelDelivered" },
+          { "$ref": "#/components/schemas/ParcelReturned" },
+          { "$ref": "#/components/schemas/RefundIssued" },
+          { "$ref": "#/components/schemas/ReviewPosted" },
+          { "$ref": "#/components/schemas/StockChanged" },
+          { "$ref": "#/components/schemas/PriceChanged" },
+          { "$ref": "#/components/schemas/CustomerMoved" }
+        ]
+      },
+      "OrderPlaced": { "type": "object", "required": ["order", "placedAt", "total"], "properties": { "order": { "type": "string" }, "placedAt": { "type": "string" }, "total": { "type": "integer" } } },
+      "OrderCancelled": { "type": "object", "required": ["order", "cancelledAt", "cancelledBy"], "properties": { "order": { "type": "string" }, "cancelledAt": { "type": "string" }, "cancelledBy": { "type": "string" } } },
+      "PaymentReceived": { "type": "object", "required": ["payment", "receivedAt", "amount"], "properties": { "payment": { "type": "string" }, "receivedAt": { "type": "string" }, "amount": { "type": "integer" } } },
+      "PaymentFailed": { "type": "object", "required": ["payment", "failedAt", "failure"], "properties": { "payment": { "type": "string" }, "failedAt": { "type": "string" }, "failure": { "type": "string" } } },
+      "ParcelShipped": { "type": "object", "required": ["parcel", "shippedAt", "carrier"], "properties": { "parcel": { "type": "string" }, "shippedAt": { "type": "string" }, "carrier": { "type": "string" } } },
+      "ParcelDelivered": { "type": "object", "required": ["parcel", "deliveredAt", "signedBy"], "properties": { "parcel": { "type": "string" }, "deliveredAt": { "type": "string" }, "signedBy": { "type": "string" } } },
+      "ParcelReturned": { "type": "object", "required": ["parcel", "returnedAt", "damage"], "properties": { "parcel": { "type": "string" }, "returnedAt": { "type": "string" }, "damage": { "type": "string" } } },
+      "RefundIssued": { "type": "object", "required": ["refund", "issuedAt", "refunded"], "properties": { "refund": { "type": "string" }, "issuedAt": { "type": "string" }, "refunded": { "type": "integer" } } },
+      "ReviewPosted": { "type": "object", "required": ["review", "postedAt", "stars"], "properties": { "review": { "type": "string" }, "postedAt": { "type": "string" }, "stars": { "type": "integer" } } },
+      "StockChanged": { "type": "object", "required": ["product", "countedAt", "stock"], "properties": { "product": { "type": "string" }, "countedAt": { "type": "string" }, "stock": { "type": "integer" } } },
+      "PriceChanged": { "type": "object", "required": ["product", "pricedAt", "price"], "properties": { "product": { "type": "string" }, "pricedAt": { "type": "string" }, "price": { "type": "integer" } } },
+      "CustomerMoved": { "type": "object", "required": ["customer", "movedAt", "address"], "properties": { "customer": { "type": "string" }, "movedAt": { "type": "string" }, "address": { "type": "string" } } }
+    }
+  }
+}

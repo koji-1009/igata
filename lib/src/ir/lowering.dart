@@ -75,12 +75,13 @@ final class Lowering {
   /// Creates a lowering, whose fields take no name of [reservedFields].
   new(this.analyzer, this.types, {this.reservedFields = reservedMembers})
     : _apart = false,
+      _withoutFields = false,
       _comparing = {},
       _views = ViewDifferences(analyzer, ObjectKeys(analyzer));
 
-  /// A lowering of [real]'s schemas apart from it, for [_isTargetType]:
-  /// with its names, and none of its declarations.
-  new _apart(Lowering real)
+  /// A lowering of [real]'s schemas apart from it, for [_isTargetType] and
+  /// [_says]: with its names, and none of its declarations.
+  new _apart(Lowering real, {this._withoutFields = false})
     : analyzer = real.analyzer,
       types = NameAllocator(),
       reservedFields = real.reservedFields,
@@ -112,7 +113,10 @@ final class Lowering {
   /// in are not lowered first, as no name it makes is kept.
   final bool _apart;
 
-  /// The comparisons [_isTargetType] is making, as keys.
+  /// Whether the classes it declares are left without their fields.
+  final bool _withoutFields;
+
+  /// The comparisons [_isTargetType] and [_says] are making, as keys.
   final Set<String> _comparing;
 
   /// The analyzer.
@@ -652,15 +656,13 @@ final class Lowering {
         object.closedBeyondPatterns) {
       return true;
     }
-    return analyzer.speculate(() {
-      final objects = info.copyWith(
-        kinds: Kind.object,
-        said: true,
-        doc: Doc.none,
-      );
-      final type = Lowering._apart(this)._object(objects, view, 'Own', null);
-      return !sameType(type, const MapType(AnyType()), {});
-    });
+    return _says(
+      info,
+      Kind.object,
+      view,
+      (lowering, objects) => lowering._object(objects, view, 'Own', null),
+      const MapType(AnyType()),
+    );
   }
 
   /// Whether [info] says of its arrays what a list of any items does not:
@@ -669,15 +671,40 @@ final class Lowering {
   /// beside `unevaluatedItems: false` makes them lists of strings).
   bool _saysOfArrays(Info info, View view) {
     if (info.array == null) return false;
-    return analyzer.speculate(() {
-      final arrays = info.copyWith(
-        kinds: Kind.array,
-        said: true,
-        doc: Doc.none,
-      );
-      final type = Lowering._apart(this)._array(arrays, view, 'Own', null);
-      return !sameType(type, const ListType(AnyType()), {});
-    });
+    return _says(
+      info,
+      Kind.array,
+      view,
+      (lowering, arrays) => lowering._array(arrays, view, 'Own', null),
+      const ListType(AnyType()),
+    );
+  }
+
+  /// Whether the type [lower] gives the values of [info] of [kind], lowered
+  /// apart ([Lowering._apart]), with what that reads and says taken back, is
+  /// not [any]. No class is, whatever its fields, which are not lowered.
+  /// Asked again inside itself, it is: what [info] says of itself alone is
+  /// nothing.
+  bool _says(
+    Info info,
+    int kind,
+    View view,
+    DartType Function(Lowering lowering, Info values) lower,
+    DartType any,
+  ) {
+    final key = '${analyzer.identity(info)} $kind ${view.name}';
+    if (!_comparing.add(key)) return false;
+    try {
+      return analyzer.speculate(() {
+        final type = lower(
+          Lowering._apart(this, withoutFields: true),
+          info.copyWith(kinds: kind, said: true, doc: Doc.none),
+        );
+        return !sameType(type, any, {});
+      });
+    } finally {
+      _comparing.remove(key);
+    }
   }
 
   /// The first of the references met into [info] ([Info.refs]) whose
@@ -888,6 +915,7 @@ final class Lowering {
     final decl = ClassDecl(_declName(slot, hint), info.noted, info.node.at);
     if (slot != null && slot.decl == null) slot.decl = decl;
     decls.add(decl);
+    if (_withoutFields) return RefType(decl);
     // Fields are lowered with the class between them and any typedef.
     _classes.add(_Boundary());
     try {

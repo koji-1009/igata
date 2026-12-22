@@ -1,3 +1,9 @@
+## Unreleased
+
+- A schema without `type` whose `items` or `additionalProperties` reach the schema itself (`children: { items: { $ref: Category } }` in `Category`), and a schema that admits `null` with a union inside it that has the schema as a member, are typed as others are. `generate` ended with an internal error (exit code 70). Where it did not, the variant that holds such a schema (`Dict: { type: [object, 'null'], additionalProperties: { anyOf: [{ type: string }, { $ref: Dict }] } }`) holds it without `null`: `DictValueDict.value` is a `Map<String, DictValue?>`, not a `Dict`, which admits `null`.
+- A `oneOf` of many objects told apart by their required keys takes no longer than other schemas. With 3 required keys each, 8 members took 3 seconds and 9 took 45.
+- An optional request body whose schema is a named one that admits `null` and is a `typedef` (`typedef Names = List<Name>?`) is encoded without a check for `null` that `dart analyze` reports.
+
 ## 0.2.3
 
 - The README is shorter: what igata does, how to install it and call an API, with links to `doc/` for the rest. The details it dropped were already in `doc/`.

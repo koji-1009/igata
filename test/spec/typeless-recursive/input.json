@@ -1,0 +1,37 @@
+{
+  "openapi": "3.0.3",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Category": {
+        "description": "A list without type of the schema it is in: a list of its class, or a value of another kind.",
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "children": { "items": { "$ref": "#/components/schemas/Category" } }
+        }
+      },
+      "Comment": {
+        "description": "The schema without type too.",
+        "properties": {
+          "text": { "type": "string" },
+          "replies": { "items": { "$ref": "#/components/schemas/Comment" } }
+        }
+      },
+      "Page": {
+        "description": "A map without type of schemas that have one of it.",
+        "type": "object",
+        "properties": { "sections": { "additionalProperties": { "$ref": "#/components/schemas/Section" } } }
+      },
+      "Section": {
+        "type": "object",
+        "properties": { "pages": { "additionalProperties": { "$ref": "#/components/schemas/Page" } } }
+      },
+      "Folders": {
+        "description": "A map without type of itself says nothing of any value.",
+        "additionalProperties": { "$ref": "#/components/schemas/Folders" }
+      }
+    }
+  }
+}
