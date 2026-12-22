@@ -661,6 +661,9 @@ void main() {
       await configured.withHeaders({'x-a': 'a'}).deleteThing(id: 1);
       expect(sent.last.context, 'second');
       expect(sent.last.headers['x-a'], 'a');
+      // Any value is a context, also the one every `const Object()` is.
+      await configured.withContext(const Object()).deleteThing(id: 1);
+      expect(sent.last.context, same(const Object()));
     });
 
     test('a fetch wraps the one before it, which the others keep', () async {

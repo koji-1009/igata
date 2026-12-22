@@ -293,8 +293,11 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   IgataClient<TSchema> withContext(Object? context) => _with(context: context);
 }
 
-/// A value a copy keeps: one left out, not `null`.
-const Object _keep = Object();
+/// A value a copy keeps: one left out, not `null`. Of a class of its own, it is
+/// no value a caller gives, as `const Object()` would be.
+const Object _keep = _Keep();
+
+final class const _Keep();
 
 /// A client that answers with a handler, without HTTP.
 final class _FakeClient<TSchema> extends IgataClient<TSchema> {
