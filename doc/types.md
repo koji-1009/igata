@@ -131,7 +131,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 
 A union's `fromJson` picks its variant this way:
 
-1. By the JSON value's kind (null, boolean, integer, number, string, array, object): where one variant takes that kind, it is that one, and its failure is the union's. A value that is not JSON, of a variant that takes none, is that variant: an `IgataBinaryContent` the variant of binary content (`Bytes`), a `Stream` the first variant whose `Stream` type it is (`Stream<Item>`, as Dart's `is` tells).
+1. By the JSON value's kind (null, boolean, integer, number, string, array, object): where one variant takes that kind, it is that one, and its failure is the union's. Where that one is a closed object, an object with a key it does not allow is no variant's: `$.label: expected a value of Label, got an object`. A value that is not JSON, of a variant that takes none, is that variant: an `IgataBinaryContent` the variant of binary content (`Bytes`), a `Stream` the first variant whose `Stream` type it is (`Stream<Item>`, as Dart's `is` tells).
 2. Among objects, by the `discriminator`'s property. Its value selects a member where it is in its `mapping` (naming the schema a member refers to, or an inline member by its URI, `#/components/schemas/Pet/oneOf/2`), or where it is the name of the schema a member refers to (`Cat` for `{ $ref: '#/components/schemas/Cat' }`, keywords beside the `$ref` or not). A name selects its schema:
    - in 3.1 and 3.2, unless `mapping` has that value, so `mapping: { Cat: Dog }` makes `Cat` select `Dog`;
    - in 3.0, where no value of `mapping` names `Cat`.
@@ -317,7 +317,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
   - Without them, the keys no property declares are dropped when decoding: they are not kept, so they are not written back either.
 - A `patternProperties` pattern of fixed text anchored at both ends, as [Values](#values) reads it (`^(a|b)$`), names its keys. Each is a property, as if `properties` declared it, of the types of every pattern that matches it: `{ patternProperties: { "^(a|b)$": { type: number } }, additionalProperties: false }` is a class of `num? a` and `num? b`, closed to them.
 - `additionalProperties: false` (with no `patternProperties` but those that name their keys) closes the object.
-  - Decoding a class does not check for keys it neither declares nor rules out (below), but a union tells its members apart by the keys a closed member does not allow.
+  - Decoding a class does not check for keys it neither declares nor rules out (below), but a union does: no closed member takes an object with a key it does not allow, but the one its `discriminator` names (see [Decoding unions](#decoding-unions)).
   - A key required outside `properties` of a closed object leaves no object: `Never`.
 - A property that `not`, the exclusion between `oneOf` members, `dependentRequired`, `dependentSchemas` or `propertyNames` rules out is **absent**. The class has no field for it, and decoding rejects an object that has it (`$.secret: expected no value, got a string`), closed or open. Decoding does the same for the keys `minProperties` / `maxProperties` leave out of a class (below).
 

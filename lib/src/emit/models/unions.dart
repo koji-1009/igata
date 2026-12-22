@@ -172,8 +172,14 @@ void _decodeUnion(CodeWriter w, Codec codec, UnionDecl u) {
         ..indent(() {
           if (candidates case [final only]) {
             // The one variant of a kind is it, and says why where it fails.
+            // A closed class does not look for other keys: an object that has
+            // one is no value of the union, so that where the union is in
+            // another's member, that one goes on to its next.
             final decode = 'return ${_wrap(codec, only)};';
-            final checks = _kindChecks(codec, only.shape, kind);
+            final checks = [
+              ..._kindChecks(codec, only.shape, kind),
+              if (kind == Kind.object) ..._allowedChecks(only.shape),
+            ];
             w.line(_when(checks, decode));
           } else {
             _decodeAmong(w, codec, candidates, kind, u.discriminator);
@@ -272,6 +278,13 @@ List<String> _kindChecks(Codec codec, DecodeShape shape, int kind) {
   return const ['_isInt(json)'];
 }
 
+/// The check that an object has no key but those [shape] allows, where it is
+/// closed.
+List<String> _allowedChecks(DecodeShape shape) => [
+  if (shape.allowed case final allowed?)
+    'json.keys.every(const <String>{${allowed.map(dartString).join(', ')}}.contains)',
+];
+
 /// The checks that tell a value of [shape] from others, quickly.
 List<String> _checks(Codec codec, DecodeShape shape, int kind) {
   final checks = [..._kindChecks(codec, shape, kind)];
@@ -301,12 +314,7 @@ List<String> _checks(Codec codec, DecodeShape shape, int kind) {
         ),
       );
     }
-    final allowed = shape.allowed;
-    if (allowed != null) {
-      checks.add(
-        'json.keys.every(const <String>{${allowed.map(dartString).join(', ')}}.contains)',
-      );
-    }
+    checks.addAll(_allowedChecks(shape));
     // A closed object forbids no key but by those it allows.
     for (final key in shape.forbidden) {
       checks.add('!json.containsKey(${dartString(key)})');

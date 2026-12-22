@@ -32,8 +32,32 @@
           "label": { "$ref": "#/components/schemas/Label" },
           "filter": { "$ref": "#/components/schemas/Filter" },
           "target": { "$ref": "#/components/schemas/Target" },
-          "code": { "$ref": "#/components/schemas/Code" }
+          "code": { "$ref": "#/components/schemas/Code" },
+          "rule": { "$ref": "#/components/schemas/Rule" },
+          "message": { "$ref": "#/components/schemas/Message" }
         }
+      },
+      "Rule": { "oneOf": [{ "$ref": "#/components/schemas/UserRule" }, { "$ref": "#/components/schemas/TeamRule" }] },
+      "UserRule": { "type": "object", "required": ["target"], "properties": { "target": { "$ref": "#/components/schemas/PlainUser" } } },
+      "TeamRule": { "type": "object", "required": ["target"], "properties": { "target": { "$ref": "#/components/schemas/TeamTarget" } } },
+      "Message": {
+        "oneOf": [{ "$ref": "#/components/schemas/Content" }, { "$ref": "#/components/schemas/Link" }],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": { "text": "#/components/schemas/Content", "link": "#/components/schemas/Link" }
+        }
+      },
+      "Content": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Text" }] },
+      "Text": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "type": "string" }, "text": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "Link": {
+        "type": "object",
+        "required": ["kind", "url"],
+        "properties": { "kind": { "type": "string" }, "url": { "type": "string" } }
       },
       "Target": { "oneOf": [{ "$ref": "#/components/schemas/UserTarget" }, { "$ref": "#/components/schemas/TeamTarget" }] },
       "PlainUser": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/User" }] },
