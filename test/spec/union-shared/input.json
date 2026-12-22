@@ -16,7 +16,9 @@
           "names": { "type": "array", "items": { "type": "string" } },
           "marks": { "type": "array", "items": { "type": ["string", "null"] } },
           "name": { "oneOf": [{ "$ref": "#/components/schemas/Labels/properties/names" }, { "$ref": "#/components/schemas/Holder" }] },
-          "mark": { "oneOf": [{ "$ref": "#/components/schemas/Labels/properties/marks" }, { "$ref": "#/components/schemas/Holder" }] }
+          "mark": { "oneOf": [{ "$ref": "#/components/schemas/Labels/properties/marks" }, { "$ref": "#/components/schemas/Holder" }] },
+          "none": { "type": "array", "maxItems": 0 },
+          "empty": { "oneOf": [{ "$ref": "#/components/schemas/Labels/properties/none" }, { "$ref": "#/components/schemas/Holder" }] }
         }
       }
     }
