@@ -32,6 +32,23 @@ void main() {
     }
   });
 
+  test('a name that is no PascalCase type name is an ArgumentError', () {
+    for (final name in ['my api', 'api', '']) {
+      expect(
+        () => generate(
+          '{"openapi": "3.1.0", "paths": {}}',
+          url: url,
+          options: GenerateOptions(name: name),
+        ),
+        throwsA(
+          isA<ArgumentError>()
+              .having((e) => e.name, 'name', 'options.name')
+              .having((e) => e.invalidValue, 'invalidValue', name),
+        ),
+      );
+    }
+  });
+
   test('a warning prints as at: message', () {
     final result = generate(
       '{"openapi": "3.1.0", "paths": {}, "components": {"schemas": '

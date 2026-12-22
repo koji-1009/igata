@@ -13,6 +13,7 @@
 - `IgataRawRequest.copyWith` takes `null` for `body`, `bodyStream` and `context`, which is then none: `copyWith(body: bytes, bodyStream: null)` sends the bytes a wrapper read from the stream. A `null` kept the value there was, so the stream was sent in place of any `body`.
 - An `IgataBinaryContent` whose `contentType` has a CR or LF throws `ArgumentError` as a multipart part, as another header of a part does. What followed the line break was sent as a header of its own.
 - `ioFetch` closes the connection of a request with a header `dart:io` cannot send (a token with its line feed). It was left open, so a client with `maxConnectionsPerHost` waited for it forever.
+- `name` in `igata.yaml` that is no Dart type name in PascalCase is an error at its line (exit code 78). It was a usage error of `--name` (64). `generate`, the library function, takes the names the CLI takes, and throws `ArgumentError` for another (`api`, `My_Api`). It wrote any name as it is, which for `my api` did not compile.
 
 ## 0.2.3
 

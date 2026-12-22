@@ -474,6 +474,22 @@ void main() {
       );
     });
 
+    test('a name in igata.yaml that is no PascalCase type name exits 78, '
+        'located', () async {
+      final io = MemoryIo(
+        files: {
+          'igata.yaml': 'input: openapi.json\noutput: out\nname: my api\n',
+          'openapi.json': document,
+        },
+      );
+      expect(await io.run(['generate']), 78);
+      expect(
+        io.stderr,
+        'igata.yaml:3:7: name must be a Dart type name in PascalCase, not my '
+        'api\n',
+      );
+    });
+
     test(
       'an option of the wrong kind in igata.yaml exits 78, located',
       () async {

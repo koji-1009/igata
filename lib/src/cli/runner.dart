@@ -261,7 +261,7 @@ final class _GenerateCommand(final _Runner app) extends Command<int> {
       binaryFormat: flag('binary-format', config.binaryFormat, false),
       version: packageVersion,
     );
-    if (!RegExp(r'^[A-Z][A-Za-z0-9]*$').hasMatch(options.name)) {
+    if (!isTypeName(options.name)) {
       usageException(
         '--name must be a Dart type name in PascalCase, not ${options.name}.',
       );
