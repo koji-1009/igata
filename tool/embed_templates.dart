@@ -8,21 +8,25 @@
 // test/templates_test.dart fails when the files are out of date.
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
+
 /// The runtime's path.
-const runtimePath = 'lib/src/runtime/client.dart';
+final runtimePath = p.join('lib', 'src', 'runtime', 'client.dart');
+
+final _adapters = p.join('test_fixtures', 'adapters', 'lib');
 
 /// The runtime's copy next to the adapters.
-const runtimeCopyPath = 'test_fixtures/adapters/lib/client.dart';
+final runtimeCopyPath = p.join(_adapters, 'client.dart');
 
 /// The adapters: template name → path.
-const adapterPaths = {
-  'dart_io': 'test_fixtures/adapters/lib/io_fetch.dart',
-  'http': 'test_fixtures/adapters/lib/http_fetch.dart',
-  'dio': 'test_fixtures/adapters/lib/dio_fetch.dart',
+final adapterPaths = {
+  'dart_io': p.join(_adapters, 'io_fetch.dart'),
+  'http': p.join(_adapters, 'http_fetch.dart'),
+  'dio': p.join(_adapters, 'dio_fetch.dart'),
 };
 
 /// The generated library's path.
-const templatesPath = 'lib/src/templates/templates.dart';
+final templatesPath = p.join('lib', 'src', 'templates', 'templates.dart');
 
 /// The templates library for [runtime] and [adapters] (name → source).
 String renderTemplates(String runtime, Map<String, String> adapters) {
@@ -38,7 +42,7 @@ String renderTemplates(String runtime, Map<String, String> adapters) {
     ..writeln('/// The adapters `igata init -a` writes: name → (file, source).')
     ..writeln('const Map<String, (String, String)> adapterTemplates = {');
   for (final entry in adapters.entries) {
-    final file = adapterPaths[entry.key]!.split('/').last;
+    final file = p.basename(adapterPaths[entry.key]!);
     out
       ..writeln("  '${entry.key}': (")
       ..writeln("    '$file',")

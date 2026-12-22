@@ -8,8 +8,8 @@ import 'package:path/path.dart' as p;
 /// A [CliIo] whose writes stay in memory and whose reads see them first,
 /// then the files under [root] on disk (when it has one).
 ///
-/// It starts with only `files` (path relative to `/work` → text) and `bytes`
-/// (path relative to `/work` → bytes, which need not be UTF-8).
+/// It starts with only `files` (path relative to [currentDirectory] → text)
+/// and `bytes` (path relative to it → bytes, which need not be UTF-8).
 final class MemoryIo({
   Map<String, String> files = const {},
   Map<String, List<int>> bytes = const {},
@@ -34,7 +34,8 @@ final class MemoryIo({
       MemoryIo(root: p.normalize(p.absolute(dir)));
 
   @override
-  final String currentDirectory = root ?? '/work';
+  final String currentDirectory =
+      root ?? p.join(p.rootPrefix(p.current), 'work');
 
   /// The files written (absolute path → text), the given ones first.
   final Map<String, String> written = {};

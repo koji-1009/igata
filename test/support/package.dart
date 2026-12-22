@@ -65,7 +65,7 @@ void writeGenerated(Directory package, String dir, Map<String, String> files) {
   for (final MapEntry(:key, :value) in files.entries) {
     write(
       package,
-      '$dir/$key',
+      p.join(dir, key),
       value.replaceFirst('// ignore_for_file: type=lint\n', ''),
     );
   }
@@ -111,7 +111,7 @@ List<Reported> analyze(String dir) {
 /// The diagnostics of [reported] in [path] of the package.
 List<Reported> reportedIn(List<Reported> reported, String path) => [
   for (final r in reported)
-    if (r.file.endsWith(p.joinAll(path.split('/')))) r,
+    if (r.file.endsWith(path)) r,
 ];
 
 /// [reported], one per line as `path:line: code: message`, the path

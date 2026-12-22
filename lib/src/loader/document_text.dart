@@ -3,6 +3,8 @@
 /// them.
 library;
 
+import 'package:path/path.dart' as p;
+
 import '../diagnostics.dart';
 import 'json_parser.dart';
 import 'nodes.dart';
@@ -114,23 +116,9 @@ Uri uriReference(String text, String at, String what) {
   return uri;
 }
 
-/// The file [url] as written in locations: relative to the document
-/// [main].
-String relativeName(Uri url, Uri main) {
-  final mainPath = main.pathSegments;
-  if (url.scheme == main.scheme && url.scheme == 'file') {
-    final segments = url.pathSegments;
-    var common = 0;
-    while (common < segments.length - 1 &&
-        common < mainPath.length - 1 &&
-        segments[common] == mainPath[common]) {
-      common++;
-    }
-    final up = mainPath.length - 1 - common;
-    return [
-      for (var i = 0; i < up; i++) '..',
-      ...segments.skip(common),
-    ].join('/');
-  }
-  return '$url';
-}
+/// The file [url] as written in locations: its path relative to the folder
+/// of the document [main], or [url] where one of the two is no file.
+String relativeName(Uri url, Uri main) =>
+    url.isScheme('file') && main.isScheme('file')
+    ? p.relative(p.fromUri(url), from: p.dirname(p.fromUri(main)))
+    : '$url';

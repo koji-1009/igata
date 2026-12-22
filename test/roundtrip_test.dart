@@ -64,7 +64,7 @@ void main() {
           Serializer.equatable => fixturePackage('equatable_e2e'),
         };
         if (serializer != Serializer.plain) {
-          write(package, 'lib/client.dart', clientTemplate);
+          write(package, p.join('lib', 'client.dart'), clientTemplate);
         }
         for (final name in cases) {
           final dir = p.join('test', 'roundtrip', name);
@@ -79,11 +79,11 @@ void main() {
             ),
           );
           for (final MapEntry(:key, :value) in result.files.entries) {
-            write(package, 'test/$name/$key', value);
+            write(package, p.join('test', name, key), value);
           }
           write(
             package,
-            'test/$name/roundtrip_test.dart',
+            p.join('test', name, 'roundtrip_test.dart'),
             File(p.join(dir, 'roundtrip.dart')).readAsStringSync(),
           );
         }
@@ -106,7 +106,7 @@ void main() {
             );
             writeGenerated(
               package,
-              'lib/spec/${p.basename(dir)}',
+              p.join('lib', 'spec', p.basename(dir)),
               result.files,
             );
           }
@@ -131,7 +131,8 @@ void main() {
 
       for (final name in cases) {
         test('$name: every test passes', () {
-          final tests = ran['test/$name/roundtrip_test.dart'] ?? const <Ran>[];
+          final tests =
+              ran[p.join('test', name, 'roundtrip_test.dart')] ?? const <Ran>[];
           expect(tests, isNotEmpty);
           expect([
             for (final t in tests)

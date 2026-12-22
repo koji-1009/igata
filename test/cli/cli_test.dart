@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:igata/igata.dart';
 import 'package:igata/src/templates/templates.dart';
+import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import '../support/memory_io.dart';
@@ -74,11 +75,11 @@ const referencing = r'''
 }
 ''';
 
-const generated = [
-  'out/api.dart',
-  'out/models.igata.dart',
-  'out/operations.igata.dart',
-  'out/client.dart',
+final generated = [
+  p.join('out', 'api.dart'),
+  p.join('out', 'models.igata.dart'),
+  p.join('out', 'operations.igata.dart'),
+  p.join('out', 'client.dart'),
 ];
 
 /// [source] as a file the project owns is written: after the line naming
@@ -185,7 +186,10 @@ void main() {
       final io = MemoryIo(files: {'openapi.json': document});
       expect(await io.run(['generate', 'openapi.json', '-o', 'out']), 0);
       expect(io.writtenByCommand.keys, generated);
-      expect(io.writtenByCommand['out/client.dart'], owned(clientTemplate));
+      expect(
+        io.writtenByCommand[p.join('out', 'client.dart')],
+        owned(clientTemplate),
+      );
       expect(io.stdout, [for (final path in generated) 'wrote $path\n'].join());
       expect(io.stderr, '');
     });
@@ -202,12 +206,13 @@ void main() {
     });
 
     test('keeps the runtime that is there', () async {
+      final client = p.join('out', 'client.dart');
       final io = MemoryIo(
-        files: {'openapi.json': document, 'out/client.dart': '// mine\n'},
+        files: {'openapi.json': document, client: '// mine\n'},
       );
       expect(await io.run(['generate', 'openapi.json', '-o', 'out']), 0);
       expect(io.writtenByCommand.keys, generated.take(3));
-      expect(io.written['/work/out/client.dart'], '// mine\n');
+      expect(io.written[p.join(io.currentDirectory, client)], '// mine\n');
     });
 
     test('writes no runtime for a package import', () async {
@@ -225,7 +230,7 @@ void main() {
       );
       expect(io.writtenByCommand.keys, generated.take(3));
       expect(
-        io.writtenByCommand['out/api.dart'],
+        io.writtenByCommand[p.join('out', 'api.dart')],
         contains("export 'package:app/client.dart';"),
       );
     });
@@ -258,13 +263,13 @@ void main() {
       () async {
         final io = MemoryIo(
           files: {
-            'api/igata.yaml': 'input: openapi.json\noutput: out\n',
-            'api/openapi.json': document,
+            p.join('api', 'igata.yaml'): 'input: openapi.json\noutput: out\n',
+            p.join('api', 'openapi.json'): document,
           },
         );
         expect(await io.run(['generate', '-c', 'api/igata.yaml']), 0);
         expect(io.writtenByCommand.keys, [
-          for (final path in generated) 'api/$path',
+          for (final path in generated) p.join('api', path),
         ]);
       },
     );
@@ -278,7 +283,7 @@ void main() {
       );
       expect(await io.run(['generate']), 0);
       expect(
-        io.writtenByCommand['out/operations.igata.dart'],
+        io.writtenByCommand[p.join('out', 'operations.igata.dart')],
         contains('typedef CoreSchema = CoreOperationBase<Object?>;'),
       );
     });
@@ -294,13 +299,13 @@ void main() {
       final loosely = io();
       expect(await loosely.run(['generate']), 0);
       expect(
-        loosely.writtenByCommand['out/models.igata.dart'],
+        loosely.writtenByCommand[p.join('out', 'models.igata.dart')],
         contains('final IgataOmittable<PetKind?> kind;'),
       );
       final strictly = io();
       expect(await strictly.run(['generate', '--no-loose-nullable']), 0);
       expect(
-        strictly.writtenByCommand['out/models.igata.dart'],
+        strictly.writtenByCommand[p.join('out', 'models.igata.dart')],
         contains('final PetKind? kind;'),
       );
     });
@@ -314,7 +319,7 @@ void main() {
       );
       expect(await io.run(['generate', '--name', 'Auth']), 0);
       expect(
-        io.writtenByCommand['out/operations.igata.dart'],
+        io.writtenByCommand[p.join('out', 'operations.igata.dart')],
         contains('typedef AuthSchema = AuthOperationBase<Object?>;'),
       );
     });
@@ -513,13 +518,14 @@ void main() {
     );
 
     test('a file that cannot be written exits 74', () async {
+      final [api, models, ...] = generated;
       final io = MemoryIo(files: {'openapi.json': document})
-        ..failingWrites.add('out/models.igata.dart');
+        ..failingWrites.add(models);
       expect(await io.run(['generate', 'openapi.json', '-o', 'out']), 74);
-      expect(io.stderr, 'out/models.igata.dart: permission denied\n');
+      expect(io.stderr, '$models: permission denied\n');
       // The files written before it are named.
-      expect(io.writtenByCommand.keys, ['out/api.dart']);
-      expect(io.stdout, 'wrote out/api.dart\n');
+      expect(io.writtenByCommand.keys, [api]);
+      expect(io.stdout, 'wrote $api\n');
     });
   });
 
@@ -545,33 +551,32 @@ void main() {
     });
 
     test('exits 1 for each file generate would change, writing none', () async {
+      final models = p.join('out', 'models.igata.dart');
       final io = MemoryIo(
         files: {
           'openapi.json': document,
           ...await generatedFiles(),
-          'out/models.igata.dart': '// old\n',
+          models: '// old\n',
         },
       );
       expect(
         await io.run(['generate', 'openapi.json', '-o', 'out', '--check']),
         1,
       );
-      expect(
-        io.stderr,
-        'out/models.igata.dart: out of date; run igata generate\n',
-      );
+      expect(io.stderr, '$models: out of date; run igata generate\n');
       expect(io.stdout, '');
-      expect(io.written['/work/out/models.igata.dart'], '// old\n');
+      expect(io.written[p.join(io.currentDirectory, models)], '// old\n');
     });
 
     test('a file that is not there, or not UTF-8, is out of date', () async {
+      final [api, models, ...] = generated;
       final files = await generatedFiles()
-        ..remove('out/api.dart')
-        ..remove('out/models.igata.dart');
+        ..remove(api)
+        ..remove(models);
       final io = MemoryIo(
         files: {'openapi.json': document, ...files},
         bytes: {
-          'out/models.igata.dart': [0xFF],
+          models: [0xFF],
         },
       );
       expect(
@@ -580,15 +585,16 @@ void main() {
       );
       expect(
         io.stderr,
-        'out/api.dart: out of date; run igata generate\n'
-        'out/models.igata.dart: out of date; run igata generate\n',
+        '$api: out of date; run igata generate\n'
+        '$models: out of date; run igata generate\n',
       );
       expect(io.writtenByCommand, isEmpty);
     });
 
     test('the runtime is not compared, there or not', () async {
+      final client = p.join('out', 'client.dart');
       final files = await generatedFiles()
-        ..remove('out/client.dart');
+        ..remove(client);
       final missing = MemoryIo(files: {'openapi.json': document, ...files});
       expect(
         await missing.run(['generate', 'openapi.json', '-o', 'out', '--check']),
@@ -596,11 +602,7 @@ void main() {
       );
       expect(missing.writtenByCommand, isEmpty);
       final edited = MemoryIo(
-        files: {
-          'openapi.json': document,
-          ...files,
-          'out/client.dart': '// mine\n',
-        },
+        files: {'openapi.json': document, ...files, client: '// mine\n'},
       );
       expect(
         await edited.run(['generate', 'openapi.json', '-o', 'out', '--check']),
@@ -636,13 +638,13 @@ void main() {
   });
 
   group('init', () {
+    final client = p.join('lib', 'api', 'client.dart');
+
     test('writes the runtime to lib/api', () async {
       final io = MemoryIo();
       expect(await io.run(['init']), 0);
-      expect(io.writtenByCommand, {
-        'lib/api/client.dart': owned(clientTemplate),
-      });
-      expect(io.stdout, 'wrote lib/api/client.dart\n');
+      expect(io.writtenByCommand, {client: owned(clientTemplate)});
+      expect(io.stdout, 'wrote $client\n');
       expect(io.stderr, '');
     });
 
@@ -650,27 +652,29 @@ void main() {
       final io = MemoryIo();
       expect(await io.run(['init', '-o', 'lib/net', '-a', 'dio']), 0);
       expect(io.writtenByCommand, {
-        'lib/net/client.dart': owned(clientTemplate),
-        'lib/net/dio_fetch.dart': owned(adapterTemplates['dio']!.$2),
+        p.join('lib', 'net', 'client.dart'): owned(clientTemplate),
+        p.join('lib', 'net', 'dio_fetch.dart'): owned(
+          adapterTemplates['dio']!.$2,
+        ),
       });
     });
 
     test('writes nothing where a file is there, and exits 73', () async {
-      final io = MemoryIo(files: {'lib/api/client.dart': '// mine\n'});
+      final io = MemoryIo(files: {client: '// mine\n'});
       expect(await io.run(['init', '-a', 'http']), 73);
-      expect(
-        io.stderr,
-        'lib/api/client.dart: already exists (use --force to overwrite)\n',
-      );
+      expect(io.stderr, '$client: already exists (use --force to overwrite)\n');
       expect(io.stdout, '');
       expect(io.writtenByCommand, isEmpty);
-      expect(io.written['/work/lib/api/client.dart'], '// mine\n');
+      expect(io.written[p.join(io.currentDirectory, client)], '// mine\n');
     });
 
     test('--force overwrites', () async {
-      final io = MemoryIo(files: {'lib/api/client.dart': '// mine\n'});
+      final io = MemoryIo(files: {client: '// mine\n'});
       expect(await io.run(['init', '--force']), 0);
-      expect(io.written['/work/lib/api/client.dart'], owned(clientTemplate));
+      expect(
+        io.written[p.join(io.currentDirectory, client)],
+        owned(clientTemplate),
+      );
     });
 
     test('an argument is a usage error', () async {
@@ -681,9 +685,9 @@ void main() {
     });
 
     test('a file that cannot be written exits 74', () async {
-      final io = MemoryIo()..failingWrites.add('lib/api/client.dart');
+      final io = MemoryIo()..failingWrites.add(client);
       expect(await io.run(['init']), 74);
-      expect(io.stderr, 'lib/api/client.dart: permission denied\n');
+      expect(io.stderr, '$client: permission denied\n');
     });
   });
 }
