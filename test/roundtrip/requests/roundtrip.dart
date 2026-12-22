@@ -428,7 +428,21 @@ void main() {
     expect(mirrored.body, request.body);
     expect(mirrored.bodyStream, isNull);
     final stream = Stream.value([1]);
-    expect(request.copyWith(bodyStream: stream).bodyStream, same(stream));
+    final streaming = request.copyWith(bodyStream: stream, context: 'c');
+    expect(streaming.bodyStream, same(stream));
+    expect(streaming.context, 'c');
+    // `null` takes a value away; one left out is kept.
+    final buffered = streaming.copyWith(
+      body: Uint8List.fromList([1]),
+      bodyStream: null,
+    );
+    expect(buffered.body, [1]);
+    expect(buffered.bodyStream, isNull);
+    expect(buffered.context, 'c');
+    final empty = buffered.copyWith(body: null, context: null);
+    expect(empty.body, isNull);
+    expect(empty.context, isNull);
+    expect(empty.headers, request.headers);
   });
 
   test('operations that differ in a header, a cookie or the body are not '

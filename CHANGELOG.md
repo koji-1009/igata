@@ -10,6 +10,7 @@
 - A field of an `application/x-www-form-urlencoded` body that is an object is sent as its JSON (`owner=%7B%22name%22%3A%22a%22%7D`), as OpenAPI 3.0.4, 3.1.1 and 3.2 say, but where its `encoding` states `style`, `explode` or `allowReserved`. So is one of a parameter of that media type, and a form response is read so. Its own fields were sent, and read, without its name (`name=a`).
 - A multipart response with an `itemSchema` (3.2) is read in the time its length takes. Each part was read again from its start at every chunk of it: one of 16 MB in chunks of 64 KB took 4 seconds, and takes 0.1.
 - A `Set-Cookie` response header is read as its values, as OpenAPI 3.2 says: an item each for an array, a field each for an object with `explode: true`. They were split at the commas of their dates. `IgataRawResponse.header('set-cookie')` joins them with `\n`, not `, `, and `httpFetch` returns each by itself, which needs `http` 1.2.0 or later.
+- `IgataRawRequest.copyWith` takes `null` for `body`, `bodyStream` and `context`, which is then none: `copyWith(body: bytes, bodyStream: null)` sends the bytes a wrapper read from the stream. A `null` kept the value there was, so the stream was sent in place of any `body`.
 
 ## 0.2.3
 

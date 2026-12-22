@@ -56,8 +56,11 @@ final class const IgataRawRequest({
   /// The runtime does not read it.
   final Object? context,
 }) {
-  /// A copy with other values.
-  IgataRawRequest copyWith({
+  /// A copy with other values: one left out is kept, and a [body],
+  /// [bodyStream] or [context] of `null` is none. As [bodyStream] is sent in
+  /// place of [body], `copyWith(body: bytes, bodyStream: null)` sends the
+  /// bytes of a stream read.
+  IgataRawRequest Function({
     String? method,
     Uri? url,
     Map<String, String>? headers,
@@ -65,14 +68,29 @@ final class const IgataRawRequest({
     Stream<List<int>>? bodyStream,
     bool? streamResponse,
     Object? context,
+  })
+  get copyWith => _copyWith;
+
+  /// [copyWith], whose type has no [_keep]: what it is given where a value
+  /// is left out.
+  IgataRawRequest _copyWith({
+    String? method,
+    Uri? url,
+    Map<String, String>? headers,
+    Object? body = _keep,
+    Object? bodyStream = _keep,
+    bool? streamResponse,
+    Object? context = _keep,
   }) => IgataRawRequest(
     method: method ?? this.method,
     url: url ?? this.url,
     headers: headers ?? this.headers,
-    body: body ?? this.body,
-    bodyStream: bodyStream ?? this.bodyStream,
+    body: identical(body, _keep) ? this.body : body as Uint8List?,
+    bodyStream: identical(bodyStream, _keep)
+        ? this.bodyStream
+        : bodyStream as Stream<List<int>>?,
     streamResponse: streamResponse ?? this.streamResponse,
-    context: context ?? this.context,
+    context: identical(context, _keep) ? this.context : context,
   );
 
   @override
@@ -275,7 +293,7 @@ final class _HttpClient<TSchema> extends IgataClient<TSchema> {
   IgataClient<TSchema> withContext(Object? context) => _with(context: context);
 }
 
-/// The context [_HttpClient._with] keeps.
+/// A value a copy keeps: one left out, not `null`.
 const Object _keep = Object();
 
 /// A client that answers with a handler, without HTTP.

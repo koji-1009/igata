@@ -40,7 +40,7 @@ Every request goes through one function, which sends an `IgataRawRequest` and re
   - `bodyStream`, a `Stream<List<int>>` sent in place of `body`: a body of an `IgataBinaryContent.stream`, or a multipart body with a part of one, its length in `content-length` where it is known (see [Binary content](#binary-content));
   - `streamResponse`: `true` asks for the response's body as a stream (see [Streams](#streams));
   - `context`: any value the client passes to the `IgataHttpFetch` with the request (see [`withContext`](#apiclient)), such as a dio `CancelToken`, a timeout or a trace ID; the runtime does not read it;
-  - `copyWith`.
+  - `copyWith`, a copy with the values given. One left out is kept, and a `body`, `bodyStream` or `context` of `null` is none: `copyWith(body: bytes, bodyStream: null)` sends the bytes a wrapper read from the stream.
 
   It is a plain value, so a wrapper may change it or send it again, but not one with a `bodyStream`, which can be read once. Its `toString` is `IgataRawRequest(GET https://api.example.com/pets/1)`.
 - `IgataRawResponse` has:
