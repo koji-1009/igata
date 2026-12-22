@@ -139,30 +139,3 @@ final ApiClient configured = client
     .withHeaders({'idempotency-key': 'k'})
     .withContext(const Duration(seconds: 5))
     .withFetch((next) => (request) => next(request));
-
-/// The cache of doc/recipes.md: keyed by the operation, of the results
-/// dataOrThrow returns for.
-ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
-  final results = <Object, (DateTime, Object?)>{};
-  final pending = <Object, Future<Object?>>{};
-  return api.withSend((next) {
-    Future<R> send<R>(IgataOperation<ApiSchema, R> operation) async {
-      if (operation is! IgataQueryOperation) return next(operation);
-      if (results[operation] case (final at, final R result)
-          when DateTime.now().difference(at) < ttl) {
-        return result;
-      }
-      final result =
-          await (pending[operation] ??= next(
-                operation,
-              ).whenComplete(() => pending.remove(operation)))
-              as R;
-      if (result is! IgataOtherResult) {
-        results[operation] = (DateTime.now(), result);
-      }
-      return result;
-    }
-
-    return send;
-  });
-}
