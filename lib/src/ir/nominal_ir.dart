@@ -440,7 +440,7 @@ final class UnionDecl(
   String? discriminator;
 
   /// Whether a value may be tried as two variants that both hold values of
-  /// the union: decoding then keeps those it tried as several, as trying
+  /// the union: decoding then keeps what it decoded those to, as decoding
   /// them again for each variant, at each level, would never end.
   bool keepsDecoded = false;
 
