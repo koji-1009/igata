@@ -305,6 +305,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 
 - `additionalProperties: V` or `true` next to properties, and `patternProperties` (but those that name their keys, below), add a field `Map<String, V> additionalProperties` that holds the keys no property declares.
   - `V` is the type of the patterns and `additionalProperties` that holds the others', or else `Object?`, with a note.
+  - `toJson` writes its entries after the properties, but none under a key a property declares: the field says what that is.
   - A property whose field would have that name is numbered (`additional_properties` is `additionalProperties2`).
   - Without them, the keys no property declares are dropped when decoding: they are not kept, so they are not written back either.
 - A `patternProperties` pattern of fixed text anchored at both ends, as [Values](#values) reads it (`^(a|b)$`), names its keys. Each is a property, as if `properties` declared it, of the types of every pattern that matches it: `{ patternProperties: { "^(a|b)$": { type: number } }, additionalProperties: false }` is a class of `num? a` and `num? b`, closed to them.

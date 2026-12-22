@@ -165,6 +165,26 @@ void main() {
         },
       );
     });
+
+    test('and not as additionalProperties says of their keys', () {
+      expect(
+        encode(
+          const Item(
+            id: 1,
+            name: null,
+            extra: Extra(k: 'v', additionalProperties: {'k': 1, 'n': 3}),
+            required: Extra(additionalProperties: {'k': 1}),
+          ),
+        ),
+        {
+          'id': 1,
+          'name': null,
+          'object': 'item',
+          'extra': {'k': 'v', 'n': 3},
+          'required': <String, Object?>{},
+        },
+      );
+    });
   });
 
   test('values decoded from the same JSON are equal', () {

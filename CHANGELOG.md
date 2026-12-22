@@ -6,6 +6,7 @@
 - A union whose `discriminator` names a member that does not decode the value fails as that member does (`$.shape.radius: expected a number, got a string`), where no other member decodes it. It said `$.shape: expected a value of Shape, got an object`. A union without one fails as the last member tried does, even where that is not its last one.
 - A union reads the member its `discriminator` names once. It read it twice where the member failed, so a value 22 levels deep in members of its own union took 50 seconds to fail.
 - Where one member of a union takes objects, a string or another kind, the value is that member, as `doc/types.md` said: a closed object there accepts a key it does not declare, as elsewhere, and an error says what is missing.
+- `toJson` writes no entry of `additionalProperties` under a key a property declares, as `fromJson` puts none there. It wrote the entry in place of the property's value.
 
 ## 0.2.3
 
