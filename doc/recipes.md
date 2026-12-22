@@ -10,25 +10,45 @@ A wrapper of the `IgataHttpFetch` adds the token to every request, and on a 401 
 
 ```dart
 abstract interface class Tokens {
+  /// The token in use: the last one [refresh] got.
   Future<String> current();
+
+  /// Gets a new token.
   Future<String> refresh();
 }
 
-IgataHttpFetch withAuth(IgataHttpFetch next, Tokens tokens) => (request) async {
-  IgataRawRequest signed(String token) => request.copyWith(
-    // The request's own authorization (api.withHeaders) wins.
-    headers: {'authorization': 'Bearer $token', ...request.headers},
-  );
-  final response = await next(signed(await tokens.current()));
-  if (response.statusCode != 401 ||
-      request.headers.containsKey('authorization') ||
-      request.bodyStream != null) {
-    return response;
+IgataHttpFetch withAuth(IgataHttpFetch next, Tokens tokens) {
+  // The new token on its way for each one refused, shared by the requests that
+  // were sent with it.
+  final refreshing = <String, Future<String>>{};
+  Future<String> newerThan(String token) async {
+    // Another request may have refreshed it since this one was sent.
+    final current = await tokens.current();
+    return current == token ? tokens.refresh() : current;
   }
-  // A response asked for as a stream is still open: read it to its end.
-  await response.bodyStream?.drain<void>();
-  return next(signed(await tokens.refresh()));
-};
+
+  return (request) async {
+    IgataRawRequest signed(String token) => request.copyWith(
+      // The request's own authorization (api.withHeaders) wins.
+      headers: {'authorization': 'Bearer $token', ...request.headers},
+    );
+    final token = await tokens.current();
+    final response = await next(signed(token));
+    if (response.statusCode != 401 ||
+        request.headers.containsKey('authorization') ||
+        request.bodyStream != null) {
+      return response;
+    }
+    // A response asked for as a stream is still open: read it to its end.
+    await response.bodyStream?.drain<void>();
+    final newer = refreshing[token] ??= newerThan(token).whenComplete(() {
+      // A block: whenComplete waits for a future its function returns, and
+      // remove returns this one.
+      refreshing.remove(token);
+    });
+    return next(signed(await newer));
+  };
+}
 
 final api = ApiClient(
   baseUrl: Uri.parse('https://api.example.com'),
@@ -36,6 +56,7 @@ final api = ApiClient(
 );
 ```
 
+- Requests that get a 401 together share one `refresh`, and one whose 401 comes after it takes the token it got: a second `refresh` may end the first one's token.
 - The token goes before `...request.headers`, so a request that has its own (`api.withHeaders({'authorization': 'Bearer other'})`) keeps it, and is not retried with another.
 - A request with a `bodyStream` (an `IgataBinaryContent.stream`, a multipart body with a part of one, a JSON Lines body) can be read once: it is not sent again, and its 401 is the result.
 - `api.withFetch((next) => withAuth(next, tokens))` adds the same to a client that exists.
@@ -266,8 +287,12 @@ ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
           when DateTime.now().difference(at) < ttl) {
         return result;
       }
-      final result = await (pending[operation] ??=
-          next(operation).whenComplete(() => pending.remove(operation))) as R;
+      final sent = pending[operation] ??= next(operation).whenComplete(() {
+        // A block: whenComplete waits for a future its function returns, and
+        // remove returns this one.
+        pending.remove(operation);
+      });
+      final result = await sent as R;
       // Only a result dataOrThrow returns for.
       if (result is! IgataOtherResult) {
         results[operation] = (DateTime.now(), result);

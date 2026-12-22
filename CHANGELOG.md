@@ -18,6 +18,8 @@
 - `generate` and `init` print `wrote <path>` as they write each file, so the files written before one that cannot be are named.
 - An empty `--client` is a usage error (64), and of `generate`, the library function, an `ArgumentError`. It wrote `export '';`, which does not compile. The URI is escaped in `api.dart` as in the other files (`../it's/client.dart`).
 - On Windows, a message about another file names it by its path there: `schemas\User.yaml#/properties/id`, and `D:\shared\User.yaml#/properties/id` on another drive. It put the names together with `/`, so the latter was `../../D:/shared/User.yaml`, which is no path.
+- `doc/types.md` says what `copyWith` takes for a `T?` field: an `IgataOmittable<T?>`, so `IgataPresent(null)` sets it to `null`. It said the constructor alone could.
+- `doc/recipes.md`: with `withAuth`, requests that get a 401 together share one refresh of the token, where each made its own; `cached` returns the result it waits for, where it waited for itself.
 
 ## 0.2.3
 

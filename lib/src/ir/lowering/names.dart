@@ -77,8 +77,8 @@ String enumValueName(
 /// The declarations of [made] named after [from], the name a member of a
 /// union was lowered by, named after [to] instead, the union's, in
 /// [types]: of the member the union is left with, the types made inside it
-/// are the schema's (design: 宣言の順序と名前). So are the variants of the
-/// unions among them. ([from] is [to] and a variant's word after it.)
+/// are the schema's. So are the variants of the unions among them. ([from]
+/// is [to] and a variant's word after it.)
 void renameAfter(NameAllocator types, List<Decl> made, String from, String to) {
   String renamed(String name) =>
       types.allocate('$to${name.substring(from.length)}');

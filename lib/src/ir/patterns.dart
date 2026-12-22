@@ -5,8 +5,8 @@ library;
 
 import 'dart:collection';
 
-/// Whether every string matches [pattern] (kanagata's `matchesAll` of any
-/// text). `false` where [matchSets] cannot tell.
+/// Whether every string matches [pattern]. `false` where [matchSets] cannot
+/// tell.
 bool matchesEveryString(String pattern) => _everyString[pattern] ??=
     matchSets([pattern])?.every((s) => s.isNotEmpty) ?? false;
 

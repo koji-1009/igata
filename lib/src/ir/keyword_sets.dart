@@ -19,8 +19,7 @@ bool lone(Map<String, Object?> m, String k) => switch (k) {
 };
 
 /// Whether a Schema Object of [version] has keyword [k]: in 3.0, one it
-/// does not define is no keyword, which says nothing (kanagata's
-/// `NOT_IN_30`).
+/// does not define is no keyword, which says nothing.
 bool defines(OasVersion version, String k) =>
     version.isJsonSchema || !notIn30Keywords.contains(k);
 

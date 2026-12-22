@@ -70,8 +70,7 @@ final class ArrayFacet({
 
   /// Of the schema whose [unevaluated] it has: the `contains` and
   /// `maxContains` of its parts that no array its Dart type admits and it
-  /// rejects is owed to, by key (design.md: contains / maxContains
-  /// は意味で帰属させる).
+  /// rejects is owed to, by key.
   final Set<String> said = const {},
 
   /// What the items past those an `unevaluatedItems` is left to match one
@@ -85,8 +84,7 @@ final class ArrayFacet({
   final int? maxItems,
 
   /// The schemas of `contains` of which an item at least matches each, read
-  /// by the lowering: of a closed tuple, where one item is at one place
-  /// (kanagata's `matchedOne`).
+  /// by the lowering: of a closed tuple, where one item is at one place.
   final List<Node> contains = const [],
 
   /// What `maxContains: 0` leaves of the items.

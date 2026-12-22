@@ -445,9 +445,9 @@ bool objectsAlone(Info info) =>
     info.literals == null && info.effectiveKinds & ~Kind.nul == Kind.object;
 
 /// Whether [a] and [b], the parts of an `if` / `then` / `else`, are lists
-/// of one Dart list type (design: list の部分が合わさる): of the same
-/// kinds, lists alone (or `null`), one of the empty array alone, or the
-/// items one evaluates among those the other does ([itemsAmong]).
+/// of one Dart list type: of the same kinds, lists alone (or `null`), one of
+/// the empty array alone, or the items one evaluates among those the other
+/// does ([itemsAmong]).
 bool listsMerge(Info a, Info b) {
   bool lists(Info i) =>
       i.union == null &&

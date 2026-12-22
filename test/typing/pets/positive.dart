@@ -140,29 +140,9 @@ final ApiClient configured = client
     .withContext(const Duration(seconds: 5))
     .withFetch((next) => (request) => next(request));
 
-/// The cache of doc/recipes.md: keyed by the operation, of the results
-/// dataOrThrow returns for.
-ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
-  final results = <Object, (DateTime, Object?)>{};
-  final pending = <Object, Future<Object?>>{};
-  return api.withSend((next) {
-    Future<R> send<R>(IgataOperation<ApiSchema, R> operation) async {
-      if (operation is! IgataQueryOperation) return next(operation);
-      if (results[operation] case (final at, final R result)
-          when DateTime.now().difference(at) < ttl) {
-        return result;
-      }
-      final result =
-          await (pending[operation] ??= next(
-                operation,
-              ).whenComplete(() => pending.remove(operation)))
-              as R;
-      if (result is! IgataOtherResult) {
-        results[operation] = (DateTime.now(), result);
-      }
-      return result;
-    }
-
-    return send;
-  });
-}
+/// Each argument of copyWith may be left out. A required field's takes a
+/// value; a nullable one's an [IgataOmittable], which tells null from none.
+Pet renamed(Pet pet) => pet.copyWith(name: 'Mike');
+Pet unnumbered(Pet pet) => pet.copyWith(id: const IgataPresent(null));
+Pet numbered(Pet pet, int id) => pet.copyWith(id: IgataPresent(id));
+Pet untagged(Pet pet) => pet.copyWith(tag: const IgataOmitted());

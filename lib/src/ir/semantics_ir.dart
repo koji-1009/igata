@@ -50,8 +50,8 @@ final class UnionFacet(
 
   /// Whether the values of the kinds no variant admits pass it: the
   /// keywords of its schema and members make them some kinds only, and none
-  /// says its kinds (kanagata's `typelessKinds`). Where a schema met with
-  /// it says other kinds, their values pass it (see `Analyzer.meet`).
+  /// says its kinds. Where a schema met with it says other kinds, their
+  /// values pass it (see `Analyzer.meet`).
   final bool passes = false,
 });
 
