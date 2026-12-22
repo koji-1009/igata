@@ -275,10 +275,11 @@ List<Variant> ofEachKind(Variant v) {
 }
 
 /// What every value one of [shapes] decodes has, the shapes of the
-/// variants of a union that is a variant of another: its kinds, the keys
-/// each requires, the values each fixes alike, the keys none allows past
-/// those any does, and those each lacks. No values listed: members that
-/// only list values are one enum, not a union.
+/// variants of a union that is a variant of another: its kinds, and, of
+/// those that take objects, the keys each requires, the values each fixes
+/// alike, the keys none allows past those any does, and those each lacks.
+/// No values listed: members that only list values are one enum, not a
+/// union.
 DecodeShape commonShape(List<DecodeShape> shapes) {
   var kinds = 0;
   Set<String>? required;
@@ -287,6 +288,7 @@ DecodeShape commonShape(List<DecodeShape> shapes) {
   Set<String>? forbidden;
   for (final s in shapes) {
     kinds |= s.kinds;
+    if (s.kinds & Kind.object == 0) continue;
     required = required == null
         ? {...s.required}
         : required.intersection(s.required);

@@ -345,6 +345,21 @@ final class const DecodeShape({
   /// Whether every value this decodes, [other] decodes too.
   bool within(DecodeShape other) {
     if (kinds & ~other.kinds != 0) return false;
+    // The keys say nothing of what is no object.
+    if (kinds & Kind.object != 0 && !_keysWithin(other)) return false;
+    final otherLiterals = other.literals;
+    if (otherLiterals != null) {
+      final mine = literals;
+      if (mine == null) return false;
+      if (!mine.every((v) => otherLiterals.any((w) => jsonEquals(v, w)))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Whether the keys [other] asks of an object, this asks too.
+  bool _keysWithin(DecodeShape other) {
     if (!required.containsAll(other.required)) return false;
     for (final entry in other.fixed.entries) {
       if (!fixed.containsKey(entry.key) ||
@@ -360,14 +375,6 @@ final class const DecodeShape({
     for (final key in other.forbidden) {
       final mine = allowed;
       if (!forbidden.contains(key) && (mine == null || mine.contains(key))) {
-        return false;
-      }
-    }
-    final otherLiterals = other.literals;
-    if (otherLiterals != null) {
-      final mine = literals;
-      if (mine == null) return false;
-      if (!mine.every((v) => otherLiterals.any((w) => jsonEquals(v, w)))) {
         return false;
       }
     }

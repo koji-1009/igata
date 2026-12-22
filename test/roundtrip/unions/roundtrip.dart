@@ -133,6 +133,24 @@ void main() {
       );
     });
 
+    test('by the keys the members of a member that is a union have', () {
+      expect(
+        decode('{"target": {"name": "a", "size": 1}}').target,
+        const IgataPresent<Target?>(Team(name: 'a', size: 1)),
+      );
+      expect(
+        decode('{"target": {"name": "a"}}').target,
+        const IgataPresent<Target?>(User(name: 'a')),
+      );
+    });
+
+    test('by the values it lists before a union that has every one', () {
+      expect(
+        decode('{"code": "one"}').code,
+        const IgataPresent<Code?>(Known.one),
+      );
+    });
+
     test('by the keys its counts leave', () {
       expect(
         decode('{"counted": {"a": "x"}}').counted,
@@ -221,6 +239,7 @@ void main() {
       ('{"pet": {}}', r'$.pet'),
       ('{"value": {"v": true}}', r'$.value.v'),
       ('{"maybe": {"kind": "circle"}}', r'$.maybe'),
+      ('{"target": {"name": "a", "size": "1"}}', r'$.target.size'),
       ('{"counted": {}}', r'$.counted'),
       ('{"counted": {"a": "x", "b": "y"}}', r'$.counted'),
     ]) {
