@@ -443,6 +443,9 @@ void main() {
     expect(empty.body, isNull);
     expect(empty.context, isNull);
     expect(empty.headers, request.headers);
+    // A context is any value, also the one every `const Object()` is.
+    final marked = streaming.copyWith(context: const Object());
+    expect(marked.context, same(const Object()));
   });
 
   test('operations that differ in a header, a cookie or the body are not '
