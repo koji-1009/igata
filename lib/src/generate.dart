@@ -2,6 +2,7 @@
 library;
 
 import 'diagnostics.dart';
+import 'emit/code_writer.dart';
 import 'emit/model_emitter.dart';
 import 'emit/operation_emitter.dart';
 import 'ir/analyzer.dart';
@@ -40,7 +41,7 @@ const operationsFile = 'operations.igata.dart';
 /// to the current directory where it is relative); [read] reads the other
 /// files its `$ref`s name. Throws [GenerateError] for a document it cannot
 /// generate from, and [ArgumentError] where the name of [options] is not a
-/// Dart type name in PascalCase.
+/// Dart type name in PascalCase, or its client is empty.
 GenerateResult generate(
   String text, {
   required Uri url,
@@ -53,6 +54,9 @@ GenerateResult generate(
       'options.name',
       'not a Dart type name in PascalCase',
     );
+  }
+  if (options.client.isEmpty) {
+    throw ArgumentError.value(options.client, 'options.client', 'no URI');
   }
   final model = buildModel(text, url: url, read: read, options: options);
   final header = [
@@ -80,7 +84,7 @@ GenerateResult generate(
     header.first,
     header[1],
     '',
-    "export '${options.client}';",
+    'export ${dartString(options.client)};',
     "export '$modelsFile';",
     "export '$operationsFile';",
     '',

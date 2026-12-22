@@ -374,6 +374,16 @@ void main() {
       );
     });
 
+    test('an empty --client is a usage error', () async {
+      final io = MemoryIo(files: {'openapi.json': document});
+      expect(
+        await io.run(['generate', 'openapi.json', '-o', 'out', '--client', '']),
+        64,
+      );
+      expect(io.stderr, startsWith('--client must be a non-empty URI.\n\n'));
+      expect(io.writtenByCommand, isEmpty);
+    });
+
     test('an input that is not there exits 78', () async {
       final io = MemoryIo();
       expect(await io.run(['generate', 'nope.json', '-o', 'out']), 78);

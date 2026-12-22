@@ -91,7 +91,7 @@ binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 
 | --- | --- |
 | 0 | success |
 | 1 | `generate --check` found a file that differs |
-| 64 | a usage error: an unknown option or value, a missing input or output, `--name` not a PascalCase name |
+| 64 | a usage error: an unknown option or value, a missing input or output, `--name` not a PascalCase name, `--client` empty |
 | 65 | an error in the document: syntax, a `$ref` that does not resolve, an unsupported version, a field OpenAPI requires that is missing or of the wrong kind, a referenced file that cannot be read |
 | 70 | a bug in igata |
 | 73 | `init` would overwrite a file |
@@ -151,7 +151,7 @@ void main() {
   - `files`: `api.dart`, `models.igata.dart` and `operations.igata.dart` by name (`barrelFile`, `modelsFile` and `operationsFile`);
   - `warnings` and `infos`: `Diagnostic`s with `at` and `message`, as the CLI prints them.
 
-  It throws `GenerateError` (`at`, `message`) for a document it cannot generate from. Both print as `<at>: <message>`. A `name` of the options that is no Dart type name in PascalCase is an `ArgumentError`. It does not write the runtime: the CLI does, or `init`.
+  It throws `GenerateError` (`at`, `message`) for a document it cannot generate from. Both print as `<at>: <message>`. A `name` of the options that is no Dart type name in PascalCase, or an empty `client`, is an `ArgumentError`. It does not write the runtime: the CLI does, or `init`.
 - `url` is where the document was read, against which `$ref`s to other files resolve.
 - `read(url)` returns the text of such a file, which is always a `file:` URL. What it throws is reported as text (`cannot read common.json: Exception: gone`). Without `read`, a `$ref` to another file is an error (`cannot read common.json: no read function was given`).
 - `GenerateOptions` has the CLI's options as fields: `serializer` (`Serializer.plain`, `.freezed`, `.equatable`), `name`, `client`, `looseNullable`, `binaryFormat`, and `version`, the version the first line of each file names (default: this package's, `packageVersion`).

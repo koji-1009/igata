@@ -15,6 +15,7 @@
 - `ioFetch` closes the connection of a request with a header `dart:io` cannot send (a token with its line feed). It was left open, so a client with `maxConnectionsPerHost` waited for it forever.
 - `name` in `igata.yaml` that is no Dart type name in PascalCase is an error at its line (exit code 78). It was a usage error of `--name` (64). `generate`, the library function, takes the names the CLI takes, and throws `ArgumentError` for another (`api`, `My_Api`). It wrote any name as it is, which for `my api` did not compile.
 - `generate` and `init` print `wrote <path>` as they write each file, so the files written before one that cannot be are named.
+- An empty `--client` is a usage error (64), and of `generate`, the library function, an `ArgumentError`. It wrote `export '';`, which does not compile. The URI is escaped in `api.dart` as in the other files (`../it's/client.dart`).
 
 ## 0.2.3
 

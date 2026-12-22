@@ -266,6 +266,9 @@ final class _GenerateCommand(final _Runner app) extends Command<int> {
         '--name must be a Dart type name in PascalCase, not ${options.name}.',
       );
     }
+    if (options.client.isEmpty) {
+      usageException('--client must be a non-empty URI.');
+    }
 
     final GenerateResult result;
     try {
