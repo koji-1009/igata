@@ -52,7 +52,15 @@ void writeUnion(CodeWriter w, Codec codec, UnionDecl u, Serializer serializer) {
       )
       ..line('    _decode(json, path);')
       ..line();
-    w.block('static ${u.name} _decode(Object? json, String path) {', () {
+    if (u.keepsDecoded) {
+      codec.use('_once');
+      w
+        ..line('static ${u.name} _decode(Object? json, String path) =>')
+        ..line('    _once(json, path, _decodeVariant);')
+        ..line();
+    }
+    final name = u.keepsDecoded ? '_decodeVariant' : '_decode';
+    w.block('static ${u.name} $name(Object? json, String path) {', () {
       _decodeUnion(w, codec, u);
     });
     w

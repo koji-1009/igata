@@ -329,5 +329,20 @@ void main() {
       final json = nested('{"op": "equals", "field": "a", "value": "b"}');
       expect(encode(decode(json)), jsonDecode(json));
     });
+
+    test('however deep it is in members that hold the union alike', () {
+      // Both members read `terms` first: each level read for each of them,
+      // 40 levels would never end.
+      String nested(String leaf) =>
+          '{"expression": '
+          '${'{"terms": [' * 40}$leaf${'], "op": "*"}' * 40}}';
+      expect(
+        failure(nested('"x"')),
+        '\$.expression${'.terms[0]' * 40}: '
+        'expected a value of Expression, got a string',
+      );
+      final json = nested('1');
+      expect(encode(decode(json)), jsonDecode(json));
+    });
   });
 }

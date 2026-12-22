@@ -175,15 +175,22 @@ final class Lowering {
   /// The [decls] that the named schemas' declarations and the types [used]
   /// reach, in order: one made for a schema whose type was then left out
   /// (a tuple's item, where the list is `List<Object?>`; a union's member
-  /// another admits whole) is not declared.
-  List<Decl> reached(Iterable<DartType> used) => declsReached(
-    [
-      for (final slot in _slots.values)
-        if (slot.named) ?slot.decl,
-    ],
-    used,
-    decls,
-  );
+  /// another admits whole) is not declared. Each union knows whether decoding
+  /// it keeps what it has decoded, which all the types it reaches tell.
+  List<Decl> reached(Iterable<DartType> used) {
+    final reached = declsReached(
+      [
+        for (final slot in _slots.values)
+          if (slot.named) ?slot.decl,
+      ],
+      used,
+      decls,
+    );
+    for (final union in reached.whereType<UnionDecl>()) {
+      union.keepsDecoded = holdsItselfTwice(union);
+    }
+    return reached;
+  }
 
   /// The type of the named schema [node] in [view].
   DartType named(Node node, View view) =>

@@ -35,7 +35,25 @@
           "code": { "$ref": "#/components/schemas/Code" },
           "rule": { "$ref": "#/components/schemas/Rule" },
           "message": { "$ref": "#/components/schemas/Message" },
-          "contact": { "$ref": "#/components/schemas/Contact" }
+          "contact": { "$ref": "#/components/schemas/Contact" },
+          "expression": { "$ref": "#/components/schemas/Expression" }
+        }
+      },
+      "Expression": { "oneOf": [{ "$ref": "#/components/schemas/Sum" }, { "$ref": "#/components/schemas/Product" }, { "type": "number" }] },
+      "Sum": {
+        "type": "object",
+        "required": ["terms", "op"],
+        "properties": {
+          "terms": { "type": "array", "items": { "$ref": "#/components/schemas/Expression" } },
+          "op": { "enum": ["+", "-"] }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "required": ["terms", "op"],
+        "properties": {
+          "terms": { "type": "array", "items": { "$ref": "#/components/schemas/Expression" } },
+          "op": { "enum": ["*", "/"] }
         }
       },
       "Contact": { "anyOf": [{ "$ref": "#/components/schemas/Named" }, { "$ref": "#/components/schemas/Reachable" }] },
