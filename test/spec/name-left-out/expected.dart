@@ -8,7 +8,11 @@ class AccountSettings {
   int? size;
 }
 
-/// The list titled Info is left out, and the class of its items with it: StockInfo's items are StockInfoItem.
+class StockInfoItemTag {
+  String? code;
+}
+
+/// The list titled Info is left out, and the class of its items with it: StockInfo's items are StockInfoItem. So they are though Label refers to the tag of those left out, which is named after them.
 typedef Stock = List<Object?>;
 
 class StockInfoItem {
@@ -16,6 +20,10 @@ class StockInfoItem {
 }
 
 typedef StockInfo = List<StockInfoItem>;
+
+class Label {
+  StockInfoItemTag? tag;
+}
 
 /// The class with a union of two objects alike is left out, so nothing decodes that union: no warning.
 typedef Order = Map<String, Object?>;
@@ -59,6 +67,15 @@ class GetPartsResponse200FirstFrame {
   int? width;
 }
 
+/// Only sent, it is declared as ItemInput alone, and Item is its name all the same.
+class ItemInput {
+  String? name;
+}
+
+class Item2 {
+  int? size;
+}
+
 // GET /parts
 query getParts: GetPartsOperation -> GetPartsResult {
   /// Parts
@@ -68,6 +85,18 @@ query getParts: GetPartsOperation -> GetPartsResult {
   future GetPartsResultFuture;
   dataOrThrow: GetPartsResponse200;
   dataOrNull: GetPartsResponse200?;
+}
+
+// POST /items
+mutation addItem: AddItemOperation -> AddItemResult {
+  ItemInput? body; // application/json
+  /// The item before it
+  200 AddItemResult200: Item2 (application/json);
+  unexpected AddItemResultUnexpected;
+  other AddItemResultOther;
+  future AddItemResultFuture;
+  dataOrThrow: Item2;
+  dataOrNull: Item2?;
 }
 
 // GET /part

@@ -250,3 +250,49 @@ enum TurnInputItem1 {
   left('left'),
   right('right'),
 }
+
+class Parcel {
+  int? weight;
+}
+
+class ParcelInput {
+  int? weight;
+  StampInput? stamp;
+  SealInput? seal;
+}
+
+class Stamp {
+  String? text;
+  IgataOmittable<Object?> by;
+  StampColor? color;
+}
+
+enum StampColor {
+  red('red'),
+  blue('blue'),
+}
+
+typedef StampInput = Stamp;
+
+sealed class Seal { // anyOf
+  SealObject1,
+  SealObject2,
+}
+
+class SealObject1 implements Seal {
+  String? text;
+  SealObject1Color? color;
+}
+
+enum SealObject1Color {
+  red('red'),
+  blue('blue'),
+}
+
+class SealObject2 implements Seal {
+  String? text;
+  String? id;
+  closed;
+}
+
+typedef SealInput = SealObject1;

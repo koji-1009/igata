@@ -180,6 +180,41 @@
             "maxItems": 2
           }
         ]
+      },
+      "Parcel": {
+        "type": "object",
+        "properties": {
+          "weight": { "type": "integer" },
+          "stamp": { "$ref": "#/components/schemas/Stamp", "writeOnly": true },
+          "seal": { "$ref": "#/components/schemas/Seal", "writeOnly": true }
+        }
+      },
+      "Stamp": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": { "text": { "type": "string" }, "by": {}, "color": { "enum": ["red", "blue"] } }
+          },
+          {
+            "type": "object",
+            "required": ["text"],
+            "properties": {
+              "text": { "type": "string" },
+              "by": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true } } }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Seal": {
+        "anyOf": [
+          { "type": "object", "properties": { "text": { "type": "string" }, "color": { "enum": ["red", "blue"] } } },
+          {
+            "type": "object",
+            "properties": { "text": { "type": "string" }, "id": { "type": "string", "readOnly": true } },
+            "additionalProperties": false
+          }
+        ]
       }
     },
     "x-images": {

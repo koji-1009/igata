@@ -14,6 +14,18 @@
         }
       }
     },
+    "/items": {
+      "post": {
+        "operationId": "addItem",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "parts.json#/Item" } } } },
+        "responses": {
+          "200": {
+            "description": "The item before it",
+            "content": { "application/json": { "schema": { "$ref": "parts.json#/old/Item" } } }
+          }
+        }
+      }
+    },
     "/part": {
       "get": {
         "operationId": "getPart",
@@ -65,13 +77,24 @@
         ]
       },
       "Stock": {
-        "description": "The list titled Info is left out, and the class of its items with it: StockInfo's items are StockInfoItem.",
+        "description": "The list titled Info is left out, and the class of its items with it: StockInfo's items are StockInfoItem. So they are though Label refers to the tag of those left out, which is named after them.",
         "anyOf": [
-          { "title": "Info", "type": "array", "items": { "type": "object", "properties": { "code": { "type": "string" } } } },
+          {
+            "title": "Info",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "tag": { "type": "object", "properties": { "code": { "type": "string" } } } }
+            }
+          },
           { "type": "array" }
         ]
       },
       "StockInfo": { "type": "array", "items": { "type": "object", "properties": { "count": { "type": "integer" } } } },
+      "Label": {
+        "type": "object",
+        "properties": { "tag": { "$ref": "#/components/schemas/Stock/anyOf/0/items/properties/tag" } }
+      },
       "Order": {
         "description": "The class with a union of two objects alike is left out, so nothing decodes that union: no warning.",
         "anyOf": [
