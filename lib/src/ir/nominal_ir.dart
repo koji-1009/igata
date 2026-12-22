@@ -228,15 +228,23 @@ final class const RefType(
 /// is first read, once all schemas are lowered: until then it is not known
 /// what is declared, nor which union is left with one member, whose types are
 /// named after the union (see `Lowering`).
-final class TypeName(final String Function() _tell) {
+final class TypeName(
+  final String Function() _tell, {
+
+  /// Whether it is of an operation's own schema (a body's, a response's) or
+  /// of what is inside that, and so says where in the API it is.
+  final bool ofOperation = false,
+}) {
   /// The name [text].
-  new of(String text) : this(() => text);
+  new of(String text, {bool ofOperation = false})
+    : this(() => text, ofOperation: ofOperation);
 
   /// It, as Dart has it.
   late final String text = _tell();
 
   /// It with [word] after it.
-  TypeName operator +(String word) => TypeName(() => '$text$word');
+  TypeName operator +(String word) =>
+      TypeName(() => '$text$word', ofOperation: ofOperation);
 
   /// Reads it, so that it is told before those read later.
   void give() => text;
@@ -259,7 +267,8 @@ sealed class Decl(
 
   /// The name of what is inside it: [word] after the name it has once that is
   /// read.
-  TypeName inside(String word) => TypeName(() => '$name$word');
+  TypeName inside(String word) =>
+      TypeName(() => '$name$word', ofOperation: typeName.ofOperation);
 }
 
 /// How a property is present.

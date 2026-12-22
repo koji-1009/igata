@@ -58,6 +58,10 @@ final class _Slot(
   /// schema it is reached in (see [Lowering._hinted]).
   Set<Decl> hinted = const {};
 
+  /// What a schema that has no name is named after in the read view, once
+  /// that has reached it.
+  TypeName? inRead;
+
   /// While a union is lowered for it: makes the typedef a variant that
   /// refers to it refers to, which names the union's declaration, or the
   /// one type the union is.
@@ -267,6 +271,7 @@ final class Lowering {
     late final TypeName name;
     name = TypeName(
       () => _taken.contains(name) ? types.allocate(hint.text) : hint.text,
+      ofOperation: hint.ofOperation,
     );
     _asked.add(name);
     return name;
@@ -297,10 +302,10 @@ final class Lowering {
   /// it or a schema it refers to.
   bool differs(Node node) => _views.differs(node);
 
-  /// The type of [info] in [view]; a declaration it needs is named after
-  /// [hint].
+  /// The type of [info], an operation's, in [view]; a declaration it needs is
+  /// named after [hint].
   DartType lower(Info info, View view, String hint) =>
-      _inline(info, view, TypeName.of(hint));
+      _inline(info, view, TypeName.of(hint, ofOperation: true));
 
   /// The type of [info] in [view], a schema inside one being lowered.
   DartType _inline(Info info, View view, TypeName hint) =>
@@ -311,6 +316,7 @@ final class Lowering {
   /// (also where it is a `$ref`, whose type has strings there); a union
   /// with a member that has some is written out with its members so.
   DartType lowerMultipart(Info info, View view, String hint) {
+    final name = TypeName.of(hint, ofOperation: true);
     final target = info.alias == null
         ? info
         : analyzer.analyze(info.alias!).copyWith(clearAlias: true);
@@ -324,14 +330,14 @@ final class Lowering {
           exactlyOne: union.exactlyOne,
           discriminator: union.discriminator,
           view: view,
-          hint: TypeName.of(hint),
+          hint: name,
           slot: null,
           lowerMember: _multipartObject,
         ),
         info.admitsNull,
       );
     }
-    return _multipartObject(info, view, TypeName.of(hint));
+    return _multipartObject(info, view, name);
   }
 
   /// The type of [info], a multipart body that is an array (OpenAPI 3.2),
@@ -351,7 +357,7 @@ final class Lowering {
     }
     _parts = true;
     return nullableAs(
-      _array(target, view, TypeName.of(hint), null),
+      _array(target, view, TypeName.of(hint, ofOperation: true), null),
       info.admitsNull,
     );
   }
@@ -385,7 +391,7 @@ final class Lowering {
   /// The type of [info], an item of a multipart body with an `itemSchema`
   /// (OpenAPI 3.2), one part, in [view] ([_lowerPart]).
   DartType lowerPart(Info info, View view, String hint) =>
-      _lowerPart(info, view, TypeName.of(hint));
+      _lowerPart(info, view, TypeName.of(hint, ofOperation: true));
 
   /// Whether [info] is binary content (`format: binary` strings).
   bool isBinary(Info info) => _multipart.isBinary(info);
@@ -499,13 +505,17 @@ final class Lowering {
 
   /// What the declaration of the schema whose slots [key] keys is named after
   /// in [view]: for the write view, that of its read view, `Input` after it,
-  /// where that is declared; else [hint].
+  /// where that is declared, be it later; else [hint]. A write view that is
+  /// an operation's own is so where its read view is lowered before it only.
   TypeName _viewName(View view, String key, TypeName hint) {
     if (view == View.read) return hint;
-    final read = _slots['$key|${View.read.name}']?.decl;
-    if (read == null) return hint;
+    final read = '$key|${View.read.name}';
+    if (hint.ofOperation && !_slots.containsKey(read)) return hint;
     return TypeName(
-      () => _declared.contains(read) ? '${read.name}Input' : hint.text,
+      () => switch (_slots[read]?.decl) {
+        final decl? when _declared.contains(decl) => '${decl.name}Input',
+        _ => hint.text,
+      },
     );
   }
 
@@ -662,8 +672,9 @@ final class Lowering {
   /// The type of [info], the schema [origin] (or it without `null`), in
   /// [view]: lowered once in each view it differs in, under the slot a
   /// `$ref` to it reaches too ([_viaTarget]), and named where it is (see
-  /// [_lowerOwner]), else after [hint]. Its write view is named after its
-  /// read view, where that is lowered: `Input` after it.
+  /// [_lowerOwner]), else after [hint] ([_viewName]). One that is the same in
+  /// both views is named after where the read view has it, if it has, but what
+  /// is an operation's own.
   DartType _own(Info origin, Info info, View view, TypeName hint) {
     final node = origin.node;
     _views.see(node);
@@ -672,10 +683,17 @@ final class Lowering {
     final key = '$cached|${v.name}';
     if (!_apart && !_slots.containsKey(key)) _lowerOwner(node, v);
     final known = _slots[key];
-    if (known != null) return _again(known, info, node.at);
-    final slot =
+    if (known != null) {
+      if (view == View.read) known.inRead ??= hint;
+      return _again(known, info, node.at);
+    }
+    late final _Slot slot;
+    final name = v == view || hint.ofOperation
+        ? hint
+        : TypeName(() => (slot.inRead ?? hint).text);
+    slot =
         _Slot(
-            () => ask(_viewName(v, cached, hint)),
+            () => ask(_viewName(v, cached, name)),
             named: false,
             nullable: info.admitsNull,
             guard: true,
@@ -683,7 +701,7 @@ final class Lowering {
           ..depth = _classes.length
           ..position = decls.length;
     _slots[key] = slot;
-    final type = _settle(slot, info, _lower(info, v, hint, slot), node.at);
+    final type = _settle(slot, info, _lower(info, v, name, slot), node.at);
     if (slot.decl case final decl?) _madeFor[decl] = (node.key, v);
     return type;
   }
@@ -1489,6 +1507,7 @@ final class Lowering {
           () => identical(v, alone)
               ? hint.text
               : '${hint.text}${variantHint(v, position)}',
+          ofOperation: hint.ofOperation,
         );
         final type = lowerMember != null
             ? lowerMember(vInfo, view, memberHint)
