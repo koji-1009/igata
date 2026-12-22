@@ -243,6 +243,20 @@
         }
       }
     },
+    "/owned": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A form body of declared fields only.",
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": { "type": "object", "properties": { "owner": { "$ref": "#/components/schemas/Node" } } }
+              }
+            }
+          }
+        }
+      }
+    },
     "/nested": {
       "get": {
         "responses": {
