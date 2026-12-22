@@ -11,7 +11,26 @@
       "OfLength": { "description": "No more than maxItems match, but none may.", "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 3, "contains": { "minLength": 2 }, "maxContains": 3 },
       "NotEmpty": { "description": "The empty array alone does not meet it: a length, which is no warning.", "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "integer" }, "contains": { "type": "string" }, "maxContains": 1 },
       "NoneMatches": { "description": "No item matches false: no array is admitted, which the type does not say.", "type": "array", "items": { "type": "integer" }, "contains": false },
-      "Unmet": { "description": "None may match, and more than two.", "type": "array", "items": { "type": ["string", "integer"] }, "contains": { "type": "string" }, "maxContains": 2 }
+      "NoSecond": { "description": "No item is second, so none is an integer: no array is admitted, which the type does not say.", "type": "array", "prefixItems": [{ "type": "string" }, false], "items": { "type": "integer" }, "contains": { "type": "integer" } },
+      "NoThird": { "description": "No item is third, as no value meets not with an empty schema.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "string" }, { "not": {} }], "items": { "type": "integer" }, "contains": { "type": "integer" } },
+      "Unmet": { "description": "None may match, and more than two.", "type": "array", "items": { "type": ["string", "integer"] }, "contains": { "type": "string" }, "maxContains": 2 },
+      "Scoped": {
+        "description": "An item is a string or an integer and contains asks for an integer: the same $dynamicRef reaches another schema.",
+        "allOf": [
+          { "$id": "https://example.com/mixed", "$ref": "https://example.com/lists#/$defs/of", "$defs": { "t": { "$dynamicAnchor": "T", "type": ["string", "integer"] } } },
+          { "$id": "https://example.com/integers", "$ref": "https://example.com/lists#/$defs/has", "$defs": { "t": { "$dynamicAnchor": "T", "type": "integer" } } }
+        ],
+        "$defs": {
+          "lists": {
+            "$id": "https://example.com/lists",
+            "$defs": {
+              "any": { "$dynamicAnchor": "T" },
+              "of": { "type": "array", "items": { "$dynamicRef": "#T" }, "minItems": 1 },
+              "has": { "type": "array", "contains": { "$dynamicRef": "#T" } }
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -1,4 +1,7 @@
 #/components/schemas/OfLength/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/NoneMatches/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NoSecond/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NoThird/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/Unmet/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/Unmet/maxContains: maxContains is ignored: a Dart list does not say how many items match
+#/components/schemas/Scoped/$defs/lists/$defs/has/contains: contains is ignored: a Dart list does not say which items match

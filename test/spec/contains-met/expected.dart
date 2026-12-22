@@ -33,6 +33,12 @@ typedef NotEmpty = List<Object?>;
 /// No item matches false: no array is admitted, which the type does not say.
 typedef NoneMatches = List<int>;
 
+/// No item is second, so none is an integer: no array is admitted, which the type does not say.
+typedef NoSecond = List<String>;
+
+/// No item is third, as no value meets not with an empty schema.
+typedef NoThird = List<String>;
+
 sealed class StringOrInt { // oneOf
   StringOrIntString(String),
   StringOrIntInt(int),
@@ -40,3 +46,6 @@ sealed class StringOrInt { // oneOf
 
 /// None may match, and more than two.
 typedef Unmet = List<StringOrInt>;
+
+/// An item is a string or an integer and contains asks for an integer: the same $dynamicRef reaches another schema.
+typedef Scoped = List<StringOrInt>;

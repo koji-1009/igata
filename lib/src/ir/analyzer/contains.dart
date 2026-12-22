@@ -115,7 +115,11 @@ final class Contains(
     final marks = [for (final p in array.prefix) _marked(p, contains)];
     final rest = array.closed ? false : _marked(array.items, contains);
     final shortest = array.minItems ?? 0;
-    final longest = array.maxItems;
+    // A place no value can be at ends the array before it.
+    final end = array.prefix.indexWhere(_noItem);
+    final longest = end < 0 || (array.maxItems ?? end) < end
+        ? array.maxItems
+        : end;
     // From which length on [count] items match in every array ([sure]) or
     // may in one; `null` where they do at none.
     int? lengthOf(int count, {required bool sure}) {
@@ -146,13 +150,32 @@ final class Contains(
   }
 
   /// Whether an item that meets [schemas] matches the schema [contains]:
-  /// also where one of them says the same; `null` where that is not told.
+  /// also where one of them says the same, a `$ref` and a `$dynamicRef` in it
+  /// reaching the same; `null` where that is not told.
   bool? _marked(List<Node> schemas, Node contains) {
     if (contains.value == false) return false;
     final same = schemas.any(
-      (s) => s.base == contains.base && jsonEquals(s.value, contains.value),
+      (s) =>
+          s.base == contains.base &&
+          (!document.readsScope || jsonEquals(s.scope, contains.scope)) &&
+          jsonEquals(s.value, contains.value),
     );
     return same ? true : _itemMark(schemas, contains);
+  }
+
+  /// Whether no value is an item that meets [schemas], where they say so: by
+  /// their kinds, which meet nowhere, or one of them alone.
+  bool _noItem(List<Node> schemas) =>
+      _itemKinds(schemas) == 0 ||
+      schemas.any((s) => refuter.admitted(s, const [])?.isEmpty ?? false);
+
+  /// The kinds an item that meets [schemas] is of, at most.
+  int _itemKinds(List<Node> schemas) {
+    var kinds = Kind.all;
+    for (final n in schemas) {
+      kinds &= _listing.kindsAtMost(n);
+    }
+    return kinds;
   }
 
   /// [a], the array facet of a schema whose parts are met, as the schemas
@@ -311,10 +334,7 @@ final class Contains(
     if (refuter.admitsEvery(contains)) return true;
     final s = document.enter(contains).map!;
     final kinds = _listing.kindsAtMost(contains);
-    var itemKinds = Kind.all;
-    for (final n in schemas) {
-      itemKinds &= _listing.kindsAtMost(n);
-    }
+    final itemKinds = _itemKinds(schemas);
     if (itemKinds & kinds == 0) return false;
     final kindOnly = s.keys.every((k) => k == 'type' || isAnnotation(k));
     if (kindOnly && itemKinds & ~kinds == 0) return true;
