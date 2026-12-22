@@ -136,9 +136,10 @@ void _wrapper(
   }
 }
 
+/// [v] decoded from `json`, which is of a kind it takes, not `null`.
 String _wrap(Codec codec, VariantDecl v) => v.direct
     ? '${v.name}._decode(json, path)'
-    : '${v.name}(${codec.decode(v.type, 'json', r'$path')})';
+    : '${v.name}(${codec.decode(v.type, 'json', r'$path', notNull: true)})';
 
 void _decodeUnion(CodeWriter w, Codec codec, UnionDecl u) {
   const groups = [
@@ -160,7 +161,15 @@ void _decodeUnion(CodeWriter w, Codec codec, UnionDecl u) {
     w.line('if (json is $type) return ${_wrap(codec, v)};');
   }
   codec.use('_fail');
+  // A variant that admits `null` is a body's: a schema's union that admits it
+  // is nullable itself.
+  final admitsNull = u.tried.where((v) => v.type.nullable).firstOrNull;
   w.block('switch (json) {', () {
+    if (admitsNull != null) {
+      w
+        ..line('case null:')
+        ..line('  return ${admitsNull.name}(null);');
+    }
     for (final (kind, pattern) in groups) {
       final candidates = [
         for (final v in u.tried)

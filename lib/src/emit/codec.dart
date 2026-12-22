@@ -77,8 +77,14 @@ final class Codec({
       pathBody == r'$path' ? 'path' : "'$pathBody'";
 
   /// An expression decoding [json] (an expression) to [type]; [pathBody] is
-  /// the path's string literal body, for messages.
-  String decode(DartType type, String json, String pathBody) {
+  /// the path's string literal body, for messages. Where [json] is known not
+  /// to be `null` ([notNull]), it does not ask whether it is.
+  String decode(
+    DartType type,
+    String json,
+    String pathBody, {
+    bool notNull = false,
+  }) {
     final path = pathOf(pathBody);
     if (type.nullable && type is! AnyType) {
       final inner = _nonNull(type);
@@ -86,6 +92,7 @@ final class Codec({
         use('_null');
         return '_null($json, $path)';
       }
+      if (notNull) return decode(inner, json, pathBody);
       final v = _name('v');
       return 'switch ($json) { null => null, final $v => '
           '${decode(inner, v, pathBody)} }';
