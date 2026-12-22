@@ -167,71 +167,114 @@ void _decodeUnion(CodeWriter w, Codec codec, UnionDecl u) {
           if (v.shape.kinds & kind != 0 && !given(v)) v,
       ];
       if (candidates.isEmpty) continue;
-      w.line('case $pattern:');
-      w.indent(() {
-        final discriminator = u.discriminator;
-        if (kind == Kind.object && discriminator != null) {
-          final named = [
-            for (final v in candidates)
-              if (v.discriminatorValues.isNotEmpty) v,
-          ];
-          final fallback = candidates
-              .where((v) => v.discriminatorDefault)
-              .firstOrNull;
-          if (named.isNotEmpty || fallback != null) {
-            // The member the value names first, or the one defaultMapping
-            // names where no member is named by it; where it does not
-            // decode the value, the others, as the discriminator does not
-            // change what the schema accepts.
-            w.block('switch (json[${dartString(discriminator)}]) {', () {
-              void attempt(String pattern, VariantDecl v) {
-                w.line('case $pattern:');
-                w.line(
-                  '  try { return ${_wrap(codec, v)}; } '
-                  'on FormatException catch (_) {}',
-                );
-              }
-
-              for (final v in named) {
-                attempt(v.discriminatorValues.map(dartString).join(' || '), v);
-              }
-              if (fallback != null) attempt('_', fallback);
-            });
-          }
-        }
-        for (var i = 0; i < candidates.length; i++) {
-          final v = candidates[i];
-          final last = i == candidates.length - 1;
-          final checks = _checks(codec, v.shape, kind);
-          final decode = 'return ${_wrap(codec, v)};';
-          if (last) {
-            if (checks.isEmpty) {
-              w.line(decode);
-            } else {
-              w.line('if (${checks.join(' && ')}) $decode');
-            }
+      w
+        ..line('case $pattern:')
+        ..indent(() {
+          if (candidates case [final only]) {
+            // The one variant of a kind is it, and says why where it fails.
+            final decode = 'return ${_wrap(codec, only)};';
+            final checks = _kindChecks(codec, only.shape, kind);
+            w.line(_when(checks, decode));
           } else {
-            final tryDecode = 'try { $decode } on FormatException catch (_) {}';
-            if (checks.isEmpty) {
-              w.line(tryDecode);
-            } else {
-              w.line('if (${checks.join(' && ')}) { $tryDecode }');
-            }
+            _decodeAmong(w, codec, candidates, kind, u.discriminator);
           }
-        }
-      });
+        });
     }
   });
   w.line("throw _fail(json, path, ${dartString('a value of ${u.name}')});");
 }
 
+/// Writes how a value of [kind] is decoded as one of [candidates], the
+/// variants that take it: the one [discriminator] names first, then each
+/// whose checks it passes, in turn. Where none decodes it, it fails as the
+/// one named did, or else as the last one tried.
+void _decodeAmong(
+  CodeWriter w,
+  Codec codec,
+  List<VariantDecl> candidates,
+  int kind,
+  String? discriminator,
+) {
+  final checks = [for (final v in candidates) _checks(codec, v.shape, kind)];
+  String attempt(VariantDecl v, String caught) =>
+      'try { return ${_wrap(codec, v)}; } on FormatException catch $caught';
+  const keep = '(e) { failure = e; }';
+  const drop = '(_) {}';
+
+  bool named(VariantDecl v) =>
+      v.discriminatorValues.isNotEmpty || v.discriminatorDefault;
+  if (kind != Kind.object || !candidates.any(named)) {
+    // The last one's failure is thrown as it is, but where the last may not
+    // be tried.
+    final keeps = checks.last.isNotEmpty;
+    if (keeps) w.line('FormatException? failure;');
+    for (final (i, v) in candidates.indexed) {
+      final statement = i == candidates.length - 1
+          ? 'return ${_wrap(codec, v)};'
+          : attempt(v, keeps ? keep : drop);
+      w.line(_when(checks[i], statement));
+    }
+    if (keeps) _throwFailure(w, always: checks.any((c) => c.isEmpty));
+    return;
+  }
+
+  // The member the value names, or the one defaultMapping names where no
+  // member is named by it; where it does not decode the value, the others,
+  // as the discriminator does not change what the schema accepts.
+  w
+    ..line('var named = -1;')
+    ..line('FormatException? failure;');
+  final fallback = candidates.indexWhere((v) => v.discriminatorDefault);
+  w.block('switch (json[${dartString(discriminator!)}]) {', () {
+    void first(String pattern, int i) => w
+      ..line('case $pattern:')
+      ..line('  named = $i;')
+      ..line('  ${attempt(candidates[i], keep)}');
+
+    for (final (i, v) in candidates.indexed) {
+      final values = v.discriminatorValues;
+      if (values.isNotEmpty) first(values.map(dartString).join(' || '), i);
+    }
+    if (fallback >= 0) first('_', fallback);
+  });
+  for (final (i, v) in candidates.indexed) {
+    w.line(
+      _when(
+        [if (named(v)) 'named != $i', ...checks[i]],
+        attempt(
+          v,
+          fallback >= 0 ? drop : '(e) { if (named < 0) failure = e; }',
+        ),
+      ),
+    );
+  }
+  _throwFailure(w, always: fallback >= 0);
+}
+
+/// Writes that `failure` is thrown, where there is one: [always], where one
+/// candidate is tried whatever the value is.
+void _throwFailure(CodeWriter w, {required bool always}) =>
+    w.line('${always ? '' : 'if (failure != null) '}throw failure;');
+
+/// [statement] where [conditions] hold.
+String _when(List<String> conditions, String statement) => conditions.isEmpty
+    ? statement
+    : 'if (${conditions.join(' && ')}) '
+          '${statement.startsWith('try') ? '{ $statement }' : statement}';
+
+/// The check that a value of [kind] is of the kinds of [shape]: an integer,
+/// a kind of its own, is a number too.
+List<String> _kindChecks(Codec codec, DecodeShape shape, int kind) {
+  if (kind != Kind.number || shape.kinds & Kind.number != Kind.integer) {
+    return const [];
+  }
+  codec.use('_isInt');
+  return const ['_isInt(json)'];
+}
+
 /// The checks that tell a value of [shape] from others, quickly.
 List<String> _checks(Codec codec, DecodeShape shape, int kind) {
-  final checks = <String>[];
-  if (kind == Kind.number && shape.kinds & Kind.number == Kind.integer) {
-    codec.use('_isInt');
-    checks.add('_isInt(json)');
-  }
+  final checks = [..._kindChecks(codec, shape, kind)];
   final literals = shape.literals;
   if (literals != null && kind != Kind.object && kind != Kind.array) {
     final ofKind = [

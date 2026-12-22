@@ -20,12 +20,12 @@ Object? encode(Bag bag) => jsonDecode(
   utf8.decode(EchoBagOperation(body: bag).toRawRequest(null).body!),
 );
 
-/// Where decoding [json] fails.
+/// Why decoding [json] fails: where, and what is expected there.
 String failure(String json) {
   try {
     decode(json);
   } on IgataResponseBodyException catch (e) {
-    return e.message.substring(0, e.message.indexOf(': '));
+    return e.message;
   }
   fail('$json decoded');
 }
@@ -42,6 +42,16 @@ void main() {
         const WordsStringList(['a', 'b']),
       );
       expect(decode('{"words": "a"}').words, const WordsString('a'));
+      expect(decode('{"label": "bug"}').label, LabelString.bug);
+    });
+
+    test('by its kind alone, where it is the one member of that kind', () {
+      // The keys a closed object does not declare are not checked, as
+      // elsewhere.
+      expect(
+        decode('{"label": {"name": "a", "color": "red"}}').label,
+        const LabelObject2(name: 'a'),
+      );
     });
 
     test('by the discriminator', () {
@@ -197,9 +207,15 @@ void main() {
       ('{"scalar": null}', r'$.scalar'),
       ('{"scalar": []}', r'$.scalar'),
       ('{"words": ["a", 1]}', r'$.words[1]'),
-      // Neither member decodes it: the last one tried says where.
-      ('{"shape": {"kind": "circle", "radius": "1"}}', r'$.shape'),
+      // The member the discriminator names says where, as no other decodes it.
+      ('{"shape": {"kind": "circle", "radius": "1"}}', r'$.shape.radius'),
       ('{"shape": {"kind": "triangle"}}', r'$.shape'),
+      // Where it names none, the last one tried does.
+      ('{"shape": {"kind": "triangle", "radius": "1"}}', r'$.shape.radius'),
+      ('{"event": {"type": "opened", "at": "x"}}', r'$.event.at'),
+      ('{"event": {"type": "closed", "by": 1}}', r'$.event.by'),
+      ('{"event": {"type": "archived"}}', r'$.event'),
+      ('{"label": {"name": 1}}', r'$.label.name'),
       ('{"choice": {"a": "x", "b": "y"}}', r'$.choice'),
       ('{"choice": {}}', r'$.choice'),
       ('{"pet": {}}', r'$.pet'),
@@ -208,7 +224,38 @@ void main() {
       ('{"counted": {}}', r'$.counted'),
       ('{"counted": {"a": "x", "b": "y"}}', r'$.counted'),
     ]) {
-      test(json, () => expect(failure(json), at));
+      test(json, () => expect(failure(json), startsWith('$at: ')));
     }
+
+    test('and why, as the one member of its kind says', () {
+      expect(failure('{"label": {}}'), r'$.label: missing required key name');
+      expect(
+        failure('{"label": "other"}'),
+        r'$.label: expected one of "bug", "docs", got a string',
+      );
+      expect(
+        failure('{"label": 1}'),
+        r'$.label: expected a value of Label, got a number',
+      );
+    });
+
+    test('and why, as the member the discriminator names says', () {
+      expect(
+        failure('{"shape": {"kind": "circle", "side": "2"}}'),
+        r'$.shape: missing required key radius',
+      );
+    });
+
+    test('however deep it is in members of the union it is of', () {
+      // Each level is read once: twice, 40 levels would never end.
+      String nested(String leaf) =>
+          '{"filter": ${'{"op": "all", "all": [' * 40}$leaf${']}' * 40}}';
+      expect(
+        failure(nested('{"op": "equals", "field": "a"}')),
+        '\$.filter${'.all[0]' * 40}: missing required key value',
+      );
+      final json = nested('{"op": "equals", "field": "a", "value": "b"}');
+      expect(encode(decode(json)), jsonDecode(json));
+    });
   });
 }

@@ -25,7 +25,10 @@
           "words": { "$ref": "#/components/schemas/Words" },
           "maybe": { "oneOf": [{ "$ref": "#/components/schemas/Shape" }, { "type": "null" }] },
           "figure": { "$ref": "#/components/schemas/Figure" },
-          "counted": { "$ref": "#/components/schemas/Counted" }
+          "counted": { "$ref": "#/components/schemas/Counted" },
+          "event": { "$ref": "#/components/schemas/Event" },
+          "label": { "$ref": "#/components/schemas/Label" },
+          "filter": { "$ref": "#/components/schemas/Filter" }
         }
       },
       "Counted": {
@@ -79,6 +82,40 @@
           },
           { "type": "object", "required": ["kind", "radius"], "properties": { "kind": { "type": "string" }, "radius": { "type": "number" } } }
         ]
+      },
+      "Event": {
+        "oneOf": [
+          { "type": "object", "required": ["type", "at"], "properties": { "type": { "const": "opened" }, "at": { "type": "integer" } } },
+          { "type": "object", "required": ["type", "by"], "properties": { "type": { "const": "closed" }, "by": { "type": "string" } } }
+        ]
+      },
+      "Label": {
+        "oneOf": [
+          { "enum": ["bug", "docs"] },
+          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "Filter": {
+        "oneOf": [{ "$ref": "#/components/schemas/All" }, { "$ref": "#/components/schemas/Any" }, { "$ref": "#/components/schemas/Equals" }],
+        "discriminator": {
+          "propertyName": "op",
+          "mapping": { "all": "#/components/schemas/All", "any": "#/components/schemas/Any", "equals": "#/components/schemas/Equals" }
+        }
+      },
+      "All": {
+        "type": "object",
+        "required": ["op", "all"],
+        "properties": { "op": { "type": "string" }, "all": { "type": "array", "items": { "$ref": "#/components/schemas/Filter" } } }
+      },
+      "Any": {
+        "type": "object",
+        "required": ["op", "any"],
+        "properties": { "op": { "type": "string" }, "any": { "type": "array", "items": { "$ref": "#/components/schemas/Filter" } } }
+      },
+      "Equals": {
+        "type": "object",
+        "required": ["op", "field", "value"],
+        "properties": { "op": { "type": "string" }, "field": { "type": "string" }, "value": { "type": "string" } }
       }
     }
   }

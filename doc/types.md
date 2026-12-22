@@ -124,15 +124,15 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 
 A union's `fromJson` picks its variant this way:
 
-1. By the JSON value's kind (null, boolean, integer, number, string, array, object): where one variant takes that kind, it is that one. A value that is not JSON, of a variant that takes none, is that variant: an `IgataBinaryContent` the variant of binary content (`Bytes`), a `Stream` the first variant whose `Stream` type it is (`Stream<Item>`, as Dart's `is` tells).
+1. By the JSON value's kind (null, boolean, integer, number, string, array, object): where one variant takes that kind, it is that one, and its failure is the union's. A value that is not JSON, of a variant that takes none, is that variant: an `IgataBinaryContent` the variant of binary content (`Bytes`), a `Stream` the first variant whose `Stream` type it is (`Stream<Item>`, as Dart's `is` tells).
 2. Among objects, by the `discriminator`'s property. Its value selects a member where it is in its `mapping` (naming the schema a member refers to, or an inline member by its URI, `#/components/schemas/Pet/oneOf/2`), or where it is the name of the schema a member refers to (`Cat` for `{ $ref: '#/components/schemas/Cat' }`, keywords beside the `$ref` or not). A name selects its schema:
    - in 3.1 and 3.2, unless `mapping` has that value, so `mapping: { Cat: Dog }` makes `Cat` select `Dog`;
    - in 3.0, where no value of `mapping` names `Cat`.
 
-   In 3.2 an object without the property, or with a value it does not list, is tried as the member `defaultMapping` names first. A value it does not list goes on to the next steps. So does one whose member does not decode it, as the `discriminator` does not change what the schema accepts.
+   In 3.2 an object without the property, or with a value it does not list, is tried as the member `defaultMapping` names first. A value it does not list goes on to the next steps. So does one whose member does not decode it, as the `discriminator` does not change what the schema accepts. Where no other member decodes it either, the failure of the member it is tried as first is the union's.
 3. By a property every candidate fixes to its own value (`const`, an `enum` of one value).
 4. By the keys each candidate requires, and those it cannot have (absent keys, the keys a closed object does not allow).
-5. The candidates left are tried in turn, the most specific first (one whose values another holds before that one), then in document order. One that fails passes to the next, and the last one's failure is the union's.
+5. The candidates left are tried in turn, the most specific first (one whose values another holds before that one), then in document order. One that fails passes to the next, and the last one's failure is the union's, but where the `discriminator` named a member (step 2).
 
 Where two `oneOf` variants that take objects cannot be told apart by what decoding checks (kinds, required keys, the keys a closed object allows, absent keys, fixed values), the later one gets a warning: `decoded as ValueObject2 only where #/components/schemas/Value/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart`. There is none where both have a value of the `discriminator` (or one has and `defaultMapping` names the other), nor in `anyOf`, which takes the first match anyway, nor for variants of listed values.
 
@@ -145,7 +145,7 @@ Where two `oneOf` variants that take objects cannot be told apart by what decodi
   - `<what>` is `a string`, `an integer`, `a number`, `a boolean`, `an array`, `an object`, `null`, `a value` (any but `null`), `no value` (an absent key, `Never`), `binary content` (an `IgataBinaryContent`, which only the Dart value given to `fromJson` is), `an array of <n> items` (a tuple's class), `one of "a", "b"` (an `enum`), the value of a fixed property (`"item"`), or `a value of <Union>`.
   - Listed values are written as JSON: `one of "say \"hi\"", {"a": 1}`.
 - A required key that is missing is `<where>: missing required key <key>`, at the object.
-- A union fails where its last candidate fails, or, where no variant takes the value, at the union: `$.value: expected a value of Value, got a boolean`.
+- A union fails where the member its `discriminator` names does (`$.shape.radius: expected a number, got a string`), or else where its last candidate does (see [Decoding unions](#decoding-unions)). Where no variant takes the value, it fails at the union: `$.value: expected a value of Value, got a boolean`.
 - Decoding checks what the Dart type holds: kinds, required and absent keys, listed and fixed values. It does not check `pattern`, lengths, ranges, `multipleOf`, `format`, `uniqueItems`, or the keys a closed object neither declares nor rules out.
 
 ## Read and write views
