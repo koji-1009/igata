@@ -260,7 +260,10 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
   - a union member's: by its `title`, or else by its kind and its number from 1 among the members (an object `PetObject1`, the items of a list `PetList2Item`), but those of the one member left (see [Unions](#unions)) as the schema's own: `AccountTheme` for the `theme` of `Account: { anyOf: [{ title: Settings, properties: { theme: … } }, …] }`;
   - an operation's request body: `CreateItemRequest`; its response: `GetReportResponse200` (`DeleteThingsResponseDefault`); the items of a stream: `WatchEventsResponse200Item`; a response header: `GetReportResponse200XMode`; a parameter: `ListOrgItemsFilter`; a body of several media types: `ReplaceItemBody`.
 
-  A write view's inline declaration is the read view's name with `Input` where the read view is declared; otherwise it is named after where it is.
+  An inline class or union that differs by view is, in the write view, the read view's name with `Input` where the read view is declared: `LoginDeviceInput` for the `device` of `LoginInput`. One that is the same in both views is named after where the read view has it (`LoginSize`). These are named after where they are in the write view all the same:
+  - an `enum`, but one made of a `oneOf` or `anyOf`: `LoginInputMode`;
+  - a class or union that several schemas make, as of a property two `allOf` members declare, or one of several that one schema makes, as the object of `type: [object, string]`: `LoginInputOwnerObject1`;
+  - an operation's body, and what is in it, made before a response refers to it: `AddNoteRequest`, `AddNoteRequestBy`.
 - **Members** (properties, parameters, response headers, server variables) are lowerCamelCase: `user_id` is `userId`, `ID` is `id`, `HTMLBody` is `htmlBody`, `+1` is `plus1`.
   - These get `$` (`default$`): a Dart word (`default`, `new`, `class`, …, and `dynamic`, `int`, `double`, `num`, `bool`, `await`, `yield`); a member every class has or the generated code declares (`hashCode`, `runtimeType`, `toString`, `noSuchMethod`, `toJson`, `fromJson`, `copyWith`); `identical`, which `==` calls; and `override`, which annotates the members.
   - Names that would be the same are numbered. So is a parameter named as a member of the operation's class (`server`, `body`, `contentType`, `method`, `pathSegments`, `queryParametersAll`, `toRawRequest`, `decodeResponse`, `readsStream`, `send`): `content_type` is `contentType2`. So is a response header named as a member of its result's variant (`status`, `response`, `data`, `dataOrThrow`, `dataOrNull`, `when`, `maybeWhen`): `Status` is `status2`.
@@ -479,9 +482,10 @@ Otherwise a list does not say which items match, and `contains` is ignored with 
 
 ### Names of reached schemas
 
-- A schema reached outside the named schemas by a JSON Pointer is named after the pointer's last token (`#/components/x-parts/Part` is `Part`) where it is a declaration (a class, union or `enum`). One reached by an `$anchor` is named after where it is reached first, also where the union it is a member of is left with it.
+- A schema reached outside the named schemas by a JSON Pointer is named after the pointer's last token (`#/components/x-parts/Part` is `Part`) where it is a declaration (a class, union or `enum`). Its write view is named as an inline declaration's is ([Names](#names)): `PartInput` where `Part` is declared too, or else `Part`. One reached by an `$anchor` is named after where it is reached first, also where the union it is a member of is left with it.
 - A schema in another file is named after the first component that is only a `$ref` to it (a `title` beside the `$ref` too), or else after its file or the last token of the pointer into it. The name is its own also where only its write view is declared: beside such an `ItemInput`, another schema `Item` is `Item2`.
 - So is a schema inside a named schema (a property's, an item's) where it is a declaration: `ShipTo: { $ref: '#/components/schemas/Order/properties/shipTo' }` makes `Order`'s `shipTo` a `ShipTo`. Where it is not, the component is a `typedef` of its type.
+- One that no component names keeps the name it has where it is, if it is made there before a `$ref` reaches it: a property of a schema in another file made before (`ItemSize`), the body of an operation (`AddNoteRequest`).
 
 ## `not`, `if` / `then` / `else`, `unevaluated*`
 
