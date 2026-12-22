@@ -178,15 +178,6 @@ final class NameAllocator([
     return true;
   }
 
-  /// Gives back [name], which [claim] took, with the names that went with
-  /// it.
-  void release(String name) {
-    _taken.remove(name);
-    for (final s in suffixes) {
-      _taken.remove('$name$s');
-    }
-  }
-
   /// [base] if it is free, else [base] with the smallest number from 2 that
   /// makes it free.
   String allocate(String base) {

@@ -1,6 +1,6 @@
 /// The words declarations and members are named by: enum values, the
-/// variants of a union, the types in a union's name, schemas in other
-/// files, and the declarations a union's member made renamed after it.
+/// variants of a union, the types in a union's name, and schemas in other
+/// files.
 library;
 
 import '../../loader/document.dart';
@@ -74,27 +74,18 @@ String enumValueName(
   return (enumValues, valueType);
 }
 
-/// The declarations of [made] named after [from], the name a member of a
-/// union was lowered by, named after [to] instead, the union's, in
-/// [types]: of the member the union is left with, the types made inside it
-/// are the schema's. So are the variants of the unions among them. ([from]
-/// is [to] and a variant's word after it.)
-void renameAfter(NameAllocator types, List<Decl> made, String from, String to) {
-  String renamed(String name) =>
-      types.allocate('$to${name.substring(from.length)}');
-  for (final d in made) {
-    if (d.name.startsWith(from)) d.name = renamed(d.name);
-  }
-  for (final d in made) {
-    if (d is! UnionDecl) continue;
-    for (final v in d.variants) {
-      if (v.direct) {
-        v.name = (v.type as RefType).decl.name;
-      } else if (v.name.startsWith(from)) {
-        v.name = renamed(v.name);
-      }
-    }
-  }
+/// The name of a union named after its members, of the types [members], each
+/// of which [typeWord] names.
+String sharedName(Iterable<DartType> members) =>
+    [for (final t in members) typeWord(t)!].join('Or');
+
+/// The name of the class that holds a value of [type], the [index]th variant
+/// of a union named [union]. A list or map of the union's own type is named
+/// by it alone (`JsonList`).
+String wrapperName(String union, DartType type, int index) {
+  final word = typeWord(type);
+  if (word == null) return '${union}Variant${index + 1}';
+  return type is! RefType && namedAfter(word, union) ? word : '$union$word';
 }
 
 /// The word naming [target], a schema in another file that no component
@@ -157,6 +148,15 @@ bool namedAfter(String word, String name) {
   return next.toUpperCase() == next && next.toLowerCase() != next ||
       '0123456789'.contains(next);
 }
+
+/// Whether [type], of a JSON value, has a [typeWord], which this does not
+/// read: a name in it may not be known yet.
+bool hasWord(DartType type) => switch (type) {
+  PrimType() || RefType() => true,
+  ListType(item: final inner) ||
+  MapType(value: final inner) => inner is AnyType || hasWord(inner),
+  _ => false,
+};
 
 /// A word naming [type] in a union's name (`String`, `IntList`), or
 /// `null` where it has none.

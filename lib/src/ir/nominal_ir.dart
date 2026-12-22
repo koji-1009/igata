@@ -224,18 +224,52 @@ final class const RefType(
   int get hashCode => Object.hash(identityHashCode(decl), nullable);
 }
 
+/// The name of a declaration, or what one is named after. It is told when it
+/// is first read, once all schemas are lowered: until then it is not known
+/// what is declared, nor which union is left with one member, whose types are
+/// named after the union (see `Lowering`).
+final class TypeName(
+  final String Function() _tell, {
+
+  /// Whether it is of an operation's own schema (a body's, a response's) or
+  /// of what is inside that, and so says where in the API it is.
+  final bool ofOperation = false,
+}) {
+  /// The name [text].
+  new of(String text, {bool ofOperation = false})
+    : this(() => text, ofOperation: ofOperation);
+
+  /// It, as Dart has it.
+  late final String text = _tell();
+
+  /// It with [word] after it.
+  TypeName operator +(String word) =>
+      TypeName(() => '$text$word', ofOperation: ofOperation);
+
+  /// Reads it, so that it is told before those read later.
+  void give() => text;
+}
+
 /// A declaration in the models.
 sealed class Decl(
-  /// Its Dart name: a class made for the one member a union keeps takes the
+  /// Its name: a class made for the one member a union is left with takes the
   /// union's (see `Lowering`).
-  var String name,
+  var TypeName typeName,
 
   /// Its documentation.
   var Doc doc,
 
   /// Where its schema is, for messages and comments.
   final String at,
-);
+) {
+  /// Its Dart name.
+  String get name => typeName.text;
+
+  /// The name of what is inside it: [word] after the name it has once that is
+  /// read.
+  TypeName inside(String word) =>
+      TypeName(() => '$name$word', ofOperation: typeName.ofOperation);
+}
 
 /// How a property is present.
 enum Presence {
@@ -278,7 +312,7 @@ final class Field({
 });
 
 /// A class for an object schema.
-final class ClassDecl(super.name, super.doc, super.at) extends Decl {
+final class ClassDecl(super.typeName, super.doc, super.at) extends Decl {
   /// The properties, in document order.
   final List<Field> fields = [];
 
@@ -304,7 +338,7 @@ final class EnumValue(
 
 /// An enum for a schema that lists its values.
 final class EnumDecl(
-  super.name,
+  super.typeName,
   super.doc,
   super.at,
 
@@ -392,10 +426,9 @@ final class const DecodeShape({
 
 /// A variant of a union.
 final class VariantDecl({
-  /// The variant's name: the class, enum or union of [type] itself when
-  /// [direct], a wrapper of [type] otherwise. Renamed with the union where
-  /// that is (see `Lowering`).
-  required var String name,
+  /// The name of the class that holds a value of [type]; `null` where the
+  /// class, enum or union of [type] is the variant itself ([direct]).
+  required final TypeName? wrapper,
 
   /// The value's type.
   required final DartType type,
@@ -411,20 +444,23 @@ final class VariantDecl({
 
   /// Whether the discriminator's `defaultMapping` names it.
   final bool discriminatorDefault = false,
-
+}) {
   /// Whether the class, enum or union of [type] implements the union
   /// itself.
-  final bool direct = false,
-});
+  bool get direct => wrapper == null;
+
+  /// The variant's name: the wrapper's, or that of the declaration of [type].
+  String get name => wrapper?.text ?? (type as RefType).decl.name;
+}
 
 /// A sealed class for `oneOf` / `anyOf`.
 final class UnionDecl(
-  super.name,
+  super.typeName,
   super.doc,
   super.at, {
 
   /// `oneOf` rather than `anyOf`.
-  required var bool exactlyOne,
+  required final bool exactlyOne,
 }) extends Decl {
   /// The variants, in the order of their members.
   final List<VariantDecl> variants = [];
@@ -450,7 +486,7 @@ final class UnionDecl(
 
 /// A `typedef` for a named schema whose type is not declared
 /// (`typedef Tags = List<String>;`).
-final class AliasDecl(super.name, super.doc, super.at) extends Decl {
+final class AliasDecl(super.typeName, super.doc, super.at) extends Decl {
   DartType? _target;
 
   /// The type it names.
@@ -461,20 +497,12 @@ final class AliasDecl(super.name, super.doc, super.at) extends Decl {
   /// Whether [target] is known: not yet for a typedef made for a schema
   /// reached again inside itself, while that schema is lowered.
   bool get settled => _target != null;
-
-  /// The class that holds the schema's value, where the typedef would refer
-  /// to itself: it is not declared then, and what refers to it refers to
-  /// that class, by its name.
-  HolderDecl? holder;
-
-  @override
-  String get name => holder?.name ?? super.name;
 }
 
 /// A class for an array of a fixed length whose items differ, not a record,
 /// whose `==` compares a list or map in it by identity: its fields are the
 /// items, by position (`item1`, `item2`, …), and its JSON is the array.
-final class TupleDecl(super.name, super.doc, super.at) extends Decl {
+final class TupleDecl(super.typeName, super.doc, super.at) extends Decl {
   /// The items' types, by position.
   final List<DartType> items = [];
 
@@ -485,7 +513,7 @@ final class TupleDecl(super.name, super.doc, super.at) extends Decl {
 /// A class that holds the value of a schema whose `typedef` would refer to
 /// itself (`final class Nested { final List<Nested> value; }`).
 final class HolderDecl(
-  super.name,
+  super.typeName,
   super.doc,
   super.at,
 

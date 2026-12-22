@@ -1,0 +1,1 @@
+#/components/schemas/Page/anyOf/0/properties/scale/oneOf/1: decoded as PageScaleObject2 only where #/components/schemas/Page/anyOf/0/properties/scale/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart
