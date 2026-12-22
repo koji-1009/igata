@@ -48,6 +48,21 @@ class Entry {
 /// Min properties: `1`
 typedef EntryInput = Entry;
 
+class Login {
+  String? a;
+  /// Max length: `6`
+  IgataOmittable<Object?> pin;
+}
+
+typedef LoginInput = Login;
+
+class Labels {
+  String? id;
+  /// Max length: `8`
+  String? note;
+  Map<String, String> additionalProperties;
+}
+
 sealed class Parcel { // anyOf
   ParcelObject1,
   ParcelObject3,

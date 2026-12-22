@@ -73,6 +73,29 @@
           }
         ]
       },
+      "Login": {
+        "anyOf": [
+          { "type": "object", "properties": { "a": { "type": "string" }, "pin": { "maxLength": 4 } } },
+          {
+            "type": "object",
+            "properties": { "a": { "type": "string" }, "pin": { "type": "string", "maxLength": 6, "writeOnly": true } }
+          }
+        ]
+      },
+      "Labels": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": { "id": { "type": "string" } },
+            "additionalProperties": { "type": "string", "maxLength": 8 }
+          },
+          {
+            "type": "object",
+            "properties": { "id": { "type": "string" }, "note": { "type": "string", "maxLength": 4 } },
+            "additionalProperties": { "type": "string" }
+          }
+        ]
+      },
       "Parcel": {
         "anyOf": [
           { "type": "object", "properties": { "code": { "type": "string", "minLength": 3 }, "id": {} } },

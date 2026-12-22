@@ -296,8 +296,14 @@ bool classAdmitsAll(ClassDecl a, ClassDecl b) {
 /// Has [a], the class made for a union's member, and its fields note only
 /// the constraints that the values of [b], the class of a member left out,
 /// meet too, where [a] holds those. So do the classes made for the items of a
-/// tuple's: those [own] says are the member's.
-void noteBoth(Decl a, Decl b, bool Function(Decl decl) own) {
+/// tuple's: those [own] says are the member's. Of a key [b] has no field for,
+/// [at] is what the member says.
+void noteBoth(
+  Decl a,
+  Decl b,
+  bool Function(Decl decl) own,
+  Doc Function(String key) at,
+) {
   if (a is TupleDecl && b is TupleDecl && sameDecl(a, b, {})) {
     _noteAlike(a, b, own, {});
   } else if (a is ClassDecl && b is ClassDecl && classAdmitsAll(a, b)) {
@@ -306,7 +312,7 @@ void noteBoth(Decl a, Decl b, bool Function(Decl decl) own) {
       final g = b.fields.where((g) => g.json == f.json).firstOrNull;
       // No value of [b] has the key.
       if (g == null && b.shape.excludes(f.json)) continue;
-      f.doc = f.doc.either(g?.doc ?? Doc.none);
+      f.doc = f.doc.either(g?.doc ?? at(f.json));
     }
   }
 }

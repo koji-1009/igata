@@ -1113,16 +1113,7 @@ final class Lowering {
     final fixed = <String, Object?>{};
     final read = <({String key, Info p, bool isRequired, Object? constant})>[];
     for (final key in keys) {
-      final property = object.properties[key];
-      final Info p;
-      if (property != null) {
-        p = analyzer.propertyInfo(property);
-      } else {
-        // A required key without a property: the value additional
-        // properties or patterns give it, else any (also where a pattern
-        // Dart cannot read may match it).
-        p = analyzer.meetNodes(info.node, othersAt(object, key) ?? const []);
-      }
+      final p = _valueAt(info, key);
       final isRequired =
           object.required.contains(key) || required.contains(key);
       final literals = p.literals;
@@ -1217,6 +1208,17 @@ final class Lowering {
         ),
       );
     }
+  }
+
+  /// The value [info]'s objects have at [key]: that of its property, also one
+  /// a view leaves out, else the one additional properties or patterns give
+  /// it, or any (also where a pattern Dart cannot read may match it).
+  Info _valueAt(Info info, String key) {
+    final object = info.object ?? ObjectFacet();
+    return switch (object.properties[key]) {
+      final property? => analyzer.propertyInfo(property),
+      null => analyzer.meetNodes(info.node, othersAt(object, key) ?? const []),
+    };
   }
 
   /// An object without properties: a map of the values its other keys have.
@@ -1635,15 +1637,15 @@ final class Lowering {
     }
     // A member's own class holds the values of those left out for it, which
     // need not meet its constraints. Lowered again, in the other view or as a
-    // body, the union may have the class it had: only those not left out
-    // before are read then, as another may lack a property in that view, of
-    // which it would seem to say nothing.
+    // body, the union may have the class it had, which may be documented as
+    // the schema by then: only those not left out before are read.
     if (left.isNotEmpty) {
       for (final (_, t) in kept) {
         if (t case RefType(:final decl) when own(decl)) {
           final before = _notedWith[decl] ?? const {};
           for (final (v, other) in left) {
-            if (!before.contains(v.member.key)) noteBoth(decl, other, own);
+            if (before.contains(v.member.key)) continue;
+            noteBoth(decl, other, own, (key) => _valueAt(v.info, key).noted);
           }
           _notedWith[decl] = {
             ...before,
