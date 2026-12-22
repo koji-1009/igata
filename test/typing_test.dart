@@ -43,7 +43,7 @@ void main() {
 
   setUpAll(() {
     package = tempPackage('igata_typing_', pubspec);
-    write(package, 'lib/client.dart', clientTemplate);
+    write(package, p.join('lib', 'client.dart'), clientTemplate);
     for (final name in cases) {
       final dir = p.join('test', 'typing', name);
       final options = File(p.join(dir, 'options.json'));
@@ -60,11 +60,11 @@ void main() {
           version: 'test',
         ),
       );
-      writeGenerated(package, 'lib/$name', result.files);
+      writeGenerated(package, p.join('lib', name), result.files);
       for (final file in ['positive.dart', 'negative.dart']) {
         write(
           package,
-          'lib/$name/$file',
+          p.join('lib', name, file),
           File(p.join(dir, file)).readAsStringSync(),
         );
       }
@@ -85,7 +85,11 @@ void main() {
           version: options.version,
         ),
       );
-      writeGenerated(package, 'lib/spec/${p.basename(dir)}', result.files);
+      writeGenerated(
+        package,
+        p.join('lib', 'spec', p.basename(dir)),
+        result.files,
+      );
     }
     run(['pub', 'get', '--offline'], package.path);
     reported = analyze(package.path);
@@ -94,7 +98,8 @@ void main() {
   tearDownAll(() => package.deleteSync(recursive: true));
 
   test('the runtime has no diagnostics', () {
-    expect(shown(package, reportedIn(reported, 'lib/client.dart')), '');
+    final runtime = p.join('lib', 'client.dart');
+    expect(shown(package, reportedIn(reported, runtime)), '');
   });
 
   test('nothing else has diagnostics', () {
@@ -123,6 +128,7 @@ void main() {
 
       test('negative.dart has the diagnostics its lines name', () {
         final expected = <String>[];
+        final negative = p.join('lib', name, 'negative.dart');
         final lines = File(p.join('test', 'typing', name, 'negative.dart'))
             .readAsLinesSync();
         for (var i = 0; i < lines.length; i++) {
@@ -131,7 +137,7 @@ void main() {
         }
         expect(expected, isNotEmpty);
         expect([
-          for (final r in reportedIn(reported, 'lib/$name/negative.dart'))
+          for (final r in reportedIn(reported, negative))
             '${r.line}: ${r.code}',
         ], unorderedEquals(expected));
       });

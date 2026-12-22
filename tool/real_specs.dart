@@ -59,10 +59,10 @@ const _documents = {
   'discord.json': '$_discord/openapi.json',
 };
 
-const _specs = '.real-specs/specs';
-const _binary = '.real-specs/igata';
-const _out = '.real-specs/out';
-const _yaml = '.real-specs/yaml';
+final _specs = p.join('.real-specs', 'specs');
+final _binary = p.join('.real-specs', 'igata');
+final _out = p.join('.real-specs', 'out');
+final _yaml = p.join('.real-specs', 'yaml');
 
 /// How long one document may take.
 const _goal = Duration(seconds: 1);
@@ -87,18 +87,19 @@ analyzer:
 
 Future<void> main() async {
   await _fetch();
-  if (!_dart(['compile', 'exe', 'bin/igata.dart', '-o', _binary], '.')) {
+  final cli = p.join('bin', 'igata.dart');
+  if (!_dart(['compile', 'exe', cli, '-o', _binary], '.')) {
     exitCode = 1;
     return;
   }
   // The first run of a binary just built takes some 0.3 s longer than the
   // next ones: it is run once untimed.
   Process.runSync(_binary, ['--version']);
-  for (final dir in ['$_out/lib', _yaml]) {
+  for (final dir in [p.join(_out, 'lib'), _yaml]) {
     if (Directory(dir).existsSync()) Directory(dir).deleteSync(recursive: true);
   }
-  _write('$_out/pubspec.yaml', _pubspec);
-  _write('$_out/analysis_options.yaml', _analysisOptions);
+  _write(p.join(_out, 'pubspec.yaml'), _pubspec);
+  _write(p.join(_out, 'analysis_options.yaml'), _analysisOptions);
 
   var failed = false;
   final files = _documents.keys.toList()..sort();
@@ -181,7 +182,9 @@ Future<void> _fetch() async {
 /// its YAML form beside it.
 String _dirOf(String file) {
   final name = p.basenameWithoutExtension(file);
-  return file.endsWith('.json') ? '$_out/lib/$name' : '$_yaml/$name';
+  return file.endsWith('.json')
+      ? p.join(_out, 'lib', name)
+      : p.join(_yaml, name);
 }
 
 /// Generates the document [file] into [dir] with the compiled CLI, and

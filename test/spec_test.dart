@@ -7,7 +7,7 @@
 // (absent means none). Each input is generated twice to check determinism.
 //
 // test/errors/<name>/: input.json or input.yaml → the CLI's stderr
-// (expected.err) and exit code (expected.code).
+// (expected.err, paths written with /) and exit code (expected.code).
 //
 // Expectations are written by hand and never rewritten by the runner.
 import 'dart:io';
@@ -62,7 +62,7 @@ void main() {
         final io = MemoryIo.fromDirectory(dir);
         final code = await io.run(['generate', input, '-o', 'out']);
         expect(
-          io.stderr,
+          io.stderr.replaceAll(p.separator, '/'),
           File(p.join(dir, 'expected.err')).readAsStringSync(),
           reason: 'expected.err',
         );

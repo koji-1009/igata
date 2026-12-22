@@ -10,6 +10,7 @@
 import 'dart:io';
 
 import 'package:igata/igata.dart';
+import 'package:path/path.dart' as p;
 
 const document = r'''
 openapi: 3.1.0
@@ -63,7 +64,7 @@ void main(List<String> args) {
   try {
     final result = generate(
       document,
-      url: Uri.file('${Directory.current.path}/openapi.yaml'),
+      url: p.toUri(p.absolute('openapi.yaml')),
       options: const GenerateOptions(serializer: Serializer.plain),
     );
     for (final warning in result.warnings) {
@@ -71,8 +72,9 @@ void main(List<String> args) {
     }
     // api.dart, models.igata.dart and operations.igata.dart.
     for (final MapEntry(:key, :value) in result.files.entries) {
-      File('${output.path}/$key').writeAsStringSync(value);
-      stdout.writeln('wrote ${output.path}/$key');
+      final path = p.join(output.path, key);
+      File(path).writeAsStringSync(value);
+      stdout.writeln('wrote $path');
     }
     // The generated code runs on the runtime, client.dart, which
     // `dart run igata init -o <output directory>` writes.

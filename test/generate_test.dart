@@ -1,4 +1,5 @@
 import 'package:igata/igata.dart';
+import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 void main() {
@@ -123,8 +124,9 @@ void main() {
       url: url,
       read: (_) => '{"type": "integer", "enum": [1e400, 2]}',
     );
+    final file = p.join('..', 'shared', 'a.json');
     expect(result.warnings.map((w) => '$w'), [
-      '../shared/a.json#/enum/0: 1e400 is left out: no Dart int holds it',
+      '$file#/enum/0: 1e400 is left out: no Dart int holds it',
     ]);
   });
 

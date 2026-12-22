@@ -104,7 +104,7 @@ binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 
 - A **warning** says that a part of the document has a meaning the output does not have. Examples are a keyword ignored because no Dart type says what it asks, so the type admits values the schema does not, and two `oneOf` members that decoding cannot tell apart.
 - A **note** (`info`) says that a part is typed wider than it says, admitting more values, where nothing needs to change: a list whose items differ by position is `List<Object?>`.
 - Neither fails the command. Each is listed once, in document order (the named schemas' first, then the operations'). Every one is described in [types](types.md#warnings-and-notes).
-- The location is a JSON Pointer into the document (`#/components/schemas/User/properties/id`), prefixed by the path of another file (`schemas/User.yaml#/properties/id`), or the line and column of a syntax error (`4:39: trailing comma`; `common.json:3:5` in another file).
+- The location is a JSON Pointer into the document (`#/components/schemas/User/properties/id`), prefixed by the path of another file from the document's folder (`schemas/User.yaml#/properties/id`, on Windows `schemas\User.yaml#/properties/id`), or the line and column of a syntax error (`4:39: trailing comma`; `common.json:3:5` in another file).
 - A usage error prints its message, an empty line and the usage. A bug in igata prints `internal error (a bug in igata): <error>`, then the stack trace with `--verbose`, or `Run with --verbose for the stack trace.`
 
 ## Formats
@@ -125,6 +125,7 @@ binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 
 import 'dart:io';
 
 import 'package:igata/igata.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   final file = File('openapi.yaml');
@@ -139,7 +140,7 @@ void main() {
       stderr.writeln('${w.at}: warning: ${w.message}');
     }
     for (final MapEntry(:key, :value) in result.files.entries) {
-      File('lib/api/$key').writeAsStringSync(value);
+      File(p.join('lib', 'api', key)).writeAsStringSync(value);
     }
   } on GenerateError catch (e) {
     stderr.writeln('${e.at}: ${e.message}');

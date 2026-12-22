@@ -58,16 +58,16 @@ void main() {
     await expectLater(
       process.stdout,
       emitsInOrder([
-        'wrote lib/api/api.dart',
-        'wrote lib/api/models.igata.dart',
-        'wrote lib/api/operations.igata.dart',
-        'wrote lib/api/client.dart',
+        'wrote ${p.join('lib', 'api', 'api.dart')}',
+        'wrote ${p.join('lib', 'api', 'models.igata.dart')}',
+        'wrote ${p.join('lib', 'api', 'operations.igata.dart')}',
+        'wrote ${p.join('lib', 'api', 'client.dart')}',
         emitsDone,
       ]),
     );
     await expectLater(process.stderr, emitsDone);
     await process.shouldExit(0);
-    await d.dir('lib/api', [
+    await d.dir(p.join('lib', 'api'), [
       d.file('api.dart', isNotEmpty),
       d.file('models.igata.dart', isNotEmpty),
       d.file('operations.igata.dart', isNotEmpty),
