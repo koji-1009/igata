@@ -144,6 +144,28 @@ void main() {
       );
     });
 
+    test('by them where the union is held: by another name, or in itself', () {
+      for (final json in [
+        {
+          'owner': {'name': 'a', 'size': 1},
+        },
+        {
+          'owner': {'name': 'a'},
+        },
+        {
+          'members': [
+            {'name': 'a', 'size': 1},
+            {'name': 'a'},
+            [
+              {'name': 'a', 'size': 1},
+            ],
+          ],
+        },
+      ]) {
+        expect(encode(decode(jsonEncode(json))), json);
+      }
+    });
+
     test('by the values it lists before a union that has every one', () {
       expect(
         decode('{"code": "one"}').code,
