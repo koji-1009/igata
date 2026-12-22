@@ -80,7 +80,14 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
   5. the required keys no property declares.
 
   A union is last wherever it is in an `allOf`.
-- A class has `fromJson`, `toJson`, `copyWith`, `==` and `hashCode` (by field, lists and maps by content), and `toString`. Each argument of `copyWith` replaces its field where it is not `null`: an `IgataOmittable` field takes `IgataPresent(null)` or `IgataOmitted()`, and a `T?` field is set to `null` by the constructor.
+- A class has `fromJson`, `toJson`, `copyWith`, `==` and `hashCode` (by field, lists and maps by content), and `toString`.
+- An argument of `copyWith` that is left out keeps its field. One given replaces it:
+  - a `T` field takes a `T` (`pet.copyWith(name: 'Mike')`);
+  - a `T?` field takes an `IgataOmittable<T?>`: `IgataPresent(value)`, or `IgataPresent(null)` to set it to `null` (`pet.copyWith(id: const IgataPresent(null))`). `IgataOmitted()`, its default, keeps the field;
+  - an `IgataOmittable<T?>` field takes one, `IgataOmitted()` to leave its key out (`pet.copyWith(tag: const IgataOmitted())`);
+  - `additionalProperties` takes a map, in place of all its entries.
+
+  Under `freezed` it is freezed's (see [serializers](serializers.md)).
 
 ## Unions
 

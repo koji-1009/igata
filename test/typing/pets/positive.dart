@@ -139,3 +139,10 @@ final ApiClient configured = client
     .withHeaders({'idempotency-key': 'k'})
     .withContext(const Duration(seconds: 5))
     .withFetch((next) => (request) => next(request));
+
+/// Each argument of copyWith may be left out. A required field's takes a
+/// value; a nullable one's an [IgataOmittable], which tells null from none.
+Pet renamed(Pet pet) => pet.copyWith(name: 'Mike');
+Pet unnumbered(Pet pet) => pet.copyWith(id: const IgataPresent(null));
+Pet numbered(Pet pet, int id) => pet.copyWith(id: IgataPresent(id));
+Pet untagged(Pet pet) => pet.copyWith(tag: const IgataOmitted());

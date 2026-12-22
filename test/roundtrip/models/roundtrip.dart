@@ -187,6 +187,33 @@ void main() {
     });
   });
 
+  test('copyWith keeps a field left out, and replaces one given', () {
+    const item = Item(
+      id: 1,
+      name: 'one',
+      note: 'n',
+      tag: IgataPresent(null),
+      extra: Extra(k: 'v', additionalProperties: {'n': 3}),
+    );
+    expect(item.copyWith(), item);
+    expect(encode(item.copyWith(id: 2)), {
+      'id': 2,
+      'name': 'one',
+      'object': 'item',
+      'note': 'n',
+      'tag': null,
+      'extra': {'k': 'v', 'n': 3},
+    });
+    expect(
+      encode(item.copyWith(tag: const IgataOmitted())),
+      isNot(contains('tag')),
+    );
+    expect(
+      item.extra!.copyWith(additionalProperties: {'m': 4}),
+      const Extra(k: 'v', additionalProperties: {'m': 4}),
+    );
+  });
+
   test('values decoded from the same JSON are equal', () {
     const json =
         '{"id": 2, "name": "two", "object": "item", "tag": null, '
