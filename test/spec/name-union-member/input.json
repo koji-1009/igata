@@ -1,0 +1,65 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Account": {
+        "anyOf": [
+          {
+            "title": "Settings",
+            "type": "object",
+            "properties": {
+              "theme": { "$ref": "#/components/schemas/AccountSettingsTheme" },
+              "font": { "oneOf": [{ "$ref": "#/components/schemas/AccountSettingsTheme" }, { "type": "string" }] },
+              "mode": { "enum": ["light", "dark"] }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["theme"],
+            "properties": { "theme": { "$ref": "#/components/schemas/AccountSettingsTheme" } },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "AccountSettingsTheme": { "type": "object", "properties": { "accent": { "enum": ["red", "blue"] } } },
+      "Owner": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Person" },
+          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "Person": { "type": "object", "properties": { "name": { "type": "string" }, "email": { "type": "string" } } },
+      "Author": {
+        "anyOf": [{ "type": "object", "properties": { "pen": { "type": "string" } } }, { "$ref": "#/components/schemas/Writer" }]
+      },
+      "Writer": { "type": "object", "properties": { "pen": { "type": "string" } } },
+      "Route": {
+        "anyOf": [
+          {
+            "type": "array",
+            "prefixItems": [{ "type": "array", "items": { "type": "string" } }, { "type": "integer" }],
+            "items": false,
+            "minItems": 2
+          },
+          { "$ref": "#/components/schemas/Leg" }
+        ]
+      },
+      "Leg": {
+        "type": "array",
+        "prefixItems": [{ "type": "array", "items": { "type": "string" } }, { "type": "integer" }],
+        "items": false,
+        "minItems": 2
+      },
+      "Cover": {
+        "anyOf": [
+          { "$ref": "#/components/x-images/Image" },
+          { "type": "object", "required": ["url"], "properties": { "url": { "type": "string" } }, "additionalProperties": false }
+        ]
+      }
+    },
+    "x-images": {
+      "Image": { "type": "object", "properties": { "url": { "type": "string" }, "width": { "type": "integer" } } }
+    }
+  }
+}

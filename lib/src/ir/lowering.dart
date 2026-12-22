@@ -150,6 +150,11 @@ final class Lowering {
   /// last.
   final List<_Boundary> _classes = [];
 
+  /// What is declared for the schemas with a name of their own ([_ownName]),
+  /// inside them, and for the unions named after them: a union's member that
+  /// reaches it first does not name it.
+  final Set<Decl> _ownNamed = Set.identity();
+
   /// Docs of named schemas, by node key, where what names them documents
   /// them: a component that is only a `$ref` to them.
   final Map<String, Doc> _docs = {};
@@ -370,8 +375,20 @@ final class Lowering {
       slot.named ? slot.name : hint,
       slot,
     );
-    return _settle(slot, info, type, target.at);
+    final settled = _settle(slot, info, type, target.at);
+    if (slot.decl != null && _ownName(target)) {
+      _ownNamed.addAll(decls.skip(slot.position));
+    }
+    return settled;
   }
+
+  /// Whether what the schema at [node] declares has one name wherever it is
+  /// reached: a named schema, one in another file, or one outside of both
+  /// that a JSON Pointer reaches.
+  bool _ownName(Node node) =>
+      isNamed(node) ||
+      node.file != _document.main ||
+      _pointedName(node) != null;
 
   /// The name of the write view of the schema whose slots [key] keys, where
   /// its read view has a declaration: `Input` after that.
@@ -1317,6 +1334,7 @@ final class Lowering {
     final lowered = <(Variant, DartType)>[];
     // The name each was lowered by, and the declarations made for it.
     final madeBy = <(String, List<Decl>)>[];
+    bool ofMember(Decl decl) => madeBy.any((m) => m.$2.contains(decl));
     AliasDecl? early;
     if (slot != null && slot.decl == null) {
       final s = slot;
@@ -1351,7 +1369,13 @@ final class Lowering {
             ? lowerMember(vInfo, view, memberHint)
             : _lower(vInfo, view, memberHint, null);
         lowered.add((v, type.nonNull));
-        madeBy.add((memberHint, decls.sublist(start)));
+        madeBy.add((
+          memberHint,
+          [
+            for (final d in decls.skip(start))
+              if (!_ownNamed.contains(d)) d,
+          ],
+        ));
       }
     } finally {
       _classes.removeLast();
@@ -1360,6 +1384,15 @@ final class Lowering {
     final referred = early;
     // Values of a kind another member admits whole are that member's.
     final kept = <(Variant, DartType)>[];
+    // Whether what was made for a member is alike another's: one kept before
+    // it, or a named schema's, which is declared whatever the union is.
+    bool another(Decl made, bool Function(Decl other) alike) =>
+        ofMember(made) &&
+        [
+          for (final (_, type) in kept) type,
+          for (final (_, type) in lowered)
+            if (type is RefType && !ofMember(type.decl)) type,
+        ].any((type) => type is RefType && alike(type.decl));
     for (final (v, t) in lowered) {
       // A member admitting no value adds none.
       if (t is NeverType) continue;
@@ -1372,17 +1405,7 @@ final class Lowering {
       // A tuple's class made for a member that another member's is, item for
       // item, is that class, as the record of their items would be one type.
       if (t case RefType(decl: final TupleDecl made, nullable: false)
-          when decls.indexOf(made) >= position &&
-              kept.any(
-                (k) => switch (k.$2) {
-                  RefType(decl: final TupleDecl other) => sameDecl(
-                    made,
-                    other,
-                    {},
-                  ),
-                  _ => false,
-                },
-              )) {
+          when another(made, (o) => o is TupleDecl && sameDecl(made, o, {}))) {
         decls.remove(made);
         types.release(made.name);
         continue;
@@ -1393,16 +1416,7 @@ final class Lowering {
       // the same class does not say the members admit the same values.)
       if (t case RefType(decl: final ClassDecl made, nullable: false)
           when !exactlyOne &&
-              decls.indexOf(made) >= position &&
-              kept.any(
-                (k) => switch (k.$2) {
-                  RefType(decl: final ClassDecl other) => sameClass(
-                    made,
-                    other,
-                  ),
-                  _ => false,
-                },
-              )) {
+              another(made, (o) => o is ClassDecl && sameClass(made, o))) {
         decls.remove(made);
         continue;
       }
@@ -1462,6 +1476,8 @@ final class Lowering {
     // refer to itself.
     if (kept.length == 1 && !cyclic(kept.single.$2, referred)) {
       final type = kept.single.$2;
+      final i = lowered.indexWhere((l) => identical(l.$1, kept.single.$1));
+      final (lowerHint, inside) = madeBy[i];
       // A class made for the one member left is the schema's, by its name;
       // the member's constraints are not those of the values of the others,
       // which it holds.
@@ -1470,7 +1486,7 @@ final class Lowering {
                   made is TupleDecl && made.unions.isEmpty) &&
               slot != null &&
               (slot.decl == null || slot.decl == referred) &&
-              decls.indexOf(made) >= position) {
+              inside.contains(made)) {
         made
           ..name = slot.name
           ..doc = info.noted.orElse(made.doc.withConstraints(const {}));
@@ -1478,8 +1494,6 @@ final class Lowering {
         referred?.target = RefType(made);
       }
       // So are the types made inside it.
-      final i = lowered.indexWhere((l) => identical(l.$1, kept.single.$1));
-      final (lowerHint, inside) = madeBy[i];
       renameAfter(types, inside, lowerHint, hint);
       return oneType(nullable ? type.asNullable : type);
     }
@@ -1543,6 +1557,10 @@ final class Lowering {
     referred?.target = RefType(decl);
     if (key != null) _structural[key] = decl;
     decls.insert(position, decl);
+    if (structural &&
+        kept.every((k) => k.$2 is PrimType || _ownName(k.$1.info.alias!))) {
+      _ownNamed.add(decl);
+    }
     decl.exactlyOne = exactlyOne;
     decl.discriminator = discriminator?.propertyName;
     final variantNames = NameAllocator();
