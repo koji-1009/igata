@@ -1,8 +1,13 @@
 /// Settings
 class Account {
+  String? id;
   AccountSettingsTheme? theme;
   AccountSettingsThemeOrString? font;
   AccountMode? mode;
+  AccountCover? cover;
+  AccountFrame? frame;
+  Look? look;
+  History? history;
 }
 
 class AccountSettingsTheme implements AccountSettingsThemeOrString {
@@ -24,6 +29,68 @@ enum AccountMode {
   dark('dark'),
 }
 
+class AccountCover implements Look, AccountCoverOrString {
+  String? url;
+}
+
+class AccountFrame {
+  int? rev;
+  int? width;
+}
+
+sealed class Look { // oneOf
+  AccountCover,
+  LookAccountCoverList(List<AccountCover>),
+}
+
+class History {
+  AccountCoverOrString? last;
+}
+
+sealed class AccountCoverOrString { // oneOf
+  AccountCover,
+  AccountCoverOrStringString(String),
+}
+
+/// Settings
+class AccountInput {
+  AccountSettingsTheme? theme;
+  AccountSettingsThemeOrString? font;
+  AccountInputMode? mode;
+  AccountCover? cover;
+  AccountFrameInput? frame;
+  Look? look;
+  History? history;
+}
+
+enum AccountInputMode {
+  light('light'),
+  dark('dark'),
+}
+
+class AccountFrameInput {
+  int? width;
+}
+
+/// Layout
+class Page {
+  PageLayoutGridOrString? grid;
+  String? note;
+}
+
+sealed class PageLayoutGridOrString { // oneOf
+  PageLayoutGrid,
+  PageLayoutGridOrStringString(String),
+}
+
+class PageLayout {
+  PageLayoutGrid? grid;
+}
+
+class PageLayoutGrid implements PageLayoutGridOrString {
+  int? columns;
+}
+
 class Person {
   String? name;
   String? email;
@@ -31,16 +98,70 @@ class Person {
 
 typedef Owner = Person;
 
-class Writer {
+/// Node
+class Tree implements TreeOrString {
+  TreeOrString? child;
+  String? label;
+}
+
+sealed class TreeOrString { // oneOf
+  Tree,
+  TreeOrStringString(String),
+}
+
+class Step {
+  Plan? plan;
+}
+
+class Plan {
+  Step? step;
+  String? note;
+}
+
+class AuthorObject1 {
+  String? pen;
+}
+
+class Writer implements Signer, SignerInput {
   String? pen;
 }
 
 typedef Author = Writer;
 
+class Book {
+  AuthorObject1? by;
+}
+
+sealed class Signer { // anyOf
+  Writer,
+  Robot,
+}
+
+class Robot implements Signer {
+  String? id;
+  required String model;
+}
+
+sealed class SignerInput { // anyOf
+  Writer,
+  RobotInput,
+}
+
+class RobotInput implements SignerInput {
+  required String model;
+}
+
+/// Min items: `2`
+class RouteList1(List<String> item1, int item2);
+
 /// Min items: `2`
 class Leg(List<String> item1, int item2);
 
 typedef Route = Leg;
+
+class Trip {
+  RouteList1? first;
+}
 
 class Image {
   String? url;
@@ -48,3 +169,21 @@ class Image {
 }
 
 typedef Cover = Image;
+
+sealed class Label { // anyOf
+  LabelObject1,
+  LabelObject2,
+}
+
+class LabelObject1 implements Label {
+  String? text;
+  String? color;
+}
+
+class LabelObject2 implements Label {
+  String? text;
+  String? id;
+  closed;
+}
+
+typedef LabelInput = LabelObject1;

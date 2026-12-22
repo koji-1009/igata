@@ -9,9 +9,17 @@
             "title": "Settings",
             "type": "object",
             "properties": {
+              "id": { "type": "string", "readOnly": true },
               "theme": { "$ref": "#/components/schemas/AccountSettingsTheme" },
               "font": { "oneOf": [{ "$ref": "#/components/schemas/AccountSettingsTheme" }, { "type": "string" }] },
-              "mode": { "enum": ["light", "dark"] }
+              "mode": { "enum": ["light", "dark"] },
+              "cover": { "type": "object", "properties": { "url": { "type": "string" } } },
+              "frame": {
+                "type": "object",
+                "properties": { "rev": { "type": "integer", "readOnly": true }, "width": { "type": "integer" } }
+              },
+              "look": { "$ref": "#/components/schemas/Look" },
+              "history": { "$ref": "#/components/schemas/History" }
             }
           },
           {
@@ -23,6 +31,35 @@
         ]
       },
       "AccountSettingsTheme": { "type": "object", "properties": { "accent": { "enum": ["red", "blue"] } } },
+      "Look": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/Account/anyOf/0/properties/cover" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Account/anyOf/0/properties/cover" } }
+        ]
+      },
+      "History": {
+        "type": "object",
+        "properties": {
+          "last": { "oneOf": [{ "$ref": "#/components/schemas/Account/anyOf/0/properties/cover" }, { "type": "string" }] }
+        }
+      },
+      "Page": {
+        "anyOf": [
+          {
+            "title": "Layout",
+            "type": "object",
+            "properties": {
+              "grid": { "oneOf": [{ "$ref": "#/components/schemas/PageLayout/properties/grid" }, { "type": "string" }] },
+              "note": { "type": "string" }
+            }
+          },
+          { "type": "object", "required": ["note"], "properties": { "note": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "PageLayout": {
+        "type": "object",
+        "properties": { "grid": { "type": "object", "properties": { "columns": { "type": "integer" } } } }
+      },
       "Owner": {
         "anyOf": [
           { "$ref": "#/components/schemas/Person" },
@@ -30,10 +67,48 @@
         ]
       },
       "Person": { "type": "object", "properties": { "name": { "type": "string" }, "email": { "type": "string" } } },
+      "Tree": {
+        "anyOf": [
+          {
+            "title": "Node",
+            "type": "object",
+            "properties": {
+              "child": { "oneOf": [{ "$ref": "#/components/schemas/Tree/anyOf/0" }, { "type": "string" }] },
+              "label": { "type": "string" }
+            }
+          },
+          { "type": "object", "required": ["label"], "properties": { "label": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "Plan": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": ["step"],
+            "properties": { "step": { "$ref": "#/components/schemas/Step" } },
+            "additionalProperties": false
+          },
+          { "type": "object", "properties": { "step": { "$ref": "#/components/schemas/Step" }, "note": { "type": "string" } } }
+        ]
+      },
+      "Step": { "type": "object", "properties": { "plan": { "$ref": "#/components/schemas/Plan/anyOf/1" } } },
       "Author": {
         "anyOf": [{ "type": "object", "properties": { "pen": { "type": "string" } } }, { "$ref": "#/components/schemas/Writer" }]
       },
       "Writer": { "type": "object", "properties": { "pen": { "type": "string" } } },
+      "Book": { "type": "object", "properties": { "by": { "$ref": "#/components/schemas/Author/anyOf/0" } } },
+      "Signer": {
+        "anyOf": [
+          { "type": "object", "properties": { "pen": { "type": "string" } } },
+          { "$ref": "#/components/schemas/Writer" },
+          { "$ref": "#/components/schemas/Robot" }
+        ]
+      },
+      "Robot": {
+        "type": "object",
+        "required": ["model"],
+        "properties": { "id": { "type": "string", "readOnly": true }, "model": { "type": "string" } }
+      },
       "Route": {
         "anyOf": [
           {
@@ -51,10 +126,21 @@
         "items": false,
         "minItems": 2
       },
+      "Trip": { "type": "object", "properties": { "first": { "$ref": "#/components/schemas/Route/anyOf/0" } } },
       "Cover": {
         "anyOf": [
           { "$ref": "#/components/x-images/Image" },
           { "type": "object", "required": ["url"], "properties": { "url": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "Label": {
+        "anyOf": [
+          { "type": "object", "properties": { "text": { "type": "string" }, "color": { "type": "string" } } },
+          {
+            "type": "object",
+            "properties": { "text": { "type": "string" }, "id": { "type": "string", "readOnly": true } },
+            "additionalProperties": false
+          }
         ]
       }
     },

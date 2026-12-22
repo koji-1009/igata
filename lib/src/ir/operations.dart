@@ -467,7 +467,7 @@ final class OperationReader(
       variantNames.add(name);
       decl.variants.add(
         VariantDecl(
-          name: name,
+          wrapper: name,
           type: m.type,
           shape: DecodeShape.any,
           at: content.child(m.mediaType).at,

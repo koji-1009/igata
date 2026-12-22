@@ -392,10 +392,9 @@ final class const DecodeShape({
 
 /// A variant of a union.
 final class VariantDecl({
-  /// The variant's name: the class, enum or union of [type] itself when
-  /// [direct], a wrapper of [type] otherwise. Renamed with the union where
-  /// that is (see `Lowering`).
-  required var String name,
+  /// The name of the class that holds a value of [type]; `null` where the
+  /// class, enum or union of [type] is the variant itself ([direct]).
+  required var String? wrapper,
 
   /// The value's type.
   required final DartType type,
@@ -411,11 +410,15 @@ final class VariantDecl({
 
   /// Whether the discriminator's `defaultMapping` names it.
   final bool discriminatorDefault = false,
-
+}) {
   /// Whether the class, enum or union of [type] implements the union
   /// itself.
-  final bool direct = false,
-});
+  bool get direct => wrapper == null;
+
+  /// The variant's name: the wrapper's, or that of the declaration of [type],
+  /// which may be renamed (see `Lowering`).
+  String get name => wrapper ?? (type as RefType).decl.name;
+}
 
 /// A sealed class for `oneOf` / `anyOf`.
 final class UnionDecl(
@@ -424,7 +427,7 @@ final class UnionDecl(
   super.at, {
 
   /// `oneOf` rather than `anyOf`.
-  required var bool exactlyOne,
+  required final bool exactlyOne,
 }) extends Decl {
   /// The variants, in the order of their members.
   final List<VariantDecl> variants = [];
