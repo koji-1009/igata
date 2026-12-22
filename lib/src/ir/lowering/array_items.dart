@@ -44,10 +44,30 @@ final class ArrayItems(
         when info.effectiveKinds & Kind.array != 0) {
       for (final keyword in array.unsaid) {
         if (array.said.contains(keyword.key)) continue;
-        if (analyzer.contains.lengthOnly(array, keyword)) continue;
+        if (_lengthOnly(info, array, keyword)) continue;
         _warnKeyword(analyzer.document.diagnostics, keyword);
       }
     }
+  }
+
+  /// Whether [keyword] says no more of [array], [info]'s, than a length
+  /// (`Contains.lengthOnly`), where a position that admits no value ends it, as
+  /// it ends its type.
+  bool _lengthOnly(Info info, ArrayFacet array, Node keyword) {
+    final end = array.prefix.indexWhere(
+      (p) => analyzer.meetNodes(info.node, p).isNever,
+    );
+    return analyzer.contains.lengthOnly(
+      end < 0
+          ? array
+          : ArrayFacet(
+              prefix: array.prefix.sublist(0, end),
+              closed: true,
+              minItems: array.minItems,
+              maxItems: array.maxItems,
+            ),
+      keyword,
+    );
   }
 
   /// The item at [index] of [info]'s arrays ([array]), of [schemas]: the
@@ -105,7 +125,7 @@ final class ArrayItems(
       final next = _oneMatch(info, current, c);
       if (next == null) return null;
       if (identical(next, current)) {
-        if (!analyzer.contains.lengthOnly(current, c)) {
+        if (!_lengthOnly(info, current, c)) {
           _warnKeyword(analyzer.document.diagnostics, c);
         }
         continue;

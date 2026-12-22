@@ -12,7 +12,7 @@
       "NotEmpty": { "description": "The empty array alone does not meet it: a length, which is no warning.", "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "integer" }, "contains": { "type": "string" }, "maxContains": 1 },
       "NoneMatches": { "description": "No item matches false: no array is admitted, which the type does not say.", "type": "array", "items": { "type": "integer" }, "contains": false },
       "NoSecond": { "description": "No item is second, so none is an integer: no array is admitted, which the type does not say.", "type": "array", "prefixItems": [{ "type": "string" }, false], "items": { "type": "integer" }, "contains": { "type": "integer" } },
-      "NoThird": { "description": "No item is third, as no value meets not with an empty schema.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "string" }, { "not": {} }], "items": { "type": "integer" }, "contains": { "type": "integer" } },
+      "NoThird": { "description": "No item is third, as no array has three items at least and two at most.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "string" }, { "type": "array", "minItems": 3, "maxItems": 2 }], "items": { "type": "integer" }, "contains": { "type": "integer" } },
       "Unmet": { "description": "None may match, and more than two.", "type": "array", "items": { "type": ["string", "integer"] }, "contains": { "type": "string" }, "maxContains": 2 },
       "Scoped": {
         "description": "An item is a string or an integer and contains asks for an integer: the same $dynamicRef reaches another schema.",
@@ -30,6 +30,22 @@
             }
           }
         }
+      },
+      "OneInteger": {
+        "$id": "https://example.com/one-integer",
+        "description": "Two items may be integers, and one alone may match.",
+        "$ref": "https://example.com/at-most-one",
+        "$defs": { "t": { "$dynamicAnchor": "T", "type": "integer" } }
+      },
+      "AtMostOne": {
+        "$id": "https://example.com/at-most-one",
+        "description": "No item is a boolean, which contains asks for here.",
+        "type": "array",
+        "items": { "type": ["string", "integer"] },
+        "contains": { "$dynamicRef": "#T" },
+        "minContains": 0,
+        "maxContains": 1,
+        "$defs": { "any": { "$dynamicAnchor": "T", "type": "boolean" } }
       }
     }
   }

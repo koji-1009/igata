@@ -29,8 +29,8 @@ final class Contains(
   Listing get _listing => refuter.listing;
 
   /// What the `contains` and `maxContains` that [facet] leaves to the
-  /// lowering ask, by key: the `contains`, and how many items match it, from
-  /// `minContains` to `maxContains`.
+  /// lowering ask, by key ([Document.scopedKey]): the `contains`, and how many
+  /// items match it, from `minContains` to `maxContains`.
   final _asked = <String, (Node contains, int min, int? max)>{};
 
   /// [own], the array the keywords of the schema [m] at [node] say, with
@@ -77,7 +77,7 @@ final class Contains(
       unsaid = [containsNode, if (max != null) node.child('maxContains')];
     }
     for (final keyword in contains.followedBy(unsaid)) {
-      _asked[keyword.key] = (containsNode, min, max);
+      _asked[document.scopedKey(keyword)] = (containsNode, min, max);
     }
     return ArrayFacet(
       items: own.items,
@@ -101,7 +101,7 @@ final class Contains(
   /// matching item at least, with no `maxContains` beside it: it is said in a
   /// closed tuple the parts it is met with make.
   bool once(Node keyword) {
-    final (_, min, max) = _asked[keyword.key]!;
+    final (_, min, max) = _asked[document.scopedKey(keyword)]!;
     return min == 1 && max == null;
   }
 
@@ -111,15 +111,11 @@ final class Contains(
   /// place. ([ItemCounts] tells it by what the items are, for an
   /// `unevaluatedItems`.) A `contains` says more where its `maxContains` does.
   bool lengthOnly(ArrayFacet array, Node keyword) {
-    final (contains, min, max) = _asked[keyword.key]!;
+    final (contains, min, max) = _asked[document.scopedKey(keyword)]!;
     final marks = [for (final p in array.prefix) _marked(p, contains)];
     final rest = array.closed ? false : _marked(array.items, contains);
     final shortest = array.minItems ?? 0;
-    // A place no value can be at ends the array before it.
-    final end = array.prefix.indexWhere(_noItem);
-    final longest = end < 0 || (array.maxItems ?? end) < end
-        ? array.maxItems
-        : end;
+    final longest = array.maxItems;
     // From which length on [count] items match in every array ([sure]) or
     // may in one; `null` where they do at none.
     int? lengthOf(int count, {required bool sure}) {
@@ -161,21 +157,6 @@ final class Contains(
           jsonEquals(s.value, contains.value),
     );
     return same ? true : _itemMark(schemas, contains);
-  }
-
-  /// Whether no value is an item that meets [schemas], where they say so: by
-  /// their kinds, which meet nowhere, or one of them alone.
-  bool _noItem(List<Node> schemas) =>
-      _itemKinds(schemas) == 0 ||
-      schemas.any((s) => refuter.admitted(s, const [])?.isEmpty ?? false);
-
-  /// The kinds an item that meets [schemas] is of, at most.
-  int _itemKinds(List<Node> schemas) {
-    var kinds = Kind.all;
-    for (final n in schemas) {
-      kinds &= _listing.kindsAtMost(n);
-    }
-    return kinds;
   }
 
   /// [a], the array facet of a schema whose parts are met, as the schemas
@@ -334,7 +315,10 @@ final class Contains(
     if (refuter.admitsEvery(contains)) return true;
     final s = document.enter(contains).map!;
     final kinds = _listing.kindsAtMost(contains);
-    final itemKinds = _itemKinds(schemas);
+    var itemKinds = Kind.all;
+    for (final n in schemas) {
+      itemKinds &= _listing.kindsAtMost(n);
+    }
     if (itemKinds & kinds == 0) return false;
     final kindOnly = s.keys.every((k) => k == 'type' || isAnnotation(k));
     if (kindOnly && itemKinds & ~kinds == 0) return true;

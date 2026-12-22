@@ -397,7 +397,7 @@ Otherwise a list does not say which items match, and `contains` is ignored with 
 
 - One that every array the other keywords admit meets says nothing, without a warning.
 - So does one that says no more than a length, which is not typed: every array of some lengths meets it, and none of the others does. `{ prefixItems: [{ type: string }], items: { type: integer }, contains: { type: string }, maxContains: 1 }` leaves out the empty array alone.
-- One that none of those arrays meets is warned of, as the type does not say so: `{ items: { type: integer }, contains: { type: string } }` is `List<int>`.
+- `{ items: { type: integer }, contains: { type: string } }`, which no array meets, is `List<int>` with the warning, as the type does not say so.
 
 Which of these it is, is told from the items by place (each of `prefixItems`, and those past them):
 
@@ -406,7 +406,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
   - its schema is that of the `contains`, keyword for keyword, and what they refer to is the same;
   - its schema lists its values, and the `contains` admits each.
 - None does where it is of no kind the `contains` admits, or its schema lists its values and the `contains` rejects each.
-- Of a `$ref` in the `contains`, only the kinds are read: `{ items: { type: string }, minItems: 1, contains: { $ref: Str } }` is warned of.
+- What the `contains` says by other schemas (a `$ref`, `allOf`, `anyOf`, `oneOf`, `if`, or those of a value's keys or items) is read for its kinds alone: `{ items: { type: string }, minItems: 1, contains: { $ref: Str } }` is warned of.
 - Under an `unevaluatedItems` it is told from the items by class too (each value they list, `null`, the booleans, each kind), within these limits:
   - at most six of the item schemas say more of an item than its kind (`minLength`);
   - the prefix is 30 items long at most, with 30 classes at most past it;
