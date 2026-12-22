@@ -126,12 +126,8 @@ final class Variants(
 
   /// What decoding checks of a value [info], a member of a union, admits
   /// in [view]: its kinds, the values it lists, and of an object the keys
-  /// it requires, fixes, allows and lacks. Of a union, those its members
-  /// have in common ([commonShape]).
+  /// it requires, fixes, allows and lacks.
   DecodeShape shape(Info info, View view) {
-    if (info.union case final union?) {
-      return commonShape([for (final v in union.variants) shape(v.info, view)]);
-    }
     final kinds = info.effectiveKinds & ~Kind.nul;
     final object = info.object;
     final literals = info.literals;
@@ -279,26 +275,18 @@ List<Variant> ofEachKind(Variant v) {
 }
 
 /// What every value one of [shapes] decodes has, the shapes of the
-/// members of a union that is a member of another: its kinds, and, of
-/// those that take objects, the keys each requires, the values each fixes
-/// alike, the keys none allows past those any does, and those each lacks.
-/// No values listed: members that only list values are one enum, not a
-/// union.
+/// variants of a union that is a variant of another: its kinds, the keys
+/// each requires, the values each fixes alike, the keys none allows past
+/// those any does, and those each lacks. No values listed: members that
+/// only list values are one enum, not a union.
 DecodeShape commonShape(List<DecodeShape> shapes) {
   var kinds = 0;
   Set<String>? required;
   Map<String, Object?>? fixed;
-  Set<String>? allowed;
+  Set<String>? allowed = {};
   Set<String>? forbidden;
   for (final s in shapes) {
     kinds |= s.kinds;
-    if (s.kinds & Kind.object == 0) continue;
-    final a = s.allowed;
-    allowed = required == null
-        ? a
-        : allowed == null || a == null
-        ? null
-        : {...allowed, ...a};
     required = required == null
         ? {...s.required}
         : required.intersection(s.required);
@@ -309,6 +297,8 @@ DecodeShape commonShape(List<DecodeShape> shapes) {
               if (s.fixed.containsKey(key) && jsonEquals(s.fixed[key], value))
                 key: value,
           };
+    final a = s.allowed;
+    allowed = allowed == null || a == null ? null : {...allowed, ...a};
     forbidden = forbidden == null
         ? {...s.forbidden}
         : forbidden.intersection(s.forbidden);
