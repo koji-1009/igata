@@ -190,15 +190,18 @@ final class Analyzer(
   /// met, in whatever order.
   Info meetNodes(Node at, List<Node> schemas) {
     if (schemas.isEmpty) return Info(node: at);
-    if (schemas.length == 1) return analyze(schemas.single);
-    final parts = [for (final s in schemas) analyze(s)];
-    final met = meet(at, parts);
+    // One met with itself is that schema.
+    final parts = {
+      for (final s in schemas) cacheKey(document.enter(s)): analyze(s),
+    };
+    if (parts.length == 1) return parts.values.single;
+    final met = meet(at, [...parts.values]);
     if (met.alias != null || met.meets != null) return met;
     final keys = {
-      for (var i = 0; i < parts.length; i++)
-        switch (parts[i].alias) {
+      for (final MapEntry(:key, value: part) in parts.entries)
+        switch (part.alias) {
           final alias? => cacheKey(alias),
-          null => cacheKey(document.enter(schemas[i])),
+          null => key,
         },
     };
     return met.copyWith(meets: (keys.toList()..sort()).join(' & '));
