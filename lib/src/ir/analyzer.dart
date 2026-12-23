@@ -903,13 +903,7 @@ final class Analyzer(
       for (final d in dropped) {
         final set = refuter.refuted(d.member, [node]);
         final narrowed = set == null ? null : restrict(left, set);
-        if (narrowed != null) {
-          left = narrowed;
-        } else if (left.admitsNull &&
-            _acceptance.acceptsAt(d.member, null) == true) {
-          // Where no Dart type says the rest, null still is in two.
-          left = withoutNull(left);
-        }
+        if (narrowed != null) left = narrowed;
       }
       if (!left.isNever) kept.add(Variant(v.member, left, keys: v.keys));
     }
