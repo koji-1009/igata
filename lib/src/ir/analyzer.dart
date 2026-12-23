@@ -2413,11 +2413,16 @@ final class Analyzer(
     if (union != null) return union.variants.any((v) => _adds(base, v.info));
     final ba = base.array;
     final tl = target.literals;
+    // Arrays the target lists that the base's lengths or `contains` leave out.
+    if (ba != null &&
+        tl != null &&
+        tl.any((v) => !ba.counts(v) || contains.rejects(ba, v))) {
+      return true;
+    }
     if (ba != null &&
         kinds & Kind.array != 0 &&
         target.array == null &&
         tl != null) {
-      // Listed arrays: what their lengths pass.
       if (ba.prefix.isNotEmpty ||
           ba.closed ||
           ba.items.isNotEmpty ||
@@ -2428,7 +2433,6 @@ final class Analyzer(
           ba.matchless) {
         return true;
       }
-      if (!tl.every(ba.counts)) return true;
     } else if (ba != null && kinds & Kind.array != 0) {
       final ta = target.array;
       if (ta == null) return true;
@@ -2592,10 +2596,12 @@ final class Analyzer(
   /// object facets do not admit ([_shapeAdmits]): arrays of more or fewer
   /// items than the counts `minItems` and `maxItems` say, and those a
   /// `contains` every item matches, `uniqueItems` or an `unevaluatedItems`
-  /// beside a `contains` give, or with an item its position does not admit;
-  /// objects without a key it requires, with one it forbids or closes the
-  /// object to, of more or fewer keys than it admits, or with a value its
-  /// property, pattern or `additionalProperties` does not admit.
+  /// beside a `contains` give, with more or fewer items matching a `contains`
+  /// than it asks, or with an item its position does not admit; objects
+  /// without a key it requires, with one it forbids or closes the object to
+  /// or its `propertyNames` rejects, of more or fewer keys than it admits, or
+  /// with a value its property, pattern or `additionalProperties` does not
+  /// admit.
   Info _counted(Info info) {
     final literals = info.literals;
     final array = info.array;
@@ -2687,6 +2693,7 @@ final class Analyzer(
       holders: ArrayFacet.joinNodes(a.holders, b.holders),
       branchHolders: ArrayFacet.joinNodes(a.branchHolders, b.branchHolders),
       unsaid: unsaid,
+      asked: [...a.asked, ...b.asked],
       said: {...a.said, ...b.said},
       anyOf: [...a.anyOf, ...b.anyOf],
       minItems: minItems,
@@ -2811,6 +2818,7 @@ final class Analyzer(
         holders: a.holders,
         branchHolders: a.branchHolders,
         unsaid: a.unsaid,
+        asked: a.asked,
         said: a.said,
         anyOf: a.anyOf,
         minItems: lengths.min > (a.minItems ?? 0) ? lengths.min : a.minItems,
@@ -2913,10 +2921,9 @@ final class Analyzer(
 
   /// Whether [info] may admit [value]: not one no Dart value holds
   /// ([inexact]), nor where its kinds or values leave it out, nor where it
-  /// is an object without a key [info] requires, with one it forbids, or
-  /// with a value its property does not admit; nor an array of a length it
-  /// does not admit, or with an item its position does not. A property or
-  /// item whose schemas cannot be read yet ([_readNow]) may admit any value.
+  /// is an object or an array its facets do not admit ([_shapeAdmits]). A
+  /// property or item whose schemas cannot be read yet ([_readNow]) may admit
+  /// any value.
   /// Its kinds are [kinds] where given (those a meet passes, of what says
   /// none: [restrict]).
   bool _mayAdmit(Info info, Object? value, {int? kinds}) {
@@ -2934,10 +2941,11 @@ final class Analyzer(
 
   /// Whether [value], an object or an array, is one the object and array
   /// facets of [info] may admit (see [_mayAdmit]): with the keys it
-  /// requires, none it forbids or closes the object to, as many as its
-  /// counts admit, and values its properties, patterns and
-  /// `additionalProperties` may admit; with as many items as it admits, each
-  /// one its position may admit. A value of another kind is.
+  /// requires, none it forbids or closes the object to or its
+  /// `propertyNames` rejects, as many as its counts admit, and values its
+  /// properties, patterns and `additionalProperties` may admit; with as many
+  /// items as it admits, as many of them matching each `contains` as it asks,
+  /// each one its position may admit. A value of another kind is.
   bool _shapeAdmits(Info info, Object? value) {
     final object = info.object;
     if (value is Map<String, Object?> && object != null) {
@@ -2945,6 +2953,11 @@ final class Analyzer(
       if (object.forbidden.any(value.containsKey)) return false;
       if (value.length < (object.minProperties ?? 0)) return false;
       if (object.maxProperties case final max? when value.length > max) {
+        return false;
+      }
+      if (object.names.any(
+        (n) => value.keys.any((key) => _acceptance.acceptsAt(n, key) == false),
+      )) {
         return false;
       }
       final allowed = object.allowed;
@@ -2977,6 +2990,7 @@ final class Analyzer(
       // the arrays out of [Info.effectiveKinds].
       if (value.length < (array.minItems ?? 0)) return false;
       if (array.maxItems case final max? when value.length > max) return false;
+      if (contains.rejects(array, value)) return false;
       for (var i = 0; i < value.length; i++) {
         final List<Node> schemas;
         if (i < array.prefix.length) {

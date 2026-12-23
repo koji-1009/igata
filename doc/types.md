@@ -422,8 +422,8 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 - `enum` and `const` list values. The values the schema's other keywords reject are left out, as are those its `allOf` members and the schemas its references reach reject. These keywords are read:
   - its kinds and `nullable`;
   - lengths: of a string counted in characters (`"😀"` is one); of an array its count of items, as `minItems`, `maxItems`, a `contains` every item matches, `uniqueItems` and an `unevaluatedItems: false` beside a `contains` bound it;
-  - the items of an array (`items`, `prefixItems`);
-  - the keys of an object (`required`, `minProperties`, `maxProperties`, `additionalProperties: false`, the keys the exclusion between `oneOf` members rules out) and their values (`properties`, `patternProperties`, `additionalProperties`);
+  - the items of an array (`items`, `prefixItems`), and how many of them match its `contains` (`minContains`, `maxContains`), which is warned of only where it is not decided for a value (for a pattern Dart cannot read, or an `unevaluatedItems` or `unevaluatedProperties` in it): `{ enum: [[1], [a]], contains: { type: string } }` lists `[a]` alone;
+  - the keys of an object (`required`, `minProperties`, `maxProperties`, `additionalProperties: false`, `propertyNames`, the keys the exclusion between `oneOf` members rules out) and their values (`properties`, `patternProperties`, `additionalProperties`);
   - `pattern`, an ECMA-262 pattern; one Dart cannot read leaves out nothing;
   - bounds and `multipleOf`, compared as decimals (`0.3` is a multiple of `0.1`).
 - A list left empty is `Never`. Values are compared by value: `1` and `1.0` are one value, objects whatever the order of their keys.

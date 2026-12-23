@@ -68,6 +68,11 @@ final class ArrayFacet({
   /// those left.
   final List<Node> unsaid = const [],
 
+  /// The `contains` an array it admits meets, one of each list at least (of
+  /// several `anyOf` members alike), whether a Dart type says them or not:
+  /// they are asked of the arrays a schema lists (`Contains.rejects`).
+  final List<List<Node>> asked = const [],
+
   /// Of the schema whose [unevaluated] it has: the `contains` and
   /// `maxContains` of its parts that no array its Dart type admits and it
   /// rejects is owed to, by key.
@@ -100,24 +105,37 @@ final class ArrayFacet({
   bool get evaluatesAll => items.isNotEmpty || closed || evaluatesRest;
 
   /// This facet with the [holders], [branchHolders], [unsaid] and [said] of
-  /// [other] too, which it is met with but adds nothing to.
-  ArrayFacet withHoldersOf(ArrayFacet other) => ArrayFacet(
-    items: items,
-    prefix: prefix,
-    closed: closed,
-    evaluatesRest: evaluatesRest,
-    unevaluated: unevaluated,
-    holders: joinNodes(holders, other.holders),
-    branchHolders: joinNodes(branchHolders, other.branchHolders),
-    unsaid: joinNodes(unsaid, other.unsaid),
-    said: other.said.isEmpty ? said : {...said, ...other.said},
-    anyOf: anyOf,
-    minItems: minItems,
-    maxItems: maxItems,
-    contains: contains,
-    within: within,
-    matchless: matchless,
-  );
+  /// [other] too, which it is met with but adds nothing to; where
+  /// [alternative], [other] is another member of an `anyOf`, and an array
+  /// meets what is [asked] by one of the two.
+  ArrayFacet withHoldersOf(ArrayFacet other, {bool alternative = false}) =>
+      ArrayFacet(
+        items: items,
+        prefix: prefix,
+        closed: closed,
+        evaluatesRest: evaluatesRest,
+        unevaluated: unevaluated,
+        holders: joinNodes(holders, other.holders),
+        branchHolders: joinNodes(branchHolders, other.branchHolders),
+        unsaid: joinNodes(unsaid, other.unsaid),
+        asked: alternative
+            ? [
+                // What the schema around the members asks is asked by both.
+                ...asked.where(other.asked.contains),
+                for (final a in asked)
+                  if (!other.asked.contains(a))
+                    for (final b in other.asked)
+                      if (!asked.contains(b)) [...a, ...b],
+              ]
+            : [...asked, ...other.asked],
+        said: other.said.isEmpty ? said : {...said, ...other.said},
+        anyOf: anyOf,
+        minItems: minItems,
+        maxItems: maxItems,
+        contains: contains,
+        within: within,
+        matchless: matchless,
+      );
 
   /// This facet with [others] among its [branchHolders].
   ArrayFacet withBranchHolders(List<Node> others) => ArrayFacet(
@@ -129,6 +147,7 @@ final class ArrayFacet({
     holders: holders,
     branchHolders: joinNodes(branchHolders, others),
     unsaid: unsaid,
+    asked: asked,
     said: said,
     anyOf: anyOf,
     minItems: minItems,

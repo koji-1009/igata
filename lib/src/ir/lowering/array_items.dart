@@ -32,7 +32,8 @@ final class ArrayItems(
 ) {
   /// Warns of the `contains` of the arrays of [info] no Dart type says, but
   /// those that say no more than a length (`Contains.lengthOnly`) and those an
-  /// `unevaluatedItems` around them leaves owed nothing; of a union, of those
+  /// `unevaluatedItems` around them leaves owed nothing, and those decided for
+  /// each value it lists; of a union, of those
   /// of its variants too, which a typedef of it met with them does not lower.
   void warnUnsaid(Info info) {
     if (info.union case final union?) {
@@ -44,6 +45,13 @@ final class ArrayItems(
         when info.effectiveKinds & Kind.array != 0) {
       for (final keyword in array.unsaid) {
         if (array.said.contains(keyword.key)) continue;
+        // Of the arrays it lists, those it rejects are left out.
+        if (info.literals?.every(
+              (v) => analyzer.contains.admits(keyword, v) != null,
+            ) ??
+            false) {
+          continue;
+        }
         if (_lengthOnly(info, array, keyword)) continue;
         _warnKeyword(analyzer.document.diagnostics, keyword);
       }

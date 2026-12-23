@@ -315,7 +315,7 @@ List<Variant> alikeArrays(List<Variant> variants) {
     out[i] = Variant(
       o.member,
       o.info.copyWith(
-        array: o.info.array!.withHoldersOf(v.info.array!),
+        array: o.info.array!.withHoldersOf(v.info.array!, alternative: true),
         meets: o.info.meets,
       ),
       keys: o.keys,

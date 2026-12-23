@@ -28,9 +28,9 @@ final class Contains(
 
   Listing get _listing => refuter.listing;
 
-  /// What the `contains` and `maxContains` that [facet] leaves to the
-  /// lowering ask, by key ([Document.scopedKey]): the `contains`, and how many
-  /// items match it, from `minContains` to `maxContains`.
+  /// What the `contains` and `maxContains` that [facet] reads ask, by key
+  /// ([Document.scopedKey]): the `contains`, and how many items match it, from
+  /// `minContains` to `maxContains`.
   final _asked = <String, (Node contains, int min, int? max)>{};
 
   /// [own], the array the keywords of the schema [m] at [node] say, with
@@ -76,7 +76,7 @@ final class Contains(
       // it, which the lowering warns where none does.
       unsaid = [containsNode, if (max != null) node.child('maxContains')];
     }
-    for (final keyword in contains.followedBy(unsaid)) {
+    for (final keyword in [containsNode, ...unsaid]) {
       _asked[document.scopedKey(keyword)] = (containsNode, min, max);
     }
     return ArrayFacet(
@@ -88,6 +88,9 @@ final class Contains(
       // It evaluates the items that match it, where one can.
       holders: evaluations.matchesItems(node) ? [node] : const [],
       unsaid: unsaid,
+      asked: [
+        [containsNode],
+      ],
       said: own.said,
       minItems: minItems,
       maxItems: maxItems,
@@ -103,6 +106,26 @@ final class Contains(
   bool once(Node keyword) {
     final (_, min, max) = _asked[document.scopedKey(keyword)]!;
     return min == 1 && max == null;
+  }
+
+  /// Whether [value], one a schema lists, meets none of the `contains` of one
+  /// of those [array] is asked of ([ArrayFacet.asked]).
+  bool rejects(ArrayFacet array, Object? value) =>
+      array.asked.any((any) => any.every((c) => admits(c, value) == false));
+
+  /// Whether as many items of [value], one a schema lists, match [keyword], a
+  /// `contains` or `maxContains`, as it asks; `null` where that is not decided.
+  /// A value that is no array passes it.
+  bool? admits(Node keyword, Object? value) {
+    if (value is! List<Object?>) return true;
+    final (contains, min, max) = _asked[document.scopedKey(keyword)]!;
+    final verdicts = [
+      for (final x in value) _acceptance.acceptsAt(contains, x),
+    ];
+    final least = verdicts.where((v) => v == true).length;
+    final most = verdicts.where((v) => v != false).length;
+    if (most < min || (max != null && least > max)) return false;
+    return least >= min && (max == null || most <= max) ? true : null;
   }
 
   /// Whether [keyword], a `contains` or `maxContains` of [array], says no more
@@ -224,6 +247,7 @@ final class Contains(
       closed: closed,
       evaluatesRest: true,
       unsaid: _withoutKeys(a.unsaid, a.said),
+      asked: a.asked,
       anyOf: anyOf,
       minItems: minItems,
       maxItems: maxItems,
