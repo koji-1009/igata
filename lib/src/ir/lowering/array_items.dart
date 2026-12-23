@@ -94,7 +94,9 @@ final class ArrayItems(
       // The same restriction of the same schema is one schema, reached
       // again inside itself.
       item = left.copyWith(
-        meets: '${analyzer.identity(item)} without ${within.at}',
+        meets: analyzer.madeOf([
+          item,
+        ], (of) => '${of.single} without ${within.at}'),
       );
     }
     for (final any in array.anyOf) {

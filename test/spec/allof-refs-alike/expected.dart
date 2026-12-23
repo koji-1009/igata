@@ -45,3 +45,49 @@ enum OddBytes {
   aB('a_b'),
   aB2('a b'),
 }
+
+class Product {
+  String? name;
+  Category? category;
+}
+
+class Category {
+  Category? parent;
+  num? rank;
+}
+
+class ProductBody {
+  String? name;
+  CategoryBody? category;
+}
+
+class CategoryBody {
+  CategoryBody? parent;
+  int? rank;
+}
+
+class Pound {
+  Pet? first;
+  List<Owner>? all;
+}
+
+class Pet {
+  List<String>? tags;
+  OwnerBody? owner;
+}
+
+class Owner {
+  List<String>? tags;
+  Pet? favorite;
+}
+
+typedef OwnerBody = Owner;
+
+typedef KennelBody = Pound;
+
+class Kennel {
+  Pet? first;
+  List<Object?>? all;
+}
+
+typedef PetBody = Pet;

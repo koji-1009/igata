@@ -86,7 +86,7 @@ final class ViewDifferences(
         _nodeOf[alias.key] = alias;
         return;
       }
-      final meets = info.meets;
+      final meets = info.meets?.key;
       if (meets == null ? !scanned.add(info) : !scannedMeets.add(meets)) {
         return;
       }
