@@ -38,9 +38,11 @@
           "contact": { "$ref": "#/components/schemas/Contact" },
           "expression": { "$ref": "#/components/schemas/Expression" },
           "block": { "$ref": "#/components/schemas/Block" },
-          "sign": { "$ref": "#/components/schemas/Sign" }
+          "sign": { "$ref": "#/components/schemas/Sign" },
+          "rate": { "$ref": "#/components/schemas/Rate" }
         }
       },
+      "Rate": { "anyOf": [{ "enum": [1.5, 2] }, { "type": "integer" }] },
       "Sign": {
         "anyOf": [
           { "type": "object", "required": ["kind"], "properties": { "kind": { "type": "string" }, "text": { "type": "string" } } },

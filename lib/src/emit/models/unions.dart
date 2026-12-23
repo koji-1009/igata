@@ -318,8 +318,11 @@ List<String> _checks(Codec codec, DecodeShape shape, int kind) {
         if (Kind.of(v) & kind != 0) v,
     ];
     if (ofKind.isNotEmpty) {
+      final values = ofKind.map(dartValue).join(', ');
+      // A constant set holds no double.
       checks.add(
-        'const <Object?>{${ofKind.map(dartValue).join(', ')}}.contains(json)',
+        'const <Object?>${ofKind.any((v) => v is double) ? '[$values]' : '{$values}'}'
+        '.contains(json)',
       );
     }
   }
