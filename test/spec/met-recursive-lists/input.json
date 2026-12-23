@@ -1,0 +1,26 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Rows": { "type": ["array", "string"], "items": { "$ref": "#/components/schemas/Rows" } },
+      "Cells": { "type": ["array", "integer"], "items": { "$ref": "#/components/schemas/Cells" } },
+      "Both": {
+        "description": "An item of both is both again: a list of itself.",
+        "allOf": [{ "$ref": "#/components/schemas/Rows" }, { "$ref": "#/components/schemas/Cells" }]
+      },
+      "First": {
+        "description": "No value is an item of X and Y past the first position, whose second would be a string and an integer.",
+        "allOf": [{ "$ref": "#/components/schemas/X" }, { "$ref": "#/components/schemas/Y" }]
+      },
+      "X": { "type": "array", "prefixItems": [{ "type": ["string", "integer"] }], "items": { "$ref": "#/components/schemas/U" } },
+      "Y": { "type": "array", "prefixItems": [{}], "items": { "$ref": "#/components/schemas/V" } },
+      "U": { "type": "array", "minItems": 2, "prefixItems": [{ "$ref": "#/components/schemas/T" }, { "type": "string" }] },
+      "V": { "type": "array", "minItems": 2, "prefixItems": [{}, { "type": "integer" }] },
+      "T": {
+        "description": "Nor of T, though it is reached while the items of First are met: its one item is the string it contains.",
+        "allOf": [{ "$ref": "#/components/schemas/X" }, { "$ref": "#/components/schemas/Y" }, { "contains": { "type": "string" } }]
+      }
+    }
+  }
+}

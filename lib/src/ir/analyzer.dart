@@ -94,6 +94,9 @@ final class Analyzer(
   /// The pairs [_adds] is comparing.
   final Set<String> _comparing = {};
 
+  /// What [_meetNowhere] is meeting.
+  final Set<String> _meeting = {};
+
   /// While [speculate] runs: how to take back what [analyze] and [_decide]
   /// keep, in order.
   List<void Function()>? _undo;
@@ -522,10 +525,10 @@ final class Analyzer(
   }
 
   /// The value of a property or item [read] reads, of the schema being read
-  /// (in [restrict], [_mayAdmit], [_adds], [_keysAdmitNone] or [_valueAt]):
-  /// `null` where it cannot be read yet, as it reaches that schema (`next`
-  /// of `Node: { properties: { next: { $ref: Node } } }`), or meets an
-  /// error, which is reported where it is read again.
+  /// (in [restrict], [_mayAdmit], [_adds], [_keysAdmitNone], [_meetNowhere]
+  /// or [_valueAt]): `null` where it cannot be read yet, as it reaches that
+  /// schema (`next` of `Node: { properties: { next: { $ref: Node } } }`), or
+  /// meets an error, which is reported where it is read again.
   Info? _readNow(Info Function() read) {
     try {
       return read();
@@ -2581,16 +2584,17 @@ final class Analyzer(
     var closed = a.closed || b.closed;
     var items = [...a.items, ...b.items];
     // Items of both that meet nowhere admit no item past the prefix.
-    bool none(List<Node> schemas) =>
-        _readNow(() => meetNodes(schemas.first, schemas))?.isNever ?? false;
-    if (!closed && a.items.isNotEmpty && b.items.isNotEmpty && none(items)) {
+    if (!closed &&
+        a.items.isNotEmpty &&
+        b.items.isNotEmpty &&
+        _meetNowhere(items)) {
       items = [];
       closed = true;
     }
     // Nor past a position whose schemas meet nowhere.
     var maxItems = atMost(a.maxItems, b.maxItems);
     for (var i = 0; i < prefix.length; i++) {
-      if (prefix[i].length > 1 && none(prefix[i])) {
+      if (prefix[i].length > 1 && _meetNowhere(prefix[i])) {
         maxItems = atMost(maxItems, i);
         break;
       }
@@ -2630,6 +2634,23 @@ final class Analyzer(
       within: [...a.within, ...b.within],
       matchless: matchless,
     );
+  }
+
+  /// Whether [schemas], those two arrays met give an item, admit no value
+  /// together. Of those being met already while the same schemas are read, as
+  /// the items of two arrays of themselves are, that is not known yet: they
+  /// may admit one.
+  bool _meetNowhere(List<Node> schemas) {
+    final keys = {for (final s in schemas) cacheKey(document.enter(s))};
+    // A schema read inside is kept as it is read, so it asks for itself.
+    final met = [..._stack, (keys.toList()..sort()).join(' & ')].join(' ');
+    if (!_meeting.add(met)) return false;
+    try {
+      return _readNow(() => meetNodes(schemas.first, schemas))?.isNever ??
+          false;
+    } finally {
+      _meeting.remove(met);
+    }
   }
 
   // A schema kept to the values of a [ValueSet] ([restrict]), and whether it
