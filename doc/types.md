@@ -50,6 +50,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
   - Otherwise it is `Object?` (`{ minItems: 1 }`, `{ minLength: 1 }`, `{ patternProperties: { "^x-": { type: string } } }`).
   - Where no object passes the object keywords, the other kinds are left (`{ required: [a], maxProperties: 0 }` is `List<Object?>`, `String`, `num`, `bool` or `null`).
 - Next to a `type`, the keywords of the kinds it does not name ask nothing: `{ type: string, allOf: [{ minItems: 1 }] }` is `String`. So do those of the schemas its `allOf` members and references reach: with `Sized: { minItems: 1 }`, `{ type: [array, object], properties: { flag: { type: boolean } }, $ref: Sized }` is a class or `List<Object?>`.
+- Where several parts give a value the same schema, and nothing more, its class or union is that schema's. With `Report: { type: object, additionalProperties: { type: object, properties: { count: { type: integer } } } }`, `Totals: { allOf: [{ $ref: Report }], required: [total] }` and `Averages: { allOf: [{ $ref: Report }], required: [average] }`, each value of `Summary: { allOf: [{ $ref: Totals }, { $ref: Averages }] }` is a `ReportValue`.
 - A `type` JSON Schema does not have (Swagger 2.0's `file`) says nothing: the schema admits what its other keywords say.
 - `discriminator` does not change what a schema accepts (OpenAPI 3.0.4 / 3.1.1). It only tells decoding which member to try (see [Decoding unions](#decoding-unions)), and does not make a union of an `allOf` base.
 - Beside `oneOf` or `anyOf`, a `discriminator` is an error, as OpenAPI requires otherwise, where:
@@ -476,6 +477,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 - A named union reached inside itself is not declared yet then, so a union there that has it as a member has a variant that holds it: `RichText: { oneOf: [{ type: string }, { type: array, items: { anyOf: [{ $ref: Link }, { $ref: RichText }] } }] }` makes `LinkOrRichText` of `Link` and `LinkOrRichTextRichText`, whose `value` is a `RichText`.
 - A union that has the `typedef` it is in as a member is named by where it is, not by its members, and serves no other: `Lines: { type: array, items: { anyOf: [{ type: string }, { $ref: Lines }] } }` is `typedef Lines = List<LinesItem>;`, with `LinesItemString` and `LinesItemLines`.
 - A schema without `type` that says of its items or values only that they are of the schema itself says nothing of any value: `Folders: { additionalProperties: { $ref: Folders } }` is `Object?`.
+- The schemas that a property, an item or the value of another key meets make one type where a value inside it meets them again, in whatever order. Of `Question: { type: object, properties: { text: { type: string }, next: { $ref: Answer } } }` and `Answer: { type: object, properties: { score: { type: integer }, next: { $ref: Question } } }`, `Exchange: { allOf: [{ $ref: Question }, { $ref: Answer }] }` has an `ExchangeNext? next`, whose own `next` is an `ExchangeNext?` too.
 
 ### Keywords next to `$ref`
 

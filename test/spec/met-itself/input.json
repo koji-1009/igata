@@ -1,0 +1,18 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Report": {
+        "type": "object",
+        "additionalProperties": { "type": "object", "properties": { "count": { "type": "integer" } } }
+      },
+      "Totals": { "allOf": [{ "$ref": "#/components/schemas/Report" }], "required": ["total"] },
+      "Averages": { "allOf": [{ "$ref": "#/components/schemas/Report" }], "required": ["average"] },
+      "Summary": {
+        "description": "Both have the values of Report: that schema met with itself is it.",
+        "allOf": [{ "$ref": "#/components/schemas/Totals" }, { "$ref": "#/components/schemas/Averages" }]
+      }
+    }
+  }
+}
