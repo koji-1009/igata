@@ -101,13 +101,18 @@ final class Analyzer(
   /// keep, in order.
   List<void Function()>? _undo;
 
+  /// What [analyze] read last in [speculate], by key ([cacheKey]): taken
+  /// back, a schema is not read again where it is needed again in the same
+  /// place ([_place]), but what reading it changed is made again.
+  final Map<String, _Reading> _readings = {};
+
   OasVersion get _version => document.version;
 
   Diagnostics get _diagnostics => document.diagnostics;
 
-  /// [body]'s result, with what it leaves behind taken back: the schemas it
-  /// reads are read again where they are needed, and what that warns of is
-  /// warned of then.
+  /// [body]'s result, with what it leaves behind taken back: what reading a
+  /// schema warns of is warned of where the schema is needed again
+  /// ([_readings]).
   T speculate<T>(T Function() body) {
     final outer = _undo;
     final undo = _undo = [];
@@ -130,21 +135,71 @@ final class Analyzer(
     final entered = document.enter(node);
     final key = cacheKey(entered);
     final cached = _cache[key];
-    if (cached != null) return cached;
+    final known = _readings[key];
+    if (cached != null) {
+      if (known != null) _reached(key, known);
+      return cached;
+    }
+    final made = _diagnostics.made;
+    final place = known == null && made == null ? '' : _place;
+    if (known != null && known.place == place) {
+      _again(key, known);
+      _reached(key, known);
+      return known.info;
+    }
     _references.check(entered);
     final at = _stack.indexOf(entered.key);
     if (at >= 0) {
       throw cycleError(entered, [..._stack.sublist(at), entered.key]);
     }
+    final before = made?.length ?? 0;
     _stack.add(entered.key);
     try {
       final info = _read(entered);
-      _cache[key] = info;
-      _undo?.add(() => _cache.remove(key));
+      _keep(key, info);
+      if (made == null) {
+        _readings.remove(key);
+      } else {
+        final own = made.sublist(before);
+        made.length = before;
+        _reached(key, _readings[key] = _Reading(info, own, place));
+      }
       return info;
     } finally {
       _stack.removeLast();
     }
+  }
+
+  /// Where a schema is read: the schemas being read, which it cannot read, and
+  /// what is being compared and met. What was read before it can matter too,
+  /// where schemas refer to each other; that is not told apart.
+  String get _place => [..._stack, ..._comparing, ..._meeting].join('\n');
+
+  void _keep(String key, Info info) {
+    _cache[key] = info;
+    _undo?.add(() => _cache.remove(key));
+  }
+
+  /// Makes what reading [key] changed again, where it is taken back.
+  void _again(String key, _Reading reading) {
+    if (_cache.containsKey(key)) return;
+    final outer = _diagnostics.made;
+    _diagnostics.made = null;
+    for (final change in reading.made) {
+      change();
+    }
+    _diagnostics.made = outer;
+    _keep(key, reading.info);
+  }
+
+  /// Keeps that what is being read needs [key], read as [reading].
+  void _reached(String key, _Reading reading) =>
+      _diagnostics.made?.add(() => _again(key, reading));
+
+  /// Makes [change], and keeps how to make it again with what is being read.
+  void _make(void Function() change) {
+    _diagnostics.made?.add(change);
+    change();
   }
 
   /// The key [analyze] keeps what [node] admits by: its location, and the
@@ -1035,8 +1090,10 @@ final class Analyzer(
     // A schema is read once, where [analyze] has not kept it: none were
     // kept for it before a read that is undone.
     if (left.isNotEmpty) {
-      _unread[key] = left;
-      _undo?.add(() => _unread.remove(key));
+      _make(() {
+        _unread[key] = left;
+        _undo?.add(() => _unread.remove(key));
+      });
     }
     return met;
   }
@@ -1552,7 +1609,9 @@ final class Analyzer(
   /// Keeps that the `not` of the schema at [node] is ignored there.
   void _notIgnored(Node node) {
     final key = cacheKey(node);
-    if (_notIgnoredAt.add(key)) _undo?.add(() => _notIgnoredAt.remove(key));
+    _make(() {
+      if (_notIgnoredAt.add(key)) _undo?.add(() => _notIgnoredAt.remove(key));
+    });
   }
 
   /// [result], what the schema at [node] admits, with the `not` of the
@@ -1626,8 +1685,10 @@ final class Analyzer(
     }
     if (left.isNotEmpty) {
       final key = cacheKey(node);
-      _ignoredNots[key] = left;
-      _undo?.add(() => _ignoredNots.remove(key));
+      _make(() {
+        _ignoredNots[key] = left;
+        _undo?.add(() => _ignoredNots.remove(key));
+      });
     }
     return result;
   }
@@ -2936,6 +2997,18 @@ final class Analyzer(
 
 /// The location of member [token] of [node], as reported.
 String childAt(Node node, String token) => node.child(token).at;
+
+/// A schema read in [Analyzer.speculate].
+final class const _Reading(
+  /// What it admits.
+  final Info info,
+
+  /// How to make again each change reading it made, in order.
+  final List<void Function()> made,
+
+  /// Where it was read ([Analyzer._place]).
+  final String place,
+);
 
 /// Whether the schema at [c] is the schema at [node] or in it: not one a
 /// reference reaches, whose own type is another.

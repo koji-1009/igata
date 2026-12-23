@@ -44,6 +44,10 @@ final class Diagnostics {
   /// While [undone] runs: how to take back each change, in order.
   List<void Function()>? _undo;
 
+  /// While [undone] runs: how to make each change again, in order
+  /// (`Analyzer.analyze`).
+  List<void Function()>? made;
+
   /// The declaration being read or written, by its place among them: the
   /// diagnostics added then are of it ([order]).
   int declaration = 0;
@@ -89,8 +93,16 @@ final class Diagnostics {
     sort(infos);
   }
 
+  /// Keeps how to make [change] again ([made]).
+  void _make(
+    void Function(String at, String message) change,
+    String at,
+    String message,
+  ) => made?.add(() => change(at, message));
+
   /// Adds a warning once, in its turn: [turn], where that was taken for it.
   void warn(String at, String message, {(int, int)? turn}) {
+    _make(warn, at, message);
     final d = Diagnostic(at, message);
     if (!_seen.add(d)) return;
     _turns[d] = turn ?? this.turn();
@@ -104,6 +116,7 @@ final class Diagnostics {
   /// Takes back a warning added before, where what it said is not so after
   /// all: the schema around the part it is of says it.
   void retract(String at, String message) {
+    _make(retract, at, message);
     final i = warnings.indexOf(Diagnostic(at, message));
     final d = warnings.removeAt(i);
     _seen.remove(d);
@@ -115,6 +128,7 @@ final class Diagnostics {
 
   /// Adds a note once.
   void info(String at, String message) {
+    _make(info, at, message);
     final key = Diagnostic('$at\u0000info', message);
     if (!_seen.add(key)) return;
     final d = Diagnostic(at, message);
@@ -153,11 +167,14 @@ final class Diagnostics {
   /// what it reads is said where it is read again.
   T undone<T>(T Function() body) {
     final outer = _undo;
+    final outerMade = made;
     final undo = _undo = [];
+    made = [];
     try {
       return body();
     } finally {
       _undo = outer;
+      made = outerMade;
       for (final u in undo.reversed) {
         u();
       }
