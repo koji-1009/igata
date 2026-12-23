@@ -207,6 +207,13 @@ void main() {
       );
     });
 
+    test('by the numbers it lists, with a fraction or without', () {
+      expect(decode('{"rate": 1.5}').rate, RateNum.$1_5);
+      expect(decode('{"rate": 2}').rate, RateNum.$2);
+      expect(decode('{"rate": 2.0}').rate, RateNum.$2);
+      expect(decode('{"rate": 3}').rate, const RateInt(3));
+    });
+
     test('by the keys its counts leave', () {
       expect(
         decode('{"counted": {"a": "x"}}').counted,
