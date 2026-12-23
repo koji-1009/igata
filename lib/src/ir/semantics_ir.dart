@@ -83,6 +83,17 @@ final class const MemberKeys(
   final String? beside,
 });
 
+/// What several schemas met into one are known by ([Info.meets]).
+final class const Meets(
+  /// The same for every meet of them, in whatever order: the lowering knows
+  /// by it one reached again inside itself.
+  final String key,
+
+  /// The same for those met in one order alone, which is that of the fields,
+  /// the members and the references they have.
+  final String inOrder,
+);
+
 /// The normalized reading of a schema.
 final class Info({
   /// The schema it reads (the first one, for a met schema).
@@ -144,10 +155,8 @@ final class Info({
   final bool constraint = false,
 
   /// What it meets, where it is the schemas of one property or item met
-  /// into one (`Analyzer.meetNodes`): a key the same for every meet of
-  /// them, in whatever order, by which the lowering knows one reached again
-  /// inside itself.
-  final String? meets,
+  /// into one (`Analyzer.meetNodes`).
+  final Meets? meets,
 
   /// Whether its keywords for values of one kind (bounds, lengths,
   /// `pattern`, `multipleOf`), its own and those of the schemas met with it,
@@ -215,7 +224,7 @@ final class Info({
     bool? readOnly,
     bool? writeOnly,
     bool? constraint,
-    String? meets,
+    Meets? meets,
     bool Function(Object?)? admits,
   }) => Info(
     node: node ?? this.node,

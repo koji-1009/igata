@@ -1,0 +1,106 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Resource": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } },
+      "Named": { "type": "object", "properties": { "name": { "type": "string" } } },
+      "Country": {
+        "description": "Each place says more than Resource and Named, its bases, do, which is seen in no more time for the places it refers to, however they refer to each other.",
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "regions": { "type": "array", "items": { "$ref": "#/components/schemas/Region" } } } }
+        ]
+      },
+      "Region": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "country": { "$ref": "#/components/schemas/Country" }, "cities": { "type": "array", "items": { "$ref": "#/components/schemas/City" } } } }
+        ]
+      },
+      "City": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "region": { "$ref": "#/components/schemas/Region" }, "districts": { "type": "array", "items": { "$ref": "#/components/schemas/District" } } } }
+        ]
+      },
+      "District": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "city": { "$ref": "#/components/schemas/City" }, "streets": { "type": "array", "items": { "$ref": "#/components/schemas/Street" } } } }
+        ]
+      },
+      "Street": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "district": { "$ref": "#/components/schemas/District" }, "buildings": { "type": "array", "items": { "$ref": "#/components/schemas/Building" } } } }
+        ]
+      },
+      "Building": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Resource" },
+          { "$ref": "#/components/schemas/Named" },
+          { "properties": { "street": { "$ref": "#/components/schemas/Street" } } }
+        ]
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "first": { "$ref": "#/components/schemas/Item" },
+          "last": { "$ref": "#/components/schemas/Item" },
+          "best": { "$ref": "#/components/schemas/Item" }
+        }
+      },
+      "Artist": {
+        "type": "object",
+        "properties": {
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "name": { "type": "string" },
+          "first": { "$ref": "#/components/schemas/Album" },
+          "last": { "$ref": "#/components/schemas/Album" },
+          "best": { "$ref": "#/components/schemas/Album" }
+        }
+      },
+      "Album": {
+        "type": "object",
+        "properties": {
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "title": { "type": "string" },
+          "first": { "$ref": "#/components/schemas/Track" },
+          "last": { "$ref": "#/components/schemas/Track" },
+          "best": { "$ref": "#/components/schemas/Track" }
+        }
+      },
+      "Track": {
+        "type": "object",
+        "properties": {
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "seconds": { "type": "integer" },
+          "first": { "$ref": "#/components/schemas/Cover" },
+          "last": { "$ref": "#/components/schemas/Cover" },
+          "best": { "$ref": "#/components/schemas/Cover" }
+        }
+      },
+      "Cover": {
+        "type": "object",
+        "properties": {
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "year": { "type": "integer" },
+          "first": { "$ref": "#/components/schemas/Artist" },
+          "last": { "$ref": "#/components/schemas/Artist" },
+          "best": { "$ref": "#/components/schemas/Artist" }
+        }
+      },
+      "ArtistItem": {
+        "description": "Item says no more of an artist, nor of what it refers to, than they do.",
+        "allOf": [{ "$ref": "#/components/schemas/Artist" }, { "$ref": "#/components/schemas/Item" }]
+      }
+    }
+  }
+}

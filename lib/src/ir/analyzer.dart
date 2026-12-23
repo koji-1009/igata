@@ -163,7 +163,9 @@ final class Analyzer(
     for (final (set, at) in facet.within) {
       final left = restrict(info, set);
       if (left == null || identical(left, info)) continue;
-      info = left.copyWith(meets: '${identity(info)} within ${at.at}');
+      info = left.copyWith(
+        meets: madeOf([info], (of) => '${of.single} within ${at.at}'),
+      );
     }
     return info;
   }
@@ -174,8 +176,9 @@ final class Analyzer(
       for (final p in parts) Variant(_facetNode(p), propertyInfo(p)),
     ];
     return unionInfo(_facetNode(facet), variants, true, null).copyWith(
-      meets:
-          'one of ${[for (final v in variants) identity(v.info)].join(' | ')}',
+      meets: madeOf([
+        for (final v in variants) v.info,
+      ], (of) => 'one of ${of.join(' | ')}'),
     );
   }
 
@@ -187,7 +190,7 @@ final class Analyzer(
 
   /// The schemas of one property or item, met. A meet of several is known
   /// by what it meets ([Info.meets]), each once: the same wherever they are
-  /// met, in whatever order.
+  /// met.
   Info meetNodes(Node at, List<Node> schemas) {
     if (schemas.isEmpty) return Info(node: at);
     // One met with itself is that schema.
@@ -204,8 +207,16 @@ final class Analyzer(
           null => key,
         },
     };
-    return met.copyWith(meets: (keys.toList()..sort()).join(' & '));
+    return met.copyWith(
+      meets: Meets((keys.toList()..sort()).join(' & '), keys.join(' & ')),
+    );
   }
+
+  /// What a schema made of [infos] is known by: [key] of what each is.
+  Meets madeOf(List<Info> infos, String Function(List<String> of) key) => Meets(
+    key([for (final i in infos) identity(i)]),
+    key([for (final i in infos) identity(i, inOrder: true)]),
+  );
 
   /// An item of [item], [at]'s, that matches one of [alternatives] (each
   /// the schemas it meets) at least (see [ItemsAnyOf]). Known by what it
@@ -227,16 +238,20 @@ final class Analyzer(
       passes: variants.every((v) => !says(v.info)),
     );
     return meet(at, [item, any]).copyWith(
-      meets:
-          '${identity(item)} & any of '
-          '${[for (final alt in alternatives) key(alt)].join(' | ')}',
+      meets: madeOf(
+        [item],
+        (of) =>
+            '${of.single} & any of '
+            '${[for (final alt in alternatives) key(alt)].join(' | ')}',
+      ),
     );
   }
 
-  /// What [info] is the schema of, as a key.
-  String identity(Info info) => switch (info) {
+  /// What [info] is the schema of, as a key: that of several schemas met is
+  /// the same in whatever order they are, but where [inOrder].
+  String identity(Info info, {bool inOrder = false}) => switch (info) {
     Info(alias: final alias?) => cacheKey(alias),
-    Info(meets: final meets?) => meets,
+    Info(meets: final meets?) => inOrder ? meets.inOrder : meets.key,
     _ => cacheKey(info.node),
   };
 

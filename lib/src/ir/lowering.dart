@@ -107,17 +107,24 @@ final class Lowering {
   new(this.analyzer, this.types, {this.reservedFields = reservedMembers})
     : _apart = false,
       _withoutFields = false,
-      _comparing = {},
+      _refAt = {},
+      _toCompare = {},
+      _memberOf = Expando(),
+      _saying = {},
       _views = ViewDifferences(analyzer, ObjectKeys(analyzer));
 
-  /// A lowering of [real]'s schemas apart from it, for [_isTargetType] and
+  /// A lowering of [real]'s schemas apart from it, for [_likeAt] and
   /// [_says]: with its names, and none of its declarations.
   new _apart(Lowering real, {this._withoutFields = false})
     : analyzer = real.analyzer,
       types = NameAllocator(),
       reservedFields = real.reservedFields,
       _apart = true,
-      _comparing = real._comparing,
+      _refAt = real._refAt,
+      _toCompare = real._toCompare,
+      _memberOf = real._memberOf,
+      // What it lowers for a comparison is no part of what [real] asks.
+      _saying = _withoutFields ? real._saying : {},
       _views = real._views.copy() {
     _names.addAll(real._names);
     _namedNodes.addAll(real._namedNodes);
@@ -147,8 +154,21 @@ final class Lowering {
   /// Whether the classes it declares are left without their fields.
   final bool _withoutFields;
 
-  /// The comparisons [_isTargetType] and [_says] are making, as keys.
-  final Set<String> _comparing;
+  /// Which reference each schema that meets some is ([_sameRef]), by [_keyOf]
+  /// and view: its position in [Info.refs], or their number where it is none.
+  final Map<String, int> _refAt;
+
+  /// The schemas to compare ([_compare]), each with the view it is lowered
+  /// in, by their keys in [_refAt].
+  final Map<String, (Info, View)> _toCompare;
+
+  /// The union each [Info] lowered as a member of one is of, and which of its
+  /// members it is: several may be made of one schema (its kinds, the sides
+  /// of its `if`).
+  final Expando<(Info, int)> _memberOf;
+
+  /// What [_says] is asking, as keys.
+  final Set<String> _saying;
 
   /// The analyzer.
   final Analyzer analyzer;
@@ -630,11 +650,17 @@ final class Lowering {
     View.write: Map.identity(),
   };
 
+  /// What is lowered apart ([Lowering._apart]) of the schemas in [_toCompare]
+  /// that [Info.meets] tells, by their keys there. Each may yet be found to
+  /// be one of its references, so it is lowered once, not at each place that
+  /// has it.
+  final Map<String, _Slot> _undecided = {};
+
   /// [info] lowered with a guard: reached again inside itself, it refers
   /// to the declaration made for it.
   DartType _guarded(Info info, View view, TypeName hint) {
     final origin = _origin[info] ?? info;
-    final meets = origin.meets;
+    final meets = origin.meets?.key;
     // A schema as it reads itself (not several met into one, nor one read
     // in another's place) has one type wherever it is reached: inline, or
     // by a `$ref` to it.
@@ -647,8 +673,11 @@ final class Lowering {
       return nullableAs(type, info.admitsNull);
     }
     final byMeets = '${view.name} $meets';
+    final key = '${_keyOf(info)} ${view.name}';
     final open = _openInfos[view]!;
-    final known = meets == null ? open[origin] : _openMeets[byMeets];
+    final known = meets == null
+        ? open[origin]
+        : _openMeets[byMeets] ?? _undecided[key];
     if (known != null) {
       return nullableAs(_again(known, info, info.node.at), info.admitsNull);
     }
@@ -673,6 +702,7 @@ final class Lowering {
         open.remove(origin);
       } else {
         _openMeets.remove(byMeets);
+        if (_toCompare.containsKey(key)) _undecided[key] = slot;
       }
     }
   }
@@ -853,7 +883,7 @@ final class Lowering {
     DartType any,
   ) {
     final key = '${analyzer.identity(info)} $kind ${view.name}';
-    if (!_comparing.add(key)) return false;
+    if (!_saying.add(key)) return false;
     try {
       return analyzer.speculate(() {
         final type = lower(
@@ -863,7 +893,7 @@ final class Lowering {
         return !sameType(type, any, {});
       });
     } finally {
-      _comparing.remove(key);
+      _saying.remove(key);
     }
   }
 
@@ -873,51 +903,85 @@ final class Lowering {
   /// `null` where there is none.
   Node? _sameRef(Info info, View view) {
     if (info.refs.isEmpty) return null;
-    final known = _refsOf[view]!;
-    if (known.containsKey(info)) return known[info];
-    Node? found;
-    for (final ref in info.refs) {
-      if (_isTargetType(info, ref, view)) {
-        found = ref;
-        break;
+    final key = '${_keyOf(info)} ${view.name}';
+    if (!_refAt.containsKey(key)) {
+      final comparing = _toCompare.isNotEmpty;
+      _toCompare.remove(key);
+      _toCompare[key] = (info, view);
+      // Reached while another is compared, this one is compared first, and
+      // then that one again.
+      if (comparing) return null;
+      _compare();
+    }
+    return info.refs.elementAtOrNull(_refAt[key]!);
+  }
+
+  /// Finds which of its references each schema in [_toCompare] is, and each
+  /// that meets some and is reached from one of them ([_refAt]). The type of
+  /// a schema depends on which references those it reaches are, so the last
+  /// one reached is compared first. A schema that reaches itself is none of
+  /// its references there until it is found to be one; then all are compared
+  /// again, as more may be alike, or fewer.
+  void _compare() {
+    analyzer.speculate(() {
+      final compared = <(String, Info, View)>[];
+      while (_toCompare.isNotEmpty) {
+        final MapEntry(:key, value: (info, view)) = _toCompare.entries.last;
+        _refAt[key] = info.refs.length;
+        final at = _likeAt(info, view);
+        // It reached others, and is compared again after them.
+        if (_toCompare.keys.last != key) continue;
+        _refAt[key] = at;
+        compared.add((key, info, view));
+        _toCompare.remove(key);
       }
-    }
-    return known[info] = found;
-  }
-
-  /// What [_sameRef] found, by view.
-  final Map<View, Map<Info, Node?>> _refsOf = {
-    View.read: Map.identity(),
-    View.write: Map.identity(),
-  };
-
-  /// Whether the type of [info] in [view] is that of the schema [ref] but
-  /// for `null`: each lowered apart ([Lowering._apart]), with what that
-  /// reads and says taken back. Where [info] is typed wider than it says
-  /// (a note at it: the rest of a list closed, its positions differ), it is
-  /// not: it is where the note is. Compared again inside the comparison, it
-  /// is not.
-  bool _isTargetType(Info info, Node ref, View view) {
-    final key = '${analyzer.identity(info)} ${ref.key} ${view.name}';
-    if (!_comparing.add(key)) return false;
-    try {
-      return analyzer.speculate(() {
-        final apart = Lowering._apart(this);
-        final own = apart._inline(
-          info.copyWith(refs: const []),
-          view,
-          _ownName,
-        );
-        if (_diagnostics.infos.any((d) => d.at == info.node.at)) {
-          return false;
+      // One found not to be the reference it was found to be only moves on to
+      // a later one, or to none, so that this ends.
+      final refuted = <String>{};
+      bool found;
+      do {
+        found = false;
+        for (final (key, info, view) in compared) {
+          final at = _refAt[key]!;
+          final like = _likeAt(info, view);
+          if (like == at || like < at && refuted.contains(key)) continue;
+          if (like > at) refuted.add(key);
+          _refAt[key] = like;
+          found = true;
         }
-        final target = apart._viaTarget(ref, view, _ownName);
-        return sameType(own.nonNull, target.nonNull, {});
-      });
-    } finally {
-      _comparing.remove(key);
-    }
+      } while (found);
+    });
   }
+
+  /// The position in [Info.refs] of the first reference whose target's type
+  /// in [view] is the one the parts of [info] say, but for `null`; their
+  /// number where there is none. All are lowered apart ([Lowering._apart]),
+  /// with what that says taken back. Where [info] is typed wider than it says
+  /// (a note at it: the rest of a list closed, its positions differ), there
+  /// is none: it is where the note is.
+  int _likeAt(Info info, View view) {
+    final none = info.refs.length;
+    final parts = info.copyWith(refs: const []);
+    _memberOf[parts] = _memberOf[info];
+    final apart = Lowering._apart(this);
+    return _diagnostics.undone(() {
+      final own = apart._inline(parts, view, _ownName);
+      if (_diagnostics.infos.any((d) => d.at == info.node.at)) return none;
+      for (final (i, ref) in info.refs.indexed) {
+        final target = apart._viaTarget(ref, view, _ownName);
+        if (sameType(own.nonNull, target.nonNull, {})) return i;
+      }
+      return none;
+    });
+  }
+
+  /// What tells [info] from other schemas: the schema it is
+  /// (`Analyzer.identity`), or its place in the union it is lowered in
+  /// ([_memberOf]).
+  String _keyOf(Info info) => switch (_memberOf[info]) {
+    (final union, final i) => '${_keyOf(union)} $i',
+    null => analyzer.identity(info, inOrder: true),
+  };
 
   DartType _array(Info info, View view, TypeName hint, _Slot? slot) {
     // A multipart body's items are parts; the items of those are not.
@@ -1470,6 +1534,7 @@ final class Lowering {
     if (rest.length == 1) {
       final member = rest.single.info;
       final vInfo = member.copyWith(doc: info.doc.orElse(member.doc));
+      _memberOf[vInfo] = (info, 0);
       final type = lowerMember != null
           ? lowerMember(vInfo, view, hint)
           : _lower(vInfo, view, hint, slot);
@@ -1509,6 +1574,7 @@ final class Lowering {
       for (var i = 0; i < rest.length; i++) {
         final v = rest[i];
         final vInfo = v.info.admitsNull ? _withoutNullInfo(v.info) : v.info;
+        _memberOf[vInfo] = (info, i);
         final position = switch (memberAt.firstMatch(v.member.key)) {
           final match? when ofKind[kindOf(v)] == 1 => int.parse(match[1]!),
           _ => i,

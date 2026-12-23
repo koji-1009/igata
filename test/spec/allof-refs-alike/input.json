@@ -12,7 +12,18 @@
       "Odd": { "type": "string", "enum": ["a b", "a_b"] },
       "Wide": { "type": "string", "enum": ["a_b", "a b", "c"] },
       "OddBoth": { "allOf": [{ "$ref": "#/components/schemas/Wide" }, { "$ref": "#/components/schemas/Odd" }] },
-      "OddBytes": { "allOf": [{ "$ref": "#/components/schemas/Wide" }, { "$ref": "#/components/schemas/Odd" }], "contentEncoding": "binary" }
+      "OddBytes": { "allOf": [{ "$ref": "#/components/schemas/Wide" }, { "$ref": "#/components/schemas/Odd" }], "contentEncoding": "binary" },
+      "Product": { "type": "object", "properties": { "name": { "type": "string" }, "category": { "$ref": "#/components/schemas/Category" } } },
+      "ProductBody": { "allOf": [{ "$ref": "#/components/schemas/Product" }, { "properties": { "category": { "$ref": "#/components/schemas/CategoryBody" } } }] },
+      "Category": { "type": "object", "properties": { "parent": { "$ref": "#/components/schemas/Category" }, "rank": { "type": "number" } } },
+      "CategoryBody": { "allOf": [{ "$ref": "#/components/schemas/Category" }, { "properties": { "parent": { "$ref": "#/components/schemas/CategoryBody" }, "rank": { "type": "integer" } } }] },
+      "KennelBody": { "allOf": [{ "$ref": "#/components/schemas/Kennel" }, { "$ref": "#/components/schemas/Pound" }, { "properties": { "first": { "$ref": "#/components/schemas/PetBody" }, "all": { "prefixItems": [{ "$ref": "#/components/schemas/OwnerBody" }], "items": { "$ref": "#/components/schemas/Owner" } } } }] },
+      "Kennel": { "type": "object", "properties": { "first": { "$ref": "#/components/schemas/Pet" }, "all": { "type": "array" } } },
+      "Pound": { "type": "object", "properties": { "first": { "$ref": "#/components/schemas/Pet" }, "all": { "type": "array", "items": { "$ref": "#/components/schemas/Owner" } } } },
+      "PetBody": { "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "properties": { "tags": { "type": "array", "items": { "type": "string" } } } }] },
+      "Pet": { "type": "object", "properties": { "tags": { "type": "array", "items": { "type": "string" } }, "owner": { "$ref": "#/components/schemas/OwnerBody" } } },
+      "OwnerBody": { "allOf": [{ "$ref": "#/components/schemas/Owner" }, { "properties": { "tags": { "type": "array", "items": { "type": "string" } }, "favorite": { "anyOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/PetBody" }] } } }] },
+      "Owner": { "type": "object", "properties": { "tags": { "type": "array", "items": { "type": "string" } }, "favorite": { "$ref": "#/components/schemas/Pet" } } }
     }
   }
 }
