@@ -145,7 +145,8 @@ final class Info({
 
   /// What it meets, where it is the schemas of one property or item met
   /// into one (`Analyzer.meetNodes`): a key the same for every meet of
-  /// them, by which the lowering knows one reached again inside itself.
+  /// them, in whatever order, by which the lowering knows one reached again
+  /// inside itself.
   final String? meets,
 
   /// Whether its keywords for values of one kind (bounds, lengths,
