@@ -1,0 +1,20 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Question": {
+        "type": "object",
+        "properties": { "text": { "type": "string" }, "next": { "$ref": "#/components/schemas/Answer" } }
+      },
+      "Answer": {
+        "type": "object",
+        "properties": { "score": { "type": "integer" }, "next": { "$ref": "#/components/schemas/Question" } }
+      },
+      "Exchange": {
+        "description": "The next of both is both, met in the other order: one type.",
+        "allOf": [{ "$ref": "#/components/schemas/Question" }, { "$ref": "#/components/schemas/Answer" }]
+      }
+    }
+  }
+}

@@ -186,22 +186,22 @@ final class Analyzer(
       facet.schemas.isNotEmpty ? facet.schemas.first : facet.within.first.$2;
 
   /// The schemas of one property or item, met. A meet of several is known
-  /// by what it meets ([Info.meets]), the same wherever they are met.
+  /// by what it meets ([Info.meets]), each once: the same wherever they are
+  /// met, in whatever order.
   Info meetNodes(Node at, List<Node> schemas) {
     if (schemas.isEmpty) return Info(node: at);
     if (schemas.length == 1) return analyze(schemas.single);
     final parts = [for (final s in schemas) analyze(s)];
     final met = meet(at, parts);
     if (met.alias != null || met.meets != null) return met;
-    return met.copyWith(
-      meets: [
-        for (var i = 0; i < parts.length; i++)
-          switch (parts[i].alias) {
-            final alias? => cacheKey(alias),
-            null => cacheKey(document.enter(schemas[i])),
-          },
-      ].join(' & '),
-    );
+    final keys = {
+      for (var i = 0; i < parts.length; i++)
+        switch (parts[i].alias) {
+          final alias? => cacheKey(alias),
+          null => cacheKey(document.enter(schemas[i])),
+        },
+    };
+    return met.copyWith(meets: (keys.toList()..sort()).join(' & '));
   }
 
   /// An item of [item], [at]'s, that matches one of [alternatives] (each

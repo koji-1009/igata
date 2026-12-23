@@ -476,6 +476,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 - A named union reached inside itself is not declared yet then, so a union there that has it as a member has a variant that holds it: `RichText: { oneOf: [{ type: string }, { type: array, items: { anyOf: [{ $ref: Link }, { $ref: RichText }] } }] }` makes `LinkOrRichText` of `Link` and `LinkOrRichTextRichText`, whose `value` is a `RichText`.
 - A union that has the `typedef` it is in as a member is named by where it is, not by its members, and serves no other: `Lines: { type: array, items: { anyOf: [{ type: string }, { $ref: Lines }] } }` is `typedef Lines = List<LinesItem>;`, with `LinesItemString` and `LinesItemLines`.
 - A schema without `type` that says of its items or values only that they are of the schema itself says nothing of any value: `Folders: { additionalProperties: { $ref: Folders } }` is `Object?`.
+- The schemas that a property, an item or the value of another key meets make one type where a value inside it meets them again, in whatever order. Of `Question: { type: object, properties: { text: { type: string }, next: { $ref: Answer } } }` and `Answer: { type: object, properties: { score: { type: integer }, next: { $ref: Question } } }`, `Exchange: { allOf: [{ $ref: Question }, { $ref: Answer }] }` has an `ExchangeNext? next`, whose own `next` is an `ExchangeNext?` too.
 
 ### Keywords next to `$ref`
 
