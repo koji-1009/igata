@@ -6,7 +6,11 @@ import '../refutation.dart';
 import '../semantics_ir.dart';
 import 'infos.dart';
 
-/// [variants], the members of a `oneOf`, without the values two of them
+/// Of a union [withoutShared] left `null` out of, the union as its schema
+/// reads it: `Lowering` gives both one declaration.
+final Expando<Info> unionOfNullOut = Expando();
+
+/// [members], those of a `oneOf`, without the values two of them
 /// admit. oneOf admits a value only one member admits, so a value a member
 /// lists (`enum`, `const`) and another lists or admits is in neither: it is
 /// left out of the members that list it. One that admits it by its kind
@@ -14,10 +18,29 @@ import 'infos.dart';
 /// `boolean` lists `true` and `false` where another member lists one of
 /// them, and a member whose one object is `{}` (closed to every key, or
 /// `maxProperties: 0`) lists it, a member of no object where that is left
-/// out. A member counts a value only where its keywords decide it admits
-/// it ([Acceptance.acceptsAt]). `null` is left to `Lowering`, which counts
-/// the members admitting it the same way.
-List<Variant> withoutShared(Acceptance acceptance, List<Variant> variants) {
+/// out. `null` is left out of every member where two admit it. A member
+/// counts a value only where its keywords decide it admits it
+/// ([Acceptance.acceptsAt]).
+List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
+  bool admitsNull(Variant v) =>
+      v.info.admitsNull && acceptance.acceptsAt(v.member, null) == true;
+  Info nullOut(Info info) {
+    final out = withoutNull(info);
+    if (info.union != null) unionOfNullOut[out] = info;
+    return out;
+  }
+
+  final variants = members.where(admitsNull).length < 2
+      ? members
+      : [
+          for (final v in members)
+            Variant(
+              v.member,
+              v.info.admitsNull ? nullOut(v.info) : v.info,
+              keys: v.keys,
+            ),
+        ];
+
   List<Object?> listedBy(Info info) {
     final union = info.union;
     if (union != null) {
