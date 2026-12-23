@@ -5,6 +5,7 @@ import '../diagnostics.dart';
 import '../loader/document.dart';
 import '../loader/pointer.dart';
 import 'analyzer.dart';
+import 'analyzer/one_of.dart';
 import 'lowering/array_items.dart';
 import 'lowering/names.dart';
 import 'lowering/object_keys.dart';
@@ -659,7 +660,7 @@ final class Lowering {
   /// [info] lowered with a guard: reached again inside itself, it refers
   /// to the declaration made for it.
   DartType _guarded(Info info, View view, TypeName hint) {
-    final origin = _origin[info] ?? info;
+    final origin = _origin[info] ?? unionOfNullOut[info] ?? info;
     final meets = origin.meets?.key;
     // A schema as it reads itself (not several met into one, nor one read
     // in another's place) has one type wherever it is reached: inline, or
@@ -1478,23 +1479,7 @@ final class Lowering {
     if (exactlyOne) {
       variants = _variants.exclusive(_variants.wholeKindsOut(variants), view);
     }
-    final admittingNull = variants.where((v) => v.info.admitsNull).toList();
-    // oneOf rejects a null two members admit, where their keywords decide
-    // they do (an ignored `if` may reject it).
-    final nullable = exactlyOne
-        ? admittingNull.isNotEmpty &&
-              admittingNull
-                      .where(
-                        (v) =>
-                            analyzer.refuter.acceptance.acceptsAt(
-                              v.member,
-                              null,
-                            ) ==
-                            true,
-                      )
-                      .length <
-                  2
-        : admittingNull.isNotEmpty;
+    final nullable = variants.any((v) => v.info.admitsNull);
     final rest = [
       for (final v in variants)
         if (v.info.effectiveKinds & ~Kind.nul != 0) v,

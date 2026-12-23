@@ -1,0 +1,63 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Either": {
+        "description": "A null two members admit is in neither, as any value is.",
+        "oneOf": [{ "type": ["string", "null"] }, { "type": ["integer", "null"] }]
+      },
+      "Again": { "description": "So it is where the schema is referred to.", "$ref": "#/components/schemas/Either" },
+      "Pet": { "type": ["object", "null"], "properties": { "name": { "type": "string" } } },
+      "Car": { "type": ["object", "null"], "required": ["wheels"], "properties": { "wheels": { "type": "integer" } } },
+      "Holder": {
+        "type": "object",
+        "required": ["listed", "named", "pet"],
+        "properties": {
+          "pet": { "oneOf": [{ "$ref": "#/components/schemas/Pet" }, { "type": "null" }] },
+          "ref": { "$ref": "#/components/schemas/Either" },
+          "inline": { "oneOf": [{ "type": ["string", "null"] }, { "type": ["number", "null"] }] },
+          "listed": { "oneOf": [{ "enum": ["a", null] }, { "enum": ["b", null] }] },
+          "once": { "oneOf": [{ "enum": ["a", null] }, { "type": "integer" }] },
+          "named": { "oneOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/Car" }] },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Either" } }
+        }
+      },
+      "BesideAnyOf": {
+        "description": "And where it is met with another union, which null passes.",
+        "allOf": [{ "$ref": "#/components/schemas/Either" }],
+        "anyOf": [{ "maxLength": 3 }, { "maximum": 3 }]
+      },
+      "Once": {
+        "description": "One a single member admits stays: the second does, and Either does not.",
+        "oneOf": [{ "$ref": "#/components/schemas/Either" }, { "type": ["boolean", "null"] }]
+      },
+      "OrNull": { "anyOf": [{ "$ref": "#/components/schemas/Either" }, { "type": "null" }] },
+      "Nested": {
+        "description": "A member that is a union itself is the type a reference to it has, which admits null.",
+        "oneOf": [
+          {
+            "anyOf": [
+              { "type": "object", "required": ["a"], "properties": { "a": { "type": "string" } } },
+              { "type": "object", "required": ["b"], "properties": { "b": { "type": "string" } } },
+              { "type": "null" }
+            ]
+          },
+          { "type": ["string", "null"] }
+        ]
+      },
+      "Pointing": {
+        "type": "object",
+        "required": ["whole", "part"],
+        "properties": {
+          "whole": { "$ref": "#/components/schemas/Nested" },
+          "part": { "$ref": "#/components/schemas/Nested/oneOf/0" }
+        }
+      },
+      "NoValue": {
+        "description": "A member of null alone is left with none.",
+        "oneOf": [{ "type": "null" }, { "type": ["string", "null"] }]
+      }
+    }
+  }
+}
