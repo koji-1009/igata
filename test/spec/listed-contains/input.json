@@ -1,0 +1,71 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Containing": {
+        "description": "contains rejects an array with no string, and asks nothing of x.",
+        "enum": [[1], ["a"], "x"],
+        "contains": { "type": "string" }
+      },
+      "Counted": {
+        "description": "minContains and maxContains count the strings.",
+        "enum": [["a"], ["a", "b", 1], ["a", "b", "c"]],
+        "contains": { "type": "string" },
+        "minContains": 2,
+        "maxContains": 2
+      },
+      "Named": {
+        "description": "propertyNames rejects the object with the key b.",
+        "enum": [{ "a": 1 }, { "b": 1 }],
+        "propertyNames": { "maxLength": 1, "pattern": "a" }
+      },
+      "Undecided": {
+        "description": "A pattern Dart cannot read decides neither: contains is ignored.",
+        "enum": [["a"], ["b"]],
+        "contains": { "pattern": "(?<" }
+      },
+      "TooFew": {
+        "description": "One item is too few, whatever the pattern matches.",
+        "enum": [["a"], ["a", "b"]],
+        "contains": { "pattern": "(?<" },
+        "minContains": 2
+      },
+      "Lists": { "enum": [["a"], [1]] },
+      "Longer": { "type": "array", "minItems": 1, "enum": [["a"], ["a", "b"]] },
+      "NotLong": {
+        "description": "The length a not leaves is asked of the values of a $ref too.",
+        "allOf": [{ "$ref": "#/components/schemas/Longer" }, { "not": { "type": "array", "minItems": 2 } }]
+      },
+      "EitherAndBoth": {
+        "description": "What the schema asks beside anyOf is asked of each: no true, no array.",
+        "enum": [["a", true], [1], [true]],
+        "contains": { "type": "boolean" },
+        "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }]
+      },
+      "Kept": {
+        "description": "Every value of Lists passes: it is Lists.",
+        "allOf": [{ "$ref": "#/components/schemas/Lists" }, { "contains": { "type": ["string", "integer"] } }]
+      },
+      "ByMember": {
+        "description": "One an allOf member's contains rejects.",
+        "allOf": [{ "$ref": "#/components/schemas/Lists" }, { "contains": { "type": "string" } }]
+      },
+      "Mixed": {
+        "type": "array",
+        "contains": { "type": "boolean" },
+        "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }],
+        "unevaluatedItems": { "type": "boolean" }
+      },
+      "ListedMixed": {
+        "description": "Members of anyOf that are one list type ask what one of the two does, and both what is beside them.",
+        "allOf": [{ "enum": [["a", true], [1, true], [true], ["a"]] }, { "$ref": "#/components/schemas/Mixed" }]
+      },
+      "Either": {
+        "description": "anyOf admits what one of the two contains does.",
+        "enum": [["a"], [1], [true]],
+        "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }]
+      }
+    }
+  }
+}
