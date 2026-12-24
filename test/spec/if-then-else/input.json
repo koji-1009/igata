@@ -36,6 +36,18 @@
         "then": { "const": "s" },
         "else": { "if": { "properties": { "n": { "type": "number" } } }, "then": { "properties": { "n": { "const": 1 } } } }
       },
+      "DateOrRange": {
+        "description": "A string is of then alone, though else by itself admits it too.",
+        "type": ["string", "object"],
+        "if": { "type": "string" },
+        "then": { "format": "date" },
+        "else": { "required": ["start"], "properties": { "start": { "type": "string" } } }
+      },
+      "WordOrOne": {
+        "description": "A string is of then alone, though every string passes if.",
+        "enum": ["a", 1],
+        "allOf": [{ "type": ["string", "number"], "if": { "type": "string" }, "then": { "format": "date" } }]
+      },
       "Nothing": {
         "description": "if without then and else asks nothing.",
         "type": "object",

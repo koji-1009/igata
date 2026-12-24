@@ -138,6 +138,17 @@ sealed class TreeOrString { // oneOf
   TreeOrStringString(String),
 }
 
+class Menu {
+  MenuEntry2? entry;
+}
+
+class MenuEntry2 {
+  String? label;
+  MenuEntry2? sub;
+}
+
+typedef MenuEntry = int;
+
 class Step {
   Plan? plan;
 }

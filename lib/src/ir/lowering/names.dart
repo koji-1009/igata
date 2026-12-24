@@ -104,9 +104,6 @@ String hoistedWord(Node target) {
   return unescapeToken(pointer.substring(pointer.lastIndexOf('/') + 1));
 }
 
-/// A `oneOf` or `anyOf` member's location, with its position.
-final memberAt = RegExp(r'/(?:oneOf|anyOf)/([0-9]+)$');
-
 /// The word naming the variant of the member [v], the [index]th: its
 /// title, or the kinds it says, of which, where it lists values, those
 /// some value it lists is of (those oneOf leaves it): the kinds its

@@ -21,13 +21,26 @@ final class Variants(
   /// The keys of objects.
   final ObjectKeys keys,
 ) {
-  /// [variants] of a `oneOf`, without the values of a kind two of its
-  /// members admit every value of: oneOf admits a value only one member
-  /// admits, so each is in neither (of
-  /// `oneOf: [{required: [a]}, {required: [b]}]`, no string). A member
-  /// admits every value of a kind where none of its keywords asks anything
-  /// of it (`Listing.admitsEveryOf`).
+  /// [variants] without the values of a kind two members of a `oneOf` admit
+  /// every value of: oneOf admits a value only one member admits, so each is
+  /// in neither (of `oneOf: [{required: [a]}, {required: [b]}]`, no string).
+  /// A member admits every value of a kind where none of its keywords asks
+  /// anything of it (`Listing.admitsEveryOf`). The parts of an
+  /// `if` / `then` / `else` are no such members: `if` tells which one a value
+  /// is of, though `then` and `else` by themselves may both admit it. A
+  /// `oneOf` met with other unions (an `anyOf`, an `if`) leaves them out all
+  /// the same.
   List<Variant> wholeKindsOut(List<Variant> variants) {
+    // The members of each oneOf, by their keys.
+    final oneOfs = <String, Map<String, Node>>{};
+    for (final v in variants) {
+      for (final m in [v.member, ...v.metWith]) {
+        final list = memberPlace(m)?.list;
+        if (list != null && list.endsWith('/oneOf')) {
+          (oneOfs[list] ??= {})[m.key] = m;
+        }
+      }
+    }
     var out = 0;
     for (final kind in const [
       Kind.object,
@@ -36,12 +49,10 @@ final class Variants(
       Kind.number,
       Kind.boolean,
     ]) {
-      final whole = <String>{
-        for (final v in variants)
-          if (analyzer.refuter.listing.admitsEveryOf(v.member, kind))
-            v.member.key,
-      };
-      if (whole.length > 1) out |= kind;
+      bool whole(Node m) => analyzer.refuter.listing.admitsEveryOf(m, kind);
+      if (oneOfs.values.any((o) => o.values.where(whole).length > 1)) {
+        out |= kind;
+      }
     }
     if (out == 0) return variants;
     return [
@@ -52,10 +63,8 @@ final class Variants(
           // A member not split by kind (a reference, a union) loses them:
           // whole kinds, which a Dart type says.
           else
-            Variant(
-              v.member,
+            v.admitting(
               analyzer.restrict(v.info, ValueSet(kinds: Kind.all & ~out))!,
-              keys: v.keys,
             ),
     ];
   }
@@ -112,13 +121,11 @@ final class Variants(
       }
       // A named member narrowed is a class of the union's own.
       out.add(
-        Variant(
-          v.member,
+        v.admitting(
           v.info.copyWith(
             object: object.forbidding(forbidden),
             clearAlias: true,
           ),
-          keys: v.keys,
         ),
       );
     }
@@ -271,6 +278,7 @@ List<Variant> ofEachKind(Variant v) {
         v.member,
         info.copyWith(kinds: parts[i], said: true),
         keys: parts[i] == Kind.object ? v.keys : null,
+        metWith: v.metWith,
       ),
   ];
 }

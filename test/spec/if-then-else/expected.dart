@@ -76,6 +76,22 @@ enum ByTypeObject2NNum implements ByTypeObject2N {
   $1(1),
 }
 
+/// A string is of then alone, though else by itself admits it too.
+sealed class DateOrRange { // oneOf
+  DateOrRangeString(String),
+  DateOrRangeObject2,
+}
+
+class DateOrRangeObject2 implements DateOrRange {
+  required String start;
+}
+
+/// A string is of then alone, though every string passes if.
+enum WordOrOne {
+  a('a'),
+  $1(1),
+}
+
 /// if without then and else asks nothing.
 typedef Nothing = Map<String, Object?>;
 

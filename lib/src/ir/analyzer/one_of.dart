@@ -34,11 +34,7 @@ List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
       ? members
       : [
           for (final v in members)
-            Variant(
-              v.member,
-              v.info.admitsNull ? nullOut(v.info) : v.info,
-              keys: v.keys,
-            ),
+            v.info.admitsNull ? v.admitting(nullOut(v.info)) : v,
         ];
 
   List<Object?> listedBy(Info info) {
@@ -102,8 +98,7 @@ List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
       else if (empty[i])
         // Of no object, null is all it may admit.
         if (variants[i].info.admitsNull)
-          Variant(
-            variants[i].member,
+          variants[i].admitting(
             Info(
               node: variants[i].member,
               kinds: Kind.nul,
@@ -111,11 +106,9 @@ List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
               literals: const [null],
               constraint: true,
             ),
-            keys: variants[i].keys,
           )
         else
-          Variant(
-            variants[i].member,
+          variants[i].admitting(
             Info(
               node: variants[i].member,
               kinds: 0,
@@ -124,8 +117,7 @@ List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
             ),
           )
       else
-        Variant(
-          variants[i].member,
+        variants[i].admitting(
           expanded[i]
               ? variants[i].info.copyWith(
                   literals: [
@@ -136,7 +128,6 @@ List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
                   clearAlias: true,
                 )
               : leaving(variants[i].info, dropped),
-          keys: variants[i].keys,
         ),
   ];
 }

@@ -90,7 +90,7 @@ Info leaving(Info info, bool Function(Object? value) dropped) {
     final kept = <Variant>[];
     for (final v in union.variants) {
       final left = leaving(v.info, dropped);
-      if (!left.isNever) kept.add(Variant(v.member, left, keys: v.keys));
+      if (!left.isNever) kept.add(v.admitting(left));
     }
     if (kept.isEmpty) {
       return Info(node: info.node, kinds: 0, said: true, constraint: true);
@@ -182,11 +182,7 @@ Info withoutNull(Info info) {
         [
           for (final v in union.variants)
             if (v.info.effectiveKinds & ~Kind.nul != 0)
-              Variant(
-                v.member,
-                v.info.admitsNull ? withoutNull(v.info) : v.info,
-                keys: v.keys,
-              ),
+              v.info.admitsNull ? v.admitting(withoutNull(v.info)) : v,
         ],
         exactlyOne: union.exactlyOne,
         discriminator: union.discriminator,
@@ -215,7 +211,7 @@ Info withHolders(Info info, ArrayFacet? from) {
       union: UnionFacet(
         [
           for (final v in union.variants)
-            Variant(v.member, withHolders(v.info, from), keys: v.keys),
+            v.admitting(withHolders(v.info, from)),
         ],
         exactlyOne: union.exactlyOne,
         discriminator: union.discriminator,
@@ -241,8 +237,7 @@ List<Variant> spreadHolders(List<Variant> variants) {
   }
   if (all.isEmpty) return variants;
   return [
-    for (final v in variants)
-      Variant(v.member, _withBranchHolders(v.info, all), keys: v.keys),
+    for (final v in variants) v.admitting(_withBranchHolders(v.info, all)),
   ];
 }
 
@@ -273,11 +268,7 @@ Info _withBranchHolders(Info info, List<Node> holders) {
       union: UnionFacet(
         [
           for (final v in union.variants)
-            Variant(
-              v.member,
-              _withBranchHolders(v.info, holders),
-              keys: v.keys,
-            ),
+            v.admitting(_withBranchHolders(v.info, holders)),
         ],
         exactlyOne: union.exactlyOne,
         discriminator: union.discriminator,
@@ -312,13 +303,11 @@ List<Variant> alikeArrays(List<Variant> variants) {
       continue;
     }
     final o = out[i];
-    out[i] = Variant(
-      o.member,
+    out[i] = o.admitting(
       o.info.copyWith(
         array: o.info.array!.withHoldersOf(v.info.array!, alternative: true),
         meets: o.info.meets,
       ),
-      keys: o.keys,
     );
   }
   return out;
