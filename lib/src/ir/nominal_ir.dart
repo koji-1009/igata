@@ -252,8 +252,8 @@ final class TypeName(
 
 /// A declaration in the models.
 sealed class Decl(
-  /// Its name: a class made for the one member a union is left with takes the
-  /// union's (see `Lowering`).
+  /// Its name: what is declared for the one member a union is left with takes
+  /// the union's (see `Lowering`).
   var TypeName typeName,
 
   /// Its documentation.
@@ -497,6 +497,18 @@ final class AliasDecl(super.typeName, super.doc, super.at) extends Decl {
   /// Whether [target] is known: not yet for a typedef made for a schema
   /// reached again inside itself, while that schema is lowered.
   bool get settled => _target != null;
+
+  Decl? _instead;
+
+  /// Has [decl], which its schema is, declared instead: what refers to it
+  /// refers to that, by the name that has.
+  void giveWayTo(Decl decl) {
+    _instead = decl;
+    _target = RefType(decl);
+  }
+
+  @override
+  String get name => _instead?.name ?? super.name;
 }
 
 /// A class for an array of a fixed length whose items differ, not a record,

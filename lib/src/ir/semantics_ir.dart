@@ -58,7 +58,7 @@ final class UnionFacet(
 /// One variant of a union: its schema read with the keywords beside the
 /// union.
 final class Variant(
-  /// The member as written.
+  /// The member as written: of unions met, the first one's.
   final Node member,
 
   /// What the variant admits.
@@ -70,7 +70,26 @@ final class Variant(
   /// members of the `oneOf` that ask them of the same values lack them (see
   /// `Lowering`).
   final MemberKeys? keys,
-});
+
+  /// Of unions met, the others' members it meets [member] with.
+  final List<Node> metWith = const [],
+}) {
+  /// The same member, where it admits [info].
+  Variant admitting(Info info) =>
+      Variant(member, info, keys: keys, metWith: metWith);
+}
+
+/// Where [member] is written as a member of a `oneOf` or `anyOf`: that
+/// list, by its key ([Node.key]), and its position there. `null` where it
+/// is written elsewhere, as `then` and `else` are.
+({String list, int position})? memberPlace(Node member) {
+  final match = _memberPlace.firstMatch(member.key);
+  return match == null
+      ? null
+      : (list: match[1]!, position: int.parse(match[2]!));
+}
+
+final _memberPlace = RegExp(r'^(.*/(?:oneOf|anyOf))/([0-9]+)$', dotAll: true);
 
 /// The keys a `oneOf` member asks for, all it asks ([Variant.keys]).
 final class const MemberKeys(

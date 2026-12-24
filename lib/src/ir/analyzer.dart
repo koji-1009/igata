@@ -905,7 +905,7 @@ final class Analyzer(
         final narrowed = set == null ? null : restrict(left, set);
         if (narrowed != null) left = narrowed;
       }
-      if (!left.isNever) kept.add(Variant(v.member, left, keys: v.keys));
+      if (!left.isNever) kept.add(v.admitting(left));
     }
     return partsLeft(
       info.node,
@@ -1818,10 +1818,8 @@ final class Analyzer(
     if (union != null) {
       final variants = [
         for (final v in union.variants)
-          Variant(
-            v.member,
+          v.admitting(
             _leaveOut(v.info, rejected, staying, removed, emptyOnly: emptyOnly),
-            keys: v.keys,
           ),
       ];
       var same = true;
@@ -1914,7 +1912,7 @@ final class Analyzer(
       for (final v in union.variants) {
         final e = _evaluated(v.info);
         same = same && identical(e, v.info);
-        if (!e.isNever) kept.add(Variant(v.member, e, keys: v.keys));
+        if (!e.isNever) kept.add(v.admitting(e));
       }
       if (same) return info;
       // Members of an anyOf the unevaluatedItems around them makes alike
@@ -2321,7 +2319,11 @@ final class Analyzer(
       variants = [
         for (final a in variants)
           for (final b in passed(other))
-            Variant(a.member, meet(a.member, [a.info, b.info])),
+            Variant(
+              a.member,
+              meet(a.member, [a.info, b.info]),
+              metWith: [...a.metWith, b.member, ...b.metWith],
+            ),
       ];
     }
     // A union met first (what a schema admits, met with the parts of an
@@ -2336,7 +2338,7 @@ final class Analyzer(
       if (base != null && info.admitsNull && rejectsNull(base)) {
         info = withoutNull(info);
       }
-      if (!info.isNever) met.add(Variant(v.member, info, keys: v.keys));
+      if (!info.isNever) met.add(v.admitting(info));
     }
     // Met with values the schema lists, a value two members of its oneOf
     // admit is in none.
@@ -2733,7 +2735,7 @@ final class Analyzer(
         final r = restrict(v.info, set);
         if (r == null) return null;
         if (!identical(r, v.info)) same = false;
-        if (!r.isNever) kept.add(Variant(v.member, r, keys: v.keys));
+        if (!r.isNever) kept.add(v.admitting(r));
       }
       if (same) return info;
       return partsLeft(

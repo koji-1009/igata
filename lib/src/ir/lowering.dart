@@ -611,14 +611,13 @@ final class Lowering {
   DartType _settle(_Slot slot, Info info, DartType type, String at) {
     final decl = slot.decl;
     if (decl is AliasDecl && reaches(type, decl)) {
-      // What refers to the typedef refers to the class, by the same name.
       final holder = HolderDecl(
         decl.typeName,
         decl.doc,
         decl.at,
         nullableAs(type, false),
       );
-      decl.target = RefType(holder);
+      decl.giveWayTo(holder);
       slot.decl = holder;
       _declare(holder, slot.position);
       slot.type = RefType(holder, nullable: type.nullable);
@@ -1477,9 +1476,8 @@ final class Lowering {
       return type;
     }
 
-    if (exactlyOne) {
-      variants = _variants.exclusive(_variants.wholeKindsOut(variants), view);
-    }
+    variants = _variants.wholeKindsOut(variants);
+    if (exactlyOne) variants = _variants.exclusive(variants, view);
     final nullable = variants.any((v) => v.info.admitsNull);
     final rest = [
       for (final v in variants)
@@ -1561,8 +1559,8 @@ final class Lowering {
         final v = rest[i];
         final vInfo = v.info.admitsNull ? _withoutNullInfo(v.info) : v.info;
         _memberOf[vInfo] = (info, i);
-        final position = switch (memberAt.firstMatch(v.member.key)) {
-          final match? when ofKind[kindOf(v)] == 1 => int.parse(match[1]!),
+        final position = switch (memberPlace(v.member)) {
+          final place? when ofKind[kindOf(v)] == 1 => place.position,
           _ => i,
         };
         final memberHint = TypeName(
@@ -1711,13 +1709,17 @@ final class Lowering {
     if (kept.length == 1 && !cyclic(kept.single.$2, referred)) {
       final type = kept.single.$2;
       alone = kept.single.$1;
-      // A class made for the one member left is the schema's, by its name,
-      // but one that has a name: made before the union was lowered, for what
-      // refers to the member by its anchor, or for the union's read view,
-      // which its write view may reach first. The member's constraints are
-      // not those of the values of the others, which it holds.
+      // What is declared for the one member left (no typedef) is the
+      // schema's, by its name, but one that has a name: made before the union
+      // was lowered, for what refers to the member by its anchor, or for the
+      // union's read view, which its write view may reach first. The member's
+      // constraints are not those of the values of the others, which it
+      // holds, where they admit any.
+      final holdsOthers = plain.any(
+        (p) => !identical(p.$1, alone) && p.$2 is! NeverType,
+      );
       if (type case RefType(:final decl)
-          when (decl is ClassDecl || decl is TupleDecl) &&
+          when decl is! AliasDecl &&
               slot != null &&
               (slot.decl == null || slot.decl == referred) &&
               own(decl) &&
@@ -1726,9 +1728,11 @@ final class Lowering {
                       decls.indexOf(decl, position) >= 0)) {
         decl
           ..typeName = slot.name
-          ..doc = info.noted.orElse(decl.doc.withConstraints(const {}));
+          ..doc = info.noted.orElse(
+            holdsOthers ? decl.doc.withConstraints(const {}) : decl.doc,
+          );
         slot.decl = decl;
-        referred?.target = RefType(decl);
+        referred?.giveWayTo(decl);
         _hinted.add(decl);
       }
       return oneType(nullable ? type.asNullable : type);
@@ -1792,8 +1796,7 @@ final class Lowering {
       info.node.at,
       exactlyOne: exactlyOne,
     );
-    // What refers to the union inside it refers to its declaration.
-    referred?.target = RefType(decl);
+    referred?.giveWayTo(decl);
     if (key != null) {
       _shared[key] = decl;
       decls.insert(position, decl);

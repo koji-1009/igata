@@ -10,6 +10,35 @@
         ],
         "if": { "required": ["a"] },
         "then": { "properties": { "c": { "type": "string" } }, "required": ["c"] }
+      },
+      "RangeOrCount": {
+        "description": "Every string is of two members of the oneOf, so of none, whatever then asks of it: each value is as else asks.",
+        "type": ["string", "object"],
+        "oneOf": [
+          { "required": ["start"], "properties": { "start": { "type": "string" } } },
+          { "required": ["count"], "properties": { "count": { "type": "integer" } } }
+        ],
+        "if": { "type": "string" },
+        "then": { "maxLength": 5 },
+        "else": { "minProperties": 2 }
+      },
+      "CountOrRange": {
+        "description": "So where the if is an allOf member's.",
+        "type": ["string", "object"],
+        "oneOf": [
+          { "required": ["count"], "properties": { "count": { "type": "integer" } } },
+          { "required": ["start"], "properties": { "start": { "type": "string" } } }
+        ],
+        "allOf": [{ "if": { "type": "string" }, "then": { "maxLength": 5 } }]
+      },
+      "BesideAnyOf": {
+        "description": "So beside an anyOf: it is an object with c.",
+        "type": ["string", "object"],
+        "oneOf": [
+          { "required": ["a"], "properties": { "a": { "type": "string" } } },
+          { "required": ["b"], "properties": { "b": { "type": "integer" } } }
+        ],
+        "anyOf": [{ "type": "string" }, { "required": ["c"] }]
       }
     }
   }
