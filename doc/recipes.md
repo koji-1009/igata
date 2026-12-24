@@ -178,7 +178,7 @@ await result; // throws http.RequestAbortedException
 
 ### dart:io
 
-`HttpClientRequest.abort()` stops a request and its response. In `io_fetch.dart`, after `client.openUrl(…)`:
+`HttpClientRequest.abort()` stops a request until its response's status and headers have arrived, and does nothing after that. In `io_fetch.dart`, after `client.openUrl(…)`:
 
 ```dart
     if (request.context case final Completer<void> abort) {
@@ -186,7 +186,7 @@ await result; // throws http.RequestAbortedException
     }
 ```
 
-`unawaited` is `dart:async`'s. The caller completes the `Completer` as with `package:http`; the request then throws an `HttpException`.
+`unawaited` is `dart:async`'s. The caller completes the `Completer` as with `package:http`. A request whose response has not arrived then throws an `HttpException`; a response that has arrived is read to its end. To stop one read as a stream, cancel its subscription (see [Streams](client.md#streams)).
 
 ## 4. Retrying queries, not mutations
 
