@@ -208,9 +208,10 @@ final class Lowering {
   /// The unions named after their members.
   final Map<_Shared, UnionDecl> _shared = {};
 
-  /// The `oneOf` unions, each with the turn of the warnings of it: that
-  /// decoding does not tell two of its variants apart, which names them.
-  final List<(UnionDecl, (int, int))> _oneOfs = [];
+  /// The `oneOf` unions, which are warned of once all is lowered
+  /// ([reached]): the warning that decoding does not tell two of the variants
+  /// apart names them.
+  final List<UnionDecl> _oneOfs = [];
 
   /// The classes and unions whose members are being lowered, innermost
   /// last.
@@ -286,8 +287,8 @@ final class Lowering {
     for (final name in _asked) {
       if (_taken.contains(name)) name.give();
     }
-    for (final (union, turn) in _oneOfs) {
-      if (_declared.contains(union)) _variants.warnAlike(union.variants, turn);
+    for (final union in _oneOfs) {
+      if (_declared.contains(union)) _variants.warnAlike(union.variants);
     }
     return reached;
   }
@@ -1855,7 +1856,7 @@ final class Lowering {
       );
     }
     decl.decodeOrder = bySpecificity(decl.variants);
-    if (exactlyOne) _oneOfs.add((decl, _diagnostics.turn()));
+    if (exactlyOne) _oneOfs.add(decl);
     final type = RefType(decl);
     return nullable ? type.asNullable : type;
   }

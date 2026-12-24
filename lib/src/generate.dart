@@ -183,11 +183,8 @@ ApiModel buildModel(
       components.add((key, schemasNode.child(key)));
     }
   }
-  // What each component warns of is of it, or of the one before it that
-  // reaches it: it is declared there.
-  for (var i = 0; i < components.length; i++) {
-    diagnostics.declaration = i;
-    analyzer.analyze(components[i].$2);
+  for (final (_, node) in components) {
+    analyzer.analyze(node);
   }
   final bases = [for (final (key, _) in components) pascalCase(key)];
   final names = types.allocateAll(bases);
@@ -197,18 +194,15 @@ ApiModel buildModel(
     if (names[i] == bases[i]) continue;
     final first = names.indexOf(bases[i]);
     if (first < 0) continue;
-    diagnostics
-      ..declaration = i
-      ..warn(
-        components[i].$2.at,
-        'named ${names[i]}, as ${components[first].$1} is named ${bases[i]}',
-      );
+    diagnostics.warn(
+      components[i].$2.at,
+      'named ${names[i]}, as ${components[first].$1} is named ${bases[i]}',
+    );
   }
   // A component that is only a $ref (or $dynamicRef) to a schema in another
   // file (or not a component) gives that schema its name.
   final declared = <(String, Node)>[];
   for (var i = 0; i < components.length; i++) {
-    diagnostics.declaration = i;
     final (_, node) = components[i];
     final target = _onlyRef(
       analyzer.document,
@@ -226,11 +220,10 @@ ApiModel buildModel(
       declared.add((names[i], node));
     }
   }
-  final differing = <(String, Node)>[];
-  for (var i = 0; i < declared.length; i++) {
-    diagnostics.declaration = i;
-    if (lowering.differs(declared[i].$2)) differing.add(declared[i]);
-  }
+  final differing = [
+    for (final d in declared)
+      if (lowering.differs(d.$2)) d,
+  ];
   final inputNames = types.allocateAll([
     for (final (n, _) in differing) '${n}Input',
   ]);
@@ -240,18 +233,14 @@ ApiModel buildModel(
 
   // Operations: their names claimed before the types they declare, which
   // are declared after the components'.
-  diagnostics.declaration = declared.length;
   final reader = OperationReader(analyzer, lowering, types, options);
   final operations = reader.collect();
   reader.claimResultNames(operations);
 
-  for (var i = 0; i < declared.length; i++) {
-    diagnostics.declaration = i;
-    final (_, node) = declared[i];
+  for (final (_, node) in declared) {
     lowering.named(node, View.read);
     if (lowering.differs(node)) lowering.named(node, View.write);
   }
-  diagnostics.declaration = declared.length;
   for (final (ir, node, layers) in operations) {
     reader.read(ir, node, layers);
   }
@@ -277,7 +266,7 @@ ApiModel buildModel(
     ],
   ];
   final decls = lowering.reached(used);
-  diagnostics.order(document.placeOf, declared.length);
+  diagnostics.order(document.placeOf);
   return ApiModel(
     decls,
     [for (final (ir, _, _) in operations) ir],

@@ -549,7 +549,7 @@ Otherwise it is ignored, with a warning (`if / then / else is ignored: Dart has 
 
 ## Warnings and notes
 
-A **warning** says a part of the document has a meaning the output does not. A **note** (`info`) says a part is typed wider than it says, needing no change. Each is at the keyword, once (though both views read it), in document order: the named schemas' first, then the operations'.
+A **warning** says a part of the document has a meaning the output does not. A **note** (`info`) says a part is typed wider than it says, needing no change. Each is at the keyword, once (though both views read it), in document order: those in `components.schemas` first, then the others, then those in other files, by their paths.
 
 | Message | Where |
 | --- | --- |
