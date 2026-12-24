@@ -1,6 +1,6 @@
 typedef Named = Map<String, Object?>?;
 
-/// maxItems beside a reference to a schema that names no arrays adds nothing: the reference stays, and its warning comes where the reference reaches it.
+/// maxItems beside a reference to a schema that names no arrays adds nothing: the reference stays.
 typedef OneNamed = Named;
 
 enum OneRetypedItem {

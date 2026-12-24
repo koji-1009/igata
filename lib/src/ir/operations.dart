@@ -85,7 +85,7 @@ final class OperationReader(
       _diagnostics,
       [
         for (final (path, method, _, _) in found)
-          (method, path, paths.child(path).child(method).at),
+          (method, path, described(paths.child(path), method).at),
       ],
       [
         for (final (path, method, op, _) in found)

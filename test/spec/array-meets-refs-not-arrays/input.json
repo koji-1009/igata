@@ -4,7 +4,7 @@
   "components": {
     "schemas": {
       "OneNamed": {
-        "description": "maxItems beside a reference to a schema that names no arrays adds nothing: the reference stays, and its warning comes where the reference reaches it.",
+        "description": "maxItems beside a reference to a schema that names no arrays adds nothing: the reference stays.",
         "allOf": [{ "$ref": "#/components/schemas/Named" }, { "maxItems": 1 }]
       },
       "OneRetyped": {

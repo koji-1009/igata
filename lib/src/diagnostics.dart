@@ -48,49 +48,33 @@ final class Diagnostics {
   /// (`Analyzer.analyze`).
   List<void Function()>? made;
 
-  /// The declaration being read or written, by its place among them: the
-  /// diagnostics added then are of it ([order]).
-  int declaration = 0;
-
-  /// The turn of each diagnostic ([turn]).
-  final Expando<(int, int)> _turns = Expando();
-
-  int _taken = 0;
-
-  /// The turn of a diagnostic added now: it is of [declaration], and after
-  /// those whose turn was taken before. One added later may take it ([warn]).
-  (int, int) turn() => (declaration, _taken++);
-
-  /// Puts [warnings] and [infos] in the order of the declarations they are
-  /// of: those of each of the first [schemas] (the named schemas') in
-  /// document order, by where [placeOf] says they are (see
-  /// `Document.placeOf`), the others in the order of their turns (the
-  /// operations', in their order).
-  void order(List<int> Function(String at) placeOf, int schemas) {
-    void sort(List<Diagnostic> list) {
+  /// Puts [warnings] and [infos] in the order of where they are, whenever
+  /// they were added: the document's, those in `components.schemas` first,
+  /// then those in other files, file by file by their paths. In a file they
+  /// are in the order [placeOf] gives for [comparePlaces], and those at one
+  /// place in that of what they say.
+  void order(List<int> Function(String at) placeOf) {
+    for (final list in [warnings, infos]) {
       final placed = [
-        for (final (i, d) in list.indexed)
+        for (final d in list)
           (
             diagnostic: d,
-            of: _turns[d]!.$1,
-            place: _turns[d]!.$1 < schemas ? placeOf(d.at) : const <int>[],
-            // Those of one turn are in the order they were added.
-            turn: [_turns[d]!.$2, i],
+            file: d.at.substring(0, d.at.indexOf('#')),
+            place: [
+              d.at.startsWith('#/components/schemas') ? 0 : 1,
+              ...placeOf(d.at),
+            ],
           ),
       ];
       placed.sort((a, b) {
-        final c = a.of.compareTo(b.of);
-        if (c != 0) return c;
-        final p = comparePlaces(a.place, b.place);
-        return p != 0 ? p : comparePlaces(a.turn, b.turn);
+        var c = a.file.compareTo(b.file);
+        if (c == 0) c = comparePlaces(a.place, b.place);
+        return c != 0
+            ? c
+            : a.diagnostic.message.compareTo(b.diagnostic.message);
       });
-      list
-        ..clear()
-        ..addAll([for (final p in placed) p.diagnostic]);
+      list.setAll(0, [for (final p in placed) p.diagnostic]);
     }
-
-    sort(warnings);
-    sort(infos);
   }
 
   /// Keeps how to make [change] again ([made]).
@@ -100,12 +84,11 @@ final class Diagnostics {
     String message,
   ) => made?.add(() => change(at, message));
 
-  /// Adds a warning once, in its turn: [turn], where that was taken for it.
-  void warn(String at, String message, {(int, int)? turn}) {
+  /// Adds a warning once.
+  void warn(String at, String message) {
     _make(warn, at, message);
     final d = Diagnostic(at, message);
     if (!_seen.add(d)) return;
-    _turns[d] = turn ?? this.turn();
     warnings.add(d);
     _undo?.add(() {
       _seen.remove(d);
@@ -132,7 +115,6 @@ final class Diagnostics {
     final key = Diagnostic('$at\u0000info', message);
     if (!_seen.add(key)) return;
     final d = Diagnostic(at, message);
-    _turns[d] = turn();
     infos.add(d);
     _undo?.add(() {
       _seen.remove(key);

@@ -68,7 +68,9 @@ final class Document._(
 
   /// Where the value at [at] (as [Node.at] writes it) is, for document
   /// order ([comparePlaces]): the place of its file among those read, then
-  /// of each key or item on the way among its parent's.
+  /// of each key or item on the way among its parent's. An operation of a
+  /// path whose Path Item is a `$ref` is written elsewhere: it is first in
+  /// that path.
   List<int> placeOf(String at) {
     final hash = at.indexOf('#');
     final label = at.substring(0, hash);
@@ -82,10 +84,9 @@ final class Document._(
         final i = int.parse(token);
         place.add(i);
         current = current[i];
-      } else {
-        final map = current as Map<String, Object?>;
-        place.add(map.keys.toList().indexOf(token));
-        current = map[token];
+      } else if (current is Map<String, Object?>) {
+        place.add(current.keys.toList().indexOf(token));
+        current = current[token];
       }
     }
     return place;

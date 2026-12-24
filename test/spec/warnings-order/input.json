@@ -1,0 +1,71 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/orders": {
+      "post": {
+        "operationId": "createOrder",
+        "responses": {
+          "200": {
+            "description": "The responses are read after the request body, and contains after prefixItems. Their warnings are where the document has them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "contains": { "type": "string", "minLength": 3 },
+                  "prefixItems": [{ "type": "string", "not": { "pattern": "^x" } }]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "string", "not": { "pattern": "^x" } } } }
+        }
+      }
+    },
+    "/user_groups": {
+      "additionalOperations": { "COPY": { "responses": { "204": { "description": "ok" } } } }
+    },
+    "/user/groups": { "$ref": "#/components/pathItems/Groups" },
+    "/user-groups": {
+      "additionalOperations": { "COPY": { "responses": { "204": { "description": "ok" } } } }
+    }
+  },
+  "components": {
+    "pathItems": {
+      "Groups": {
+        "additionalOperations": { "COPY": { "responses": { "204": { "description": "ok" } } } }
+      }
+    },
+    "schemas": {
+      "Order": {
+        "description": "Reads Base, whose warning comes after Pet's.",
+        "allOf": [{ "$ref": "#/components/schemas/Base" }],
+        "properties": { "code": { "type": "string", "not": { "pattern": "^x" } } }
+      },
+      "Owner": { "$ref": "owner.json" },
+      "Address": { "$ref": "address.json" },
+      "Pet": { "type": "string", "not": { "pattern": "^x" } },
+      "Base": {
+        "type": "object",
+        "not": { "required": ["a", "b"] },
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } }
+      },
+      "Vehicle": {
+        "oneOf": [
+          { "type": "object", "properties": { "wheels": { "type": "integer" } } },
+          { "type": "object", "properties": { "doors": { "type": "integer" } } }
+        ]
+      },
+      "Van": {
+        "description": "Its variants are warned of where Vehicle's and Car's are, in the order of what the warnings say.",
+        "allOf": [{ "$ref": "#/components/schemas/Vehicle" }],
+        "properties": { "load": { "type": "integer" } }
+      },
+      "Car": {
+        "allOf": [{ "$ref": "#/components/schemas/Vehicle" }],
+        "properties": { "seats": { "type": "integer" } }
+      }
+    }
+  }
+}
