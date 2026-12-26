@@ -30,6 +30,48 @@
           { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
           { "$ref": "#/components/schemas/PairAlias" }
         ]
+      },
+      "Writer": {
+        "description": "Author is inside it, and typed before its fields are known: both members of Author stay.",
+        "type": "object",
+        "required": ["pen"],
+        "properties": { "pen": { "type": "string" }, "friend": { "$ref": "#/components/schemas/Author" } }
+      },
+      "Author": {
+        "anyOf": [
+          { "type": "object", "properties": { "meta": {} } },
+          { "$ref": "#/components/schemas/Writer" }
+        ]
+      },
+      "Line": {
+        "description": "So for the items of a tuple.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "$ref": "#/components/schemas/Link" }],
+        "items": false,
+        "minItems": 2
+      },
+      "Link": {
+        "anyOf": [
+          { "type": "array", "prefixItems": [{ "type": "string" }], "items": false, "minItems": 1 },
+          { "$ref": "#/components/schemas/Line" }
+        ]
+      },
+      "Cat": {
+        "description": "And for classes that are items of the members' tuples.",
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "string" }, "friend": { "$ref": "#/components/schemas/Dog" } }
+      },
+      "Dog": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "integer" }, "seat": { "$ref": "#/components/schemas/Seat" } }
+      },
+      "Seat": {
+        "oneOf": [
+          { "type": "array", "prefixItems": [{ "$ref": "#/components/schemas/Cat" }], "items": false, "minItems": 1 },
+          { "type": "array", "prefixItems": [{ "$ref": "#/components/schemas/Dog" }], "items": false, "minItems": 1 }
+        ]
       }
     }
   }

@@ -1035,11 +1035,13 @@ final class Lowering {
       _declare(decl);
       // Items are lowered with the class between them and any typedef.
       _classes.add(_Boundary());
+      decl.open = true;
       try {
         for (var i = 0; i < count; i++) {
           decl.items.add(lower(infos[i], view, decl.inside('Item${i + 1}')));
         }
       } finally {
+        decl.open = false;
         _classes.removeLast();
       }
       return RefType(decl);
@@ -1142,6 +1144,7 @@ final class Lowering {
     if (_withoutFields) return RefType(decl);
     // Fields are lowered with the class between them and any typedef.
     _classes.add(_Boundary());
+    decl.open = true;
     try {
       _fields(
         decl,
@@ -1153,6 +1156,7 @@ final class Lowering {
         others: keys.isEmpty,
       );
     } finally {
+      decl.open = false;
       _classes.removeLast();
     }
     return RefType(decl);

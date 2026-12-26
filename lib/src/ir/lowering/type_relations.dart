@@ -149,9 +149,11 @@ DartType declaredType(DartType type) => switch (unaliased(type)) {
   _ => type,
 };
 
-/// Whether [a] and [b] are alike, as [sameType] says.
+/// Whether [a] and [b] are alike, as [sameType] says: no two are while one
+/// is [Decl.open].
 bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
   if (identical(a, b)) return true;
+  if (a.open || b.open) return false;
   if (!assumed.add((a, b))) return true;
   switch ((a, b)) {
     case (final ClassDecl p, final ClassDecl q):
@@ -212,8 +214,10 @@ bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
 }
 
 /// Whether classes [a] and [b], two, are the same but for their names: the
-/// same fields of the same types, other values, and keys decoding checks.
+/// same fields of the same types, other values, and keys decoding checks. Not
+/// while one is [Decl.open].
 bool sameClass(ClassDecl a, ClassDecl b) {
+  if (a.open || b.open) return false;
   if (a.fields.length != b.fields.length || a.additional != b.additional) {
     return false;
   }
@@ -271,8 +275,9 @@ bool subsumes(DartType a, DartType b) => switch ((a, b)) {
 /// field for field: the keys [a] requires, fixes, admits and leaves out
 /// are so in [b] ([DecodeShape.within]), [a] has a field for each of
 /// [b]'s, and each key [b] admits has a value [a] admits there
-/// ([admitsAll]).
+/// ([admitsAll]). Not while one is [Decl.open].
 bool classAdmitsAll(ClassDecl a, ClassDecl b) {
+  if (a.open || b.open) return false;
   if (!b.shape.within(a.shape)) return false;
   if (!b.fields.every((g) => a.fields.any((f) => f.json == g.json))) {
     return false;

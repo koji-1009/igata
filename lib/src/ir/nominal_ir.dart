@@ -262,6 +262,11 @@ sealed class Decl(
   /// Where its schema is, for messages and comments.
   final String at,
 ) {
+  /// Whether the fields of a class, or the items of a tuple's, are being
+  /// lowered: what it holds is not all known yet, so it is not compared with
+  /// another by that.
+  bool open = false;
+
   /// Its Dart name.
   String get name => typeName.text;
 
