@@ -56,6 +56,136 @@ class LocatedObject2 implements Located {
   String? b;
 }
 
+/// Each object has the key and is as its schema says; null, which is no object, stays.
+class Billed { // or null
+  required String card;
+  required String billing;
+}
+
+class Billing implements BilledOrCode {
+  required String card;
+  required String billing;
+}
+
+/// So do strings, here beside a schema that says of objects all this one does.
+sealed class BilledOrCode { // oneOf
+  Billing,
+  BilledOrCodeString(String),
+}
+
+sealed class Payment implements PaidOrCode { // oneOf, discriminator 'card'
+  PaymentObject1 = 'debit',
+  PaymentObject2 = 'credit',
+}
+
+class PaymentObject1 implements Payment {
+  required String debit;
+  required Object? card;
+}
+
+class PaymentObject2 implements Payment {
+  required String credit;
+  required Object? card;
+}
+
+/// The oneOf, which admits no string, is not asked of one, nor is the length; the discriminator names none.
+///
+/// Min properties: `3`
+sealed class PaymentOrCode { // oneOf, discriminator 'card'
+  PaymentOrCodeObject1 = 'debit',
+  PaymentOrCodeObject2 = 'credit',
+  PaymentOrCodeString(String),
+}
+
+class PaymentOrCodeObject1 implements PaymentOrCode {
+  required String card;
+  required String debit;
+}
+
+class PaymentOrCodeObject2 implements PaymentOrCode {
+  required String card;
+  required String credit;
+}
+
+/// A union the key names is one variant, beside the strings.
+sealed class PaidOrCode { // oneOf
+  Payment,
+  PaidOrCodeString(String),
+}
+
+sealed class Coded { // oneOf
+  CodedObject1,
+  CodedString(String),
+}
+
+class CodedObject1 implements Coded {
+  String? base;
+}
+
+/// In a oneOf member that refers to a schema too, the discriminator names no string either.
+sealed class PaidOrCount { // oneOf
+  PaidOrCountVariant1,
+  PaidOrCountInt(int),
+}
+
+/// Min properties: `3`
+sealed class PaidOrCountVariant1 implements PaidOrCount { // oneOf, discriminator 'card'
+  PaidOrCountVariant1Object1 = 'debit',
+  PaidOrCountVariant1Object2 = 'credit',
+  PaidOrCountVariant1String(String),
+}
+
+class PaidOrCountVariant1Object1 implements PaidOrCountVariant1 {
+  String? base;
+  required String debit;
+  required Object? card;
+}
+
+class PaidOrCountVariant1Object2 implements PaidOrCountVariant1 {
+  String? base;
+  required String credit;
+  required Object? card;
+}
+
+/// Every string passes both members of the oneOf, which is not asked of one.
+sealed class ChosenOrCode { // oneOf
+  ChosenOrCodeObject1,
+  ChosenOrCodeObject2,
+  ChosenOrCodeString(String),
+}
+
+class ChosenOrCodeObject1 implements ChosenOrCode {
+  required Object? card;
+  required Object? debit;
+  absent 'credit';
+}
+
+class ChosenOrCodeObject2 implements ChosenOrCode {
+  required Object? card;
+  required Object? credit;
+  absent 'debit';
+}
+
+/// A oneOf with a member that is every string says nothing of strings: they stay as it has them.
+sealed class CodeOrBilled { // oneOf
+  CodeOrBilledString(String),
+  CodeOrBilledObject2,
+}
+
+class CodeOrBilledObject2 implements CodeOrBilled {
+  required Object? card;
+  required Object? billing;
+}
+
+/// No object is as the key asks.
+typedef Code = String;
+
+/// Of the values listed, those that are no objects stay.
+enum Listed { // or null
+  none('none'),
+  value2(<String, Object?>{'card': 'b', 'billing': 'c'}),
+}
+
 /// Both ask id and created where number is there, which 3.1 then has both ways; without number, a view leaves them out: id is not sent, created is not returned.
 sealed class Card { // anyOf
   CardObject1,

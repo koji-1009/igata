@@ -2009,13 +2009,13 @@ final class Analyzer(
   /// met), in an anyOf; a case that requires a key it leaves out is none,
   /// and one whose objects another's are among by what the keys ask is left
   /// out (the first of those alike kept). A key every object has asks of
-  /// every object. A key asks nothing where no object has it ([_neverHas]),
-  /// where every object has the keys it lists, and where its schema admits
-  /// every object or says only what no Dart type says ([_asksNothingOf]). A
-  /// key that makes the cases more than 1000 is not read, nor is any after
-  /// it, with a note at each. The values of other kinds pass the keys: with
-  /// them, a union of the classes and those values, which says its kinds
-  /// where [info] does.
+  /// every object ([_objectsAs]). A key asks nothing where no object has it
+  /// ([_neverHas]), where every object has the keys it lists, and where its
+  /// schema admits every object or says only what no Dart type says
+  /// ([_asksNothingOf]). A key that makes the cases more than 1000 is not
+  /// read, nor is any after it, with a note at each. The values of other
+  /// kinds pass the keys: with them, a union of the classes and those values,
+  /// which says its kinds where [info] does.
   Info _dependentKeys(Node node, Map<String, Object?> m, Info info) {
     if (!_version.isJsonSchema) return info;
     // Each key: its keyword, where it is, the keys it lists (of
@@ -2068,7 +2068,7 @@ final class Analyzer(
             );
       // Every object has the key: they are as it says.
       if (object?.required.contains(key) ?? false) {
-        base = meet(node, [base, present]);
+        base = _objectsAs(node, base, at, present);
         continue;
       }
       if (2 << asking.length > 1000) {
@@ -2185,6 +2185,86 @@ final class Analyzer(
       passes: !base.said,
     );
   }
+
+  /// [info], what the schema at [node], no union, admits, with each of its
+  /// objects as [asked], what the schema at [at] admits, says too. The values
+  /// of other kinds, of which that asks nothing, are as they were: where
+  /// [asked] says nothing of them ([_passes]), both are met; else [info] is
+  /// kept with what the objects then are. That is its object facet, or, where
+  /// they are a union (or values [asked] lists), its variants before one of
+  /// the other kinds: one variant, where a reference names it.
+  Info _objectsAs(Node node, Info info, Node at, Info asked) {
+    const others = Kind.all & ~Kind.object;
+    if (_passes(at, asked, info.effectiveKinds & others)) {
+      final met = meet(node, [info, asked]);
+      return info.admitsNull && !met.admitsNull
+          ? addNull(met).copyWith(refs: met.refs)
+          : met;
+    }
+    final objects = meet(node, [
+      restrict(info, ValueSet(kinds: Kind.object))!.copyWith(doc: Doc.none),
+      asked,
+    ]);
+    final union = objects.union;
+    final apart = objects.literals != null || objects.alias != null;
+    // What names the objects alone documents them, not the values together.
+    final named = apart && (union != null || objects.literals != null);
+    final whole = info.copyWith(
+      doc: named && info.literals == null
+          ? info.doc
+          : info.doc.orElse(objects.noted),
+      readOnly: objects.readOnly,
+      writeOnly: objects.writeOnly,
+      clearAlias: true,
+      refs: [?info.alias, ...info.refs, ?objects.alias, ...objects.refs],
+    );
+    if (info.literals != null || objects.isNever) {
+      final left = [
+        for (final v in info.literals ?? const <Object?>[])
+          if (v is Map<String, Object?> && _mayAdmit(objects, v)) v,
+      ];
+      return restrict(whole, ValueSet(kinds: others, values: left))!;
+    }
+    if (union == null && objects.literals == null) {
+      return whole.copyWith(object: objects.object);
+    }
+    return partsLeft(
+      node,
+      whole,
+      [
+        if (named) Variant(at, objects) else ...union!.variants,
+        Variant(
+          node,
+          restrict(info, ValueSet(kinds: others))!.copyWith(doc: Doc.none),
+        ),
+      ],
+      named || union!.exactlyOne,
+      named ? null : union!.discriminator,
+      passes: !info.said,
+    );
+  }
+
+  /// Whether [info], what the schema at [node] admits, says nothing of the
+  /// values of [kinds], none of them objects; `null` is not looked at.
+  bool _passes(Node node, Info info, int kinds) =>
+      const [Kind.array, Kind.string, Kind.number, Kind.boolean].every((kind) {
+        final of = kinds & kind;
+        if (of == 0) return true;
+        if (info.doc.constraints.keys.any((k) => Doc.kindOf(k) == kind)) {
+          return false;
+        }
+        final union = info.union;
+        if (union == null) {
+          return !_adds(info, Info(node: node, kinds: of, said: true));
+        }
+        final variants = [
+          for (final v in union.variants)
+            if (v.info.effectiveKinds & of != 0) v,
+        ];
+        return variants.length == 1
+            ? _passes(variants.single.member, variants.single.info, of)
+            : _listing.admitsEveryOf(node, kind);
+      });
 
   /// Whether the schema at [at], the `dependentSchemas` of [key], asks
   /// nothing of the objects [info] admits: none has the key, or it says
