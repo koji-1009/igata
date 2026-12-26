@@ -39,6 +39,85 @@
         "type": "object",
         "dependentSchemas": { "a": { "properties": { "b": { "type": "string", "not": { "const": "" } } } } }
       },
+      "Billed": {
+        "description": "Each object has the key and is as its schema says; null, which is no object, stays.",
+        "type": ["object", "null"],
+        "properties": { "card": { "type": "string" } },
+        "required": ["card"],
+        "dependentSchemas": { "card": { "type": "object", "properties": { "billing": { "type": "string" } }, "required": ["billing"] } }
+      },
+      "Billing": {
+        "type": "object",
+        "properties": { "card": { "type": "string" }, "billing": { "type": "string" } },
+        "required": ["card", "billing"]
+      },
+      "BilledOrCode": {
+        "description": "So do strings, here beside a schema that says of objects all this one does.",
+        "type": ["object", "string"],
+        "properties": { "card": { "type": "string" } },
+        "required": ["card"],
+        "dependentSchemas": { "card": { "$ref": "#/components/schemas/Billing" } }
+      },
+      "Payment": {
+        "type": "object",
+        "oneOf": [
+          { "properties": { "debit": { "type": "string" } }, "required": ["card", "debit"] },
+          { "properties": { "credit": { "type": "string" } }, "required": ["card", "credit"] }
+        ],
+        "discriminator": {
+          "propertyName": "card",
+          "mapping": { "debit": "#/components/schemas/Payment/oneOf/0", "credit": "#/components/schemas/Payment/oneOf/1" }
+        }
+      },
+      "PaymentOrCode": {
+        "description": "The oneOf, which admits no string, is not asked of one, nor is the length; the discriminator names none.",
+        "type": ["object", "string"],
+        "properties": { "card": { "type": "string" } },
+        "required": ["card"],
+        "dependentSchemas": { "card": { "$ref": "#/components/schemas/Payment", "minLength": 8, "minProperties": 3 } }
+      },
+      "PaidOrCode": {
+        "description": "A union the key names is one variant, beside the strings.",
+        "type": ["object", "string"],
+        "required": ["card"],
+        "dependentSchemas": { "card": { "$ref": "#/components/schemas/Payment" } }
+      },
+      "Coded": { "type": ["object", "string"], "properties": { "base": { "type": "string" } } },
+      "PaidOrCount": {
+        "description": "In a oneOf member that refers to a schema too, the discriminator names no string either.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Coded",
+            "required": ["card"],
+            "dependentSchemas": { "card": { "$ref": "#/components/schemas/Payment", "minProperties": 3 } }
+          },
+          { "type": "integer" }
+        ]
+      },
+      "ChosenOrCode": {
+        "description": "Every string passes both members of the oneOf, which is not asked of one.",
+        "type": ["object", "string"],
+        "required": ["card"],
+        "dependentSchemas": { "card": { "oneOf": [{ "required": ["debit"] }, { "required": ["credit"] }] } }
+      },
+      "CodeOrBilled": {
+        "description": "A oneOf with a member that is every string says nothing of strings: they stay as it has them.",
+        "type": ["object", "string"],
+        "required": ["card"],
+        "dependentSchemas": { "card": { "oneOf": [{ "type": "string" }, { "type": "object", "required": ["billing"] }] } }
+      },
+      "Code": {
+        "description": "No object is as the key asks.",
+        "type": ["object", "string"],
+        "required": ["card"],
+        "dependentSchemas": { "card": false }
+      },
+      "Listed": {
+        "description": "Of the values listed, those that are no objects stay.",
+        "enum": ["none", { "card": "a" }, { "card": "b", "billing": "c" }, null],
+        "required": ["card"],
+        "dependentSchemas": { "card": { "type": "object", "required": ["billing"] } }
+      },
       "Card": {
         "description": "Both ask id and created where number is there, which 3.1 then has both ways; without number, a view leaves them out: id is not sent, created is not returned.",
         "type": "object",

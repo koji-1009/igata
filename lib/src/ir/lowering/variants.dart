@@ -29,19 +29,52 @@ final class Variants(
   /// `if` / `then` / `else` are no such members: `if` tells which one a value
   /// is of, though `then` and `else` by themselves may both admit it. A
   /// `oneOf` met with other unions (an `anyOf`, an `if`) leaves them out all
-  /// the same.
+  /// the same. A variant that is of none of its members keeps them: it is of
+  /// values the `oneOf` is not asked of, as a string is not of what a key
+  /// asks (`dependentSchemas`).
   List<Variant> wholeKindsOut(List<Variant> variants) {
     // The members of each oneOf, by their keys.
     final oneOfs = <String, Map<String, Node>>{};
+    // The variants, each with the oneOfs it is of a member of.
+    final of = <(Variant, List<String>)>[];
     for (final v in variants) {
+      final lists = <String>[];
       for (final m in [v.member, ...v.metWith]) {
         final list = memberPlace(m)?.list;
         if (list != null && list.endsWith('/oneOf')) {
           (oneOfs[list] ??= {})[m.key] = m;
+          lists.add(list);
         }
       }
+      of.add((v, lists));
     }
-    var out = 0;
+    // The kinds two members of each admit every value of.
+    final shared = {
+      for (final MapEntry(key: list, value: members) in oneOfs.entries)
+        list: _wholeInTwo(members.values),
+    };
+    final left = <Variant>[];
+    for (final (v, lists) in of) {
+      final out = lists.fold(0, (kinds, list) => kinds | shared[list]!);
+      final kinds = v.info.effectiveKinds;
+      if (kinds & out == 0) {
+        left.add(v);
+      } else if (kinds & ~out != 0) {
+        // A member not split by kind (a reference, a union) loses them:
+        // whole kinds, which a Dart type says.
+        left.add(
+          v.admitting(
+            analyzer.restrict(v.info, ValueSet(kinds: Kind.all & ~out))!,
+          ),
+        );
+      }
+    }
+    return left;
+  }
+
+  /// The kinds two of [members] admit every value of.
+  int _wholeInTwo(Iterable<Node> members) {
+    var kinds = 0;
     for (final kind in const [
       Kind.object,
       Kind.array,
@@ -50,23 +83,9 @@ final class Variants(
       Kind.boolean,
     ]) {
       bool whole(Node m) => analyzer.refuter.listing.admitsEveryOf(m, kind);
-      if (oneOfs.values.any((o) => o.values.where(whole).length > 1)) {
-        out |= kind;
-      }
+      if (members.where(whole).length > 1) kinds |= kind;
     }
-    if (out == 0) return variants;
-    return [
-      for (final v in variants)
-        if (v.info.effectiveKinds & ~out != 0)
-          if (v.info.effectiveKinds & out == 0)
-            v
-          // A member not split by kind (a reference, a union) loses them:
-          // whole kinds, which a Dart type says.
-          else
-            v.admitting(
-              analyzer.restrict(v.info, ValueSet(kinds: Kind.all & ~out))!,
-            ),
-    ];
+    return kinds;
   }
 
   /// oneOf admits a value only one member admits. A member that asks
@@ -176,7 +195,7 @@ final class Variants(
   List<String> discriminatorValues(Discriminator? d, Variant v) {
     if (d == null) return const [];
     final document = analyzer.document;
-    final target = v.info.alias ?? _aliasOf(v.member);
+    final target = v.info.alias ?? _aliasOf(v);
     final values = [
       for (final entry in d.mapping.entries)
         if (namesMember(entry.value, v)) entry.key,
@@ -203,14 +222,17 @@ final class Variants(
   bool namesMember(Node? schema, Variant v) =>
       schema != null &&
       (schema.key == v.member.key ||
-          schema.key == (v.info.alias ?? _aliasOf(v.member))?.key);
+          schema.key == (v.info.alias ?? _aliasOf(v))?.key);
 
-  /// The schema [member] refers to, where it is a `$ref` with keywords
-  /// beside it (no alias then).
-  Node? _aliasOf(Node member) {
-    final ref = member.map?[r'$ref'];
+  /// The schema the member of [v] refers to, where it is a `$ref` with
+  /// keywords beside it (no alias then). `null` where [v] has no objects,
+  /// the values a discriminator names: those of other kinds beside a union a
+  /// key asks for (`dependentSchemas`) have the schema they are in as theirs.
+  Node? _aliasOf(Variant v) {
+    if (v.info.effectiveKinds & Kind.object == 0) return null;
+    final ref = v.member.map?[r'$ref'];
     if (ref is! String) return null;
-    return analyzer.document.resolve(member, ref);
+    return analyzer.document.resolve(v.member, ref);
   }
 
   /// Warns of each of [variants], a `oneOf`'s, that decodes only where one
