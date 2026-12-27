@@ -7,7 +7,8 @@
 - An empty `contentType` (`''`) for a request body of `*/*` throws `ArgumentError`, as any other that the body cannot be sent as does. It was sent as the `content-type`.
 - `operations.igata.dart` does not import the models where only a media type after the first names one, a `typedef` of the first's type. `dart analyze` reported the import as unused.
 - The operations of a response whose multipart parts are bytes of any name, beside another media type, import `dart:typed_data`. They did not compile.
-- A request body of several media types, one of which admits no value, has no `dead_code` that `dart analyze` reports.
+- A request body of several media types, one of which admits no value, and a multipart stream (`itemSchema`) with item headers whose items admit none, have no `dead_code` that `dart analyze` reports.
+- **Breaking**: schemas with an `$id` that refer to each other are one type each where every `$dynamicRef` in them reaches the same schema whatever it is read through. They were declared again for each way to them (`AuthorBook`, `AuthorBookSequel`, …, all `Book`): 5 of them were 6,528 types. A schema of another file that a `$dynamicRef` is in is named after its file there too: `Link`, where it was `TreeNext`.
 - `IgataOmittable` has `valueOrNull`: its value, and `null` where the property is left out too (`pet.tag.valueOrNull`).
 - `generate --only-used` (`only_used: true`, `GenerateOptions.onlyUsed`) declares only the types the operations reach, under the names they have without it. It is off by default, where every schema in `components.schemas` is declared.
 - A schema without `type` whose `items` or `additionalProperties` reach the schema itself (`children: { items: { $ref: Category } }` in `Category`), and a schema that admits `null` with a union inside it that has the schema as a member, are typed as others are. `generate` ended with an internal error (exit code 70).

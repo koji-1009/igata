@@ -16,9 +16,9 @@ typedef Size2 = num;
 
 /// A $dynamicRef reaches the $dynamicAnchor of a file with an $id of its own.
 class Tree {
-  TreeNext? next;
+  Link? next;
 }
 
-class TreeNext {
+class Link {
   Tree? to;
 }

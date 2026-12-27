@@ -1,0 +1,29 @@
+{
+  "openapi": "3.2.0",
+  "paths": {
+    "/parts": {
+      "put": {
+        "description": "A stream whose items admit no value has none; the code that would send one is dead.",
+        "requestBody": {
+          "content": {
+            "multipart/mixed": {
+              "itemSchema": { "not": {} },
+              "itemEncoding": { "headers": { "X-Lang": { "schema": { "type": "string" } } } }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "none",
+            "content": {
+              "multipart/mixed": {
+                "itemSchema": { "not": {} },
+                "itemEncoding": { "headers": { "X-Lang": { "schema": { "type": "string" } } } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

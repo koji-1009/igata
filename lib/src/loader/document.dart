@@ -55,7 +55,7 @@ final class Document._(
   bool _mainFollowed = false;
 
   /// The names [dynamicNames] found, by node.
-  final Map<String, Set<String>> _dynamicNames = {};
+  final Map<String, Set<(String, String)>> _dynamicNames = {};
 
   /// The base URI of the document: its `$self` (3.2), resolved against its
   /// URL, or the URL.
@@ -118,10 +118,16 @@ final class Document._(
       return _target(at, ref);
     } on GenerateError {
       if (_followed || !version.isJsonSchema) rethrow;
-      _followed = true;
-      _follow();
+      _followAll();
       return _target(at, ref);
     }
+  }
+
+  /// Follows every reference in all files, once ([_follow]).
+  void _followAll() {
+    if (_followed) return;
+    _followed = true;
+    _follow();
   }
 
   /// Follows every reference in [file], or in all files where it is `null`,
@@ -237,14 +243,22 @@ final class Document._(
   /// [scope] and [resource], which is read in it: [scope] itself where that
   /// changes nothing a `$dynamicRef` reaches, which is the outermost
   /// `$dynamicAnchor` of its name: each of [resource]'s is one's around it
-  /// too. So schemas that refer to each other through resources are read in
-  /// as many scopes as differ, not in a new one each time around.
-  List<Resource> _within(List<Resource> scope, Resource resource) =>
-      _index
-          .dynamicNamesOf(resource)
-          .every((name) => dynamicTarget(name, scope) != null)
-      ? scope
-      : [...scope, resource];
+  /// too, or the only one of its name. So schemas that refer to each other
+  /// through resources are read in as many scopes as differ, not in a new one
+  /// each time around, nor in one for each way to them.
+  DynamicScope _within(DynamicScope scope, Resource resource) {
+    final names = _index.dynamicNamesOf(resource);
+    if (names.isEmpty) return scope;
+    // A file not read yet may have a name too.
+    _followAll();
+    final added = [
+      for (final name in names)
+        if (_index.isShared(name) && dynamicTarget(name, scope) == null)
+          (name, resource),
+    ];
+    if (added.isEmpty) return scope;
+    return [...scope, ...added]..sort((a, b) => a.$1.compareTo(b.$1));
+  }
 
   /// The key a schema's reading is kept by: the location of [node], and the
   /// dynamic scope it is read in where a `$dynamicRef` can read that.
@@ -286,12 +300,13 @@ final class Document._(
       null;
 
   /// The schema of the `$dynamicAnchor` named [name] a `$dynamicRef` reaches
-  /// in [scope]: the outermost resource's, the document's first; `null` where
-  /// none has one.
-  Node? dynamicTarget(String name, List<Resource> scope) {
-    for (final resource in [_document, ...scope]) {
-      final found = _index.dynamicAnchor(resource, name);
-      if (found != null) return found;
+  /// in [scope]: the document's, or else that of the resource [scope] has for
+  /// it; `null` where it has none.
+  Node? dynamicTarget(String name, DynamicScope scope) {
+    final own = _index.dynamicAnchor(_document, name);
+    if (own != null) return own;
+    for (final (named, resource) in scope) {
+      if (named == name) return _index.dynamicAnchor(resource, name);
     }
     return null;
   }
@@ -306,19 +321,21 @@ final class Document._(
       target.node.key,
       () => dynamicNames(target.node),
     );
-    for (final name in names) {
-      if (dynamicTarget(name, [...site.scope, base])?.key !=
-          dynamicTarget(name, [base])?.key) {
-        return true;
-      }
-    }
-    return false;
+    final here = _within(site.scope, base);
+    final alone = _within(const [], base);
+    // Where no resource in the scope has the name, it is the one written.
+    return names.any(
+      (n) =>
+          (dynamicTarget(n.$1, here)?.key ?? n.$2) !=
+          (dynamicTarget(n.$1, alone)?.key ?? n.$2),
+    );
   }
 
   /// The names of the `$dynamicAnchor`s the `$dynamicRef`s in the schema
-  /// [node] reach, through its references.
-  Set<String> dynamicNames(Node node) {
-    final names = <String>{};
+  /// [node] reach, through its references, each with the [Node.key] of the
+  /// schema it reaches as a `$ref` would.
+  Set<(String, String)> dynamicNames(Node node) {
+    final names = <(String, String)>{};
     final seen = <String>{};
     // With [named], the keys of [node] are names, not keywords.
     void walk(Node node, [bool named = false]) {
@@ -336,7 +353,7 @@ final class Document._(
         if (ref is! String) continue;
         final found = locate(here, ref);
         if (key == r'$dynamicRef' && isDynamicAnchor(found)) {
-          names.add(found.fragment);
+          names.add((found.fragment, found.node.key));
         }
         if (seen.add(found.node.key)) walk(found.node);
       }
@@ -367,8 +384,7 @@ final class Document._(
         !{file, main}.any((f) => _index.written(f).contains(resource))) {
       return null;
     }
-    _followed = true;
-    _follow();
+    _followAll();
     return known();
   }
 

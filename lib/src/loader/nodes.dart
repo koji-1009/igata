@@ -56,6 +56,12 @@ final class SourceFile(
 /// URI, which another file may declare too.
 typedef Resource = (String file, Uri uri);
 
+/// The dynamic scope a schema is read in, as far as a `$dynamicRef` can tell:
+/// the outermost resource that has a `$dynamicAnchor` of each name, sorted by
+/// name. A name the document's own resource has, or one resource alone, is
+/// left out: a `$dynamicRef` reaches the same schema whatever the scope is.
+typedef DynamicScope = List<(String name, Resource resource)>;
+
 /// A value of the document at a location.
 final class Node {
   /// Creates a node.
@@ -89,10 +95,9 @@ final class Node {
   /// The base URI its `$ref`s resolve against (the file, or an `$id`).
   final Uri base;
 
-  /// The schema resources it is reached through that have a `$dynamicAnchor` of
-  /// a name none around them has, outermost first, after the document's own:
-  /// what `$dynamicRef` reads of JSON Schema's dynamic scope.
-  final List<Resource> scope;
+  /// What `$dynamicRef` reads of the schema resources it is reached through,
+  /// JSON Schema's dynamic scope.
+  final DynamicScope scope;
 
   /// The location to report: `#/a/b`, or `other.yaml#/a/b`.
   String get at => '${file.label}$pointer';
