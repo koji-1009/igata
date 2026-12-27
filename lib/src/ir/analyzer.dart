@@ -204,6 +204,7 @@ final class Analyzer(
           _unwarn(ignored, c);
         }
       }
+      _unwarnUnevaluated(entered, info);
       _keep(key, info);
       if (made == null) {
         _readings.remove(key);
@@ -215,6 +216,26 @@ final class Analyzer(
       return info;
     } finally {
       _stack.removeLast();
+    }
+  }
+
+  /// Takes back the warnings of the `unevaluatedProperties` and
+  /// `unevaluatedItems` of the schema at [node], which admits [info], where it
+  /// lists values and what they leave of each is decided
+  /// ([Acceptance.acceptsAt]).
+  void _unwarnUnevaluated(Node node, Info info) {
+    bool decided(Info info) =>
+        info.union?.variants.every((v) => decided(v.info)) ??
+        info.literals?.every((v) => _acceptance.acceptsAt(node, v) != null) ??
+        false;
+    for (final key in const ['unevaluatedProperties', 'unevaluatedItems']) {
+      if (node.member(key) == null || !decided(info)) continue;
+      final at = childAt(node, key);
+      for (final d in [..._diagnostics.warnings]) {
+        if (d.at == at && d.message.startsWith('$key is ignored')) {
+          _diagnostics.retract(at, d.message);
+        }
+      }
     }
   }
 

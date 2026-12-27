@@ -65,10 +65,12 @@ final class Acceptance(
   /// Whether [x] passes keyword [k] (of value [y]) of the schema [m] at
   /// [here] where that applies schemas to its keys or items: `properties`,
   /// `patternProperties`, `additionalProperties`, `propertyNames`,
-  /// `dependentSchemas`, `prefixItems`, `items` and `contains` (with its
-  /// `minContains` and `maxContains`), each read by [acceptsAt]; `null`
-  /// where one cannot be decided, a pattern Dart cannot read among them,
-  /// and for any other keyword. A value of another kind passes them.
+  /// `dependentSchemas`, `prefixItems`, `items`, `contains` (with its
+  /// `minContains` and `maxContains`), `unevaluatedProperties` and
+  /// `unevaluatedItems` (of what [_evaluated] leaves), each read by
+  /// [acceptsAt]; `null` where one cannot be decided, a pattern Dart cannot
+  /// read among them, and for any other keyword. A value of another kind
+  /// passes them.
   bool? _acceptsParts(
     Node here,
     Map<String, Object?> m,
@@ -91,11 +93,27 @@ final class Acceptance(
               'patternProperties' ||
               'additionalProperties' ||
               'propertyNames' ||
-              'dependentSchemas'
+              'dependentSchemas' ||
+              'unevaluatedProperties'
           when x is! Map<String, Object?>:
         return true;
-      case 'prefixItems' || 'items' || 'contains' when x is! List<Object?>:
+      case 'prefixItems' || 'items' || 'contains' || 'unevaluatedItems'
+          when x is! List<Object?>:
         return true;
+      case 'unevaluatedProperties' || 'unevaluatedItems':
+        final evaluated = _evaluated(here, x!, top: true);
+        if (evaluated == null) return null;
+        final at = here.child(k);
+        return all([
+          for (final part in _partsOf(x))
+            if (!evaluated.contains(part))
+              () => acceptsAt(
+                at,
+                x is List<Object?>
+                    ? x[part as int]
+                    : (x as Map<String, Object?>)[part],
+              ),
+        ]);
       case 'properties' when y is Map<String, Object?>:
         final holder = here.child('properties');
         return all([
@@ -181,6 +199,73 @@ final class Acceptance(
             (max == null || matching <= max);
     }
     return null;
+  }
+
+  /// The keys of the object [x], or the indexes of the array [x].
+  static Iterable<Object> _partsOf(Object x) => x is Map<String, Object?>
+      ? x.keys
+      : Iterable.generate((x as List<Object?>).length);
+
+  /// The keys or indexes of [x] ([_partsOf]) that the schema at [node], which
+  /// admits it, evaluates: by its own keywords, but for an
+  /// `unevaluatedProperties` or `unevaluatedItems` at [top], and by the
+  /// schemas it applies that admit [x]. `null` where that is not decided.
+  Set<Object>? _evaluated(Node node, Object x, {bool top = false}) {
+    final here = keywords.document.enter(node);
+    final m = here.map ?? const <String, Object?>{};
+    final object = x is Map<String, Object?>;
+    if (m.containsKey(object ? 'additionalProperties' : 'items') ||
+        !top &&
+            m.containsKey(
+              object ? 'unevaluatedProperties' : 'unevaluatedItems',
+            )) {
+      return {..._partsOf(x)};
+    }
+    final out = <Object>{};
+    final applied = [
+      for (final target in keywords.document.targets(here)) target.node,
+    ];
+    for (final k in const ['allOf', 'anyOf', 'oneOf']) {
+      for (var i = 0; i < (here.child(k).list?.length ?? 0); i++) {
+        final member = here.child(k).child('$i');
+        final a = acceptsAt(member, x);
+        if (a == null) return null;
+        if (a) applied.add(member);
+      }
+    }
+    if (here.member('if') case final condition?) {
+      final a = acceptsAt(condition, x);
+      if (a == null) return null;
+      if (a) applied.add(condition);
+      if (here.member(a ? 'then' : 'else') case final side?) applied.add(side);
+    }
+    if (object) {
+      final dependent = here.child('dependentSchemas');
+      final patterns = here.child('patternProperties').map?.keys ?? const [];
+      for (final key in x.keys) {
+        if (dependent.member(key) case final schema?) applied.add(schema);
+        if (here.child('properties').member(key) != null) out.add(key);
+        for (final pattern in patterns) {
+          final matches = patternMatches(pattern, key);
+          if (matches == null) return null;
+          if (matches) out.add(key);
+        }
+      }
+    } else {
+      final prefix = here.child('prefixItems').list?.length ?? 0;
+      final contains = here.member('contains');
+      for (final (i, item) in (x as List<Object?>).indexed) {
+        final matches = contains != null ? acceptsAt(contains, item) : false;
+        if (i >= prefix && matches == null) return null;
+        if (i < prefix || matches!) out.add(i);
+      }
+    }
+    for (final schema in applied) {
+      final more = _evaluated(schema, x);
+      if (more == null) return null;
+      out.addAll(more);
+    }
+    return out;
   }
 
   /// Whether the schema at [node] admits [x], where its keywords decide it:

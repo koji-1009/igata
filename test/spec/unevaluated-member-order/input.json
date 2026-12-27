@@ -1,0 +1,61 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Rest": {
+        "description": "a and note are evaluated where a starts with x.",
+        "if": { "properties": { "a": { "pattern": "^x" } }, "required": ["a"] },
+        "then": { "properties": { "note": { "type": "string" } } }
+      },
+      "AllFirst": {
+        "description": "The first member names what Rest evaluates, the second does not: there the keys left depend on Rest.",
+        "type": "object",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Rest",
+            "properties": { "kind": { "const": "all" }, "a": { "type": "string" }, "note": { "type": "string" } },
+            "required": ["kind"]
+          },
+          { "$ref": "#/components/schemas/Rest", "properties": { "kind": { "const": "some" } }, "required": ["kind"] }
+        ],
+        "unevaluatedProperties": false
+      },
+      "AllLast": {
+        "description": "In whatever order the members are.",
+        "type": "object",
+        "oneOf": [
+          { "$ref": "#/components/schemas/Rest", "properties": { "kind": { "const": "some" } }, "required": ["kind"] },
+          {
+            "$ref": "#/components/schemas/Rest",
+            "properties": { "kind": { "const": "all" }, "a": { "type": "string" }, "note": { "type": "string" } },
+            "required": ["kind"]
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "RestItems": {
+        "description": "The second item is evaluated where the first is 1.",
+        "if": { "prefixItems": [{ "const": 1 }], "minItems": 1 },
+        "then": { "prefixItems": [true, { "type": "integer" }] }
+      },
+      "BothFirst": {
+        "description": "The first member has a second item anyway, the second does not.",
+        "type": "array",
+        "anyOf": [
+          { "$ref": "#/components/schemas/RestItems", "prefixItems": [{ "type": "integer" }, { "type": "integer" }] },
+          { "$ref": "#/components/schemas/RestItems", "prefixItems": [{ "type": "integer" }] }
+        ],
+        "unevaluatedItems": false
+      },
+      "BothLast": {
+        "type": "array",
+        "anyOf": [
+          { "$ref": "#/components/schemas/RestItems", "prefixItems": [{ "type": "integer" }] },
+          { "$ref": "#/components/schemas/RestItems", "prefixItems": [{ "type": "integer" }, { "type": "integer" }] }
+        ],
+        "unevaluatedItems": false
+      }
+    }
+  }
+}

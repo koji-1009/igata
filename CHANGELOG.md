@@ -134,6 +134,8 @@
   - An `allOf` of both has items that are both, where it had those of the first alone.
   - What is sent of `PersonPage` is a `PersonPageInput` of `List<PersonInput>`, without the `readOnly` properties of `Person`. It was a `List<Person>` where `Page` alone has none.
 - An `allOf` of schemas that refer to each other through `$id`s is typed as others are where the document has a `$dynamicRef`. `generate` ended with an internal error (exit code 70), or did not end.
+- **Breaking**: an `unevaluatedProperties` or `unevaluatedItems` left to an `if` / `then` / `else` or `dependentSchemas` that two `oneOf` or `anyOf` members refer to is ignored, with the warning, where one of them leaves it keys or items that depend on the value, whichever is first. Where the first leaves it none, it closed the classes of both, which rejected objects the schema admits.
+- **Breaking**: `enum` and `const` leave out the values an `unevaluatedProperties` or `unevaluatedItems` rejects: `{ enum: [{ a: 1 }, { z: 1 }], allOf: [{ properties: { a: {} } }], unevaluatedProperties: false }` is an `enum` of `{ a: 1 }`. It had `{ z: 1 }` too.
 - `doc/types.md` says what `copyWith` takes for a `T?` field: an `IgataOmittable<T?>`, so `IgataPresent(null)` sets it to `null`. It said the constructor alone could.
 - `doc/recipes.md`: with `withAuth`, requests that get a 401 together share one refresh of the token, where each made its own; `cached` returns the result it waits for, where it waited for itself. With `dart:io`, cancelling stops a request until its response arrives; it said that it stops the response too.
 

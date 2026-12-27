@@ -83,6 +83,8 @@ const partKeywords = {
   'prefixItems',
   'items',
   'contains',
+  'unevaluatedProperties',
+  'unevaluatedItems',
 };
 
 /// The keywords on strings only.
