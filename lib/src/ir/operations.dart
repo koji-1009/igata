@@ -6,6 +6,7 @@ import '../loader/document.dart';
 import '../options.dart';
 import 'analyzer.dart';
 import 'lowering.dart';
+import 'lowering/type_relations.dart';
 import 'name_allocator.dart';
 import 'nominal_ir.dart';
 import 'operations/encodings.dart';
@@ -53,6 +54,15 @@ enum _Side(
   /// An operation's response, which the client reads.
   response(View.read),
 }
+
+/// What a response's `content` is: its media types, the type of `data`
+/// (`null` where there is none), and the variant each is read as, where
+/// theirs differ.
+typedef _ResponseContent = ({
+  List<MediaIR> media,
+  DartType? dataType,
+  Map<MediaIR, VariantDecl> variants,
+});
 
 /// Reads the document's operations.
 final class OperationReader(
@@ -514,36 +524,43 @@ final class OperationReader(
     return decl;
   }
 
-  /// The sealed classes of responses' `data`, by the key of their `content`:
-  /// a response several operations refer to has one.
-  final Map<String, UnionDecl> _dataUnions = {};
+  /// What the `content` of each response is, by its key: that of a response
+  /// several operations refer to is read once, and its types are declared
+  /// once, named after the first of them.
+  final Map<String, _ResponseContent> _received = {};
 
-  /// The type of a response's `data`, whose [content] is [media]: the one
-  /// they share, or else the sealed class [union] (or that of the operation
-  /// that had the content first), and the variant of it that each is read as.
-  (DartType, Map<MediaIR, VariantDecl>) _dataType(
-    Node content,
-    List<MediaIR> media, {
+  /// Reads the [content] of a response, documented by [doc], of the
+  /// operation whose name in Pascal case is [name], for the status [word].
+  _ResponseContent _receivedContent(
+    Node content, {
     required Doc doc,
-    required String union,
+    required String name,
+    required String word,
   }) {
-    final first = media.first.type;
-    if (media.every((m) => m.type == first)) return (first, const {});
+    final media = _content(content, _Side.response, '${name}Response$word');
+    if (media.isEmpty) {
+      return (media: media, dataType: null, variants: const {});
+    }
+    // A typedef is the type it names.
     final byKind = <(MediaKind, DartType), List<MediaIR>>{};
     for (final m in media) {
-      (byKind[(m.kind, m.type)] ??= []).add(m);
+      (byKind[(m.kind, spelledOut(m.type))] ??= []).add(m);
+    }
+    if ({for (final (_, type) in byKind.keys) type}.length == 1) {
+      return (media: media, dataType: media.first.type, variants: const {});
     }
     final groups = byKind.values.toList();
-    final decl = _dataUnions[content.key] ??= _mediaUnion(
-      union,
+    final decl = _mediaUnion(
+      '${name}Data$word',
       doc,
       content.at,
       content,
       groups,
     );
     return (
-      RefType(decl),
-      {
+      media: media,
+      dataType: RefType(decl),
+      variants: {
         for (final (i, group) in groups.indexed)
           for (final m in group) m: decl.variants[i],
       },
@@ -800,15 +817,18 @@ final class OperationReader(
           ? null
           : r.member('content');
       final word = status == 'default' ? 'Default' : status.toUpperCase();
-      final media = content == null
-          ? const <MediaIR>[]
-          : _content(
-              content,
-              _Side.response,
-              '${pascalCase(ir.member)}Response$word',
-            );
       final description =
           refDescription(_document, rs.child(status)) ?? r.map!['description'];
+      final doc = Doc(description: description is String ? description : null);
+      final received = content == null
+          ? null
+          : _received[content.key] ??= _receivedContent(
+              content,
+              doc: doc,
+              name: pascalCase(ir.member),
+              word: word,
+            );
+      final media = received?.media ?? const <MediaIR>[];
       final names = NameAllocator(_variantMembers);
       final headers = _headers(
         r,
@@ -824,22 +844,13 @@ final class OperationReader(
           h.name = _partHeaderName(h, names);
         }
       }
-      final doc = Doc(description: description is String ? description : null);
-      final (dataType, variants) = media.isEmpty
-          ? (null, const <MediaIR, VariantDecl>{})
-          : _dataType(
-              content!,
-              media,
-              doc: doc,
-              union: '${pascalCase(ir.member)}Data$word',
-            );
       ir.responses.add(
         ResponseIR(
           status: status,
           variant: variant,
           media: media,
-          dataType: dataType,
-          variants: variants,
+          dataType: received?.dataType,
+          variants: received?.variants ?? const {},
           doc: doc,
           headers: headers,
         ),

@@ -493,7 +493,7 @@ if (result case WatchEventsResult200(:final data)) {
 }
 ```
 
-- `data` is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), or else the one above (see [types](types.md#media-types)).
+- `data` (or the `value` of its variant, where the response has media types of other types too) is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), or else the one above (see [types](types.md#media-types)).
   - A JSON sequence's items are read from UTF-8 as JSON into `T`.
   - An event with an `itemSchema` is read into `T` from the object OpenAPI makes of it, its `toJson()`.
   - A part is read as a multipart array's item is (see [Multipart responses](#multipart-responses)), after a preamble and up to the closing delimiter (an empty body has none).
