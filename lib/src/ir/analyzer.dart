@@ -2781,16 +2781,16 @@ final class Analyzer(
         kinds & ~(Kind.object | Kind.nul) == 0) {
       return meet(node, [base, cased]);
     }
-    Variant part(Info whole, int kinds) => Variant(
+    Variant part(Info whole, int kinds, Doc doc) => Variant(
       node,
-      restrict(whole, ValueSet(kinds: kinds))!.copyWith(doc: Doc.none),
+      restrict(whole, ValueSet(kinds: kinds))!.copyWith(doc: doc),
     );
     return partsLeft(
       node,
       base,
       [
-        part(meet(node, [base, cased]), Kind.object),
-        part(base, Kind.all & ~Kind.object),
+        part(meet(node, [base, cased]), Kind.object, base.objectsDoc),
+        part(base, Kind.all & ~Kind.object, Doc.none),
       ],
       true,
       null,
@@ -2807,7 +2807,20 @@ final class Analyzer(
   /// the other kinds: one variant, where a reference names it.
   Info _objectsAs(Node node, Info info, Node at, Info asked) {
     const others = Kind.all & ~Kind.object;
-    if (_passes(at, asked, info.effectiveKinds & others)) {
+    // Its annotations are of the objects, not of values of other kinds.
+    final documented =
+        info.effectiveKinds & others & ~Kind.nul != 0 && asked.doc.annotates;
+    if (documented &&
+        info.literals == null &&
+        asked.union == null &&
+        asked.literals == null) {
+      final said = Doc(constraints: asked.doc.constraints);
+      final met = _objectsAs(node, info, at, asked.copyWith(doc: said));
+      return met.copyWith(
+        objectsDoc: met.objectsDoc.orElse(asked.doc.withConstraints(const {})),
+      );
+    }
+    if (!documented && _passes(at, asked, info.effectiveKinds & others)) {
       final met = meet(node, [info, asked]);
       return info.admitsNull && !met.admitsNull
           ? addNull(met).copyWith(refs: met.refs)
@@ -2820,11 +2833,10 @@ final class Analyzer(
     final union = objects.union;
     final apart = objects.literals != null || objects.alias != null;
     // What names the objects alone documents them, not the values together.
-    final named = apart && (union != null || objects.literals != null);
+    final named =
+        documented || apart && (union != null || objects.literals != null);
     final whole = info.copyWith(
-      doc: named && info.literals == null
-          ? info.doc
-          : info.doc.orElse(objects.noted),
+      doc: named ? info.doc : info.doc.orElse(objects.noted),
       readOnly: objects.readOnly,
       writeOnly: objects.writeOnly,
       clearAlias: true,
@@ -2837,7 +2849,7 @@ final class Analyzer(
       ];
       return restrict(whole, ValueSet(kinds: others, values: left))!;
     }
-    if (union == null && objects.literals == null) {
+    if (union == null && !named) {
       return whole.copyWith(object: objects.object);
     }
     return partsLeft(
@@ -2890,6 +2902,16 @@ final class Analyzer(
 
   /// [parts] met: one schema admitting what all of them admit.
   Info meet(Node node, List<Info> parts) {
+    final met = _meet(node, parts);
+    var doc = Doc.none;
+    for (final p in parts) {
+      doc = doc.orElse(p.objectsDoc);
+    }
+    return doc.annotates ? met.copyWith(objectsDoc: doc) : met;
+  }
+
+  /// [meet], but for [Info.objectsDoc].
+  Info _meet(Node node, List<Info> parts) {
     var doc = Doc.none;
     var readOnly = false;
     var writeOnly = false;

@@ -186,6 +186,87 @@ enum Listed { // or null
   value2(<String, Object?>{'card': 'b', 'billing': 'c'}),
 }
 
+sealed class TitledOrCode { // oneOf
+  TitledOrCodePaid,
+  TitledOrCodeString(String),
+}
+
+/// Paid
+///
+/// The key's schema documents the objects, not the strings.
+class TitledOrCodePaid implements TitledOrCode {
+  String? billing;
+  required Object? card;
+}
+
+typedef SameTitledOrCode = TitledOrCode;
+
+class Billable {
+  String? billing;
+}
+
+sealed class ReferredOrCode { // oneOf
+  ReferredOrCodeObject1,
+  ReferredOrCodeString(String),
+}
+
+/// So does what is beside a reference.
+class ReferredOrCodeObject1 implements ReferredOrCode {
+  String? billing;
+  required Object? card;
+}
+
+sealed class CasedOrCode { // oneOf
+  CasedOrCodeObject1,
+  CasedOrCodeString(String),
+}
+
+/// The objects, in both cases of the other key.
+sealed class CasedOrCodeObject1 implements CasedOrCode { // anyOf
+  CasedOrCodeObject1Object1,
+  CasedOrCodeObject1Object2,
+}
+
+class CasedOrCodeObject1Object1 implements CasedOrCodeObject1 {
+  String? billing;
+  required Object? card;
+  absent 'note';
+}
+
+class CasedOrCodeObject1Object2 implements CasedOrCodeObject1 {
+  String? billing;
+  required Object? card;
+  required Object? by;
+}
+
+sealed class EitherOrCode { // oneOf
+  EitherOrCodeObject1,
+  EitherOrCodeString(String),
+}
+
+/// So where they are a union.
+sealed class EitherOrCodeObject1 implements EitherOrCode { // oneOf
+  EitherOrCodeObject1Object1,
+  EitherOrCodeObject1Object2,
+}
+
+class EitherOrCodeObject1Object1 implements EitherOrCodeObject1 {
+  required Object? card;
+  required Object? debit;
+  absent 'credit';
+}
+
+class EitherOrCodeObject1Object2 implements EitherOrCodeObject1 {
+  required Object? card;
+  required Object? credit;
+  absent 'debit';
+}
+
+enum ListedOrCode {
+  none('none'),
+  value2(<String, Object?>{'card': 'b', 'billing': 'c'}),
+}
+
 /// Both ask id and created where number is there, which 3.1 then has both ways; without number, a view leaves them out: id is not sent, created is not returned.
 sealed class Card { // anyOf
   CardObject1,

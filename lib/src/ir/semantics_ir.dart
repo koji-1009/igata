@@ -173,6 +173,10 @@ final class Info({
   /// Its annotations.
   final Doc doc = Doc.none,
 
+  /// The annotations of its objects alone, where it admits other values too:
+  /// what a dependent schema whose key every object has says of them.
+  final Doc objectsDoc = Doc.none,
+
   /// `readOnly: true` (on it or a schema it refers to).
   final bool readOnly = false,
 
@@ -202,7 +206,11 @@ final class Info({
 
   /// Its annotations, with the constraints of the kinds of value it admits
   /// alone: none where it lists its values ([listsValues]), which meet them.
+  /// With no others than objects, [objectsDoc] is of it.
   Doc get noted {
+    final doc = effectiveKinds & ~Kind.nul == Kind.object
+        ? this.doc.orElse(objectsDoc)
+        : this.doc;
     final constraints = doc.constraints;
     if (constraints.isEmpty) return doc;
     final kinds = listsValues ? 0 : effectiveKinds;
@@ -251,6 +259,7 @@ final class Info({
     bool clearAlias = false,
     List<Node>? refs,
     Doc? doc,
+    Doc? objectsDoc,
     bool? readOnly,
     bool? writeOnly,
     bool? constraint,
@@ -270,6 +279,7 @@ final class Info({
     alias: clearAlias ? null : (alias ?? this.alias),
     refs: refs ?? this.refs,
     doc: doc ?? this.doc,
+    objectsDoc: objectsDoc ?? this.objectsDoc,
     readOnly: readOnly ?? this.readOnly,
     writeOnly: writeOnly ?? this.writeOnly,
     constraint: constraint ?? this.constraint,

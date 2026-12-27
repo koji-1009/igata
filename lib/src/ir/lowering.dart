@@ -1514,7 +1514,11 @@ final class Lowering {
       if (part == 0) continue;
       // The union says what the schema says of itself.
       variants.add((
-        info.copyWith(kinds: part, said: true, doc: Doc.none),
+        info.copyWith(
+          kinds: part,
+          said: true,
+          doc: k == Kind.object ? info.objectsDoc : Doc.none,
+        ),
         info.node,
       ));
     }

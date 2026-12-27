@@ -305,7 +305,8 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 - What a schema does not state of its title, description and default is, in this order:
   1. that of the first of its `allOf` members that does;
   2. that of the member of each `oneOf` / `anyOf` it meets (its own, or one an `allOf` member or a `$ref` target has) that alone admits a value but `null`; not where its type is the target's, with or without `null`, which the target documents (`{ $ref: Nick, type: string }` of `Nick: { anyOf: [{ type: string, description: … }, { type: "null" }] }`);
-  3. that of its `then` or `else` that alone does.
+  3. that of its `then` or `else` that alone does;
+  4. that of the first of its `dependentSchemas` whose key every object has, and which asks something of them, that does. Where the schema admits other values than objects and `null`, it is that of the class (or the union) of the objects.
 - Its value constraints are its own and those of all these, which its values meet.
   - Of a keyword several state, the one that admits fewest values is noted: the greatest `minimum`, `exclusiveMinimum`, `minLength`, `minItems` and `minProperties`, the least `maximum`, `exclusiveMaximum`, `maxLength`, `maxItems` and `maxProperties`.
   - Each different `pattern` and `multipleOf` is noted, in that order, on a line of its own: `{ type: string, minLength: 1, allOf: [{ minLength: 3, pattern: "^a" }, { pattern: "b$" }] }` notes `` Min length: `3` ``, `` Pattern: `^a` `` and `` Pattern: `b$` ``.
