@@ -1,0 +1,42 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Email": {
+        "description": "null is of the first member alone, which no object is of: the class is closed to phone.",
+        "type": ["object", "null"],
+        "properties": { "email": { "type": "string" } },
+        "additionalProperties": false,
+        "oneOf": [{ "required": ["phone"] }, { "type": "object", "required": ["email"] }]
+      },
+      "EmailOrText": {
+        "description": "So is a string.",
+        "type": ["object", "string"],
+        "properties": { "email": { "type": "string" } },
+        "additionalProperties": false,
+        "oneOf": [{ "required": ["phone"] }, { "type": "object", "required": ["email"] }]
+      },
+      "Neither": {
+        "description": "Where each member passes null, it is of two.",
+        "type": ["object", "null"],
+        "properties": { "email": { "type": "string" } },
+        "additionalProperties": false,
+        "oneOf": [{ "required": ["phone"] }, { "required": ["email"] }]
+      },
+      "Listed": {
+        "description": "Of the values listed, the objects are of both members, and none is of the first alone.",
+        "enum": ["none", { "phone": "1" }],
+        "oneOf": [{ "required": ["phone"] }, { "type": "object" }]
+      },
+      "Holder": {
+        "type": "object",
+        "required": ["email", "neither"],
+        "properties": {
+          "email": { "$ref": "#/components/schemas/Email" },
+          "neither": { "$ref": "#/components/schemas/Neither" }
+        }
+      }
+    }
+  }
+}
