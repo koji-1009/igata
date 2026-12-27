@@ -143,6 +143,7 @@
 - **Breaking**: a union that no type has, as that of a property of a union's member left out, is not declared: the classes that are its members implemented it.
 - **Breaking**: `oneOf` members that ask only keys exclude each other's keys also where one is of a list of kinds (`{ type: [object, 'null'], required: [e] }`) or asks them in an `allOf` with a `$ref` (`{ allOf: [{ $ref: Lookup }, { required: [id] }] }`): a class of such a member had the keys of the others.
 - **Breaking**: union members whose classes have a field of the same list, one by a `$ref` and one inline, are one class: they were two with the same fields.
+- **Breaking**: a union member that lists values is named by the kinds of the values left also where its `type` says more: the `enum` of `{ type: [number, string], enum: [1, a] }` that `1` is left of is `ScalarInt`, where it was `ScalarNum`.
 - A `contains` with `maxContains: 0` that is ignored is warned of once, as `contains is ignored: Dart has no type for the items it does not admit`: some were warned of twice, as a `contains` and a `maxContains`.
 - The class a multipart body with bytes is, where that is one of several `oneOf` or `anyOf` members left, is documented by the body's schema.
 - `doc/types.md` says what `copyWith` takes for a `T?` field: an `IgataOmittable<T?>`, so `IgataPresent(null)` sets it to `null`. It said the constructor alone could.
