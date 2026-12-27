@@ -2474,32 +2474,39 @@ Stream<List<int>> igataJsonItemsBody<T>(
 Stream<List<int>> igataEventsBody<T>(
   Stream<T> events,
   Object? Function(T event) encode,
-) async* {
-  await for (final event in events) {
-    final json = encode(event) as Map<String, Object?>;
-    final out = StringBuffer();
-    for (final field in const ['event', 'id', 'retry']) {
-      if (json[field] case final value?) {
-        if (_lineBreaks.hasMatch('$value')) {
+) => events
+    .map((event) => encode(event) as Map<String, Object?>)
+    // Ends the stream where it throws.
+    .takeWhile((json) {
+      for (final field in _eventFields) {
+        final value = json[field];
+        if (value != null && _lineBreaks.hasMatch('$value')) {
           throw ArgumentError.value(value, field, 'a line break in an event');
         }
-        out.write('$field: $value\n');
       }
-    }
-    switch (json['data']) {
-      case null:
-        break;
-      case final String data:
-        for (final line in data.split(_lineBreak)) {
-          out.write('data: $line\n');
-        }
-      case final data:
-        out.write('data: ${jsonEncode(data)}\n');
-    }
-    out.write('\n');
-    yield utf8.encode('$out');
-  }
-}
+      return true;
+    })
+    .map((json) {
+      final out = StringBuffer();
+      for (final field in _eventFields) {
+        if (json[field] case final value?) out.write('$field: $value\n');
+      }
+      switch (json['data']) {
+        case null:
+          break;
+        case final String data:
+          for (final line in data.split(_lineBreak)) {
+            out.write('data: $line\n');
+          }
+        case final data:
+          out.write('data: ${jsonEncode(data)}\n');
+      }
+      out.write('\n');
+      return utf8.encode('$out');
+    });
+
+/// The fields of a sent event that are one line each.
+const List<String> _eventFields = ['event', 'id', 'retry'];
 
 /// A line break: CRLF, LF or CR.
 final RegExp _lineBreak = RegExp('\r\n|\r|\n');
