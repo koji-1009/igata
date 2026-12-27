@@ -25,6 +25,15 @@ List<Decl> declsReached(
 bool holds(DartType type, UnionDecl union) =>
     _reached(const [], [type], implemented: false).contains(union);
 
+/// Whether what [decl] holds is not all known yet: a value of it may hold
+/// one of a class or tuple whose fields or items are being lowered
+/// ([Decl.open]), or of a schema whose typedef is not settled.
+bool holdsOpen(Decl decl) => _reached(
+  [decl],
+  const [],
+  implemented: false,
+).any((d) => d is AliasDecl ? !d.settled : d.open);
+
 /// The declarations [roots] and the types [used] reach, as they are found:
 /// what their values hold and, where [implemented], the unions they are
 /// variants of.
@@ -149,9 +158,11 @@ DartType declaredType(DartType type) => switch (unaliased(type)) {
   _ => type,
 };
 
-/// Whether [a] and [b] are alike, as [sameType] says.
+/// Whether [a] and [b] are alike, as [sameType] says: no two are while one
+/// is [Decl.open].
 bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
   if (identical(a, b)) return true;
+  if (a.open || b.open) return false;
   if (!assumed.add((a, b))) return true;
   switch ((a, b)) {
     case (final ClassDecl p, final ClassDecl q):
@@ -213,8 +224,11 @@ bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
 
 /// Whether classes [a] and [b], two, are the same but for their names: the
 /// same fields of the same types, other values, and keys decoding checks.
+/// Neither is [Decl.open].
 bool sameClass(ClassDecl a, ClassDecl b) {
-  if (a.fields.length != b.fields.length || a.additional != b.additional) {
+  final (x, y) = (a.additional, b.additional);
+  if (a.fields.length != b.fields.length ||
+      (x == null || y == null ? x != y : !_sameNamed(x, y))) {
     return false;
   }
   for (var i = 0; i < a.fields.length; i++) {
@@ -222,7 +236,7 @@ bool sameClass(ClassDecl a, ClassDecl b) {
     final g = b.fields[i];
     if (f.json != g.json ||
         f.name != g.name ||
-        f.type != g.type ||
+        !_sameNamed(f.type, g.type) ||
         f.presence != g.presence ||
         f.hasConstant != g.hasConstant ||
         !jsonEquals(f.constant, g.constant)) {
@@ -231,6 +245,9 @@ bool sameClass(ClassDecl a, ClassDecl b) {
   }
   return _sameShape(a.shape, b.shape);
 }
+
+/// Whether [a] and [b] are one type, a typedef as the type it names.
+bool _sameNamed(DartType a, DartType b) => unaliased(a) == unaliased(b);
 
 /// Whether decoding checks the same of a value by [s] and by [t].
 bool _sameShape(DecodeShape s, DecodeShape t) {
@@ -271,7 +288,7 @@ bool subsumes(DartType a, DartType b) => switch ((a, b)) {
 /// field for field: the keys [a] requires, fixes, admits and leaves out
 /// are so in [b] ([DecodeShape.within]), [a] has a field for each of
 /// [b]'s, and each key [b] admits has a value [a] admits there
-/// ([admitsAll]).
+/// ([admitsAll]). Neither is [Decl.open].
 bool classAdmitsAll(ClassDecl a, ClassDecl b) {
   if (!b.shape.within(a.shape)) return false;
   if (!b.fields.every((g) => a.fields.any((f) => f.json == g.json))) {
@@ -297,16 +314,20 @@ bool classAdmitsAll(ClassDecl a, ClassDecl b) {
 /// the constraints that the values of [b], the class of a member left out,
 /// meet too, where [a] holds those. So do the classes made for the items of a
 /// tuple's: those [own] says are the member's. Of a key [b] has no field for,
-/// [at] is what the member says.
+/// [at] is what the member says. [admits] tells whether a class holds every
+/// value of another, and [alike] gives a tuple's with all it holds, where it is
+/// another's item for item.
 void noteBoth(
   Decl a,
   Decl b,
   bool Function(Decl decl) own,
   Doc Function(String key) at,
+  bool Function(ClassDecl a, ClassDecl b) admits,
+  TupleDecl? Function(TupleDecl a, TupleDecl b) alike,
 ) {
-  if (a is TupleDecl && b is TupleDecl && sameDecl(a, b, {})) {
-    _noteAlike(a, b, own, {});
-  } else if (a is ClassDecl && b is ClassDecl && classAdmitsAll(a, b)) {
+  if (a is TupleDecl && b is TupleDecl) {
+    if (alike(a, b) case final whole?) _noteAlike(a, whole, own, {});
+  } else if (a is ClassDecl && b is ClassDecl && admits(a, b)) {
     a.doc = a.doc.either(b.doc);
     for (final f in a.fields) {
       final g = b.fields.where((g) => g.json == f.json).firstOrNull;
@@ -358,14 +379,18 @@ List<DartType> _typesIn(Decl decl) => switch (decl) {
 };
 
 /// Whether every object of the type [b], of a member of a union, is one of
-/// [a], another's: the same type, a map of any values, or a class that admits
-/// every object of a class.
-bool holdsObjects(DartType a, DartType b) =>
+/// [a], another's: the same type, a map of any values, or a class that
+/// [admits] every object of a class.
+bool holdsObjects(
+  DartType a,
+  DartType b,
+  bool Function(ClassDecl a, ClassDecl b) admits,
+) =>
     a == b ||
     subsumes(a, b) ||
     switch ((a, b)) {
       (RefType(decl: final ClassDecl p), RefType(decl: final ClassDecl q)) =>
-        classAdmitsAll(p, q),
+        admits(p, q),
       _ => false,
     };
 

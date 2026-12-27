@@ -30,6 +30,150 @@
           { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
           { "$ref": "#/components/schemas/PairAlias" }
         ]
+      },
+      "Writer": {
+        "description": "Author is inside it, and typed before its fields are known: no member of Author admits the other's values, and both stay.",
+        "type": "object",
+        "required": ["pen"],
+        "properties": { "pen": { "type": "string" }, "friend": { "$ref": "#/components/schemas/Author" } }
+      },
+      "Author": {
+        "anyOf": [
+          { "type": "object", "properties": { "meta": {} } },
+          { "$ref": "#/components/schemas/Writer" }
+        ]
+      },
+      "Book": {
+        "description": "Holds a Reader, which it is: it admits every value of the other member, before its fields are known too.",
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "reader": { "$ref": "#/components/schemas/Reader" }, "shelf": { "$ref": "#/components/schemas/Shelf" } }
+      },
+      "Reader": {
+        "anyOf": [
+          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } }, "additionalProperties": false },
+          { "$ref": "#/components/schemas/Book" }
+        ]
+      },
+      "Shelf": {
+        "description": "Book too, by way of Reader.",
+        "anyOf": [
+          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } }, "additionalProperties": false },
+          { "$ref": "#/components/schemas/Reader" }
+        ]
+      },
+      "Item": {
+        "description": "So it is where the union comes first: what Full alone has is kept.",
+        "anyOf": [
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": { "id": { "type": "string" }, "parent": { "$ref": "#/components/schemas/Item" } }
+          },
+          { "$ref": "#/components/schemas/Full" }
+        ]
+      },
+      "Full": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "string" }, "parent": { "$ref": "#/components/schemas/Item" }, "data": {} }
+      },
+      "Crate": {
+        "description": "And where it is in a union of the fields too.",
+        "anyOf": [
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": { "id": { "type": "string" }, "holder":{ "anyOf": [{ "$ref": "#/components/schemas/Crate" }, { "type": "string" }] } }
+          },
+          { "$ref": "#/components/schemas/Load" }
+        ]
+      },
+      "Load": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "string" }, "holder":{ "anyOf": [{ "$ref": "#/components/schemas/Crate" }, { "type": "string" }] }, "data": {} }
+      },
+      "Part": {
+        "description": "Of two classes that are the same field for field, one stays.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": { "parts": { "type": "array", "items": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Part" } } } }
+          },
+          { "$ref": "#/components/schemas/Kit" }
+        ]
+      },
+      "Kit": {
+        "type": "object",
+        "properties": { "parts": { "type": "array", "items": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Part" } } } }
+      },
+      "Line": {
+        "description": "A tuple is compared by all its items: Link has one of one item, and both stay.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "$ref": "#/components/schemas/Link" }],
+        "items": false,
+        "minItems": 2
+      },
+      "Link": {
+        "anyOf": [
+          { "type": "array", "prefixItems": [{ "type": "string" }], "items": false, "minItems": 1 },
+          { "$ref": "#/components/schemas/Line" }
+        ]
+      },
+      "Cat": {
+        "description": "So are two tuples, by all the fields of the classes in them: Cat is not Dog.",
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "kin": { "anyOf": [{ "type": "object", "properties": { "id": {}, "kin": {}, "friend": {} } }, { "$ref": "#/components/schemas/Cat" }] },
+          "friend": { "$ref": "#/components/schemas/Dog" }
+        }
+      },
+      "Dog": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "integer" }, "seat": { "$ref": "#/components/schemas/Seat" } }
+      },
+      "Seat": {
+        "oneOf": [
+          { "type": "array", "prefixItems": [{ "$ref": "#/components/schemas/Cat" }], "items": false, "minItems": 1 },
+          { "type": "array", "prefixItems": [{ "$ref": "#/components/schemas/Dog" }], "items": false, "minItems": 1 }
+        ]
+      },
+      "Hen": {
+        "description": "Hen and Cock are alike, and so are the tuples of them: they are one, as where Nest is first.",
+        "type": "object",
+        "properties": { "mate": { "$ref": "#/components/schemas/Cock" }, "nest": { "$ref": "#/components/schemas/Nest" } }
+      },
+      "Cock": {
+        "type": "object",
+        "properties": { "mate": { "$ref": "#/components/schemas/Hen" }, "nest": { "$ref": "#/components/schemas/Nest" } }
+      },
+      "Nest": {
+        "oneOf": [
+          { "type": "array", "prefixItems": [{ "$ref": "#/components/schemas/Hen" }], "items": false, "minItems": 1 },
+          { "type": "array", "prefixItems": [{ "$ref": "#/components/schemas/Cock" }], "items": false, "minItems": 1 }
+        ]
+      },
+      "Base": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "next": { "anyOf": [{ "type": "object", "properties": { "id": {}, "next": {} } }, { "$ref": "#/components/schemas/Base" }] }
+        }
+      },
+      "Same": {
+        "description": "Restates a union of Base, which adds nothing: it is Base.",
+        "allOf": [
+          { "$ref": "#/components/schemas/Base" },
+          {
+            "properties": {
+              "next": { "anyOf": [{ "type": "object", "properties": { "id": {}, "next": {} } }, { "$ref": "#/components/schemas/Base" }] }
+            }
+          }
+        ]
       }
     }
   }
