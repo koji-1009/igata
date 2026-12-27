@@ -43,6 +43,14 @@ class ScanRequest {
   required IgataBinaryContent file;
 }
 
+/// One class is left of its members, documented as the schema.
+///
+/// Max properties: `7`
+class UploadRequest {
+  IgataBinaryContent? file;
+  String? label;
+}
+
 // POST /invites
 mutation createInvite: CreateInviteOperation -> CreateInviteResult {
   required GroupInviteOrGuildInvite body; // multipart/form-data
@@ -84,5 +92,16 @@ mutation scan: ScanOperation -> ScanResult {
   unexpected ScanResultUnexpected;
   other ScanResultOther;
   future ScanResultFuture;
+  dataOrThrow: void;
+}
+
+// POST /files
+mutation upload: UploadOperation -> UploadResult {
+  required UploadRequest body; // multipart/form-data
+  /// uploaded
+  204 UploadResult204;
+  unexpected UploadResultUnexpected;
+  other UploadResultOther;
+  future UploadResultFuture;
   dataOrThrow: void;
 }

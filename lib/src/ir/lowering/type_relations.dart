@@ -8,32 +8,41 @@ import '../semantics_ir.dart';
 
 /// The declarations of [decls] that [roots] and the types [used] reach, in
 /// the order of [decls], but the typedefs that are not declared
-/// ([AliasDecl.inlined]).
+/// ([AliasDecl.inlined]). A union no type reaches is none that its variants
+/// implement.
 List<Decl> declsReached(
   Iterable<Decl> roots,
   Iterable<DartType> used,
   List<Decl> decls,
 ) {
-  final reached = Set<Decl>.identity()
-    ..addAll(_reached(roots, used, implemented: true));
+  final reached = Set<Decl>.identity()..addAll(_reached(roots, used));
+  for (final d in reached) {
+    unionsOf(d)?.retainWhere(reached.contains);
+  }
   return [
     for (final d in decls)
       if (reached.contains(d) && !(d is AliasDecl && d.inlined)) d,
   ];
 }
 
+/// The unions [decl] is a variant of, where it can be one itself.
+List<UnionDecl>? unionsOf(Decl? decl) => switch (decl) {
+  ClassDecl(:final unions) ||
+  TupleDecl(:final unions) ||
+  EnumDecl(:final unions) ||
+  UnionDecl(:final unions) => unions,
+  AliasDecl() || HolderDecl() || null => null,
+};
+
 /// Whether a value of [type] may hold one of [union], or be one.
 bool holds(DartType type, UnionDecl union) =>
-    _reached(const [], [type], implemented: false).contains(union);
+    _reached(const [], [type]).contains(union);
 
 /// Whether what [decl] holds is not all known yet: a value of it may hold
 /// one of a class or tuple whose fields or items are being lowered
 /// ([Decl.open]), or of a schema whose typedef is not settled.
-bool holdsOpen(Decl decl) => _reached(
-  [decl],
-  const [],
-  implemented: false,
-).any((d) => d is AliasDecl ? !d.settled : d.open);
+bool holdsOpen(Decl decl) =>
+    _reached([decl], const []).any((d) => d is AliasDecl ? !d.settled : d.open);
 
 /// The typedefs of lists and maps that the values of [types] are of or hold
 /// and that [around] says are of the schemas a union is inside. (One of a
@@ -44,7 +53,7 @@ Set<AliasDecl> aliasesAround(
   DartType Function(DartType type) listed,
   bool Function(AliasDecl alias) around,
 ) => {
-  for (final d in _reached(const [], types, implemented: false))
+  for (final d in _reached(const [], types))
     if (d is AliasDecl &&
         d.settled &&
         !d.inlined &&
@@ -54,13 +63,8 @@ Set<AliasDecl> aliasesAround(
 };
 
 /// The declarations [roots] and the types [used] reach, as they are found:
-/// what their values hold and, where [implemented], the unions they are
-/// variants of.
-Iterable<Decl> _reached(
-  Iterable<Decl> roots,
-  Iterable<DartType> used, {
-  required bool implemented,
-}) sync* {
+/// what their values hold.
+Iterable<Decl> _reached(Iterable<Decl> roots, Iterable<DartType> used) sync* {
   final seen = Set<Decl>.identity();
   final queue = [...roots];
   void visit(DartType type) {
@@ -89,13 +93,10 @@ Iterable<Decl> _reached(
           visit(f.type);
         }
         if (decl.additional case final additional?) visit(additional);
-        // The unions it is a variant of are what it implements.
-        if (implemented) queue.addAll(decl.unions);
       case UnionDecl():
         for (final v in decl.variants) {
           visit(v.type);
         }
-        if (implemented) queue.addAll(decl.unions);
       case AliasDecl():
         if (decl.settled) visit(decl.target);
       case HolderDecl():
@@ -103,7 +104,7 @@ Iterable<Decl> _reached(
       case TupleDecl():
         decl.items.forEach(visit);
       case EnumDecl():
-        if (implemented) queue.addAll(decl.unions);
+        break;
     }
   }
 }

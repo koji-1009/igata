@@ -1,0 +1,22 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Order": {
+        "description": "The second member's map holds the objects of the first, whose union nothing is of then: Person and Robot implement none.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "by": { "oneOf": [{ "$ref": "#/components/schemas/Person" }, { "$ref": "#/components/schemas/Robot" }] }
+            }
+          },
+          { "type": "object" }
+        ]
+      },
+      "Person": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } },
+      "Robot": { "type": "object", "required": ["model"], "properties": { "model": { "type": "string" } } }
+    }
+  }
+}

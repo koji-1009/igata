@@ -17,19 +17,8 @@ class ExprLeaf implements Expr {
   required String value;
 }
 
-/// Reached by a multipart body.
-sealed class Payment { // oneOf
-  PaymentScan,
-  PaymentBank,
-}
-
-/// Scan
-class PaymentScan implements Payment {
-  required String file;
-}
-
 /// Bank
-class PaymentBank implements Payment, UploadRequest {
+class PaymentBank implements UploadRequest {
   required String iban;
 }
 

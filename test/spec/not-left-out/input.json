@@ -39,6 +39,21 @@
         "properties": { "kind": { "type": "boolean" } },
         "not": { "allOf": [{ "$ref": "#/components/schemas/NamedA" }, { "$ref": "#/components/schemas/NamedB" }] }
       },
+      "Placed": { "type": "object", "required": ["at"], "properties": { "at": { "type": "object", "required": ["id"] } } },
+      "PlacedA": { "description": "A.", "allOf": [{ "$ref": "#/components/schemas/Placed" }] },
+      "PlacedB": { "description": "B.", "allOf": [{ "$ref": "#/components/schemas/Placed" }] },
+      "NeitherPlaced": {
+        "description": "Objects without id among them.",
+        "type": "object",
+        "properties": { "at": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" } } } },
+        "not": { "allOf": [{ "$ref": "#/components/schemas/PlacedA" }, { "$ref": "#/components/schemas/PlacedB" }] }
+      },
+      "NeitherEither": {
+        "description": "One that leaves more leaves what the other does.",
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+        "not": { "allOf": [{ "anyOf": [{ "required": ["id"] }, { "required": ["name"] }] }, { "required": ["id"] }] }
+      },
       "Bounded": {
         "description": "not: { not: X } is X, whatever it asks.",
         "not": { "not": { "description": "Not said of it.", "type": "string", "minLength": 3 } }

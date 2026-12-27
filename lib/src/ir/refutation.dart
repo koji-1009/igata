@@ -198,8 +198,7 @@ final class Refuter(
   /// value for one without keywords, none for `false`, and the values each
   /// of `type`, `required`, `enum`, `const`, `properties` (each of whose
   /// schemas says them so) and `not` (as [refuted] reads it, with [seen])
-  /// admits, and every value for an `additionalProperties`, `propertyNames`
-  /// or `items` whose schema does. `null` for any other keyword.
+  /// admits. `null` for any other keyword.
   ValueSet? admitted(
     Node node,
     List<Node> parents, [
@@ -242,9 +241,6 @@ final class Refuter(
           t = ValueSet(values: [x]);
         case 'not':
           t = refuted(document.enter(node).child('not'), parents, seen);
-        case 'additionalProperties' || 'propertyNames' || 'items'
-            when _everyValue(document.enter(node).child(k), seen):
-          t = ValueSet.all;
         default:
           t = null;
       }

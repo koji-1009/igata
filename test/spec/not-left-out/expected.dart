@@ -47,6 +47,36 @@ enum NeitherNamedKind {
   false$(false),
 }
 
+class Placed {
+  required PlacedAt at;
+}
+
+class PlacedAt {
+  required Object? id;
+}
+
+/// A.
+typedef PlacedA = Placed;
+
+/// B.
+typedef PlacedB = Placed;
+
+/// Objects without id among them.
+class NeitherPlaced {
+  NeitherPlacedAt? at;
+}
+
+class NeitherPlacedAt {
+  String? name;
+  absent 'id';
+}
+
+/// One that leaves more leaves what the other does.
+class NeitherEither {
+  String? name;
+  absent 'id';
+}
+
 /// not: { not: X } is X, whatever it asks.
 ///
 /// Min length: `3`

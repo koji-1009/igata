@@ -99,6 +99,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 - These members are their own declaration, which implements the union (`final class Cat implements Pet`), with no wrapper:
   - a named object schema, or a named union or `enum` (but a union reached inside itself, see [Cycles](#cycles));
   - a tuple's class (see [Arrays](#arrays)). An inline member whose tuple's class is another member's, item for item, is that member.
+- A union outside the named schemas that no type has in the end is not declared, and nothing implements it: that of a property of a member left out, or that of a multipart body written out with its [bytes](#binary-schemas).
 - Any other member is a variant that holds the member's value as `value`, made with it as the one positional argument (`ScalarString('a')`).
 - Variants are named after the union and the member's `title`, or else what it is:
   - `Object1`, `Object2`: by the position of the member in its `oneOf` or `anyOf`. This holds also where that is an `allOf` member's, and where a member of several kinds makes variants of other kinds before it: `type: [object, string], anyOf: [{ required: [b] }, { required: [a] }]` with no object requiring `b` is `String` and `Object2`. Of several `oneOf` or `anyOf` met, where one member is met with several of another, it is by the position of the variant in the union, those left out as another's counted.

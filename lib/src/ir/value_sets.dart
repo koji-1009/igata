@@ -23,6 +23,11 @@ final class const Lengths(
   /// Whether an array of [n] items has one of them.
   bool admits(int n) => n >= min && (max == null || n <= max!);
 
+  /// Whether each of [other] is one of them.
+  bool covers(Lengths other) =>
+      min <= other.min &&
+      (max == null || other.max != null && other.max! <= max!);
+
   /// The lengths of both; `null` where none is.
   Lengths? meet(Lengths other) {
     final lo = min > other.min ? min : other.min;
@@ -268,7 +273,7 @@ final class const ValueSet._(
     final y = other._keys;
     return other.kinds & ~kinds & ~Kind.array & ~Kind.object == 0 &&
         other.values.every(contains) &&
-        (b == null || a != null && a.meet(b) == b) &&
+        (b == null || a != null && a.covers(b)) &&
         (y == null || x != null && x.covers(y));
   }
 

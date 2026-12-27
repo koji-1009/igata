@@ -48,6 +48,13 @@ enum Undecided {
   value1(<String, Object?>{'ab': 1}),
 }
 
+/// Nor one in a reference's target.
+enum UndecidedReferred {
+  value1(<String, Object?>{'ab': 1}),
+}
+
+typedef Patterned = Map<String, Object?>;
+
 /// Nor one in a member, which may admit the value or not.
 enum UndecidedMember {
   value1(<String, Object?>{'a': 'x'}),

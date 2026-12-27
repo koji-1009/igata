@@ -374,8 +374,7 @@ final class Lowering {
     bool named(VariantDecl v) =>
         !v.type.nullable &&
         switch (v.type) {
-          RefType(decl: AliasDecl(:final instead)) =>
-            _unionsOf(instead) != null,
+          RefType(decl: AliasDecl(:final instead)) => unionsOf(instead) != null,
           _ => false,
         };
     if (!union.variants.any(named)) return;
@@ -386,7 +385,7 @@ final class Lowering {
         RefType(:final decl) when v.direct => decl,
         _ => null,
       };
-      final unions = _unionsOf(decl);
+      final unions = unionsOf(decl);
       if (unions == null) {
         variants.add(v);
         continue;
@@ -439,15 +438,6 @@ final class Lowering {
         discriminatorDefault:
             v.discriminatorDefault || (also?.discriminatorDefault ?? false),
       );
-
-  /// The unions [decl] is a variant of, where it can be one itself.
-  static List<UnionDecl>? _unionsOf(Decl? decl) => switch (decl) {
-    ClassDecl(:final unions) ||
-    TupleDecl(:final unions) ||
-    EnumDecl(:final unions) ||
-    UnionDecl(:final unions) => unions,
-    AliasDecl() || HolderDecl() || null => null,
-  };
 
   /// A name for a declaration: what [hint] says, or that with a number where
   /// it is taken by one asked for before. It is given once all is lowered
@@ -1547,18 +1537,21 @@ final class Lowering {
         compared.add((key, info, view));
         _toCompare.remove(key);
       }
-      // One found not to be the reference it was found to be only moves on to
-      // a later one, or to none, so that this ends.
+      // Each is taken for its first reference, so that those that are alike
+      // only where the others are too are found. One that is not it moves on
+      // to a later one, or to none, so that this ends.
+      for (final (key, _, _) in compared) {
+        _refAt[key] = 0;
+      }
       final refuted = <String>{};
       bool found;
       do {
         found = false;
         for (final (key, info, view) in compared) {
-          final at = _refAt[key]!;
           final like = _likeAt(info, view);
-          if (like == at || like < at && refuted.contains(key)) continue;
-          if (like > at) refuted.add(key);
+          if (like <= _refAt[key]!) continue;
           _refAt[key] = like;
+          refuted.add(key);
           found = true;
         }
       } while (found);
@@ -2600,6 +2593,14 @@ final class Lowering {
           _reshare(referred, type);
         }
         _hinted.add(decl);
+      } else if (type case RefType(:final decl)
+          when lowerMember != null &&
+              decl is! AliasDecl &&
+              made.contains(decl)) {
+        // Written out with bytes, it has no slot.
+        decl.doc = info.noted.orElse(
+          holdsOthers ? decl.doc.withConstraints(const {}) : decl.doc,
+        );
       }
       return oneType(nullable ? type.asNullable : type);
     }
@@ -2698,7 +2699,7 @@ final class Lowering {
       // once.
       final implementing = switch (type) {
         RefType(nullable: false, decl: final d) when d != decl =>
-          switch (_unionsOf(d)) {
+          switch (unionsOf(d)) {
             final unions? when !unions.contains(decl) => unions,
             _ => null,
           },
