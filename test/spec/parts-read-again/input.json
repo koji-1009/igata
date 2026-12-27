@@ -127,7 +127,7 @@
         "unevaluatedProperties": false
       },
       "OneMember": {
-        "description": "The sides of the if in else are of one member of the oneOf: no value is of both for that.",
+        "description": "else makes c a string, so an object with a is of both members of the oneOf.",
         "type": "object",
         "oneOf": [{}, { "required": ["a"], "properties": { "c": { "type": "string" } } }],
         "if": { "type": "integer" },

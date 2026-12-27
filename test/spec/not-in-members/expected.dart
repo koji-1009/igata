@@ -12,7 +12,7 @@ enum ViaRef {
 }
 
 /// Objects whose kind is any value but a: ignored alone.
-typedef NotA = Object?;
+typedef NotA = Map<String, Object?>;
 
 /// Beside a kind of a or b, b is left: required, as not leaves out the objects without it.
 class Picked {

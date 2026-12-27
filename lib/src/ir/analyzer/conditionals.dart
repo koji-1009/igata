@@ -59,7 +59,7 @@ final class Conditionals(
     final otherwise =
         kinds & (hasElse ? listing.kindsAtMost(here.child('else')) : Kind.all);
     // An if that asks nothing of the kinds the schema is admits every value.
-    var refuted = kinds & ~listing.wholeKinds(here.child('if')) == 0
+    var refuted = kinds & ~refuter.wholeKinds(here.child('if')) == 0
         ? ValueSet()
         : refuter.refuted(here.child('if'), [here]);
     if (refuted != null && !_restrictable(otherwise, refuted)) refuted = null;

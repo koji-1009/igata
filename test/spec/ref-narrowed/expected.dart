@@ -40,19 +40,4 @@ class PairList1(String item1, int item2) implements Pair;
 /// Min items: `3`
 class PairList2(String item1, int item2, bool item3) implements Pair;
 
-sealed class Short { // anyOf
-  ShortList1,
-  ShortList2,
-}
-
-/// Min items: `2`
-/// Max items: `2`
-class ShortList1(String item1, int item2) implements Short;
-
-/// Min items: `2`
-/// Max items: `2`
-class ShortList2(ShortList2Item1 item1, int item2) implements Short;
-
-enum ShortList2Item1 {
-  b('b'),
-}
+class Short(String item1, int item2);

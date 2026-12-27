@@ -1263,9 +1263,15 @@ final class Analyzer(
         if (d.member.key == v.member.key) continue;
         // Where that is not told of a whole member, it is of the kinds it
         // admits every value of.
-        final set =
-            refuter.refuted(d.member, [node]) ??
-            ValueSet(kinds: Kind.all & ~_listing.wholeKinds(d.member));
+        // Of a member that admits every value, the one of the sets it leaves
+        // that has values, as `not` leaves them ([_oneOfRest]).
+        final sets = refuter.admitsEvery(v.member)
+            ? _leaves(node, d.member, left)
+            : null;
+        final set = sets != null && sets.length == 1
+            ? sets.single
+            : refuter.refuted(d.member, [node]) ??
+                  ValueSet(kinds: Kind.all & ~_listing.wholeKinds(d.member));
         left = _kept(left, set);
       }
       if (!left.isNever) kept.add(v.admitting(left));
@@ -1299,25 +1305,12 @@ final class Analyzer(
         )) {
       return false;
     }
-    // The sets of values each other leaves, where one set does not say what
-    // it leaves: those that have a value of [v].
-    List<ValueSet>? leaves(Variant other) {
-      final left = refuter.refuted(other.member, [node]);
-      final sets = left == null
-          ? refuter.refutedTerms(other.member, [node])
-          : [left];
-      if (sets == null) return null;
-      return [
-        for (final set in sets)
-          if (!_kept(v.info, set).isNever) set,
-      ];
-    }
-
     // The others that leave the fewest first: one that leaves none admits
     // every value of [v].
     final others = [
       for (final other in variants)
-        if (other.member.key != v.member.key) ?leaves(other),
+        if (other.member.key != v.member.key)
+          ?_leaves(node, other.member, v.info),
     ]..sort((a, b) => a.length - b.length);
     // Whether the others from [from] on leave a value of [part]: it is in a
     // set of each, and the first found is enough.
@@ -1328,6 +1321,19 @@ final class Analyzer(
           return !kept.isNever && left(kept, from + 1);
         });
     return !left(v.info, 0);
+  }
+
+  /// The sets of values the `oneOf` member at [member] of the schema at
+  /// [node] leaves, where one set does not say what it leaves: those that
+  /// have a value of [info]. `null` where no Dart type says them.
+  List<ValueSet>? _leaves(Node node, Node member, Info info) {
+    final left = refuter.refuted(member, [node]);
+    final sets = left == null ? refuter.refutedTerms(member, [node]) : [left];
+    if (sets == null) return null;
+    return [
+      for (final set in sets)
+        if (!_kept(info, set).isNever) set,
+    ];
   }
 
   /// [info] kept to [set], where a Dart type says that ([restrict]).
@@ -2784,7 +2790,19 @@ final class Analyzer(
     }
     _notIgnored(node);
     _warnNot(notNode);
-    return info;
+    return _withoutWhole(info, notNode);
+  }
+
+  /// [info] without the kinds the `not` at [notNode] rejects every value of,
+  /// where no Dart type says what else it leaves.
+  Info _withoutWhole(Info info, Node notNode) {
+    final whole = refuter.wholeKinds(notNode) & info.effectiveKinds;
+    return whole == 0
+        ? info
+        : _kept(
+            info,
+            ValueSet(kinds: Kind.all & ~whole),
+          ).copyWith(constraint: true);
   }
 
   /// The schema X of the schema at [node] whose `not` says `{ not: X }` and
@@ -2854,6 +2872,21 @@ final class Analyzer(
     return result;
   }
 
+  /// Whether two members of a `oneOf` that [union] is of admit [value], which
+  /// that `oneOf` so rejects.
+  bool _inTwo(UnionFacet union, Object? value) {
+    final members = <String, Set<String>>{};
+    for (final v in union.variants) {
+      final list = memberPlace(v.member)?.list;
+      if (list != null &&
+          list.endsWith('/oneOf') &&
+          _acceptance.acceptsAt(v.member, value) == true) {
+        (members[list] ??= {}).add(v.member.key);
+      }
+    }
+    return members.values.any((m) => m.length > 1);
+  }
+
   /// [info] without the values [rejected] (see [_notValues]); the positions
   /// of those it cannot leave out are added to [staying], and of those it
   /// leaves out to [removed]. Where the strings it admits are the empty
@@ -2892,12 +2925,14 @@ final class Analyzer(
     }
     final union = info.union;
     if (union != null) {
+      final stays = <int>{};
       final variants = [
         for (final v in union.variants)
           v.admitting(
-            _leaveOut(v.info, rejected, staying, removed, emptyOnly: emptyOnly),
+            _leaveOut(v.info, rejected, stays, removed, emptyOnly: emptyOnly),
           ),
       ];
+      staying.addAll(stays.where((i) => !_inTwo(union, rejected[i])));
       var same = true;
       for (var i = 0; i < variants.length; i++) {
         same = same && identical(variants[i].info, union.variants[i].info);

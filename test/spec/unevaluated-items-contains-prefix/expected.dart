@@ -70,6 +70,6 @@ typedef InMember = List<Object?>;
 /// Where a member evaluates more prefix items than the schema's own, strings follow them too, as the note says.
 typedef Longer = List<Object?>;
 
-typedef PastMember = List<Object?>;
+typedef PastMember = List<num>;
 
-typedef PastBranch = List<Object?>;
+typedef PastBranch = List<num>;

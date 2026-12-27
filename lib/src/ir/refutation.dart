@@ -130,6 +130,12 @@ final class Refuter(
   /// Whether the schema at [node] admits every value, as [refuted] says.
   bool admitsEvery(Node node) => _everyValue(node, const {});
 
+  /// The kinds the schema at [node] admits every value of
+  /// ([Listing.wholeKinds]), `null` among them where it admits it.
+  int wholeKinds(Node node) =>
+      listing.wholeKinds(node) |
+      (acceptance.acceptsAt(node, null) == true ? Kind.nul : 0);
+
   /// [admitsEvery], with [seen] as [refuted] has them.
   bool _everyValue(Node node, Set<String> seen) =>
       refuted(node, const [], seen)?.isEmpty ?? false;

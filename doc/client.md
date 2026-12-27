@@ -129,7 +129,7 @@ For each operation the document declares under `paths`, `operations.igata.dart` 
 - **A sealed result**, `GetPetResult` (see [Results](#results)).
 - Where the operation has servers of its own, **their functions**, `UploadAssetServers` (see [Servers](#servers)).
 
-A method of `additionalOperations` (3.2) is an operation too, sent with the method as the document writes it (`COPY`). The operations of `webhooks` and `callbacks`, which the API sends, are not read.
+A method of `additionalOperations` (3.2) is an operation too, sent with the method as the document writes it (`COPY`). One that is a field of the Path Item (`POST`, `query`) is an error there, as OpenAPI says it must not be. The operations of `webhooks` and `callbacks`, which the API sends, are not read.
 
 ## Results
 
@@ -346,7 +346,7 @@ How `toRawRequest` builds the request an operation sends.
     - a field whose `encoding` states `style`, `explode` or `allowReserved` is serialized as a query parameter is, by them (`form`, exploded, where it does not state them).
   - `multipart/*`: see [Multipart bodies](#multipart-bodies).
   - Any other media type (`application/octet-stream`, `image/png`): the `IgataBinaryContent` as it is. So is a wildcard's (`*/*`) body whose schema is binary.
-- A body of several media types is a sealed class with a variant per media type, named after its kind (`ReplaceItemBodyJson(item)`, `ReplaceItemBodyText(text)`; `JsonLines`, `JsonSeq`, `Form`, `Multipart`, `Bytes`). Media types of the same kind (JSON, JSON Lines, JSON text sequences, text, form, multipart, bytes), Dart type and `encoding` are one body, or one variant. The `encoding` is compared as it is read: the style and explode of a form's or multipart field serialized in its style, the media type of a multipart field's parts.
+- A body of several media types is a sealed class with a variant per media type, named after its kind (`ReplaceItemBodyJson(item)`, `ReplaceItemBodyText(text)`; `JsonLines`, `JsonSeq`, `Events`, `Form`, `Multipart`, `Bytes`). Media types of the same kind (JSON, JSON Lines, JSON text sequences, text, form, multipart, bytes), Dart type and `encoding` are one body, or one variant. The `encoding` is compared as it is read: the style and explode of a form's or multipart field serialized in its style, the media type of a multipart field's parts.
 - `content-type` is the media type the body is sent as, as written, parameters included (`text/plain; charset=utf-8`), a multipart body's with the boundary added (`multipart/form-data; boundary=…`).
 - Where the body, or a variant of it, can be sent as more than one media type (one body of several, or a range: `text/*`, `image/*`, `*/*`), the operation takes `contentType`, the one to send. It is one of its media types, or one a range of them covers (`image/png` for `image/*`), compared without parameters, in any case, and sent as written (a multipart one with the boundary).
   - Left out (`null`), it is the first media type, or for a range: `application/json` for JSON (`*/*`, `application/*`), `application/octet-stream` for bytes under `*/*` or `application/*`, `text/plain` for `text/*`, `multipart/form-data` for `multipart/*`. Another range (`image/*`) has none.

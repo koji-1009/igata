@@ -2490,6 +2490,28 @@ final class Lowering {
           )) {
         continue;
       }
+      // So does a tuple whose items those of another tuple or of a list hold.
+      if (t case RefType(decl: final TupleDecl c)
+          when !exactlyOne &&
+              !c.open &&
+              plain.any(
+                (o) => switch (o.$2) {
+                  RefType(decl: final TupleDecl d) =>
+                    d != c &&
+                        [?comparable(d, c)].any(
+                          (p) =>
+                              tupleAdmitsAll(p.$1, p.$2) &&
+                              !tupleAdmitsAll(p.$2, p.$1),
+                        ),
+                  ListType(:final item) => c.items.every(
+                    (i) => admitsAll(item, i, apart),
+                  ),
+                  _ => false,
+                },
+              )) {
+        left.add((v, c));
+        continue;
+      }
       // So does a class of objects another member's class admits every one
       // of.
       if (t case RefType(decl: final ClassDecl c)

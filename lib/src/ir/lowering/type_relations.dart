@@ -399,6 +399,12 @@ bool classAdmitsAll(ClassDecl a, ClassDecl b) {
   return bOthers == null || admitsAll(a.additional ?? const AnyType(), bOthers);
 }
 
+/// Whether the tuple [a] holds every value of the tuple [b], item for item.
+/// Neither is [Decl.open].
+bool tupleAdmitsAll(TupleDecl a, TupleDecl b) =>
+    a.items.length == b.items.length &&
+    a.items.indexed.every((i) => admitsAll(i.$2, b.items[i.$1]));
+
 /// Whether [a] keeps every key of an object that [b] does: it has a field for
 /// each of [b]'s, and the other keys where [b] has them. Neither is
 /// [Decl.open].
@@ -423,7 +429,11 @@ void noteBoth(
   TupleDecl? Function(TupleDecl a, TupleDecl b) alike,
 ) {
   if (a is TupleDecl && b is TupleDecl) {
-    if (alike(a, b) case final whole?) _noteAlike(a, whole, own, {});
+    if (alike(a, b) case final whole?) {
+      _noteAlike(a, whole, own, {});
+    } else if (tupleAdmitsAll(a, b)) {
+      a.doc = a.doc.either(b.doc);
+    }
   } else if (a is ClassDecl && b is ClassDecl && admits(a, b)) {
     a.doc = a.doc.either(b.doc);
     for (final f in a.fields) {

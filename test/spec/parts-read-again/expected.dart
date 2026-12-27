@@ -175,10 +175,10 @@ class RefSplitObject2 implements RefSplit {
   closed;
 }
 
-/// The sides of the if in else are of one member of the oneOf: no value is of both for that.
+/// else makes c a string, so an object with a is of both members of the oneOf.
 class OneMember {
   required String c;
-  String? a;
+  absent 'a';
 }
 
 class Titled {

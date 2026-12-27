@@ -63,6 +63,9 @@ final class Contains(
       maxItems = atMost(maxItems, max);
     } else if (max == 0 && _notContained(node, m, own, within)) {
       // None matches: the items are those contains does not admit.
+    } else if (max == 0 ? _endedAt(own.prefix, containsNode) : null
+        case final length?) {
+      maxItems = atMost(maxItems, length);
     } else if (max == 0 ? _closedPrefixMarks(node, own, containsNode) : null
         case final closedMarks?) {
       // The array ends before the first prefix item that matches it.
@@ -324,6 +327,17 @@ final class Contains(
       ),
     );
     return true;
+  }
+
+  /// How many items an array has at most where none may match the schema
+  /// [contains]: those before the first of [prefix] that matches it always,
+  /// where none of them ever does; `null` where that is not told.
+  int? _endedAt(List<List<Node>> prefix, Node contains) {
+    for (final (i, schemas) in prefix.indexed) {
+      final mark = _itemMark(schemas, contains);
+      if (mark != false) return mark == null ? null : i;
+    }
+    return null;
   }
 
   /// Whether each item of [prefix] (the schemas each meets) matches the
