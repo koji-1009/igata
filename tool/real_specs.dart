@@ -4,7 +4,11 @@
 // those have no diagnostics in a package with the recommended lints and
 // strict analysis, but HTML in doc comments.
 //
-//   dart run tool/real_specs.dart
+// The JSON forms are generated one by one, so that nothing else runs while
+// they are timed; the rest runs several at a time.
+//
+//   dart run tool/real_specs.dart        # every document
+//   dart run tool/real_specs.dart 0 4    # the first of four parts, as CI does
 //
 // Run from the package's root. The documents are downloaded into
 // .real-specs/specs once; the package is .real-specs/out. Exits with 1 when
@@ -12,6 +16,7 @@
 // diagnostics; a run slower than the goal is marked, not failed.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:cli_util/cli_util.dart';
 import 'package:path/path.dart' as p;
@@ -67,6 +72,10 @@ final _yaml = p.join('.real-specs', 'yaml');
 /// How long one document may take.
 const _goal = Duration(seconds: 1);
 
+/// How many processes run at a time: more than four analyze no faster on ten
+/// cores.
+final _atOnce = min(4, Platform.numberOfProcessors);
+
 const _pubspec = '''
 name: real_specs
 publish_to: none
@@ -85,10 +94,29 @@ analyzer:
     strict-raw-types: true
 ''';
 
-Future<void> main() async {
-  await _fetch();
+Future<void> main(List<String> args) async {
+  final (part, parts) = args.isEmpty
+      ? (0, 1)
+      : (int.parse(args[0]), int.parse(args[1]));
+  // Each part has every so many of the documents, a YAML form with its JSON
+  // form: in the order they are listed, the largest are in different ones.
+  final forms = _documents.keys.where((f) => f.endsWith('.json')).toList();
+  final files = [
+    for (final (i, json) in forms.indexed)
+      if (i % parts == part)
+        for (final file in [json, p.setExtension(json, '.yaml')])
+          if (_documents.containsKey(file)) file,
+  ]..sort();
+
+  _write(p.join(_out, 'pubspec.yaml'), _pubspec);
+  _write(p.join(_out, 'analysis_options.yaml'), _analysisOptions);
   final cli = p.join('bin', 'igata.dart');
-  if (!_dart(['compile', 'exe', cli, '-o', _binary], '.')) {
+  final (_, compiled, resolved) = await (
+    _fetch(files),
+    _dart(['compile', 'exe', cli, '-o', _binary], '.'),
+    _dart(['pub', 'get', '--offline'], _out),
+  ).wait;
+  if (!compiled || !resolved) {
     exitCode = 1;
     return;
   }
@@ -98,14 +126,19 @@ Future<void> main() async {
   for (final dir in [p.join(_out, 'lib'), _yaml]) {
     if (Directory(dir).existsSync()) Directory(dir).deleteSync(recursive: true);
   }
-  _write(p.join(_out, 'pubspec.yaml'), _pubspec);
-  _write(p.join(_out, 'analysis_options.yaml'), _analysisOptions);
 
   var failed = false;
-  final files = _documents.keys.toList()..sort();
-  for (final file in files) {
-    if (!_generate(file, _dirOf(file))) failed = true;
+  for (final file in files.where((f) => f.endsWith('.json'))) {
+    if (!await _generate(file, _dirOf(file))) failed = true;
   }
+  // Each run writes the runtime where it is missing: not two at once.
+  final runtime = File(p.join(_out, 'lib', 'client.dart'));
+  if (runtime.existsSync()) {
+    _write(p.join(_yaml, 'client.dart'), runtime.readAsStringSync());
+  }
+  await _each(files.where((f) => f.endsWith('.yaml')), (file) async {
+    if (!await _generate(file, _dirOf(file))) failed = true;
+  });
   for (final file in files.where((f) => f.endsWith('.yaml'))) {
     final json = _dirOf(file.replaceFirst(RegExp(r'\.yaml$'), '.json'));
     final yaml = _dirOf(file);
@@ -137,32 +170,69 @@ Future<void> main() async {
       }
     }
   }
-  if (!_dart(['pub', 'get', '--offline'], _out)) {
-    exitCode = 1;
-    return;
-  }
-  stdout.writeln('dart analyze --fatal-infos $_out');
-  final analyzed = Process.runSync(dartExecutable!, [
-    'analyze',
-    '--fatal-infos',
-    '.',
-  ], workingDirectory: _out);
-  stdout.write(analyzed.stdout);
-  stderr.write(analyzed.stderr);
-  if (analyzed.exitCode != 0) failed = true;
+  // Each document's directory, and each other file, in a process of its own,
+  // the largest first.
+  final lib = Directory(p.join(_out, 'lib'));
+  final sizes = {
+    for (final entity in lib.existsSync() ? lib.listSync() : <File>[])
+      p.relative(entity.path, from: _out): _size(entity),
+  };
+  final paths = sizes.keys.toList()
+    ..sort((a, b) => sizes[b]!.compareTo(sizes[a]!));
+  await _each([...paths, 'pubspec.yaml', 'analysis_options.yaml'], (
+    path,
+  ) async {
+    if (!await _dart(['analyze', '--fatal-infos', path], _out)) {
+      failed = true;
+    } else {
+      stdout.writeln('$path: no diagnostics');
+    }
+  });
   exitCode = failed ? 1 : 0;
 }
 
-/// Downloads the documents not yet in [_specs].
-Future<void> _fetch() async {
+/// Runs [action] on each of [items] in their order, [_atOnce] at a time.
+Future<void> _each<T>(
+  Iterable<T> items,
+  Future<void> Function(T) action,
+) async {
+  final left = items.iterator;
+  Future<void> work() async {
+    while (left.moveNext()) {
+      await action(left.current);
+    }
+  }
+
+  await Future.wait([for (var i = 0; i < _atOnce; i++) work()]);
+}
+
+/// The bytes of a file, or of the files in a directory.
+int _size(FileSystemEntity entity) => switch (entity) {
+  File() => entity.lengthSync(),
+  Directory() => entity.listSync().fold(0, (sum, e) => sum + _size(e)),
+  _ => 0,
+};
+
+/// Downloads those of the documents [files] not yet in [_specs].
+Future<void> _fetch(List<String> files) async {
   Directory(_specs).createSync(recursive: true);
   final client = HttpClient();
   try {
-    for (final MapEntry(key: file, value: url) in _documents.entries) {
+    await _each(files, (file) async {
+      final url = _documents[file]!;
       final target = File(p.join(_specs, file));
-      if (target.existsSync() && target.lengthSync() > 0) continue;
+      if (target.existsSync() && target.lengthSync() > 0) return;
       stdout.writeln('fetch $file');
-      final response = await (await client.getUrl(Uri.parse(url))).close();
+      Future<HttpClientResponse> get() async =>
+          await (await client.getUrl(Uri.parse(url))).close();
+      var response = await get();
+      // The host answers 503 at times: asked again after 2, 4, 8 and 16 s.
+      for (var s = 2; response.statusCode >= 500 && s <= 16; s *= 2) {
+        stdout.writeln('fetch $file again: status ${response.statusCode}');
+        await response.drain<void>();
+        await Future<void>.delayed(Duration(seconds: s));
+        response = await get();
+      }
       if (response.statusCode != HttpStatus.ok) {
         throw HttpException(
           'status ${response.statusCode}',
@@ -172,7 +242,7 @@ Future<void> _fetch() async {
       final part = File('${target.path}.part');
       await response.pipe(part.openWrite());
       part.renameSync(target.path);
-    }
+    });
   } finally {
     client.close();
   }
@@ -189,9 +259,9 @@ String _dirOf(String file) {
 
 /// Generates the document [file] into [dir] with the compiled CLI, and
 /// prints how long it took and what it reported. Whether it generated.
-bool _generate(String file, String dir) {
+Future<bool> _generate(String file, String dir) async {
   final watch = Stopwatch()..start();
-  final result = Process.runSync(_binary, [
+  final result = await Process.run(_binary, [
     'generate',
     p.join(_specs, file),
     '-o',
@@ -235,8 +305,12 @@ List<String> _differing(String a, String b) {
 
 /// Runs `dart` with [args] in [dir], printing its output where it fails.
 /// Whether it succeeded.
-bool _dart(List<String> args, String dir) {
-  final result = Process.runSync(dartExecutable!, args, workingDirectory: dir);
+Future<bool> _dart(List<String> args, String dir) async {
+  final result = await Process.run(
+    dartExecutable!,
+    args,
+    workingDirectory: dir,
+  );
   if (result.exitCode == 0) return true;
   stdout.writeln('dart ${args.join(' ')}: exit code ${result.exitCode}');
   stdout.write(result.stdout);
