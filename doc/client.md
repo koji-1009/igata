@@ -283,6 +283,7 @@ How `toRawRequest` builds the request an operation sends.
 - A base URL without a scheme, as a relative server URL is (`/v2`, `//api.example.com/v2`), gives a URL as relative: `/v2/pets/1`, `//api.example.com/v2/pets/1`, for the `IgataHttpFetch` to resolve.
 - The path's own text is sent as written, but a character a path cannot hold as it is, which is percent-encoded from its UTF-8 bytes (`/bücher` is `/b%C3%BCcher`). Its `/`s are kept, a trailing one too: `/` sends `https://api.example.com/v1/`.
 - What follows a `?` in a path key (OpenAI's `/responses?beta=true`) is query, as OpenAPI appends the path to the server's URL, where `?` starts the query. It is sent as written, before the parameters, and is part of `queryParametersAll` and `toString`.
+- What follows a `#` in a path key (`/files/{id}#add_shared_link`, which tells it from `/files/{id}`) is the URL's fragment, which HTTP does not send: it is left out.
 
 ### Parameters
 
