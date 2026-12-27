@@ -3964,7 +3964,7 @@ final class Analyzer(
       }
       final pa = p.array;
       if (pa != null) {
-        array = array == null ? pa : _mergeArrays(array, pa);
+        array = array == null ? pa : contains.ended(_mergeArrays(array, pa));
       }
       doubleFormat = doubleFormat || p.doubleFormat;
       binary = binary || p.binary;

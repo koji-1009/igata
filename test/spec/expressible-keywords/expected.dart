@@ -146,6 +146,12 @@ typedef ContainsOtherArray = List<Never>;
 /// Past prefixItems the items are those items lists that contains rejects, but the first is any string, a among them: `List<String>`, and contains is ignored, with a warning.
 typedef ContainsPastPrefix = List<String>;
 
+/// maxContains 0: the second item, whose schema is that of contains, ends the list before it.
+typedef ContainsNoLong = List<num>;
+
+/// So does one in another member of an allOf.
+typedef ContainsNoneMet = List<num>;
+
 /// dependentRequired is a class without a, and one with b.
 sealed class DepReq { // anyOf
   DepReqObject1,

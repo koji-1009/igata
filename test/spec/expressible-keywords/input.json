@@ -40,6 +40,8 @@
       "ContainsNoArray": { "description": "Array keywords the arrays: [1] has no 2, so it is an item contains rejects.", "type": "array", "items": { "enum": [[1]] }, "contains": { "contains": { "const": 2 } }, "minContains": 0, "maxContains": 0 },
       "ContainsOtherArray": { "description": "Array keywords a string passes too.", "type": "array", "items": { "enum": ["a"] }, "contains": { "contains": { "const": 2 } }, "minContains": 0, "maxContains": 0 },
       "ContainsPastPrefix": { "description": "Past prefixItems the items are those items lists that contains rejects, but the first is any string, a among them: `List<String>`, and contains is ignored, with a warning.", "type": "array", "prefixItems": [{ "type": "string" }], "items": { "enum": ["a", "b"] }, "contains": { "const": "a" }, "minContains": 0, "maxContains": 0 },
+      "ContainsNoLong": { "description": "maxContains 0: the second item, whose schema is that of contains, ends the list before it.", "type": "array", "prefixItems": [{ "type": "number" }, { "type": "string", "minLength": 3 }], "contains": { "type": "string", "minLength": 3 }, "minContains": 0, "maxContains": 0 },
+      "ContainsNoneMet": { "description": "So does one in another member of an allOf.", "type": "array", "allOf": [{ "prefixItems": [{ "type": "number" }, { "const": "abc" }] }, { "contains": { "type": "string", "minLength": 3 }, "minContains": 0, "maxContains": 0 }] },
       "DepReq": {
         "description": "dependentRequired is a class without a, and one with b.",
         "type": "object",

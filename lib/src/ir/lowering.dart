@@ -716,8 +716,9 @@ final class Lowering {
   /// [written], a member's of the union at [union], with typedefs as the types
   /// they name ([spelledOut]), but those of [apart]. So are those of lists and
   /// maps whose types are not known yet: a JSON Pointer in one may reach the
-  /// union first, which it does not hold. Those that hold it stay.
-  DartType _listed(DartType written, Node union, Set<AliasDecl> apart) {
+  /// union first, which it does not hold. Those that hold it stay, but where
+  /// [written] is of a class's field ([union] is `null`).
+  DartType _listed(DartType written, Node? union, Set<AliasDecl> apart) {
     final type = spelledOut(written, apart);
     switch (type) {
       case ListType(:final item, :final nullable):
@@ -729,11 +730,13 @@ final class Lowering {
         final (slot, node) = _making[alias] ?? (null, null);
         final list = slot?.list;
         if (list == null) return type;
-        if (!_throughClass(slot!) && analyzer.reaches(node!, union)) {
+        if (union != null &&
+            !_throughClass(slot!) &&
+            analyzer.reaches(node!, union)) {
           return type;
         }
         // One that is itself but for lists and maps is not read again.
-        slot.list = null;
+        slot!.list = null;
         final listed = nullableAs(_listed(list(), union, apart), nullable);
         slot.list = list;
         return listed;
@@ -2344,14 +2347,19 @@ final class Lowering {
     // there, as it was reached inside the class, the class made there for its
     // schema. With it, the typedefs [apart] in it.
     final wholes = <Decl, (Decl, Set<AliasDecl>)?>{};
+    // The type of the member [v], lowered apart.
+    DartType wholeType(Variant v) {
+      // The union first: reached from inside the member's class, it would
+      // be typed while that is half made there.
+      _whole._inline(info, view, hint);
+      return unaliased(_whole._inline(v.info, view, hint));
+    }
+
     (Decl, Set<AliasDecl>)? whole(Decl decl) => wholes.putIfAbsent(
       decl,
       () => analyzer.speculate(() {
         final (v, _) = plain.firstWhere((p) => p.$2 == RefType(decl));
-        // The union first: reached from inside the member's class, it would
-        // be typed while that is half made there.
-        _whole._inline(info, view, hint);
-        final type = unaliased(_whole._inline(v.info, view, hint));
+        final type = wholeType(v);
         final made = [
           if (type case RefType(:final decl)) decl,
           for (final MapEntry(:key, value: slot) in _slots.entries)
@@ -2385,13 +2393,29 @@ final class Lowering {
 
     bool admits(ClassDecl a, ClassDecl b) =>
         [?comparable(a, b)].any((p) => classAdmitsAll(p.$1, p.$2));
-    bool sameClasses(ClassDecl a, ClassDecl b) =>
-        [?comparable(a, b)].any((p) => sameClass(p.$1, p.$2));
+    bool sameClasses(ClassDecl a, ClassDecl b) => [?comparable(a, b)]
+        .any((p) => sameClass(p.$1, p.$2, (t) => _listed(t, null, const {})));
     // The tuple [b] as it is compared, where it is [a], item for item.
     TupleDecl? alike(TupleDecl a, TupleDecl b) => switch (comparable(a, b)) {
       (final x, final y, final apart) when sameDecl(x, y, {}, apart) => y,
       _ => null,
     };
+    // Whether the list [type], that of the member [v], holds every item of the
+    // tuple [c], compared as [comparable] says.
+    bool listHolds(Variant v, DartType type, TupleDecl c) {
+      final (list, tuple, inIt) = _comparing || !half(c)
+          ? (type, c, apart)
+          : (
+              analyzer.speculate(() => wholeType(v)),
+              whole(c)?.$1,
+              whole(c)?.$2 ?? apart,
+            );
+      return list is ListType &&
+          tuple is TupleDecl &&
+          !tuple.open &&
+          tuple.items.every((i) => admitsAll(list.item, i, inIt));
+    }
+
     // Where the first member of each class is.
     final positions = Map<Decl, int>.identity();
     for (final (i, (_, t)) in plain.indexed) {
@@ -2493,7 +2517,6 @@ final class Lowering {
       // So does a tuple whose items those of another tuple or of a list hold.
       if (t case RefType(decl: final TupleDecl c)
           when !exactlyOne &&
-              !c.open &&
               plain.any(
                 (o) => switch (o.$2) {
                   RefType(decl: final TupleDecl d) =>
@@ -2503,9 +2526,7 @@ final class Lowering {
                               tupleAdmitsAll(p.$1, p.$2) &&
                               !tupleAdmitsAll(p.$2, p.$1),
                         ),
-                  ListType(:final item) => c.items.every(
-                    (i) => admitsAll(item, i, apart),
-                  ),
+                  ListType() => listHolds(o.$1, o.$2, c),
                   _ => false,
                 },
               )) {

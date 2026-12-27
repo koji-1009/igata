@@ -316,11 +316,15 @@ List<(int, List<VariantDecl>, bool)> _ofKinds(UnionDecl union) {
 }
 
 /// Whether classes [a] and [b], two, are the same but for their names: the
-/// same fields of the same types (typedefs as the types they name, also those
-/// that are types of their own as a member), other values, and keys decoding
-/// checks. Neither is [Decl.open].
-bool sameClass(ClassDecl a, ClassDecl b) {
-  bool same(DartType x, DartType y) => spelledOut(x) == spelledOut(y);
+/// same fields of the same types ([named] gives typedefs as the types they
+/// name, also those that are types of their own as a member), other values,
+/// and keys decoding checks. Neither is [Decl.open].
+bool sameClass(
+  ClassDecl a,
+  ClassDecl b,
+  DartType Function(DartType type) named,
+) {
+  bool same(DartType x, DartType y) => named(x) == named(y);
   final (x, y) = (a.additional, b.additional);
   if (a.fields.length != b.fields.length ||
       (x == null || y == null ? x != y : !same(x, y))) {

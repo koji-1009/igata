@@ -25,14 +25,16 @@ final class UnionMembers(
   /// [declared] beside the `oneOf`), or of the values of the one schema a
   /// `$ref` or `$dynamicRef` beside them reaches, with annotations at most:
   /// `{$ref: Lookup, required: [id]}` in 3.1 and 3.2, and
-  /// `{allOf: [{$ref: Lookup}, {required: [id]}]}`.
+  /// `{allOf: [{$ref: Lookup}, {required: [id]}]}`. The keys an `allOf` alone
+  /// asks for are asked of every value.
   MemberKeys? keys(Node node, Map<String, Object?>? declared) {
     final keys = _keysOnly(node, const {}, declared);
     if (keys != null) return MemberKeys(keys);
     final names = <String>{};
     final beside = <String>{};
-    return _keysBeside(node, names, beside) && beside.length == 1
-        ? MemberKeys(names.toList(), beside: beside.single)
+    return _keysBeside(node, names, beside) &&
+            (beside.length == 1 || beside.isEmpty && names.isNotEmpty)
+        ? MemberKeys(names.toList(), beside: beside.firstOrNull)
         : null;
   }
 

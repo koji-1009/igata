@@ -334,10 +334,23 @@ final class Contains(
   /// where none of them ever does; `null` where that is not told.
   int? _endedAt(List<List<Node>> prefix, Node contains) {
     for (final (i, schemas) in prefix.indexed) {
-      final mark = _itemMark(schemas, contains);
+      final mark = _marked(schemas, contains);
       if (mark != false) return mark == null ? null : i;
     }
     return null;
+  }
+
+  /// [array], the arrays of several schemas met, ended before the position
+  /// that a `contains` of one, which no item is to match, admits every value
+  /// of ([_endedAt]): another has the positions.
+  ArrayFacet ended(ArrayFacet array) {
+    var most = array.maxItems;
+    for (final keyword in array.unsaid) {
+      final contains = noneOf(keyword);
+      final end = contains == null ? null : _endedAt(array.prefix, contains);
+      if (end != null && (most == null || end < most)) most = end;
+    }
+    return most == array.maxItems ? array : array.withMaxItems(most);
   }
 
   /// Whether each item of [prefix] (the schemas each meets) matches the

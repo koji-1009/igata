@@ -137,6 +137,24 @@ class RefRequiredObject2 implements RefRequired {
   required Object? a;
 }
 
+/// So do the members of an allOf, all of which ask keys alone.
+sealed class AllOfRequired { // oneOf
+  AllOfRequiredObject1,
+  AllOfRequiredObject2,
+}
+
+class AllOfRequiredObject1 implements AllOfRequired {
+  required Object? c;
+  required Object? h;
+  absent 'a';
+}
+
+class AllOfRequiredObject2 implements AllOfRequired {
+  required Object? c;
+  required Object? a;
+  absent 'h';
+}
+
 class Alone {
   Map<String, Object?> additionalProperties;
   absent 'a';
