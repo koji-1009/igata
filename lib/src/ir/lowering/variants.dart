@@ -39,7 +39,7 @@ final class Variants(
     final of = <(Variant, List<String>)>[];
     for (final v in variants) {
       final lists = <String>[];
-      for (final m in [v.member, ...v.metWith]) {
+      for (final m in v.members) {
         final list = memberPlace(m)?.list;
         if (list != null && list.endsWith('/oneOf')) {
           (oneOfs[list] ??= {})[m.key] = m;

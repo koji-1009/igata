@@ -61,6 +61,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
   - its `mapping` is not an object of strings (a component schema's name or a URI reference) each reaching a schema;
   - (3.2) its `defaultMapping` is not such a string.
 - A `oneOf` / `anyOf` next to object keywords is a union of one object each, every member with those keywords; a member of a kind the other parts rule out is left out.
+- Several `oneOf` / `anyOf` that a schema meets (its own two, those of its `allOf` members) are a union of each member of one with each of the next. One that it meets more than once, as where two `allOf` members refer to it, is met member by member.
 
 ## Properties
 
@@ -303,15 +304,15 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 
 - What a schema does not state of its title, description and default is, in this order:
   1. that of the first of its `allOf` members that does;
-  2. that of the member of each `oneOf` / `anyOf` it meets (its own, or one an `allOf` member or a `$ref` target has) that alone admits a value but `null`;
+  2. that of the member of each `oneOf` / `anyOf` it meets (its own, or one an `allOf` member or a `$ref` target has) that alone admits a value but `null`; not where its type is the target's, with or without `null`, which the target documents (`{ $ref: Nick, type: string }` of `Nick: { anyOf: [{ type: string, description: … }, { type: "null" }] }`);
   3. that of its `then` or `else` that alone does.
 - Its value constraints are its own and those of all these, which its values meet.
   - Of a keyword several state, the one that admits fewest values is noted: the greatest `minimum`, `exclusiveMinimum`, `minLength`, `minItems` and `minProperties`, the least `maximum`, `exclusiveMaximum`, `maxLength`, `maxItems` and `maxProperties`.
   - Each different `pattern` and `multipleOf` is noted, in that order, on a line of its own: `{ type: string, minLength: 1, allOf: [{ minLength: 3, pattern: "^a" }, { pattern: "b$" }] }` notes `` Min length: `3` ``, `` Pattern: `^a` `` and `` Pattern: `b$` ``.
 - Where its type is the one made for one member (a class, a union or an `enum`), the types of the others left out (see [Unions](#unions)), that member's title, description and default are the schema's where it states none. Its value constraints are not, as the values of the others need not meet them.
 - So of each field of a class made for a member that holds the values of members left out for it, in what is read or in what is sent, only the value constraints that these state of it too, as a property or by a pattern, `additionalProperties` or `unevaluatedProperties`, are noted: of a keyword, the one that admits most values, and each `pattern` and `multipleOf` they share. `anyOf: [{ type: object, properties: { a: { type: string } } }, { type: object, properties: { a: { type: string, minLength: 1 } } }]` notes nothing of `a`. A field that their objects cannot have (they are closed, or have `not: { required: [a] }`) notes its own. The class itself, where it is one variant of several, notes its constraints as a field does, and so do the classes made for the items of a tuple's and their fields. The class of a component that a member refers to notes that component's. One that is named after the union, as may be that of a schema in its `$defs` (`RecipientObject1`), is noted as one made for a member.
-- A field that several of the schemas met declare (see [Properties](#properties)) is documented the same way: by the first of its declarations, in the order of its fields, that states each annotation, and by the value constraints of all of them.
-- A `$ref` target's own annotations document the target's declaration, not what refers to it.
+- A field that several of the schemas met declare (see [Properties](#properties)) is documented the same way: by the first of its declarations, in the order of its fields, that states each annotation, and by the value constraints of all of them. So is one that a `oneOf` or `anyOf` member written in the schema declares and the schema around it too: with `properties: { kind: { description: The kind., type: string } }` beside a `oneOf` whose first member has `properties: { kind: { type: string }, r: … }`, every class has "The kind." at `kind`.
+- A `$ref` target's own annotations document the target's declaration, not what refers to it. So a member that is a `$ref`, to whose type the schema around it adds nothing, is documented as its target is.
 
 ### Parameters, deprecation and operations
 
@@ -485,7 +486,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 ### Keywords next to `$ref`
 
 - In 3.0 the keywords next to `$ref` are ignored, `description` among them, as OpenAPI 3.0 ignores a Reference Object's other fields. In 3.1 and 3.2 they meet the target.
-- A reference whose other keywords add nothing to the target's type, nor a note, is the target's declaration (`typedef Short = Items;`), also where they document or bound only what is inside a property. Otherwise the schema is a declaration of its own: so where they leave `null` out of a property's value, leave a list of `prefixItems` one length (`{ $ref: Pair, minItems: 2 }`), leave a list only its empty one (`maxItems: 0`) or none, leave the item that matches a `contains` one place, or keep other keys (`additionalProperties: true`).
+- A reference whose other keywords add nothing to the target's type, nor a note, is the target's declaration (`typedef Short = Items;`), also where they document or bound only what is inside a property. The schemas it is met with meet what no Dart type says there too: with `Short: { $ref: Code, maxLength: 3 }`, `{ allOf: [{ $ref: Short }], enum: [ab, abcd] }` lists `ab` alone. Otherwise the schema is a declaration of its own: so where they leave `null` out of a property's value, leave a list of `prefixItems` one length (`{ $ref: Pair, minItems: 2 }`), leave a list only its empty one (`maxItems: 0`) or none, leave the item that matches a `contains` one place, or keep other keys (`additionalProperties: true`).
 - Where they declare a property whose schema reaches the schema itself, which is not read yet then, the two are compared by Dart type, fields in order (its own properties first). `Folder: { allOf: [{ $ref: Item }], properties: { parent: { $ref: Folder } } }` is:
   - `typedef Folder = Item;` beside `Item: { properties: { parent: { $ref: Item } } }`;
   - a class of its own (`Folder? parent` before `String? name`) beside `Item: { properties: { name: { type: string }, parent: { $ref: Item } } }`.

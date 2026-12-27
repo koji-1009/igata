@@ -12,7 +12,13 @@ typedef ItemsNested = List<Object?>;
 
 typedef Tuple = List<Object?>;
 
-typedef ItemsDiamond = List<String>;
+sealed class ItemsDiamond { // anyOf
+  ItemsDiamondStringList(List<String>),
+  ItemsDiamondList2,
+}
+
+/// Min items: `1`
+class ItemsDiamondList2(String item1) implements ItemsDiamond;
 
 typedef TupleClosed = List<String>;
 

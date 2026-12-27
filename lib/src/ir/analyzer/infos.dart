@@ -192,67 +192,6 @@ Info withoutNull(Info info) {
   );
 }
 
-/// [info], met with [from], a schema that adds nothing to it, with what
-/// [from] has for an `unevaluatedItems` around them and of the `contains`
-/// no Dart type says, and, where [from] evaluates every key by an
-/// `unevaluatedProperties` that is ignored, that (the same schema
-/// otherwise: [Info.meets] kept).
-Info withHolders(Info info, Info? from) {
-  if (from == null) return info;
-  if (from.array case final array? when array.holds) {
-    info = _withItemHolders(info, array);
-  }
-  return from.object?.evaluatesRest ?? false ? _evaluatingRest(info) : info;
-}
-
-/// [info] with [ObjectFacet.evaluatesRest], in each of its variants that
-/// admit objects.
-Info _evaluatingRest(Info info) {
-  final union = info.union;
-  if (union != null) {
-    return info.copyWith(
-      union: UnionFacet(
-        [for (final v in union.variants) v.admitting(_evaluatingRest(v.info))],
-        exactlyOne: union.exactlyOne,
-        discriminator: union.discriminator,
-        passes: union.passes,
-      ),
-      meets: info.meets,
-    );
-  }
-  if (info.effectiveKinds & Kind.object == 0) return info;
-  return info.copyWith(
-    object: mergeObjects(
-      info.object ?? ObjectFacet(),
-      ObjectFacet(evaluatesRest: true),
-    ),
-    meets: info.meets,
-  );
-}
-
-Info _withItemHolders(Info info, ArrayFacet from) {
-  final union = info.union;
-  if (union != null) {
-    return info.copyWith(
-      union: UnionFacet(
-        [
-          for (final v in union.variants)
-            v.admitting(_withItemHolders(v.info, from)),
-        ],
-        exactlyOne: union.exactlyOne,
-        discriminator: union.discriminator,
-        passes: union.passes,
-      ),
-      meets: info.meets,
-    );
-  }
-  if (info.effectiveKinds & Kind.array == 0) return info;
-  return info.copyWith(
-    array: (info.array ?? ArrayFacet()).withHoldersOf(from),
-    meets: info.meets,
-  );
-}
-
 /// [variants], members of an anyOf, each with the `contains` of the
 /// others among its branch holders: of an array several admit, each
 /// evaluates the items it matches.
@@ -331,7 +270,7 @@ List<Variant> alikeArrays(List<Variant> variants) {
     final o = out[i];
     out[i] = o.admitting(
       o.info.copyWith(
-        array: o.info.array!.withHoldersOf(v.info.array!, alternative: true),
+        array: o.info.array!.withHoldersOf(v.info.array!),
         meets: o.info.meets,
       ),
     );

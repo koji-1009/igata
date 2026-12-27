@@ -74,6 +74,9 @@ final class Variant(
   /// Of unions met, the others' members it meets [member] with.
   final List<Node> metWith = const [],
 }) {
+  /// [member] and those it is met with.
+  List<Node> get members => [member, ...metWith];
+
   /// The same member, where it admits [info].
   Variant admitting(Info info) =>
       Variant(member, info, keys: keys, metWith: metWith);
@@ -151,13 +154,15 @@ final class Info({
   /// Its variants, when it is a union.
   final UnionFacet? union,
 
-  /// The named schema it is only a reference to, if any.
+  /// The named schema it refers to and has the Dart type of, if any. What it
+  /// says beside the reference, which adds nothing to that type, is in
+  /// [meets] and the rest of this.
   final Node? alias,
 
   /// The schemas it meets by reference (`$ref`, `$dynamicRef`) that the
-  /// others add something to (it is the one they add nothing to: [alias]),
-  /// in order: where that is nothing of its Dart type, it is the first of
-  /// them there (`Lowering`).
+  /// others add something to (one they add nothing to is its [alias]), in
+  /// order: where that is nothing of its Dart type, it is the first of them
+  /// there (`Lowering`).
   final List<Node> refs = const [],
 
   /// Its annotations.
@@ -174,7 +179,8 @@ final class Info({
   final bool constraint = false,
 
   /// What it meets, where it is the schemas of one property or item met
-  /// into one (`Analyzer.meetNodes`).
+  /// into one (`Analyzer.meetNodes`), or a reference with what is beside it
+  /// ([alias]).
   final Meets? meets,
 
   /// Whether its keywords for values of one kind (bounds, lengths,

@@ -672,7 +672,7 @@ final class Lowering {
   /// [info] lowered with a guard: reached again inside itself, it refers
   /// to the declaration made for it.
   DartType _guarded(Info info, View view, TypeName hint) {
-    final origin = _origin[info] ?? unionOfNullOut[info] ?? info;
+    final origin = _origin[info] ?? declaredAs[info] ?? info;
     final meets = origin.meets?.key;
     // A schema as it reads itself (not several met into one, nor one read
     // in another's place) has one type wherever it is reached: inline, or

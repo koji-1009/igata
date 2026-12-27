@@ -289,9 +289,9 @@ final class Analyzer(
     if (met.alias != null || met.meets != null) return met;
     final keys = {
       for (final MapEntry(:key, value: part) in parts.entries)
-        switch (part.alias) {
-          final alias? => cacheKey(alias),
-          null => key,
+        switch (part) {
+          Info(alias: final alias?, meets: null) => cacheKey(alias),
+          _ => key,
         },
     };
     return met.copyWith(
@@ -337,8 +337,8 @@ final class Analyzer(
   /// What [info] is the schema of, as a key: that of several schemas met is
   /// the same in whatever order they are, but where [inOrder].
   String identity(Info info, {bool inOrder = false}) => switch (info) {
-    Info(alias: final alias?) => cacheKey(alias),
     Info(meets: final meets?) => inOrder ? meets.inOrder : meets.key,
+    Info(alias: final alias?) => cacheKey(alias),
     _ => cacheKey(info.node),
   };
 
@@ -2758,37 +2758,47 @@ final class Analyzer(
         writeOnly: writeOnly,
       );
     }
-    // A reference the other parts add nothing to stays a reference (without
-    // null where they leave it out).
+    final first = parts.first.union != null;
+    // A reference whose type the other parts add nothing to stays a reference
+    // (without null where they leave it out), with what they say of its
+    // values, which the schemas it is met with see.
     for (final p in constraining) {
       if (p.alias == null) continue;
       if (!constraining.every((q) => identical(q, p) || !_adds(q, p))) {
         continue;
       }
-      var result = p.copyWith(
-        node: node,
-        doc: doc,
-        readOnly: readOnly,
-        writeOnly: writeOnly,
-      );
-      // What the others have for an unevaluatedItems or
-      // unevaluatedProperties around them stays.
-      for (final q in constraining) {
-        if (!identical(q, p)) result = withHolders(result, q);
-      }
-      if (p.admitsNull && constraining.any((c) => !c.admitsNull)) {
-        return withoutNull(result);
-      }
-      return result;
-    }
-    // Those the others add something to: the lowering sees whether it is
-    // something of the Dart type.
-    final refs = <Node>[];
-    for (final p in constraining) {
-      final alias = p.alias;
-      if (alias != null && !refs.any((r) => r.key == alias.key)) {
-        refs.add(alias);
-      }
+      // In their order: the schema's own first, whose unevaluatedItems is
+      // left to what the others evaluate.
+      final said = [
+        for (final q in constraining)
+          if (identical(q, p) ||
+              q.meets != null ||
+              q.alias?.key != p.alias!.key)
+            q,
+      ];
+      return said.length == 1
+          ? p.copyWith(
+              node: node,
+              doc: doc,
+              readOnly: readOnly,
+              writeOnly: writeOnly,
+            )
+          : _meetAll(
+              node,
+              said,
+              doc,
+              readOnly,
+              writeOnly,
+              first: first,
+            ).copyWith(
+              // What a member of the target says documents the target.
+              doc: doc,
+              readOnly: readOnly,
+              writeOnly: writeOnly,
+              alias: p.alias,
+              refs: const [],
+              meets: madeOf(said, (of) => of.join(' & ')),
+            );
     }
     if (constraining.length == 1) {
       return constraining.single.copyWith(
@@ -2797,6 +2807,29 @@ final class Analyzer(
         readOnly: readOnly,
         writeOnly: writeOnly,
       );
+    }
+    return _meetAll(node, constraining, doc, readOnly, writeOnly, first: first);
+  }
+
+  /// [constraining], several schemas that say more than annotations, met
+  /// ([meet]), documented by [doc]. Where [first], the fields of a union's
+  /// members come before those of the schemas it is met with.
+  Info _meetAll(
+    Node node,
+    List<Info> constraining,
+    Doc doc,
+    bool readOnly,
+    bool writeOnly, {
+    required bool first,
+  }) {
+    // Those the others add something to: the lowering sees whether it is
+    // something of the Dart type.
+    final refs = <Node>[];
+    for (final p in constraining) {
+      final alias = p.alias;
+      if (alias != null && !refs.any((r) => r.key == alias.key)) {
+        refs.add(alias);
+      }
     }
     final unions = [
       for (final p in constraining)
@@ -2860,24 +2893,47 @@ final class Analyzer(
       variants = [
         for (final a in variants)
           for (final b in passed(other))
-            Variant(
-              a.member,
-              meet(a.member, [a.info, b.info]),
-              metWith: [...a.metWith, b.member, ...b.metWith],
-            ),
+            if (!_ofOthers(a, b))
+              Variant(
+                a.member,
+                meet(a.member, [a.info, b.info]),
+                metWith: [
+                  ...a.metWith,
+                  for (final m in b.members)
+                    if (!a.members.any((n) => n.key == m.key)) m,
+                ],
+              ),
       ];
     }
     // A union met first (what a schema admits, met with the parts of an
     // if / then / else or the classes of its dependent keys) keeps its
     // fields first; one beside the schema's own keywords, its last.
-    final first = parts.first.union != null;
     final met = <Variant>[];
     for (final v in variants) {
-      var info = base == null || !_adds(base, v.info)
-          ? withHolders(v.info, base)
-          : meet(v.member, first ? [v.info, base] : [base, v.info]);
-      if (base != null && info.admitsNull && !base.admitsNull) {
-        info = withoutNull(info);
+      var info = v.info;
+      if (base != null) {
+        final both = meet(v.member, first ? [v.info, base] : [base, v.info]);
+        if (_adds(base, v.info) || _restates(v.info, base)) {
+          // Where that is of the type of a reference the member is met from,
+          // it is declared as that.
+          info = both.copyWith(
+            refs: [...both.refs, ...v.info.refs],
+            meets: both.meets,
+          );
+        } else {
+          // Of the same type: declared as the member is, with what is beside
+          // it for the schemas it is met with.
+          info = both.copyWith(
+            doc: v.info.doc,
+            refs: v.info.refs,
+            meets: v.info.meets,
+          );
+          if (v.info.object != null ||
+              v.info.array != null ||
+              v.info.union != null) {
+            declaredAs[info] = declaredAs[v.info] ?? v.info;
+          }
+        }
       }
       if (!info.isNever) met.add(v.admitting(info));
     }
@@ -2917,8 +2973,37 @@ final class Analyzer(
     ).copyWith(refs: refs);
   }
 
-  /// Whether [base] says anything of the values [target] admits that
-  /// [target] does not (but that they are not `null`).
+  /// Whether [a] and [b] are of two members of one `oneOf` or `anyOf`, which
+  /// several of the schemas met reach, read in one scope: a value both admit
+  /// is in neither of a `oneOf`, and is of one member of an `anyOf`, met with
+  /// itself.
+  bool _ofOthers(Variant a, Variant b) {
+    String scope(Node node) => cacheKey(node).substring(node.key.length);
+    return a.members.any((m) {
+      final place = memberPlace(m);
+      return place != null &&
+          b.members.any((n) {
+            final other = memberPlace(n);
+            return other != null &&
+                other.list == place.list &&
+                other.position != place.position &&
+                scope(m) == scope(n);
+          });
+    });
+  }
+
+  /// Whether [member], a union's written in the schema, is met with the
+  /// properties [base], what is beside the union, declares: the fields are
+  /// both's, in the order of [base] and documented by it too, also where it
+  /// adds nothing to their types ([_adds]). A reference stays one, documented
+  /// as its target is.
+  bool _restates(Info member, Info base) =>
+      member.alias == null &&
+      member.effectiveKinds & Kind.object != 0 &&
+      (base.object?.properties.isNotEmpty ?? false);
+
+  /// Whether [base] says anything a Dart type says of the values [target]
+  /// admits that [target] does not (but that they are not `null`).
   bool _adds(Info base, Info target) {
     if (!base.constraint && base.alias == null) return false;
     if (base.alias != null &&

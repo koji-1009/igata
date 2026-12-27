@@ -1,0 +1,81 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Shape": {
+        "type": "object",
+        "properties": {
+          "kind": { "title": "Kind", "description": "The kind.", "type": "string", "default": "x", "deprecated": true, "maxLength": 8 }
+        },
+        "oneOf": [
+          {
+            "title": "Circle",
+            "type": "object",
+            "properties": { "r": { "type": "number" }, "kind": { "type": "string", "minLength": 2 } },
+            "required": ["r"]
+          },
+          { "title": "Square", "type": "object", "properties": { "side": { "type": "number" } }, "required": ["side"] },
+          { "$ref": "#/components/schemas/Line" }
+        ]
+      },
+      "Line": {
+        "type": "object",
+        "properties": { "kind": { "type": "string" }, "length": { "type": "number" } },
+        "required": ["length"]
+      },
+      "Drawing": {
+        "type": "object",
+        "properties": { "kind": { "description": "Its kind.", "type": "string" } },
+        "oneOf": [
+          { "$ref": "#/components/schemas/Line", "propertyNames": { "maxLength": 10 } },
+          { "$ref": "#/components/schemas/Arc" }
+        ]
+      },
+      "Arc": {
+        "type": "object",
+        "properties": { "kind": { "description": "Of an arc.", "type": "string" }, "angle": { "type": "number" } },
+        "required": ["angle"]
+      },
+      "Curve": { "oneOf": [{ "$ref": "#/components/schemas/Line" }, { "$ref": "#/components/schemas/Arc" }] },
+      "OwnCurve": {
+        "$ref": "#/components/schemas/Curve",
+        "properties": { "kind": { "description": "Of a curve.", "type": "string" } }
+      },
+      "NamedCurve": {
+        "allOf": [{ "$ref": "#/components/schemas/OwnCurve" }],
+        "properties": { "name": { "type": "string" } }
+      },
+      "Described": {
+        "type": "object",
+        "properties": { "kind": { "description": "Outer.", "type": "string" } },
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": { "kind": { "description": "Inner.", "const": "a" }, "a": { "type": "string" } },
+            "required": ["kind", "a"]
+          },
+          { "type": "object", "properties": { "b": { "type": "string" } }, "required": ["b"] }
+        ]
+      },
+      "Device": {
+        "type": "object",
+        "properties": { "name": { "description": "The name.", "type": "string" } },
+        "oneOf": [
+          {
+            "title": "Phone",
+            "type": "object",
+            "properties": { "name": { "type": "string" }, "number": { "type": "string" }, "id": { "type": "string", "readOnly": true } },
+            "required": ["number"]
+          },
+          {
+            "title": "Tablet",
+            "type": "object",
+            "properties": { "name": { "type": "string" }, "size": { "type": "number" } },
+            "required": ["size"]
+          }
+        ]
+      }
+    }
+  }
+}
