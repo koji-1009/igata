@@ -85,6 +85,26 @@ void main() {
       ).toRawRequest(null);
       expect(await sent(request), 'event: e\ndata: {"n":1}\n\nid: 2\n\n');
     });
+
+    test('ends with an error at an event or id with a line break', () {
+      for (final (event, name) in const [
+        (IgataServerSentEvent('', event: 'a\ndata: b'), 'event'),
+        (IgataServerSentEvent('', id: '1\r2'), 'id'),
+      ]) {
+        final request = SendEventsOperation(
+          body: Stream.fromIterable([event, const IgataServerSentEvent('c')]),
+        ).toRawRequest(null);
+        expect(
+          request.bodyStream,
+          emitsInOrder([
+            emitsError(
+              isA<ArgumentError>().having((e) => e.name, 'name', name),
+            ),
+            emitsDone,
+          ]),
+        );
+      }
+    });
   });
 
   group('an event stream', () {

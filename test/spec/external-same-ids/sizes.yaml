@@ -1,0 +1,8 @@
+$defs:
+  size: { $anchor: size, type: number }
+  paper:
+    $id: papers/paper
+    type: object
+    properties:
+      size: { $ref: "../sizes.yaml#/$defs/size" }
+      width: { $ref: "../sizes.yaml#size" }

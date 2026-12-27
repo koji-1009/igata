@@ -52,6 +52,10 @@ final class SourceFile(
   final String id,
 );
 
+/// A schema resource: the id of the file it is in ([SourceFile.id]) and its
+/// URI, which another file may declare too.
+typedef Resource = (String file, Uri uri);
+
 /// A value of the document at a location.
 final class Node {
   /// Creates a node.
@@ -88,7 +92,7 @@ final class Node {
   /// The schema resources it is reached through, outermost first, after
   /// the document's own: JSON Schema's dynamic scope, which `$dynamicRef`
   /// reads.
-  final List<Uri> scope;
+  final List<Resource> scope;
 
   /// The location to report: `#/a/b`, or `other.yaml#/a/b`.
   String get at => '${file.label}$pointer';

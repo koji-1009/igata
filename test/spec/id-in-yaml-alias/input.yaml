@@ -1,0 +1,30 @@
+openapi: 3.1.0
+info: { title: One YAML node in two resources, version: "1" }
+paths: {}
+components:
+  schemas:
+    Inches:
+      description: The $refs in the shape resolve against the $id around it, here inches.
+      $id: https://example.com/inches/size
+      type: object
+      properties:
+        width: { $ref: "#/$defs/shape/$defs/side" }
+        height: { $ref: "parts/shape#/$defs/side" }
+        depth: { $ref: "parts/shape#side" }
+      $defs:
+        shape: &shape
+          $id: parts/shape
+          $defs:
+            side: { $anchor: side, type: array, items: { $ref: unit } }
+        unit: { $id: parts/unit, type: string }
+    Meters:
+      description: And here meters.
+      $id: https://example.com/meters/size
+      type: object
+      properties:
+        width: { $ref: "#/$defs/shape/$defs/side" }
+        height: { $ref: "parts/shape#/$defs/side" }
+        depth: { $ref: "parts/shape#side" }
+      $defs:
+        shape: *shape
+        unit: { $id: parts/unit, type: number }

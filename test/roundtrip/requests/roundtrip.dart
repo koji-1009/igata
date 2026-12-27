@@ -296,6 +296,15 @@ void main() {
         'q': ['x'],
       });
     });
+
+    test('ends at the # of a fragment, which is not sent', () {
+      const share = ShareFileOperation(name: 'a');
+      expect(
+        share.toRawRequest(base).url.toString(),
+        'https://api.example.com/base/files/a?as=raw',
+      );
+      expect('$share', 'ShareFileOperation(PUT /files/a?as=raw)');
+    });
   });
 
   group('the base URL', () {

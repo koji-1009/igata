@@ -189,11 +189,13 @@ final class OperationReader(
       ),
     );
     // The path's parts. Appended to the server's URL, as OpenAPI says, the
-    // path's `?` starts the query.
-    final question = ir.path.indexOf('?');
-    final path = question < 0 ? ir.path : ir.path.substring(0, question);
+    // path's `?` starts the query, and its `#` the fragment, which HTTP does
+    // not send.
+    final sent = ir.path.split('#').first;
+    final question = sent.indexOf('?');
+    final path = question < 0 ? sent : sent.substring(0, question);
     if (question >= 0) {
-      for (final pair in ir.path.substring(question + 1).split('&')) {
+      for (final pair in sent.substring(question + 1).split('&')) {
         final parts = pair.split('=');
         ir.pathQuery.add((parts.first, parts.skip(1).join('=')));
       }

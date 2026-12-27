@@ -75,14 +75,16 @@ List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
   // A member counts a value only where its keywords say it admits it: its
   // type admits more where one of them is ignored (an `if`). One that
   // lists none counts those it admits by its keywords (`type: string`
-  // for `"a"`).
+  // for `"a"`), of the kinds it is a member for: the `null` that
+  // [addNull] adds is of the schema whose keywords admit the others too.
   final twice = <Object?>[];
   for (final list in lists) {
     for (final value in list) {
       if (twice.any((w) => jsonEquals(w, value))) continue;
       var count = 0;
       for (var i = 0; i < lists.length; i++) {
-        if ((lists[i].isEmpty || lists[i].any((w) => jsonEquals(w, value))) &&
+        if (variants[i].info.effectiveKinds & Kind.of(value) != 0 &&
+            (lists[i].isEmpty || lists[i].any((w) => jsonEquals(w, value))) &&
             acceptance.acceptsAt(variants[i].member, value) == true) {
           count++;
         }

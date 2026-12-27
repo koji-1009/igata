@@ -461,7 +461,9 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 ### Resolution
 
 - `$ref` is resolved as JSON Schema 2020-12 does: JSON Pointers, `$anchor`s and `$dynamicAnchor`s, and the `$id`s the document declares, relative to the nearest `$id` (3.1 and 3.2).
-- Those inside `default`, `example`, `examples`, `const` and `enum` are data and name nothing. A property, component, response or other entry named so is not data (`responses: { default: … }`).
+- Those inside `default`, `example`, `examples`, `const` and `enum` are data and name nothing. A property, component, response or other entry named so is not data (`responses: { default: … }`), nor is what a `$ref` leads into by a JSON Pointer (`#/x-shapes/default`), wherever that `$ref` is in the document or in the files it reaches.
+- A YAML alias is a schema of its own wherever it is: the `$ref`s in it resolve against the `$id` around that place.
+- The `$id`s, and the anchors, that another file declares are known in that file alone; two files may declare the same. The document's `$id`s are known in every file that does not declare the same.
 - `$dynamicRef` reaches the `$dynamicAnchor` of its name in the outermost schema resource the value was reached through, where it first resolves, as a `$ref` would, to a `$dynamicAnchor`. Where it first resolves to anything else (a JSON Pointer, an `$anchor`), it is that `$ref`, as JSON Schema 2020-12 says.
 - A `$ref` is an error at the `$ref` where it is not a string, is not a URI reference, has a malformed percent-encoding, or its target is not found.
   - This holds wherever it is in a schema that is read, also in a part no Dart type says: a `not`, a `contains`, an `if` / `then` / `else` ignored with a warning, and the schemas such a part reaches.
@@ -486,7 +488,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 
 ### Keywords next to `$ref`
 
-- In 3.0 the keywords next to `$ref` are ignored, `description` among them, as OpenAPI 3.0 ignores a Reference Object's other fields. In 3.1 and 3.2 they meet the target.
+- In 3.0 the keywords next to `$ref` are ignored, `description` among them, and a `type` that is not a string, as OpenAPI 3.0 ignores a Reference Object's other fields. In 3.1 and 3.2 they meet the target.
 - A reference whose other keywords add nothing to the target's type, nor a note, is the target's declaration (`typedef Short = Items;`), also where they document or bound only what is inside a property. The schemas it is met with meet what no Dart type says there too: with `Short: { $ref: Code, maxLength: 3 }`, `{ allOf: [{ $ref: Short }], enum: [ab, abcd] }` lists `ab` alone. Otherwise the schema is a declaration of its own: so where they leave `null` out of a property's value, leave a list of `prefixItems` one length (`{ $ref: Pair, minItems: 2 }`), leave a list only its empty one (`maxItems: 0`) or none, leave the item that matches a `contains` one place, or keep other keys (`additionalProperties: true`).
 - Where they declare a property whose schema reaches the schema itself, which is not read yet then, the two are compared by Dart type, fields in order (its own properties first). `Folder: { allOf: [{ $ref: Item }], properties: { parent: { $ref: Folder } } }` is:
   - `typedef Folder = Item;` beside `Item: { properties: { parent: { $ref: Item } } }`;
