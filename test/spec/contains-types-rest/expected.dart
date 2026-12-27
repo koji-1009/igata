@@ -26,7 +26,7 @@ class KindsItemObject1 implements KindsItem {
 /// And the kinds it names, with what its keywords say of each.
 typedef Kinds = List<KindsItem>;
 
-/// Where prefixItems says every item there can be, contains, which the first always matches, asks nothing.
+/// Where prefixItems says every item there can be, contains, which the first always matches, asks no more than an item, a length no type says.
 ///
 /// Max items: `2`
 typedef FirstPlace = List<Object?>;

@@ -57,7 +57,7 @@ class NoA {
 /// And with a member of contains alone, the arrays none of whose items it admits.
 typedef NoNumbers = List<String>;
 
-/// No Dart type says the arrays left where contains asks more than a kind.
+/// No Dart type says the arrays left, none of whose items contains admits.
 typedef NoShortItems = List<String>;
 
 /// Two members that admit every value admit none together.

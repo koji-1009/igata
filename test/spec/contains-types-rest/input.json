@@ -26,7 +26,7 @@
         "unevaluatedItems": false
       },
       "FirstPlace": {
-        "description": "Where prefixItems says every item there can be, contains, which the first always matches, asks nothing.",
+        "description": "Where prefixItems says every item there can be, contains, which the first always matches, asks no more than an item, a length no type says.",
         "type": "array",
         "prefixItems": [{ "type": "string" }, { "type": "integer" }],
         "maxItems": 2,

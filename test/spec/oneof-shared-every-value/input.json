@@ -65,7 +65,7 @@
         "oneOf": [{ "contains": { "type": "number" } }, true]
       },
       "NoShortItems": {
-        "description": "No Dart type says the arrays left where contains asks more than a kind.",
+        "description": "No Dart type says the arrays left, none of whose items contains admits.",
         "type": "array",
         "items": { "type": "string" },
         "oneOf": [{ "contains": { "minLength": 2 } }, true]
