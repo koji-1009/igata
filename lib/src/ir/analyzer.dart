@@ -1307,9 +1307,8 @@ final class Analyzer(
   Info? _bothWays(
     List<Node> parts,
     _Sides sides,
-    Info? Function(_Sides own) read, {
-    bool exact = false,
-  }) {
+    Info? Function(_Sides own) read,
+  ) {
     final partly = speculate(() {
       final all = <String, Node>{};
       for (final p in parts) {
@@ -1319,13 +1318,13 @@ final class Analyzer(
       return all;
     });
     if (partly.isNotEmpty) {
-      final info = sides.reading(_attempt, read, exact: exact, whole: true);
+      final info = sides.reading(_attempt, read, whole: true);
       if (info != null) {
         sides.alone.addAll(partly);
         return info;
       }
     }
-    return sides.reading(_attempt, read, exact: exact);
+    return sides.reading(_attempt, read);
   }
 
   /// Takes back the warnings of the `not`s and the `if`s in the schema at
@@ -1703,24 +1702,57 @@ final class Analyzer(
           sides,
           (own) => _decidedWhole(node, c, met, own, apart: apart),
         ) ??
-        (apart
-            ? null
-            : _bothWays(
-                parts,
-                sides,
-                (own) => _byKind(node, c, met, own),
-                exact: true,
-              ));
+        _bothWays(
+          parts,
+          sides,
+          (own) => _byKind(node, c, met, own, apart: apart),
+        );
   }
 
   /// [met] with the `if` / `then` / `else` of the schema at [c] read in the
   /// values of each kind [met] has apart ([_decidedWhole]; `null` with the
-  /// first kind), where each decides it, `else` for no value `if` may admit
-  /// ([_Sides.exact]): a union of the kinds, in their order. `null` where one
-  /// does not, and where [met] has one kind or is already a union or a list
-  /// of values.
-  Info? _byKind(Node node, Node c, Info met, _Sides sides) {
-    if (met.union != null || met.literals != null) return null;
+  /// first kind), where each decides it: a union of the kinds, in their
+  /// order. A union with a variant at most for each kind (what an `if` before
+  /// this one made) is read in each; it is [met] still, a reference's target
+  /// too, where that adds nothing to any ([_adds]). `null` where one does not
+  /// decide it, and where [met] has one kind, is another union or a list of
+  /// values.
+  Info? _byKind(
+    Node node,
+    Node c,
+    Info met,
+    _Sides sides, {
+    required bool apart,
+  }) {
+    if (met.literals != null) return null;
+    if (met.union case final union?) {
+      var seen = 0;
+      var same = true;
+      final read = <Variant>[];
+      for (final v in union.variants) {
+        final kinds = v.info.effectiveKinds & ~Kind.nul;
+        if (seen & kinds != 0) return null;
+        seen |= kinds;
+        final whole = _decidedWhole(node, c, v.info, sides, apart: apart);
+        final decided = whole ?? _byKind(node, c, v.info, sides, apart: apart);
+        if (decided == null) return null;
+        same = same && !_adds(decided, v.info);
+        // One of several kinds is a variant for each.
+        final kindsOf = whole == null ? decided.union?.variants : null;
+        for (final info in kindsOf?.map((k) => k.info) ?? [decided]) {
+          if (!info.isNever) read.add(v.admitting(info));
+        }
+      }
+      if (same) return met;
+      return partsLeft(
+        node,
+        met,
+        read,
+        union.exactlyOne,
+        union.discriminator,
+        passes: union.passes,
+      );
+    }
     final kinds = met.effectiveKinds;
     final groups = [
       for (final k in const [
@@ -1738,7 +1770,7 @@ final class Analyzer(
       final k = groups[i] | (i == 0 ? kinds & Kind.nul : 0);
       // Whole kinds of what is neither a union nor a list of values.
       final region = restrict(met, ValueSet(kinds: k))!;
-      final decided = _decidedWhole(node, c, region, sides);
+      final decided = _decidedWhole(node, c, region, sides, apart: apart);
       if (decided == null) return null;
       if (!decided.isNever) {
         regions.add(Variant(c, decided.copyWith(doc: Doc.none)));
@@ -1844,11 +1876,10 @@ final class Analyzer(
   /// `else`. The part of `else` has the values `if` does not admit
   /// ([refuted]); where no Dart type says them, every value, with a warning
   /// where it has one `if` may admit ([_ifAdmitsNoneOf]), which without
-  /// `else` is the schema: not read, nor where it is to be told for each
-  /// value ([_Sides.exact]). Unless [apart], one shape where they differ in
-  /// the value of one property alone ([_byProperty]). `null` where they do
-  /// not make one; what the parts say that no Dart type does is ignored
-  /// alone.
+  /// `else` is the schema: not read. Unless [apart], one shape where they
+  /// differ in the value of one property alone ([_byProperty]). `null` where
+  /// they do not make one; what the parts say that no Dart type does is
+  /// ignored alone.
   Info? _partsRead(
     Node node,
     Node c,
@@ -1891,7 +1922,7 @@ final class Analyzer(
         restricted == null &&
         !admitsNone(second) &&
         !_ifAdmitsNoneOf(node, c, second);
-    if (unsaid && (sides.exact || elseNode == null)) return null;
+    if (unsaid && elseNode == null) return null;
     // Of several kinds, objects are read apart ([_byKind]): told before the
     // ifs in the sides are read, which are read there.
     if (!objectsAlone(met) &&
@@ -3875,10 +3906,6 @@ final class const _Reading(
 /// the key of the schema that has it. One applied on a side and left on
 /// another is ignored still.
 final class _Sides({
-  /// Whether `else` is read only for the values `if` does not admit, not
-  /// for every value.
-  final bool exact = false,
-
   /// Whether the `if`s that a schema of a side reads alone, and only in
   /// part, are read with the values of that side instead.
   final bool whole = false,
@@ -3916,10 +3943,9 @@ final class _Sides({
   Info? reading(
     Info? Function(Info? Function() body) attempt,
     Info? Function(_Sides own) read, {
-    bool exact = false,
     bool whole = false,
   }) {
-    final own = _Sides(exact: exact || this.exact, whole: whole);
+    final own = _Sides(whole: whole);
     final info = attempt(() {
       final info = read(own);
       return own.loses ? null : info;

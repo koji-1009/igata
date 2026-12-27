@@ -1,0 +1,73 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Parcel": {
+        "description": "Without type, each if is read in the objects, as with type: object.",
+        "required": ["kind", "size"],
+        "properties": { "kind": { "enum": ["a", "b"] }, "size": { "enum": ["s", "l"] } },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "a" } } },
+            "then": { "required": ["x"], "properties": { "x": { "type": "string" } } }
+          },
+          {
+            "if": { "properties": { "size": { "const": "s" } } },
+            "then": { "required": ["y"], "properties": { "y": { "type": "string" } } }
+          }
+        ]
+      },
+      "Event": {
+        "description": "So it is in the member of a union that has the objects.",
+        "oneOf": [
+          { "title": "Full", "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "end": { "type": "string" } } },
+          { "title": "Id", "type": "string" }
+        ],
+        "if": { "required": ["end"] },
+        "then": { "required": ["reason"], "properties": { "reason": { "type": "string" } } }
+      },
+      "Mixed": {
+        "description": "Not where two members have objects.",
+        "anyOf": [
+          { "title": "Full", "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "end": { "type": "string" } } },
+          { "title": "Named", "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } },
+          { "title": "Id", "type": "string" }
+        ],
+        "if": { "required": ["end"] },
+        "then": { "required": ["reason"], "properties": { "reason": { "type": "string" } } }
+      },
+      "Range": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "end": { "type": "string" } } },
+      "RangeOrId": { "oneOf": [{ "$ref": "#/components/schemas/Range" }, { "type": "string" }] },
+      "Ended": {
+        "description": "One that says only what no Dart type says leaves the target's type.",
+        "$ref": "#/components/schemas/RangeOrId",
+        "if": { "required": ["end"] },
+        "then": { "properties": { "end": { "minLength": 1 } } }
+      },
+      "Choice": {
+        "description": "Its else is read for every value, as with type: object.",
+        "properties": { "k": { "type": "string" } },
+        "if": { "properties": { "k": { "const": "a" } } },
+        "then": { "required": ["c"], "properties": { "c": { "type": "string" } } },
+        "else": { "required": ["d"], "properties": { "d": { "type": "string" } } }
+      },
+      "Kinds": {
+        "description": "A member of several kinds is read in each.",
+        "oneOf": [{ "type": ["object", "array"], "required": ["id"], "properties": { "id": { "type": "string" }, "end": { "type": "string" } } }, { "type": "string" }],
+        "if": { "required": ["end"] },
+        "then": { "required": ["reason"], "properties": { "reason": { "type": "string" } } }
+      },
+      "Closed": {
+        "description": "unevaluatedProperties closes the class of each case.",
+        "oneOf": [
+          { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "end": { "type": "string" } } },
+          { "type": "string" }
+        ],
+        "if": { "required": ["end"] },
+        "then": { "required": ["reason"], "properties": { "reason": { "type": "string" } } },
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}
