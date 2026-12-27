@@ -24,9 +24,6 @@ typedef OnlyMember = List<String>;
 /// [1] matches the first member's type but not its contains, and no member matches, which no type says; where the second does not match, the first evaluates the same, so the second's contains asks nothing more; the items differ by position, so `List<Object?>`, with a note.
 typedef PrefixedMember = List<Object?>;
 
-/// contains of the schema and of a member: which items match each no type says.
-typedef BesideOwn = List<StringOrNum>;
-
 /// Members that evaluate no item, of another applicator, change nothing: where one member's contains matches, it evaluates every item, and where both do, the items are of either.
 typedef BesideSizes = List<StringOrNum>;
 

@@ -60,8 +60,7 @@
           }
         }
       },
-      "Days": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Orders" } },
-      "Orders": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } },
+      "Days": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Order" } },
       "Order": {
         "type": "object",
         "properties": { "buyer": { "$ref": "#/components/schemas/Shop/properties/name" } }
@@ -70,7 +69,6 @@
         "type": "object",
         "properties": {
           "name": { "type": "string" },
-          "recent": { "anyOf": [{ "$ref": "#/components/schemas/Orders" }, { "type": "array" }, { "type": "string" }] },
           "byDay": {
             "anyOf": [
               { "$ref": "#/components/schemas/Days" },

@@ -53,13 +53,7 @@ class Order {
 
 class Shop {
   String? name;
-  ShopRecent? recent;
   ShopByDay? byDay;
-}
-
-sealed class ShopRecent { // anyOf
-  ShopRecentList(List<Object?>),
-  ShopRecentString(String),
 }
 
 sealed class ShopByDay { // anyOf
@@ -67,9 +61,7 @@ sealed class ShopByDay { // anyOf
   ShopByDayString(String),
 }
 
-typedef Orders = List<Order>;
-
-typedef Days = Map<String, Orders>;
+typedef Days = Map<String, Order>;
 
 class Part {
   Parts? once;

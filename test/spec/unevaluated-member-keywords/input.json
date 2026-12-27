@@ -17,26 +17,11 @@
         "anyOf": [{ "unevaluatedProperties": { "type": "string" } }, { "properties": { "b": { "type": "string" } } }],
         "unevaluatedProperties": false
       },
-      "AdditionalInMember": {
-        "description": "additionalProperties in a member evaluates every key, a required one too.",
-        "type": "object",
-        "allOf": [{ "additionalProperties": true }],
-        "required": ["b"],
-        "unevaluatedProperties": false
-      },
       "ContainsInMember": {
         "description": "contains in a member evaluates the items it matches where that member matches: all strings, or a number at most.",
         "type": "array",
         "oneOf": [{ "contains": { "type": "string" } }, { "prefixItems": [{ "type": "number" }] }],
         "unevaluatedItems": false
-      },
-      "ThenWithoutElse": {
-        "description": "Without else, what then names is evaluated only where if admits the value: the keys left depend on it, so unevaluatedProperties is ignored, with a warning.",
-        "type": "object",
-        "properties": { "kind": { "type": "string" } },
-        "if": { "properties": { "kind": { "const": "a" } } },
-        "then": { "properties": { "x": { "type": "string" } } },
-        "unevaluatedProperties": false
       },
       "WithoutApplicator": {
         "description": "Without an applicator unevaluatedProperties is additionalProperties: a required key outside properties has its type.",

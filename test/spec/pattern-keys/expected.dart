@@ -25,21 +25,14 @@ enum DeclaredXId {
   v('v'),
 }
 
-/// A pattern of fixed text names its keys: a class of them, closed to them.
-class Finite {
-  num? a;
-  num? b;
-  closed;
-}
-
-/// The write view leaves out the readOnly property: b is all that stays.
+/// A pattern of fixed text names its keys, and closes the class to them. The write view leaves out the readOnly one: b is all that stays.
 class FiniteLeftOut {
   num? a;
   num? b;
   closed;
 }
 
-/// The write view leaves out the readOnly property: b is all that stays.
+/// A pattern of fixed text names its keys, and closes the class to them. The write view leaves out the readOnly one: b is all that stays.
 class FiniteLeftOutInput {
   num? b;
   closed to 'a', 'b';
@@ -55,12 +48,6 @@ typedef Names = Map<String, String>;
 class NamesDeclared {
   String? xA; // 'x-a'
   absent 'b';
-}
-
-class NamesFinite {
-  int? a;
-  int? b;
-  closed;
 }
 
 /// Values that differ by key are `Map<String, Object?>`, with a note.

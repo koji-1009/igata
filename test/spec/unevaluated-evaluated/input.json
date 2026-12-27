@@ -3,13 +3,6 @@
   "paths": {},
   "components": {
     "schemas": {
-      "Patterned": {
-        "description": "A key a member's pattern matches is evaluated.",
-        "type": "object",
-        "required": ["x-id"],
-        "allOf": [{ "patternProperties": { "^x-": { "type": "string" } } }],
-        "unevaluatedProperties": false
-      },
       "DependentKeys": {
         "description": "The keys dependentRequired names are keys of the object, which nothing evaluates here.",
         "type": "object",

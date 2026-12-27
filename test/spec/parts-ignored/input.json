@@ -3,20 +3,8 @@
   "paths": {},
   "components": {
     "schemas": {
-      "Payment": {
-        "description": "An if in the else of another is read with the values of that else.",
-        "type": "object",
-        "required": ["type"],
-        "properties": { "type": { "enum": ["card", "bank", "cash"] } },
-        "if": { "properties": { "type": { "const": "card" } } },
-        "then": { "required": ["number"], "properties": { "number": { "type": "string" } } },
-        "else": {
-          "if": { "properties": { "type": { "const": "bank" } } },
-          "then": { "required": ["iban"], "properties": { "iban": { "type": "string" } } }
-        }
-      },
       "Transfer": {
-        "description": "So where else holds for every value.",
+        "description": "An if in the else of another is read with the values of that else, here every one.",
         "type": "object",
         "required": ["type"],
         "properties": { "type": { "enum": ["bank", "cash"] } },

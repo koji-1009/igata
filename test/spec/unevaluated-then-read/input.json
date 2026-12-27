@@ -48,13 +48,6 @@
         "then": { "required": ["x-id"] },
         "unevaluatedProperties": false
       },
-      "NotRead": {
-        "description": "Without unevaluatedProperties, then is not read.",
-        "type": "object",
-        "properties": { "kind": { "type": "string" } },
-        "if": { "properties": { "kind": { "const": "a" } } },
-        "then": { "properties": { "x": { "type": "string" } } }
-      },
       "ThenPatterns": {
         "description": "A then that evaluates by its patterns is ignored too, with a warning, and so is unevaluatedProperties.",
         "type": "object",

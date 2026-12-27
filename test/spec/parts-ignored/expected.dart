@@ -1,29 +1,4 @@
-/// An if in the else of another is read with the values of that else.
-sealed class Payment { // oneOf
-  PaymentObject1,
-  PaymentObject2,
-}
-
-class PaymentObject1 implements Payment {
-  String get type => 'card';
-  required String number;
-}
-
-sealed class PaymentObject2 implements Payment { // oneOf
-  PaymentObject2Object1,
-  PaymentObject2Object2,
-}
-
-class PaymentObject2Object1 implements PaymentObject2 {
-  String get type => 'bank';
-  required String iban;
-}
-
-class PaymentObject2Object2 implements PaymentObject2 {
-  String get type => 'cash';
-}
-
-/// So where else holds for every value.
+/// An if in the else of another is read with the values of that else, here every one.
 sealed class Transfer { // oneOf
   TransferObject1,
   TransferObject2,

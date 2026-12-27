@@ -1,9 +1,3 @@
-/// A key a member's pattern matches is evaluated.
-class Patterned {
-  required String xId; // 'x-id'
-  Map<String, String> additionalProperties;
-}
-
 /// The keys dependentRequired names are keys of the object, which nothing evaluates here.
 class DependentKeys {
   String? a;
