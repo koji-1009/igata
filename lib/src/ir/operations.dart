@@ -460,8 +460,30 @@ final class OperationReader(
         doc: doc,
       );
     }
+    final decl = _mediaUnion(union, doc, at, content, groups);
+    final type = RefType(decl);
+    return BodyIR(
+      required: required,
+      media: media,
+      groups: groups,
+      type: required ? type : type.asNullable,
+      doc: doc,
+      variants: decl.variants,
+    );
+  }
+
+  /// Declares the sealed class [name] (at [at]) of a variant for each of
+  /// [groups], the media types of [content] that are one, named after its
+  /// kind.
+  UnionDecl _mediaUnion(
+    String name,
+    Doc doc,
+    String at,
+    Node content,
+    List<List<MediaIR>> groups,
+  ) {
     final decl = UnionDecl(
-      lowering.ask(TypeName.of(union)),
+      lowering.ask(TypeName.of(name)),
       doc,
       at,
       exactlyOne: true,
@@ -489,14 +511,42 @@ final class OperationReader(
         ),
       );
     }
-    final type = RefType(decl);
-    return BodyIR(
-      required: required,
-      media: media,
-      groups: groups,
-      type: required ? type : type.asNullable,
-      doc: doc,
-      variants: decl.variants,
+    return decl;
+  }
+
+  /// The sealed classes of responses' `data`, by the key of their `content`:
+  /// a response several operations refer to has one.
+  final Map<String, UnionDecl> _dataUnions = {};
+
+  /// The type of a response's `data`, whose [content] is [media]: the one
+  /// they share, or else the sealed class [union] (or that of the operation
+  /// that had the content first), and the variant of it that each is read as.
+  (DartType, Map<MediaIR, VariantDecl>) _dataType(
+    Node content,
+    List<MediaIR> media, {
+    required Doc doc,
+    required String union,
+  }) {
+    final first = media.first.type;
+    if (media.every((m) => m.type == first)) return (first, const {});
+    final byKind = <(MediaKind, DartType), List<MediaIR>>{};
+    for (final m in media) {
+      (byKind[(m.kind, m.type)] ??= []).add(m);
+    }
+    final groups = byKind.values.toList();
+    final decl = _dataUnions[content.key] ??= _mediaUnion(
+      union,
+      doc,
+      content.at,
+      content,
+      groups,
+    );
+    return (
+      RefType(decl),
+      {
+        for (final (i, group) in groups.indexed)
+          for (final m in group) m: decl.variants[i],
+      },
     );
   }
 
@@ -774,15 +824,23 @@ final class OperationReader(
           h.name = _partHeaderName(h, names);
         }
       }
+      final doc = Doc(description: description is String ? description : null);
+      final (dataType, variants) = media.isEmpty
+          ? (null, const <MediaIR, VariantDecl>{})
+          : _dataType(
+              content!,
+              media,
+              doc: doc,
+              union: '${pascalCase(ir.member)}Data$word',
+            );
       ir.responses.add(
         ResponseIR(
           status: status,
           variant: variant,
           media: media,
-          dataType: media.isEmpty
-              ? null
-              : oneType(_diagnostics, media, content!, 'data'),
-          doc: Doc(description: description is String ? description : null),
+          dataType: dataType,
+          variants: variants,
+          doc: doc,
           headers: headers,
         ),
       );

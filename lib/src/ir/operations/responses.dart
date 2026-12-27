@@ -1,12 +1,10 @@
 /// What an operation's responses are, read from the document: which it
-/// has, which have content, and the one type of their media types.
+/// has, and which have content.
 library;
 
 import '../../diagnostics.dart';
 import '../../loader/document.dart';
-import '../nominal_ir.dart';
 import 'fields.dart';
-import 'operation_ir.dart';
 
 /// The codes HTTP sends without content (RFC 9110).
 const bodiless = ['204', '205', '304'];
@@ -43,22 +41,4 @@ Node? responsesOf(Document document, Node op) {
     );
   }
   return rs;
-}
-
-/// The one type of [media], the media types of [content], or `Object?`
-/// where theirs differ, which is noted in [diagnostics]: the type of
-/// [what].
-DartType oneType(
-  Diagnostics diagnostics,
-  List<MediaIR> media,
-  Node content,
-  String what,
-) {
-  final first = media.first.type;
-  if (media.every((x) => x.type == first)) return first;
-  diagnostics.info(
-    content.at,
-    'its media types are of different types, so $what is Object?',
-  );
-  return const AnyType();
 }

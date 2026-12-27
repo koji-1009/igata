@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **Breaking**: the `data` of a response whose media types are of different types is a sealed class with a variant for each, as a request's body is. A 200 of JSON and `text/event-stream` has a `CreateChatData200 data`, a `CreateChatData200Json` or a `CreateChatData200Events` with the content as its `value`. It was an `Object?`, with a note, which is gone.
 - A schema without `type` whose `items` or `additionalProperties` reach the schema itself (`children: { items: { $ref: Category } }` in `Category`), and a schema that admits `null` with a union inside it that has the schema as a member, are typed as others are. `generate` ended with an internal error (exit code 70).
 - **Breaking**: the variant of a union that holds a schema that admits `null` and has the union inside it (`Dict: { type: [object, 'null'], additionalProperties: { anyOf: [{ type: string }, { $ref: Dict }] } }`) holds it without `null`: `DictValueDict.value` is a `Map<String, DictValue?>`. It was a `Dict`, which admits `null`.
 - An `allOf` of two schemas that are arrays of themselves (`Rows: { type: array, items: { $ref: Rows } }` and another like it) is typed as others are. `generate` ended with an internal error (exit code 70).

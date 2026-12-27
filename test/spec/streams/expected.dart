@@ -6,6 +6,12 @@ class CreateChatRequest {
   bool? stream;
 }
 
+/// JSON, or events where stream is true.
+sealed class CreateChatData200 { // oneOf
+  CreateChatData200Json(Chunk),
+  CreateChatData200Events(Stream<IgataServerSentEvent>),
+}
+
 sealed class SendLinesBody { // oneOf
   SendLinesBodyJson(List<Chunk>),
   SendLinesBodyJsonLines(Stream<Object?>),
@@ -21,12 +27,12 @@ sealed class PutNoteBody { // oneOf
 mutation createChat: CreateChatOperation -> CreateChatResult {
   required CreateChatRequest body; // application/json
   /// JSON, or events where stream is true.
-  200 CreateChatResult200: Object? (application/json, text/event-stream);
+  200 CreateChatResult200: CreateChatData200 (application/json, text/event-stream);
   unexpected CreateChatResultUnexpected;
   other CreateChatResultOther;
   future CreateChatResultFuture;
-  dataOrThrow: Object?;
-  dataOrNull: Object?;
+  dataOrThrow: CreateChatData200;
+  dataOrNull: CreateChatData200?;
 }
 
 // GET /feed
