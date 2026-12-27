@@ -3,10 +3,7 @@ class Item {
   Item? parent;
 }
 
-class Folder {
-  Folder? parent;
-  String? name;
-}
+typedef Folder = Item;
 
 class Leaf {
   Leaf? parent;

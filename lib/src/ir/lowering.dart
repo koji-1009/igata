@@ -1171,6 +1171,18 @@ final class Lowering {
           found = true;
         }
       } while (found);
+      // One may have been refuted by what another was taken for, which was
+      // refuted after it: it is that reference where all still hold with it.
+      for (final (key, info, view) in compared) {
+        if (!refuted.contains(key)) continue;
+        final at = _refAt[key]!;
+        final like = _likeAt(info, view);
+        if (like == at) continue;
+        _refAt[key] = like;
+        if (compared.any((c) => _likeAt(c.$2, c.$3) > _refAt[c.$1]!)) {
+          _refAt[key] = at;
+        }
+      }
     });
   }
 

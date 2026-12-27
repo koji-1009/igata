@@ -1,0 +1,3 @@
+#/components/schemas/Restated/properties/rows/items/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/Added/properties/rows/items/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/Beta/properties/p/propertyNames: propertyNames is ignored: a Dart map is keyed by any string

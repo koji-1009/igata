@@ -214,10 +214,11 @@ bool sameDecl(
       if (x == null || y == null ? x != y : !sameType(x, y, assumed, apart)) {
         return false;
       }
-      for (var i = 0; i < p.fields.length; i++) {
-        final f = p.fields[i];
-        final g = q.fields[i];
-        if (f.json != g.json ||
+      // In whatever order they are.
+      final others = {for (final g in q.fields) g.json: g};
+      for (final f in p.fields) {
+        final g = others[f.json];
+        if (g == null ||
             f.name != g.name ||
             f.presence != g.presence ||
             f.hasConstant != g.hasConstant ||
@@ -437,8 +438,9 @@ void _noteAlike(
   if (!own(a) || !noted.add((a, b))) return;
   a.doc = a.doc.either(b.doc);
   if (a is ClassDecl && b is ClassDecl) {
-    for (final (i, f) in a.fields.indexed) {
-      f.doc = f.doc.either(b.fields[i].doc);
+    final others = _byKey(b);
+    for (final (i, f) in _byKey(a).indexed) {
+      f.doc = f.doc.either(others[i].doc);
     }
   }
   void types(DartType a, DartType b) {
@@ -458,9 +460,15 @@ void _noteAlike(
   }
 }
 
-/// The types of the values [decl] holds, in the order [sameDecl] compares.
+/// The fields of [decl] in the order of their keys: [sameDecl] compares them
+/// in whatever order they are.
+List<Field> _byKey(ClassDecl decl) =>
+    [...decl.fields]..sort((f, g) => f.json.compareTo(g.json));
+
+/// The types of the values [decl] holds, in an order that is the same of two
+/// alike ([sameDecl]).
 List<DartType> _typesIn(Decl decl) => switch (decl) {
-  ClassDecl() => [for (final f in decl.fields) f.type, ?decl.additional],
+  ClassDecl() => [for (final f in _byKey(decl)) f.type, ?decl.additional],
   UnionDecl() => [for (final (v, _) in _byKinds(decl)) v.type],
   TupleDecl() => decl.items,
   _ => const [],

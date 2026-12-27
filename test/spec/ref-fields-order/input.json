@@ -1,0 +1,70 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Row": { "type": "object", "properties": { "id": { "type": "string" } } },
+      "Table": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "rows": { "type": "array", "items": { "$ref": "#/components/schemas/Row" } }
+        }
+      },
+      "Restated": {
+        "description": "The items of its second property again, with what no Dart type says.",
+        "$ref": "#/components/schemas/Table",
+        "properties": { "rows": { "items": { "propertyNames": { "pattern": "^[a-z]" } } } }
+      },
+      "Added": {
+        "description": "With a property more, a class of its own, whose own properties are first.",
+        "$ref": "#/components/schemas/Table",
+        "properties": { "rows": { "items": { "propertyNames": { "pattern": "^[a-z]" } } }, "note": { "type": "string" } }
+      },
+      "Pairs": {
+        "description": "Two lists of one type, whose notes are those of the same key.",
+        "anyOf": [
+          {
+            "type": "array",
+            "minItems": 1,
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "object",
+                "properties": {
+                  "a": { "type": "object", "properties": { "x": { "type": "string", "minLength": 1 }, "y": { "type": "string" } } },
+                  "b": { "type": "object", "properties": { "p": { "type": "string", "maxLength": 9 } } }
+                }
+              }
+            ]
+          },
+          {
+            "type": "array",
+            "minItems": 1,
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "object",
+                "properties": {
+                  "b": { "type": "object", "properties": { "p": { "type": "string", "maxLength": 9 } } },
+                  "a": { "type": "object", "properties": { "x": { "type": "string", "minLength": 1 }, "y": { "type": "string" } } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "Alpha": {
+        "description": "Its `p` is itself, whichever of the two the document has first.",
+        "oneOf": [{ "$ref": "#/components/schemas/Beta", "properties": { "q": {} } }, { "type": "null" }]
+      },
+      "Beta": {
+        "type": "object",
+        "properties": {
+          "p": { "$ref": "#/components/schemas/Alpha", "propertyNames": { "maxLength": 5 } },
+          "q": { "anyOf": [{ "$ref": "#/components/schemas/Alpha" }, { "$ref": "#/components/schemas/Beta" }] }
+        }
+      }
+    }
+  }
+}
