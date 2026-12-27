@@ -11,31 +11,33 @@
 - The operations of `webhooks` (3.1, 3.2) and of `callbacks`, which the API sends, are not read.
 - The fields OpenAPI 3.2 adds (`$self`, `query`, `additionalOperations`, `in: querystring`, a `$ref` as a media type, `itemSchema`) are read in 3.2 documents only. `itemSchema` types the items of a stream (see [Streams](type-rules.md#streams)).
 
-This page says what most documents need. [Typing rules](type-rules.md) gives each keyword's rules in full, and holds where a section here is shorter.
+This page says what most documents need. [Typing rules](type-rules.md) has the exact rules of what it says in short, and holds where the two differ.
 
 ## Schemas
+
+In a 3.0 document, the keywords 3.0 does not define (`const`, `prefixItems`, `if` / `then` / `else`, `unevaluatedProperties`, …) say nothing, without a warning, and a `type` that is a list is an error (see [the rules of schemas](type-rules.md#schemas)). What the table marks (3.1, 3.2) does not apply to it; a mark is of what is before it, up to a `;`.
 
 | Schema | Dart |
 | --- | --- |
 | `{}`; in 3.1 and 3.2, `true` and a value that is not a schema (`5`, `"x"`, `[]`) | `Object?` |
 | `false` (3.1, 3.2), keywords that admit no value | `Never` (a class with a required `Never` field cannot be made, and never decodes) |
 | `type: string` | `String`; `format` is an annotation, so `date-time` and `uuid` are `String` too |
-| `type: integer` | `int` (`format: int64` too) |
-| `type: number` | `num`; `format: float` or `double` is `double` |
+| `type: integer` | `int` (`format: int64` too; see [Numbers](type-rules.md#numbers)) |
+| `type: number` | `num`; `format: float` or `double` is `double` (see [Numbers](type-rules.md#numbers)) |
 | `type: boolean` | `bool` |
-| `type: [T, "null"]`, `nullable: true` (3.0, see [below](#nullable-30)) | `T?` |
-| `type` of several kinds (`[string, integer]`) | a sealed class with a variant per kind; `[integer, number]` is `num` |
-| `enum`, `const` | an `enum` whose values hold the JSON value as `json`; `null` among them makes the type nullable; `true` and `false` together are `bool` (see [Values](type-rules.md#values)) |
-| an object with properties | a class: one field per property (see [Properties](#properties)) |
+| `type: [T, "null"]` (3.1, 3.2), `nullable: true` (3.0, see [below](#nullable-30)) | `T?` |
+| `type` of several kinds, `[string, integer]` (3.1, 3.2) | a sealed class with a variant per kind; `[integer, number]` is `num`, and all of object, array, string, number and boolean `Object` (`Object?` with `"null"`), where nothing more is said of them |
+| `enum`; `const` (3.1, 3.2) | an `enum` whose values hold the JSON value as `json`; `null` among them makes the type nullable; `true` and `false` together are `bool` (see [Values](type-rules.md#values)) |
+| an object with properties | a class: one field per property (see [Properties](#properties)); with `additionalProperties: V` too, a field `Map<String, V> additionalProperties` of the other keys |
 | an object without properties | `Map<String, Object?>`; `Map<String, V>` with `additionalProperties: V`, `Map<String, Never>` with `false` (see [Objects and maps](type-rules.md#objects-and-maps)) |
 | `items` | `List<T>` |
-| `prefixItems` of one length (`items: false`, `minItems` as long) | a class of the items: `Pair(String item1, int item2)` (see [Arrays](type-rules.md#arrays)) |
-| `prefixItems` of several lengths | `List<T>` where one position's type holds every other's, or else `List<Object?>`, with a note |
-| `oneOf`, `anyOf` | a sealed class (see [Unions](#unions)), or the one type left |
-| `allOf`, and keywords next to each other | one type that meets them all: properties of every part, a property's types met, required where one part requires it; parts that contradict each other are `Never`, without a warning |
+| `prefixItems` of one length (`items: false`, `minItems` as long) (3.1, 3.2) | a class of the items: `Pair(String item1, int item2)` (see [Arrays](type-rules.md#arrays)) |
+| `prefixItems` of several lengths (3.1, 3.2) | `List<T>` where one position's type holds every other's, or else `List<Object?>`, with a note |
+| `oneOf`, `anyOf` | a sealed class, or the one type left; `Never` where a `oneOf` leaves none (see [Unions](#unions)) |
+| `allOf`, and keywords next to each other | one type that meets them all: properties of every part, a property's types met, required where one part requires it; parts that contradict each other are `Never`, without a warning (see [the rules of schemas](type-rules.md#schemas)) |
 | `$ref` | the declaration of the schema it reaches (see [`$ref`](type-rules.md#ref)) |
-| `not`, `if` / `then` / `else`, `unevaluatedProperties`, `unevaluatedItems` | read where a Dart type says what they leave, or else ignored with a warning (see [their rules](type-rules.md#not-if--then--else-unevaluated)) |
-| `format: binary` (3.0, or with `--binary-format`), `contentEncoding: binary`, a binary `contentMediaType` (3.1, 3.2) | `String` in JSON; `IgataBinaryContent` as a request body or its multipart part, `Uint8List` as a response body or its multipart part (see [Binary schemas](#binary-schemas)) |
+| `not`; `if` / `then` / `else`, `unevaluatedProperties`, `unevaluatedItems` (3.1, 3.2) | read where a Dart type says what they leave, or else ignored, mostly with a warning or a note. A key that only an ignored `if` / `then` / `else` declares can be a field all the same, an `IgataOmittable<Object?>` (see [their rules](type-rules.md#not-if--then--else-unevaluated)) |
+| `format: binary` (3.0, or with `--binary-format`); `contentEncoding: binary`, a binary `contentMediaType` (3.1, 3.2) | `String` in JSON; `IgataBinaryContent` as a request body or its multipart part, `Uint8List` as a response body or its multipart part (see [Binary schemas](#binary-schemas)) |
 
 Without `type`, a keyword of one kind asks only of values of that kind, as JSON Schema says: `{ properties: { a: { type: string } } }` admits a list or a string too, and is a sealed class of them all. With `type: object` beside it, it is a class (see [the rules of schemas](type-rules.md#schemas)).
 
@@ -50,6 +52,7 @@ Without `type`, a keyword of one kind asks only of values of that kind, as JSON 
 
 - `IgataOmittable<T>` is a sealed class of `IgataOmitted<T>()` and `IgataPresent<T>(value)`, declared in the models. It tells a missing key from `null` both ways, in every class (requests and responses). Its `valueOrNull` is the value, and `null` for both: `pet.tag.valueOrNull`.
 - A required property that has one value (`const`, or an `enum` of one value, not `null`) is a getter of its type (`String`, `int`, `num`, `bool`, or `Object` for an array or object) returning it, with no constructor argument. Decoding checks that the JSON has that value, and encoding writes it.
+- The keys no property declares are dropped when decoding, so they are not written back either. With `additionalProperties: V` or `true` (in 3.1 and 3.2, `patternProperties` or `unevaluatedProperties: V` too), they are kept in the field `Map<String, V> additionalProperties` (see [Objects and maps](type-rules.md#objects-and-maps)).
 - `default` is an annotation: it is written in the doc comment, and does not make a property required or fill in a missing key.
 - A class has `fromJson`, `toJson`, `copyWith`, `==` and `hashCode` (by field, lists and maps by content), and `toString`.
 - An argument of `copyWith` that is left out keeps its field. One given replaces it:
@@ -64,12 +67,18 @@ The order of the fields, and keys only `required` lists: [the rules of propertie
 
 ## Unions
 
-- `oneOf`, `anyOf` and `type` of several kinds are a sealed class, `Pet`, with a variant per member, in the members' order. A `switch` over it is checked for exhaustiveness.
+- `oneOf`, `anyOf` and `type` of several kinds are a sealed class, `Pet`, with a variant per member, in the members' order (for a `type`: object, array, string, number, boolean, whatever its order). A `switch` over it is checked for exhaustiveness. Members that only list values are one `enum` of them all.
 - A member that is a named object schema implements the union, with no wrapper: `final class Cat implements Pet`. A member that is a primitive, a list or a map is a variant that holds it as `value`: `ScalarString('a')`.
-- A member whose values another member's type holds is left out (`oneOf: [integer, number]` is `num`), and one member left is the type itself.
+- A member whose values another member's type holds is left out (`anyOf: [integer, number]` is `num`), and one member left is the type itself. A list whose items another list's hold is left out in an `anyOf` only, but beside `List<Object?>` in a `oneOf` too.
+- A `oneOf` admits no value that two of its members admit, as JSON Schema says. `format` and other annotations tell no members apart. So a member whose every value others admit is left out, without a warning, where a Dart type says what those others do not admit (as of strings, numbers and most objects, but not of lists by their items). Where none is left, the type is `Never`:
+  - `oneOf: [{ type: string, format: date }, { type: string, format: uuid }]` is `Never`, and with `{ type: integer }` as a third member, `int`;
+  - so is a `oneOf` of two open objects whose properties are the same and optional;
+  - of an object with an optional `name` and one with an optional `more` too, both open, the first is left, and decoding drops `more`.
+
+  `anyOf` has none of this: the first is `String`. See [the rules of `oneOf`](type-rules.md#oneof).
 - Decoding picks the variant by the JSON value's kind, then the `discriminator`, then the keys and fixed values of each, and tries those it cannot tell apart in turn.
 
-Which members are variants, their names, the values two `oneOf` members admit, and decoding step by step: [the rules of unions](type-rules.md#unions).
+Which members are variants, their names, and decoding step by step: [the rules of unions](type-rules.md#unions).
 
 ## Decoding
 
@@ -119,8 +128,8 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
   - bytes: any other media type.
 - A media type is read as HTTP writes one (`type/subtype`, then `; name=value` parameters), with `package:http_parser`. A `content` key, a `contentMediaType` (3.1, 3.2) or an item of an Encoding Object's `contentType` list that is not one is an error (`#/paths/~1r/post/requestBody/content/json: not a media type`).
 - A JSON body is its schema's type (`Object?` without a schema), and a text body `String`. A bytes body is `IgataBinaryContent` in a request (bytes or a stream, see [client](client.md#binary-content)) and `Uint8List` in a response. A wildcard's body whose schema is binary is bytes.
-- JSON Lines, JSON text sequences and events are a `Stream` of their items (see [Streams](type-rules.md#streams)).
-- A form or multipart body is its schema's type, with the binary parts of a multipart body as bytes (see [Forms and multipart](type-rules.md#forms-and-multipart) and [Headers of parts](type-rules.md#headers-of-parts)).
+- JSON Lines, JSON text sequences and events are a `Stream` of their items, whose type is that of `itemSchema` (3.2). Without one, whatever `schema` says, the items are `Object?`, and `IgataServerSentEvent` for events (see [Streams](type-rules.md#streams)).
+- A form or multipart body is its schema's type, with the binary parts of a multipart body as bytes. A multipart body with an `itemSchema` (3.2) is a `Stream` of its parts (see [Streams](type-rules.md#streams), [Forms and multipart](type-rules.md#forms-and-multipart) and [Headers of parts](type-rules.md#headers-of-parts)).
 
 ### Binary schemas
 
@@ -150,28 +159,28 @@ Reserved names, numbering and the order names are given in: [the rules of names]
 
 A **warning** says a part of the document has a meaning the output does not. A **note** (`info`) says a part is typed wider than it says, needing no change. Each is at the keyword, once (though both views read it), in document order: those in `components.schemas` first, then the others, then those in other files, by their paths.
 
-| Message | Where |
-| --- | --- |
-| `not is ignored: Dart has no type for what it leaves out` | warning, at `not` |
-| `not is ignored for this value: Dart has no type that leaves it out` | warning, at the value in `not` |
-| `if / then / else is ignored: Dart has no type for a value that depends on another` | warning, at `if` |
-| `if / then / else: Dart has no type for the values if does not admit; else is read for every value` | warning, at `if` |
-| `contains is ignored: a Dart list does not say which items match` | warning, at `contains` |
-| `contains is ignored: Dart has no type for the items it does not admit` | warning, at `contains` |
-| `maxContains is ignored: a Dart list does not say how many items match` | warning, at `maxContains` |
-| `dependentRequired is ignored for this key: which keys are there makes more than 1000 cases` (or `dependentSchemas`) | note, at the key |
-| `maxProperties is ignored: which keys are there makes more than 1000 cases` (or `minProperties`) | note, at the keyword |
-| `propertyNames is ignored: a Dart map is keyed by any string` | warning |
-| `unevaluatedProperties is ignored: which keys are left to it depends on …` | warning |
-| `unevaluatedItems is ignored: which items are left to it depends on …` | warning |
-| `unevaluatedItems is ignored: which items are left to it makes more than 1000 cases` | note |
-| `decoded as <Variant> only where <member> does not decode: the keys and values Dart checks do not tell them apart` | warning, at the later `oneOf` member (of an `if` / `then` / `else`, its `else`, or `if` without one) |
-| `<value> is left out: no Dart int holds it` (or `number`, `value`) | warning, at the value |
-| `a list whose items differ by position is List<Object?> where its length varies` | note, at the array; at the schema of a `oneOf` / `anyOf` whose members are one such list |
-| `a map whose values differ by key is Map<String, Object?>` | note |
-| `named <name>, as <operation> is named <base>` | warning, at an operation |
-| `named <name>, as <schema> is named <base>` | warning, at a schema of `components.schemas` another one there takes the name of |
-| `OpenAPI 3.0 requires responses; none is typed` | warning, at an operation |
-| `OpenAPI requires at least one response code in responses; none is typed` | warning |
-| `a required request body on GET or HEAD is left out: a browser cannot send one` | warning, at `requestBody` |
-| `<< merges mappings only in YAML 1.1; read as a key named <<` | warning, in YAML |
+| Message | Where | Rules |
+| --- | --- | --- |
+| `not is ignored: Dart has no type for what it leaves out` | warning, at `not` | [`not`](type-rules.md#not) |
+| `not is ignored for this value: Dart has no type that leaves it out` | warning, at the value in `not` | [`not`](type-rules.md#not) |
+| `if / then / else is ignored: Dart has no type for a value that depends on another` | warning, at `if` | [`if`](type-rules.md#if--then--else) |
+| `if / then / else: Dart has no type for the values if does not admit; else is read for every value` | warning, at `if` | [`if`](type-rules.md#if--then--else) |
+| `contains is ignored: a Dart list does not say which items match` | warning, at `contains` | [`contains`](type-rules.md#contains) |
+| `contains is ignored: Dart has no type for the items it does not admit` | warning, at `contains` | [`contains`](type-rules.md#contains) |
+| `maxContains is ignored: a Dart list does not say how many items match` | warning, at `maxContains` | [`contains`](type-rules.md#contains) |
+| `dependentRequired is ignored for this key: which keys are there makes more than 1000 cases` (or `dependentSchemas`) | note, at the key | [dependent keys](type-rules.md#dependentrequired-and-dependentschemas) |
+| `maxProperties is ignored: which keys are there makes more than 1000 cases` (or `minProperties`) | note, at the keyword | [counts of keys](type-rules.md#minproperties-and-maxproperties) |
+| `propertyNames is ignored: a Dart map is keyed by any string` | warning | [`propertyNames`](type-rules.md#propertynames) |
+| `unevaluatedProperties is ignored: which keys are left to it depends on …` | warning | [`unevaluated*`](type-rules.md#unevaluatedproperties-and-unevaluateditems) |
+| `unevaluatedItems is ignored: which items are left to it depends on …` | warning | [`unevaluated*`](type-rules.md#unevaluatedproperties-and-unevaluateditems) |
+| `unevaluatedItems is ignored: which items are left to it makes more than 1000 cases` | note | [`unevaluated*`](type-rules.md#unevaluatedproperties-and-unevaluateditems) |
+| `decoded as <Variant> only where <member> does not decode: the keys and values Dart checks do not tell them apart` | warning, at the later `oneOf` member (of an `if` / `then` / `else`, its `else`, or `if` without one) | [decoding unions](type-rules.md#decoding-unions) |
+| `<value> is left out: no Dart int holds it` (or `number`, `value`) | warning, at the value | [numbers](type-rules.md#numbers) |
+| `a list whose items differ by position is List<Object?> where its length varies` | note, at the array; at the schema of a `oneOf` / `anyOf` whose members are one such list | [arrays](type-rules.md#arrays) |
+| `a map whose values differ by key is Map<String, Object?>` | note | [objects and maps](type-rules.md#objects-and-maps) |
+| `named <name>, as <operation> is named <base>` | warning, at an operation | [names](type-rules.md#names) |
+| `named <name>, as <schema> is named <base>` | warning, at a schema of `components.schemas` another one there takes the name of | [names](type-rules.md#names) |
+| `OpenAPI 3.0 requires responses; none is typed` | warning, at an operation | [results](client.md#results) |
+| `OpenAPI requires at least one response code in responses; none is typed` | warning | [results](client.md#results) |
+| `a required request body on GET or HEAD is left out: a browser cannot send one` | warning, at `requestBody` | [headers and bodies](client.md#headers-and-bodies) |
+| `<< merges mappings only in YAML 1.1; read as a key named <<` | warning, in YAML | [formats](cli.md#formats) |

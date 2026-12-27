@@ -144,6 +144,7 @@ A method of `additionalOperations` (3.2) is an operation too, sent with the meth
 
 - A response's status picks the variant of its code, or else of its range, or else `default`, or else `Unexpected`.
 - HTTP sends a response to HEAD, and a 204, 205 or 304, without content (RFC 9110). So a HEAD operation's variants, and the variants of the codes 204, 205 and 304, have no `data`, whatever `content` the document gives them, which is not read. A 204, 205 or 304 the document does not list by its code, which a range or `default` with content would take, is `Unexpected`: it cannot carry that content.
+- An operation that lists no response has `Unexpected` alone. `generate` warns of it where OpenAPI does not allow that: without `responses` in 3.0, and with `responses` that list none in any version.
 - The variants of a 2xx status the document lists by its code or as `2XX` extend the result.
 - Every other variant (those of the other codes and ranges, `default` and `Unexpected`) extends the sealed class `GetPetResultOther` (`<Result>Other`). There is always one, as there is always `default` or `Unexpected`.
   - `GetPetResultOther` extends the result and implements the runtime's `IgataOtherResult` (`status`, `response`), the same for every operation. So where the operation is not known (in `withSend`), `result is! IgataOtherResult` is whether `dataOrThrow` returns.

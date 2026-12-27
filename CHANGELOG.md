@@ -168,7 +168,7 @@
 - A `contains` with `maxContains: 0` that is ignored is warned of once, as `contains is ignored: Dart has no type for the items it does not admit`: some were warned of twice, as a `contains` and a `maxContains`.
 - The class a multipart body with bytes is, where that is one of several `oneOf` or `anyOf` members left, is documented by the body's schema.
 - The class of the objects of a schema without `type` that has `not: { const: true }`, or `false`, has no doc comment, as those of other schemas have none: it repeated the union's.
-- `doc/types.md` says what most documents need, and each keyword's rules in full are in `doc/type-rules.md`. No rule changed.
+- `doc/types.md` says what most documents need, and the exact rules of what it says in short are in `doc/type-rules.md`. No rule changed. Some it did not state are there now: a `type` of every kind is `Object`, an `unevaluatedItems` that makes more than 1000 cases is not read, and an operation that lists no response has the result `Unexpected` alone (`doc/client.md`).
 - `doc/types.md` says what `copyWith` takes for a `T?` field: an `IgataOmittable<T?>`, so `IgataPresent(null)` sets it to `null`. It said the constructor alone could.
 - `doc/recipes.md`: with `withAuth`, requests that get a 401 together share one refresh of the token, where each made its own; `cached` returns the result it waits for, where it waited for itself. With `dart:io`, cancelling stops a request until its response arrives; it said that it stops the response too.
 

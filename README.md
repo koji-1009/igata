@@ -57,7 +57,7 @@ Requests, results, servers, streams, exceptions and tests: [doc/client.md](doc/c
 ## Types
 
 Each schema in `components.schemas` is a named Dart type (a class, a sealed class, an `enum` or a `typedef`) with its JSON codec, and a response body the type does not admit throws an exception that says where (`$.items[1].id: expected an integer, got a string`).
-How each schema becomes a type, names and warnings: [doc/types.md](doc/types.md), and each keyword's rules in full: [doc/type-rules.md](doc/type-rules.md). The models as `freezed` or `equatable` classes (`-s freezed`): [doc/serializers.md](doc/serializers.md).
+How each schema becomes a type, names and warnings: [doc/types.md](doc/types.md), and the exact rules of what it says in short: [doc/type-rules.md](doc/type-rules.md). The models as `freezed` or `equatable` classes (`-s freezed`): [doc/serializers.md](doc/serializers.md).
 For a large document, `--only-used` declares only the types its operations reach: [doc/cli.md](doc/cli.md#generate).
 
 ## Not supported
