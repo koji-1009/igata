@@ -30,14 +30,46 @@
         "minItems": 2
       },
       "Even": {
-        "description": "Of two that reach each other, the one reached first reaches itself through the other's typedef: it is the class.",
+        "description": "Two that reach each other both reach themselves: each is a class.",
         "type": "array",
         "items": { "$ref": "#/components/schemas/Odd" }
       },
       "Odd": {
-        "description": "The other, made inside it, is a typedef.",
+        "description": "This one too, made inside the other.",
         "type": "array",
         "items": { "$ref": "#/components/schemas/Even" }
+      },
+      "Expr": {
+        "description": "Its items past the second are any value: it is a list of those.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "$ref": "#/components/schemas/Args" }]
+      },
+      "Args": {
+        "description": "It does not reach itself: a typedef, also made inside Expr.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Expr" }
+      },
+      "Rows": {
+        "description": "Its first item is of the type of the others, also while that is made.",
+        "type": "array",
+        "prefixItems": [{ "$ref": "#/components/schemas/Row" }],
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Rows" } }
+      },
+      "Row": { "type": "array", "items": { "$ref": "#/components/schemas/Rows" } },
+      "Book": {
+        "description": "Its parts are written out, as those of a class are: Part, which they reach themselves through, is one.",
+        "type": "object",
+        "properties": { "parts": { "type": "array", "items": { "$ref": "#/components/schemas/Part" } } }
+      },
+      "Part": { "type": "array", "items": { "$ref": "#/components/schemas/Book/properties/parts" } },
+      "Front": {
+        "description": "Its sides reach themselves through those of Back, and none has a name of its own: each is a class.",
+        "type": "object",
+        "properties": { "sides": { "type": "array", "items": { "$ref": "#/components/schemas/Back/properties/sides" } } }
+      },
+      "Back": {
+        "type": "object",
+        "properties": { "sides": { "type": "array", "items": { "$ref": "#/components/schemas/Front/properties/sides" } } }
       },
       "Outer": {
         "description": "Reached first, it reaches itself only through the class Pair: a typedef.",

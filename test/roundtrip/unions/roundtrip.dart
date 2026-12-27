@@ -207,6 +207,22 @@ void main() {
       );
     });
 
+    test('by the keys of a union in it that is made while it is', () {
+      for (final json in [
+        {
+          'stock': {'id': 'a', 'size': 's'},
+        },
+        {
+          'stock': {'id': 'a', 'color': 'c'},
+        },
+        {
+          'stock': {'id': 'a', 'none': 1},
+        },
+      ]) {
+        expect(encode(decode(jsonEncode(json))), json);
+      }
+    });
+
     test('by the values it lists before a union that has every one', () {
       expect(
         decode('{"code": "one"}').code,

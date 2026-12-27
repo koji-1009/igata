@@ -41,8 +41,53 @@
           "block": { "$ref": "#/components/schemas/Block" },
           "sign": { "$ref": "#/components/schemas/Sign" },
           "rate": { "$ref": "#/components/schemas/Rate" },
-          "guest": { "$ref": "#/components/schemas/Guest" }
+          "guest": { "$ref": "#/components/schemas/Guest" },
+          "part": { "$ref": "#/components/schemas/Part" },
+          "stock": { "$ref": "#/components/schemas/Stock" }
         }
+      },
+      "Part": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string" },
+              "piece": { "$ref": "#/components/schemas/Piece" },
+              "stock": { "$ref": "#/components/schemas/Stock" },
+              "none": { "oneOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/Pet" }] }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["id", "size"],
+            "properties": {
+              "id": { "type": "string" },
+              "size": { "type": "string" },
+              "none": { "oneOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/Pet" }] }
+            }
+          }
+        ]
+      },
+      "Piece": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Part" },
+          {
+            "type": "object",
+            "required": ["id", "color"],
+            "properties": {
+              "id": { "type": "string" },
+              "color": { "type": "string" },
+              "none": { "oneOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/Pet" }] }
+            }
+          }
+        ]
+      },
+      "Stock": {
+        "anyOf": [
+          { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "none": { "type": "integer" } } },
+          { "$ref": "#/components/schemas/Piece" }
+        ]
       },
       "Guest": { "anyOf": [{ "$ref": "#/components/schemas/MaybeUser" }, { "$ref": "#/components/schemas/MaybeTeam" }] },
       "MaybeUser": { "oneOf": [{ "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }, { "type": "null" }] },

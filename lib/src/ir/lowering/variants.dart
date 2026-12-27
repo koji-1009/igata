@@ -438,21 +438,29 @@ bool holdsItselfTwice(UnionDecl union) {
 /// [variants] with each before those it is within, else in document
 /// order.
 List<VariantDecl> bySpecificity(List<VariantDecl> variants) {
-  final out = <VariantDecl>[];
-  final left = [...variants];
-  while (left.isNotEmpty) {
-    // The first one no other remaining one is strictly within: there is
-    // one, as being within is reflexive and transitive.
-    final next = left.firstWhere(
-      (v) => !left.any(
-        (w) =>
-            !identical(w, v) &&
-            w.shape.within(v.shape) &&
-            !v.shape.within(w.shape),
-      ),
-    );
-    out.add(next);
-    left.remove(next);
+  // Those each is strictly within, and how many not taken yet are so in each.
+  final around = [
+    for (final v in variants)
+      [
+        for (final (i, w) in variants.indexed)
+          if (v.shape.within(w.shape) && !w.shape.within(v.shape)) i,
+      ],
+  ];
+  final inside = List.filled(variants.length, 0);
+  for (final i in around.expand((outer) => outer)) {
+    inside[i]++;
   }
-  return out;
+  return [
+    for (var n = 0; n < variants.length; n++)
+      () {
+        // The first one no other remaining one is strictly within: there is
+        // one, as being within is reflexive and transitive.
+        final next = inside.indexOf(0);
+        inside[next] = -1;
+        for (final i in around[next]) {
+          inside[i]--;
+        }
+        return variants[next];
+      }(),
+  ];
 }

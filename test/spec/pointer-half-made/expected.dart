@@ -113,16 +113,16 @@ class Trip {
 
 class TripStopsItem {
   Tour? tour;
-  TripStopsItemMore? more;
+  TripStopsItemListOrString? more;
 }
 
 class Tour {
   List<TripStopsItem>? stops;
 }
 
-sealed class TripStopsItemMore { // anyOf
-  TripStopsItemMoreTripStopsItemList(List<TripStopsItem>),
-  TripStopsItemMoreString(String),
+sealed class TripStopsItemListOrString { // oneOf
+  TripStopsItemListOrStringTripStopsItemList(List<TripStopsItem>),
+  TripStopsItemListOrStringString(String),
 }
 
 class Log {
@@ -181,18 +181,19 @@ class Home {
   Map<String, Object?>? map;
 }
 
-/// Its eggs are one list where Hive has them twice, not a list of it.
+/// Its eggs are a list in Hive, not a list of it, beside Eggs, a typedef that holds Hive's union.
 class Bee {
   List<Hive>? eggs;
 }
 
 class Hive {
-  HiveEggs? eggs;
+  HiveListOrEggsOrString? eggs;
 }
 
-sealed class HiveEggs { // anyOf
-  HiveEggsHiveList(List<Hive>),
-  HiveEggsString(String),
+sealed class HiveListOrEggsOrString { // anyOf
+  HiveListOrEggsOrStringHiveList(List<Hive>),
+  HiveListOrEggsOrStringEggs(Eggs),
+  HiveListOrEggsOrStringString(String),
 }
 
 /// Min items: `1`

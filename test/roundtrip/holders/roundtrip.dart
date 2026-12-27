@@ -105,14 +105,14 @@ void main() {
     });
   });
 
-  test('of two that reach each other, the class holds the typedef', () {
+  test('of two that reach each other, each class holds the other', () {
     const json = '[[[]], []]';
     final even = const EchoEvenOperation().decodeResponse(ok(json)).dataOrThrow;
     expect(
       even,
       const Even([
-        [Even([])],
-        [],
+        Odd([Even([])]),
+        Odd([]),
       ]),
     );
     expect(
@@ -124,8 +124,8 @@ void main() {
   test('parameters and a body are sent as the values they hold', () {
     final request = const SendShapeOperation(
       shape: Even([
-        [Even([])],
-        [],
+        Odd([Even([])]),
+        Odd([]),
       ]),
       xTree: Tree({
         'a': Tree({}),

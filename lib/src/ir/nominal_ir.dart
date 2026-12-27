@@ -325,6 +325,9 @@ final class ClassDecl(super.typeName, super.doc, super.at) extends Decl {
   /// The properties, in document order.
   final List<Field> fields = [];
 
+  /// The keys of [fields], once it has them all (it is not [open]).
+  late final Set<String> keys = {for (final f in fields) f.json};
+
   /// The type of the values of the other keys, when the schema says what
   /// they are (`additionalProperties`, `patternProperties`).
   DartType? additional;
