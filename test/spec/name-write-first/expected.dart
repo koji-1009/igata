@@ -13,12 +13,7 @@ class LoginInput {
 }
 
 class LoginDeviceInput {
-  LoginDeviceInputOs? os;
-}
-
-enum LoginDeviceInputOs {
-  ios('ios'),
-  android('android'),
+  LoginDeviceOs? os;
 }
 
 /// User reaches its write view first.
@@ -34,6 +29,39 @@ class LoginDevice {
 enum LoginDeviceOs {
   ios('ios'),
   android('android'),
+}
+
+/// Reaches the writeOnly properties of Staff first: they are named after Staff.
+class Admin {
+  int? level;
+  String? name;
+}
+
+/// Reaches the writeOnly properties of Staff first: they are named after Staff.
+class AdminInput {
+  int? level;
+  String? name;
+  StaffInputRole? role;
+  StaffInputKey? key;
+}
+
+class Staff {
+  String? name;
+}
+
+class StaffInput {
+  String? name;
+  StaffInputRole? role;
+  StaffInputKey? key;
+}
+
+enum StaffInputRole {
+  cook('cook'),
+  clerk('clerk'),
+}
+
+class StaffInputKey {
+  String? code;
 }
 
 class PartInput {

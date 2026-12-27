@@ -78,6 +78,19 @@
         "properties": {
           "device": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "os": { "enum": ["ios", "android"] } } }
         }
+      },
+      "Admin": {
+        "description": "Reaches the writeOnly properties of Staff first: they are named after Staff.",
+        "allOf": [{ "$ref": "#/components/schemas/Staff" }],
+        "properties": { "level": { "type": "integer" } }
+      },
+      "Staff": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "role": { "enum": ["cook", "clerk"], "writeOnly": true },
+          "key": { "type": "object", "properties": { "code": { "type": "string" } }, "writeOnly": true }
+        }
       }
     },
     "x-parts": {
