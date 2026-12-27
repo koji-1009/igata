@@ -843,6 +843,7 @@ final class Lowering {
     final ref = _sameRef(info, view);
     if (ref != null) {
       _items.warnMatched(info);
+      if (!_isAny(info, view)) _keys.warnNamesOf(info);
       final type = _viaTarget(ref, view, hint);
       return nullableAs(type, info.admitsNull);
     }
@@ -877,9 +878,7 @@ final class Lowering {
       case Kind.object:
         type = _object(info, view, hint, slot);
       default:
-        if (kinds == Kind.all & ~Kind.nul &&
-            !_saysOfObjects(info, view) &&
-            !_saysOfArrays(info, view)) {
+        if (_isAny(info, view)) {
           type = const AnyType(nullable: false);
         } else {
           type = _kindUnion(info, kinds, view, hint, slot);
@@ -887,6 +886,15 @@ final class Lowering {
     }
     return nullable ? type.asNullable : type;
   }
+
+  /// Whether the type of [info], which is no union, in [view] is any value: it
+  /// admits every kind, and says nothing of objects or arrays a Dart type
+  /// says.
+  bool _isAny(Info info, View view) =>
+      info.effectiveKinds | Kind.nul == Kind.all &&
+      info.union == null &&
+      !_saysOfObjects(info, view) &&
+      !_saysOfArrays(info, view);
 
   /// What a schema lowered apart is named after: the name is never read.
   static final TypeName _ownName = TypeName.of('Own');

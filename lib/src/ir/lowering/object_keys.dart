@@ -172,6 +172,20 @@ final class ObjectKeys(
     return listed.cast<String>();
   }
 
+  /// Warns of the `propertyNames` of the objects of [info] that [warnNames]
+  /// warns of, where [info] is of a reference's type, which does not lower
+  /// them: of a union, of those of its variants too. Not where it lists its
+  /// values, of which each is decided by its keys.
+  void warnNamesOf(Info info) {
+    for (final v in info.union?.variants ?? const <Variant>[]) {
+      warnNamesOf(v.info);
+    }
+    if (info.object case final object?
+        when info.literals == null && info.effectiveKinds & Kind.object != 0) {
+      if (named(object) case final named?) warnNames(named.object);
+    }
+  }
+
   /// Warns of each `propertyNames` of [object] that does not list the keys
   /// it admits ([_keysAdmitted]) and leaves out keys [object] admits
   /// otherwise, which no Dart map, keyed by any string, says: some of a set
