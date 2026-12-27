@@ -10,6 +10,24 @@
           { "type": "array", "items": { "$ref": "#/components/schemas/Json" } }
         ]
       },
+      "FilterGroup": {
+        "description": "So does one after other items.",
+        "anyOf": [
+          { "type": "string" },
+          {
+            "type": "array",
+            "prefixItems": [{ "enum": ["and", "or"] }],
+            "items": { "$ref": "#/components/schemas/FilterGroup" }
+          }
+        ]
+      },
+      "Matrix": {
+        "description": "And one whose items are lists of it.",
+        "anyOf": [
+          { "type": "string" },
+          { "type": "array", "items": { "type": "array", "items": { "$ref": "#/components/schemas/Matrix" } } }
+        ]
+      },
       "Expr": {
         "description": "So does a class among its members.",
         "oneOf": [

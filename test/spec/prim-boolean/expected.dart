@@ -1,1 +1,0 @@
-typedef Flag = bool;

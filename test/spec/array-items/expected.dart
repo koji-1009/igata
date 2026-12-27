@@ -11,6 +11,8 @@ sealed class Untyped { // oneOf, or null
   UntypedBool(bool),
 }
 
+typedef NoItems = List<Object?>;
+
 typedef Anything = Object?;
 
 class Bag {

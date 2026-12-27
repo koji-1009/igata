@@ -22,6 +22,30 @@
           }
         }
       },
+      "Message": {
+        "description": "A then that says only a format is not read, though if reads the values of kind.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["mail", "sms"] }, "to": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "mail" } } },
+        "then": { "properties": { "to": { "format": "email" } } }
+      },
+      "Draft": {
+        "description": "One that says which view has a property is.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["draft", "sent"] }, "sentAt": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "draft" } } },
+        "then": { "properties": { "sentAt": { "readOnly": true } } }
+      },
+      "Amount": {
+        "description": "So is one that says a double.",
+        "type": "object",
+        "required": ["unit", "amount"],
+        "properties": { "unit": { "enum": ["kilo", "each"] }, "amount": { "type": "number" } },
+        "if": { "properties": { "unit": { "const": "kilo" } } },
+        "then": { "properties": { "amount": { "format": "double" } } }
+      },
       "Price": {
         "description": "Of a number it says one, for values no Dart type tells apart: ignored with a warning.",
         "type": "number",

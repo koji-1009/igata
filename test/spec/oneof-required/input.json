@@ -109,10 +109,17 @@
         "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
         "oneOf": [{ "required": ["a"], "properties": { "a": { "type": "string", "format": "uuid" } } }, { "required": ["b"] }]
       },
-      "RestatedType": {
+      "EmptyProperties": {
+        "description": "Nor do empty properties.",
         "type": "object",
         "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-        "oneOf": [{ "required": ["a"], "properties": { "a": { "type": "string" } } }, { "required": ["b"] }]
+        "oneOf": [{ "required": ["a"], "properties": {} }, { "required": ["b"] }]
+      },
+      "OtherNarrower": {
+        "description": "A property that admits only some values asks more than keys, so the members keep their overlap.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "oneOf": [{ "required": ["a"], "properties": { "a": {}, "b": { "type": "string", "minLength": 1 } } }, { "required": ["b"] }]
       },
       "Narrower": {
         "description": "One that asks more is not counted: an object with a and b may match both.",
@@ -138,9 +145,6 @@
         "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
         "oneOf": [{ "required": ["a"] }, { "required": ["a", "b"] }]
       },
-      "Either": {
-        "anyOf": [{ "required": ["a"] }, { "required": ["b"] }]
-      },
       "Run": {
         "type": "object",
         "required": ["status"],
@@ -152,15 +156,6 @@
           { "properties": { "status": { "enum": ["completed"] } }, "required": ["conclusion"] },
           { "properties": { "status": { "enum": ["queued"] } } }
         ]
-      },
-      "PatternUpdate": {
-        "required": ["version"],
-        "properties": {
-          "pattern": { "type": "string" },
-          "delimiter": { "type": "string" },
-          "version": { "type": "integer" }
-        },
-        "anyOf": [{ "required": ["pattern"] }, { "required": ["delimiter"] }]
       }
     }
   }

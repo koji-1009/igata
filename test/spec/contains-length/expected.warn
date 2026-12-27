@@ -1,0 +1,4 @@
+#/components/schemas/Bounded/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Open/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/AtMostTwo/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/AtMostTwo/maxContains: maxContains is ignored: a Dart list does not say how many items match

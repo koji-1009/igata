@@ -72,3 +72,6 @@ class MemberAnything {
   String? a;
   closed;
 }
+
+/// A key then, else or a dependent schema requires and none declares is not evaluated: no object has it.
+typedef Undeclared = Never;

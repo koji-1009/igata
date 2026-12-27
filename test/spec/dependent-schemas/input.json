@@ -22,6 +22,14 @@
         "properties": { "card": { "type": "string" } },
         "dependentSchemas": { "card": { "properties": { "billing": { "type": "string" } }, "required": ["billing"] } }
       },
+      "Titled": {
+        "description": "A title of the key's schema names the class with the key.",
+        "type": "object",
+        "properties": { "number": { "type": "string" }, "expiry": {} },
+        "dependentSchemas": {
+          "number": { "title": "Numbered", "required": ["expiry"], "properties": { "expiry": { "type": "string" } } }
+        }
+      },
       "Closed": {
         "description": "A schema no object with the key matches leaves the key out.",
         "type": "object",

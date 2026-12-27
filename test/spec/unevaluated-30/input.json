@@ -3,9 +3,14 @@
   "paths": {},
   "components": {
     "schemas": {
-      "Cat": { "type": "object", "properties": { "kind": { "type": "string" } } },
-      "Ignored": {
-        "description": "A 3.0 Schema Object has no unevaluatedProperties: it says nothing, so x is required as required says.",
+      "Cat": {
+        "description": "A 3.0 Schema Object has no unevaluatedProperties: it says nothing.",
+        "type": "object",
+        "properties": { "kind": { "type": "string" } },
+        "unevaluatedProperties": { "type": "string" }
+      },
+      "Extended": {
+        "description": "Nor next to an allOf: x is required as required says.",
         "allOf": [{ "$ref": "#/components/schemas/Cat", "properties": { "x": { "type": "string" } } }],
         "required": ["x"],
         "unevaluatedProperties": false

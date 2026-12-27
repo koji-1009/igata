@@ -6,8 +6,7 @@
       "Whole": { "description": "integer admits only whole numbers.", "type": "integer", "enum": [1, 1.5, 2, 2.0] },
       "Any": { "type": "number", "enum": [1, 1.5] },
       "Mixed": { "type": ["integer", "string"], "enum": [1, 2.5, "a"] },
-      "Count": { "type": "integer" },
-      "IntOrNum": { "type": ["integer", "number"] }
+      "Score": { "description": "Where no value has a fraction, numbers written with a zero fraction are int.", "type": "number", "enum": [1.0, 2.0] }
     }
   }
 }

@@ -1,12 +1,17 @@
 /// A tuple is a class of its items, whatever the serializer.
 ///
 /// Min items: `2`
-class Pair(String item1, int item2);
+class Pair(String item1, int item2) implements PairOrText;
 
 class Holder {
   /// Min items: `2`
   required HolderPair pair;
   List<Pair>? pairs;
+  required Pair first;
+  Pair? last;
+  Map<String, List<Pair>>? byKey;
+  /// Min items: `2`
+  IgataOmittable<HolderOrNull?> orNull;
 }
 
 /// Min items: `2`
@@ -15,6 +20,9 @@ class HolderPair(List<String> item1, HolderPairItem2 item2);
 class HolderPairItem2 {
   String? k;
 }
+
+/// Min items: `2`
+class HolderOrNull(String item1, int item2);
 
 /// Min items: `2`
 class Marked(String item1, Null item2);
@@ -28,6 +36,11 @@ sealed class Shapes { // oneOf
 
 /// Min items: `2`
 class ShapesList2(String item1, int item2) implements Shapes;
+
+sealed class PairOrText { // oneOf
+  PairOrTextString(String),
+  Pair,
+}
 
 /// Min items: `2`
 class GetPairsAt(int item1, int item2);

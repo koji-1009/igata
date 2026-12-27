@@ -76,14 +76,3 @@ enum AnyOfUnread {
   a('a'),
   b('b'),
 }
-
-/// not lists values its own not leaves out of its enum.
-enum NestedNot {
-  a('a'),
-}
-
-/// A pattern Dart cannot read in that not decides nothing.
-enum NestedNotUnread {
-  a('a'),
-  b('b'),
-}

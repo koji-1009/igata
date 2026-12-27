@@ -94,16 +94,6 @@
         "enum": ["a", "b"],
         "if": { "anyOf": [{ "pattern": "(?<" }], "if": { "pattern": "(?<" }, "then": { "minLength": 5 } },
         "then": false
-      },
-      "NestedNot": {
-        "description": "not lists values its own not leaves out of its enum.",
-        "enum": ["a", "b"],
-        "not": { "enum": ["a", "b"], "not": { "const": "a" } }
-      },
-      "NestedNotUnread": {
-        "description": "A pattern Dart cannot read in that not decides nothing.",
-        "enum": ["a", "b"],
-        "not": { "enum": ["a"], "not": { "pattern": "(?<" } }
       }
     }
   }

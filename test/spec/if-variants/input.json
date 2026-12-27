@@ -1,0 +1,41 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Job": {
+        "type": "object",
+        "required": ["type", "step"],
+        "properties": { "type": { "enum": ["build", "deploy"] }, "step": { "$ref": "#/components/schemas/Step" } },
+        "if": { "properties": { "type": { "const": "build" } } },
+        "then": { "required": ["target"], "properties": { "target": { "type": "string" } } },
+        "else": { "required": ["host"], "properties": { "host": { "type": "string" } } }
+      },
+      "Step": { "type": "object", "required": ["action"], "properties": { "action": { "$ref": "#/components/schemas/Action" } } },
+      "Action": {
+        "description": "The then adds nothing, also where this is read from the Job it refers to.",
+        "type": "object",
+        "required": ["name"],
+        "properties": { "name": { "enum": ["run", "wait"] }, "job": { "$ref": "#/components/schemas/Job" } },
+        "if": { "properties": { "name": { "const": "run" } } },
+        "then": { "properties": { "job": { "description": "The job it runs." } } }
+      },
+      "Transfer": {
+        "description": "The side of an if that another if leaves no value is none.",
+        "type": "object",
+        "required": ["type"],
+        "properties": { "type": { "enum": ["card", "bank"] } },
+        "allOf": [
+          {
+            "if": { "properties": { "type": { "const": "card" } } },
+            "then": { "required": ["number"], "properties": { "number": { "type": "string" } } }
+          },
+          {
+            "if": { "properties": { "type": { "const": "bank" } } },
+            "then": { "required": ["iban"], "properties": { "iban": { "type": "string" } } }
+          }
+        ]
+      }
+    }
+  }
+}

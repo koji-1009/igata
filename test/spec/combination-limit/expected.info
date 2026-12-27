@@ -1,4 +1,2 @@
-#/components/schemas/SharedPattern: a map whose values differ by key is Map<String, Object?>
-#/components/schemas/PatternKeys: a map whose values differ by key is Map<String, Object?>
 #/components/schemas/Dependent/dependentRequired/a10: dependentRequired is ignored for this key: which keys are there makes more than 1000 cases
 #/components/schemas/Dependent/dependentSchemas/a11: dependentSchemas is ignored for this key: which keys are there makes more than 1000 cases

@@ -1,0 +1,30 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Coin": {
+        "enum": ["a", 1],
+        "if": { "type": "string" },
+        "then": { "minLength": 1 }
+      },
+      "CoinToo": {
+        "description": "Of no object, unevaluatedProperties says nothing.",
+        "$ref": "#/components/schemas/Coin",
+        "unevaluatedProperties": false
+      },
+      "Base": {
+        "oneOf": [
+          { "enum": ["a", "b"] },
+          { "type": "object", "properties": { "z": { "type": "string" } } },
+          { "type": "integer" }
+        ]
+      },
+      "Part": {
+        "description": "The type leaves the first two members as they are.",
+        "allOf": [{ "$ref": "#/components/schemas/Base" }],
+        "type": ["string", "object"]
+      }
+    }
+  }
+}

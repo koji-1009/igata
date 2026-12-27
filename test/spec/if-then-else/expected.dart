@@ -92,18 +92,10 @@ enum WordOrOne {
   $1(1),
 }
 
-/// if without then and else asks nothing.
-typedef Nothing = Map<String, Object?>;
-
 /// An if on a property of any string is ignored, with a warning.
 class Open {
   String? kind;
   IgataOmittable<Object?> x;
-}
-
-/// then without if asks nothing, with no warning.
-class ThenAlone {
-  String? x;
 }
 
 /// A $ref in an if / then that is ignored is resolved, wherever it points.

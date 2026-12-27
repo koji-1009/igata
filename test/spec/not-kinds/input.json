@@ -1,0 +1,19 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "NotAnything": { "description": "not of a schema that admits everything admits nothing.", "not": {} },
+      "NotFalse": { "description": "not false admits everything.", "type": "string", "not": false },
+      "NotTrue": { "description": "not true admits nothing.", "type": "string", "not": true },
+      "NotNull": { "description": "not type leaves the other kinds.", "type": ["string", "null"], "not": { "type": "null" } },
+      "NotTypes": { "description": "Or the kinds a type list does not name.", "not": { "type": ["string", "null", "object"] } },
+      "NotRef": { "description": "not $ref leaves what the schema it reaches leaves.", "not": { "$ref": "#/components/schemas/NotNull" } },
+      "NotInteger": { "description": "But Dart has no type for the numbers that are not integers: ignored, with a warning.", "type": "number", "not": { "type": "integer" } },
+      "NotEmpty": { "description": "So is a not with a length.", "type": "string", "not": { "type": "string", "maxLength": 0 } },
+      "NotRequired": { "description": "not required is the objects without the key.", "type": "object", "properties": { "a": { "type": "string" } }, "not": { "required": ["a"] } },
+      "NotListed": { "description": "not enum leaves out the values it lists.", "enum": ["a", "b", "c"], "not": { "enum": ["b"] } },
+      "OtherKind": { "description": "An object is no string not could leave out.", "type": "object", "not": { "const": "x" } }
+    }
+  }
+}

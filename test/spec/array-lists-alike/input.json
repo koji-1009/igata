@@ -1,0 +1,13 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Lines": { "description": "prefixItems of the items' type are a list of it.", "type": "array", "items": { "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "string" } } },
+      "Alike": { "description": "anyOf members of the same Dart type are one.", "anyOf": [{ "type": "array", "items": { "type": "string" }, "maxItems": 3 }, { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "string" }, false], "items": { "type": "string" } }] },
+      "AlikeItems": { "description": "So as items.", "type": "array", "items": { "anyOf": [{ "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "string" } }, { "type": "array", "items": { "type": "string" } }] } },
+      "Tags": { "type": "array", "items": { "type": "string" } },
+      "AlikeTags": { "description": "Lists of the same items met with a reference to them are the reference.", "allOf": [{ "$ref": "#/components/schemas/Tags" }, { "anyOf": [{ "type": "array", "items": { "type": "string" }, "maxItems": 3 }, { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "string" }, false], "items": { "type": "string" } }] }] }
+    }
+  }
+}

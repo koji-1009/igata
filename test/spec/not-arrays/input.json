@@ -24,9 +24,11 @@
         "type": "array",
         "not": { "anyOf": [{ "const": [1] }, { "minItems": 3 }] }
       },
-      "NotOneOfArrays": {
+      "NotShort": {
+        "description": "A length in a member of not is read too: the longer arrays are a list, with no warning.",
         "type": "array",
-        "not": { "oneOf": [{ "maxItems": 1 }, { "minItems": 3 }] }
+        "items": { "type": "string" },
+        "not": { "allOf": [{ "maxItems": 1 }] }
       },
       "TwoOrMore": { "type": "array", "minItems": 2 },
       "FewOrText": {

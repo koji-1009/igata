@@ -4,6 +4,18 @@ sealed class Json { // anyOf
   JsonList(List<Json>),
 }
 
+/// So does one after other items.
+sealed class FilterGroup { // anyOf
+  FilterGroupString(String),
+  FilterGroupList(List<FilterGroup>),
+}
+
+/// And one whose items are lists of it.
+sealed class Matrix { // anyOf
+  MatrixString(String),
+  MatrixListList(List<List<Matrix>>),
+}
+
 /// So does a class among its members.
 sealed class Expr { // oneOf
   ExprInt(int),

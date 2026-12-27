@@ -1,0 +1,2 @@
+#/components/schemas/NotInteger/not: not is ignored: Dart has no type for what it leaves out
+#/components/schemas/NotEmpty/not: not is ignored: Dart has no type for what it leaves out

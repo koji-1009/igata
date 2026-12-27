@@ -1,0 +1,13 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Pet": {
+        "description": "The word of a list variant is its item's name, which starts with the union's here: the variant has it alone.",
+        "oneOf": [{ "type": "string" }, { "type": "array", "items": { "$ref": "#/components/schemas/Pet2" } }]
+      },
+      "Pet2": { "type": "object", "properties": { "x": { "type": "string" } } }
+    }
+  }
+}

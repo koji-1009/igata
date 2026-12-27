@@ -40,11 +40,6 @@
         "if": { "const": 1 },
         "then": false
       },
-      "NotA": {
-        "description": "A not so, with null.",
-        "oneOf": [{ "const": "a" }, { "const": "bb" }, { "type": "null" }],
-        "not": { "type": "string", "pattern": "^a" }
-      },
       "ColorOrObj": {
         "oneOf": [
           { "$ref": "#/components/schemas/Color" },
@@ -52,18 +47,9 @@
         ]
       },
       "OtherKinds": {
-        "description": "Of a union with values that the not and the if ask nothing of.",
+        "description": "Of a union with values that the if asks nothing of.",
         "type": "object",
-        "properties": {
-          "a": { "$ref": "#/components/schemas/ColorOrObj", "not": { "type": "string", "pattern": "^r" } },
-          "b": { "$ref": "#/components/schemas/ColorOrObj", "if": { "type": "string", "pattern": "^r" }, "then": false },
-          "c": { "$ref": "#/components/schemas/ColorOrObj" }
-        }
-      },
-      "OfThose": {
-        "description": "And stated again.",
-        "$ref": "#/components/schemas/OtherKinds",
-        "properties": { "c": { "not": { "type": "string", "pattern": "^r" } } }
+        "properties": { "a": { "$ref": "#/components/schemas/ColorOrObj", "if": { "type": "string", "pattern": "^r" }, "then": false } }
       },
       "Outer": { "type": "object", "properties": { "base": { "$ref": "#/components/schemas/Base" } } },
       "Deeper": {

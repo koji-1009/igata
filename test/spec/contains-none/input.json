@@ -1,0 +1,22 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "NoStrings": { "description": "maxContains 0: no item is of the kind contains names.", "type": "array", "items": { "type": ["string", "number"] }, "contains": { "type": "string" }, "minContains": 0, "maxContains": 0 },
+      "NoIntegers": { "description": "Dart has no type for the numbers that are not integers: ignored, with a warning.", "type": "array", "items": { "type": "number" }, "contains": { "type": "integer" }, "minContains": 0, "maxContains": 0 },
+      "WithoutX": { "description": "So for the strings but one.", "type": "array", "items": { "type": "string" }, "contains": { "const": "x" }, "minContains": 0, "maxContains": 0 },
+      "WithoutA": { "description": "The values items lists that contains rejects.", "type": "array", "items": { "enum": ["a", "b", "c"] }, "contains": { "const": "a" }, "minContains": 0, "maxContains": 0 },
+      "DescribedItems": { "description": "So where anyOf members list the values.", "type": "array", "items": { "anyOf": [{ "const": "a" }, { "const": "b" }, { "const": "c" }] }, "contains": { "const": "a" }, "minContains": 0, "maxContains": 0 },
+      "Unread": { "description": "A pattern Dart cannot read decides no item: contains is ignored, with a warning.", "type": "array", "items": { "enum": ["a", "b"] }, "contains": { "pattern": "(?<" }, "minContains": 0, "maxContains": 0 },
+      "NoObject": { "description": "Object keywords read the objects items lists: {a: 1} has a key, so no item can be one.", "type": "array", "items": { "enum": [{ "a": 1 }] }, "contains": { "minProperties": 1 }, "minContains": 0, "maxContains": 0 },
+      "OtherKind": { "description": "Keywords of other kinds pass a value: contains admits every string, so no item can be one.", "type": "array", "items": { "enum": ["a"] }, "contains": { "minProperties": 1 }, "minContains": 0, "maxContains": 0 },
+      "OneArray": { "description": "Array keywords the arrays: [1] has no 2, so it is an item contains rejects.", "type": "array", "items": { "enum": [[1]] }, "contains": { "contains": { "const": 2 } }, "minContains": 0, "maxContains": 0 },
+      "OtherThanArray": { "description": "Array keywords a string passes too.", "type": "array", "items": { "enum": ["a"] }, "contains": { "contains": { "const": 2 } }, "minContains": 0, "maxContains": 0 },
+      "PastPrefix": { "description": "Past prefixItems the items are those items lists that contains rejects, but the first is any string, a among them: `List<String>`, and contains is ignored, with a warning.", "type": "array", "prefixItems": [{ "type": "string" }], "items": { "enum": ["a", "b"] }, "contains": { "const": "a" }, "minContains": 0, "maxContains": 0 },
+      "PastNumber": { "description": "It says what it leaves of them where contains admits none of the first.", "type": "array", "prefixItems": [{ "type": "integer" }], "items": { "enum": ["a", "bb", "ccc"] }, "contains": { "type": "string", "minLength": 2 }, "minContains": 0, "maxContains": 0 },
+      "EndedBySame": { "description": "The second item, whose schema is that of contains, ends the list before it.", "type": "array", "prefixItems": [{ "type": "number" }, { "type": "string", "minLength": 3 }], "contains": { "type": "string", "minLength": 3 }, "minContains": 0, "maxContains": 0 },
+      "EndedInMember": { "description": "So does one in another member of an allOf.", "type": "array", "allOf": [{ "prefixItems": [{ "type": "number" }, { "const": "abc" }] }, { "contains": { "type": "string", "minLength": 3 }, "minContains": 0, "maxContains": 0 }] }
+    }
+  }
+}

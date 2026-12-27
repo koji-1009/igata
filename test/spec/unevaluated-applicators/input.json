@@ -142,7 +142,7 @@
         "allOf": [{ "oneOf": [{ "properties": { "a": { "type": "string" } } }, { "properties": { "b": { "type": "string" } } }], "unevaluatedProperties": false }]
       },
       "Alone": {
-        "description": "Without an applicator they are additionalProperties and items, which say the value is an object or an array.",
+        "description": "Without an applicator they are additionalProperties and items, each of which values of other kinds pass: oneOf leaves the lists and objects that one of them rejects.",
         "oneOf": [{ "unevaluatedProperties": { "type": "string" } }, { "unevaluatedItems": { "type": "number" } }]
       },
       "BesideNot": {

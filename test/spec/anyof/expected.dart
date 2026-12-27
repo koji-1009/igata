@@ -8,21 +8,6 @@ typedef Anything = Object?;
 /// string admits the strings of a pattern beside it.
 typedef AnyString = String;
 
-sealed class Contact { // anyOf
-  ContactObject1,
-  ContactObject2,
-}
-
-class ContactObject1 implements Contact {
-  required String email;
-  String? phone;
-}
-
-class ContactObject2 implements Contact {
-  String? email;
-  required String phone;
-}
-
 sealed class Shape { // anyOf
   ShapeObject1,
   ShapeObject2,
@@ -46,12 +31,3 @@ class ShapeObject3 implements Shape {
 }
 
 typedef EmptyOrMap = Map<String, String>;
-
-sealed class Pet { // oneOf
-  PetString(String),
-  Pet2List(List<Pet2>),
-}
-
-class Pet2 {
-  String? x;
-}
