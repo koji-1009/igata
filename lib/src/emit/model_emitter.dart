@@ -105,7 +105,14 @@ void _omittable(CodeWriter w) {
     )
     ..line('/// its value, which may be `null`.')
     ..block('sealed class IgataOmittable<IgataT> {', () {
-      w.line('const IgataOmittable();');
+      w
+        ..line('const IgataOmittable();')
+        ..line()
+        ..line('/// The value; `null` where the property is left out, too.')
+        ..line('IgataT? get valueOrNull => switch (this) {')
+        ..line('  IgataPresent(:final value) => value,')
+        ..line('  IgataOmitted() => null,')
+        ..line('};');
     })
     ..line()
     ..line('/// A property left out.')

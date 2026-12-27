@@ -96,6 +96,7 @@ void main() {
     test('left out is IgataOmitted, and is left out', () {
       final item = decode('{"id": 1, "name": null, "object": "item"}');
       expect(item.tag, const IgataOmitted<String?>());
+      expect(item.tag.valueOrNull, isNull);
       expect(encode(item), isNot(contains('tag')));
     });
 
@@ -104,6 +105,7 @@ void main() {
         '{"id": 1, "name": null, "object": "item", "tag": null}',
       );
       expect(item.tag, const IgataPresent<String?>(null));
+      expect(item.tag.valueOrNull, isNull);
       expect(encode(item), containsPair('tag', null));
     });
 
@@ -112,6 +114,7 @@ void main() {
         '{"id": 1, "name": null, "object": "item", "tag": "t"}',
       );
       expect(item.tag, const IgataPresent<String?>('t'));
+      expect(item.tag.valueOrNull, 't');
       expect(encode(item), containsPair('tag', 't'));
     });
   });
