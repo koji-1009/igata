@@ -121,7 +121,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 ### `oneOf`
 
 - A value two `oneOf` members admit is in neither:
-  - one both list, also where only one lists it and the other's keywords admit it (`{ type: string, enum: [a, b], oneOf: [{ maxLength: 1 }, { pattern: "^a" }] }` is `b`; `oneOf: [{ enum: [[1], x] }, { enum: [[1], y], minItems: 1 }]` is `x` and `y`);
+  - one both list, also where only one lists it and the other's keywords admit it (`{ type: string, enum: [a, b], oneOf: [{ maxLength: 1 }, { pattern: "^a" }] }` is `b`; `oneOf: [{ enum: [[1], x] }, { enum: [[1], y], minItems: 1 }]` is `x` and `y`), or only the schema around the `oneOf` or another union beside it does;
   - `{}`, where it is the one object of two members (closed to every key, or `maxProperties: 0`).
 - A member that admits every value (`{}`, `true`, annotations alone, properties that admit any value) is in two with every value of another. So the `oneOf` admits what no other member admits, as `not` leaves it; of a member of `contains` alone, the arrays none of whose items it admits.
   - `{ type: object, properties: { a, b }, oneOf: [{ required: [a] }, {}] }` is a class without `a`.

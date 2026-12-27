@@ -3083,7 +3083,7 @@ final class Analyzer(
     // A union met first (what a schema admits, met with the parts of an
     // if / then / else or the classes of its dependent keys) keeps its
     // fields first; one beside the schema's own keywords, its last.
-    final met = <Variant>[];
+    var met = <Variant>[];
     for (final v in variants) {
       var info = v.info;
       if (base != null) {
@@ -3112,20 +3112,11 @@ final class Analyzer(
       }
       if (!info.isNever) met.add(v.admitting(info));
     }
-    // Met with values the schema lists, a value two members of its oneOf
-    // admit is in none.
-    if (base != null &&
-        base.literals != null &&
-        unions.length == 1 &&
-        unions.single.union!.exactlyOne) {
-      final shared = [
-        for (final v in withoutShared(_acceptance, met))
-          if (!v.info.isNever) v,
-      ];
-      met
-        ..clear()
-        ..addAll(shared);
-    }
+    // Met with values that others list, a value two members of a oneOf admit
+    // is in none.
+    met = withoutSharedMet(_acceptance, met, [
+      for (final u in unions) u.union!,
+    ]);
     // One member left is that member, the schema's.
     if (met.length == 1) {
       return met.single.info.copyWith(

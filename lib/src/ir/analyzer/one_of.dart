@@ -2,6 +2,7 @@
 /// them, read from what the members admit and what their keywords decide.
 library;
 
+import '../../loader/document.dart';
 import '../refutation.dart';
 import '../semantics_ir.dart';
 import 'infos.dart';
@@ -10,6 +11,57 @@ import 'infos.dart';
 /// [withoutShared] left `null` out of, the schema as it reads itself:
 /// `Lowering` gives both one declaration.
 final Expando<Info> declaredAs = Expando();
+
+/// The values [info] lists, in each member of its union where it is one.
+List<Object?> _listedBy(Info info) => switch (info.union) {
+  final union? => [for (final v in union.variants) ..._listedBy(v.info)],
+  _ => info.literals ?? const [],
+};
+
+/// [met], the variants of [unions] met with each other and with what is
+/// beside them, without the values they list that two members of a `oneOf`
+/// among [unions] admit ([withoutShared], of a `oneOf` alone): a member lists
+/// some only once it is met.
+List<Variant> withoutSharedMet(
+  Acceptance acceptance,
+  List<Variant> met,
+  List<UnionFacet> unions,
+) {
+  // The members of each `oneOf`, each with the kinds it is a member for.
+  final members = <String, Map<String, (Node, int)>>{};
+  for (final u in unions) {
+    for (final v in u.variants) {
+      for (final (member, _) in v.members) {
+        final list = memberPlace(member)?.list;
+        if (list == null || !list.endsWith('/oneOf')) continue;
+        (members[list] ??= {}).update(
+          member.key,
+          (m) => (m.$1, m.$2 | v.info.effectiveKinds),
+          ifAbsent: () => (member, v.info.effectiveKinds),
+        );
+      }
+    }
+  }
+  bool shared(Object? value) => members.values.any(
+    (of) =>
+        of.values
+            .where(
+              (m) =>
+                  m.$2 & Kind.of(value) != 0 &&
+                  acceptance.acceptsAt(m.$1, value) == true,
+            )
+            .length >
+        1,
+  );
+  return [
+    for (final v in met)
+      if (!_listedBy(v.info).any(shared))
+        v
+      else if (leaving(shared(null) ? withoutNull(v.info) : v.info, shared)
+          case final left when !left.isNever)
+        v.admitting(left),
+  ];
+}
 
 /// [members], those of a `oneOf`, without the values two of them
 /// admit. oneOf admits a value only one member admits, so a value a member
@@ -38,15 +90,9 @@ List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
             v.info.admitsNull ? v.admitting(nullOut(v.info)) : v,
         ];
 
-  List<Object?> listedBy(Info info) {
-    final union = info.union;
-    if (union != null) {
-      return [for (final v in union.variants) ...listedBy(v.info)];
-    }
-    return [for (final v in info.literals ?? const <Object?>[]) ?v];
-  }
-
-  final lists = [for (final v in variants) listedBy(v.info)];
+  final lists = [
+    for (final v in variants) [for (final x in _listedBy(v.info)) ?x],
+  ];
   final expanded = List.filled(variants.length, false);
   if (lists.any((l) => l.any((v) => v is bool))) {
     for (var i = 0; i < variants.length; i++) {
