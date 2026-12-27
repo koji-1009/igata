@@ -91,11 +91,13 @@ sealed class Mixed { // oneOf
 class MixedObject1 implements Mixed {
   required Object? a;
   absent 'c';
+  absent 'e';
 }
 
 class MixedObject2 implements Mixed {
   required Object? c;
   absent 'a';
+  absent 'e';
   absent 'h';
 }
 
@@ -115,6 +117,8 @@ class MixedObject5 implements Mixed {
 
 class MixedObject6 implements Mixed {
   required Object? e;
+  absent 'a';
+  absent 'c';
 }
 
 /// Keywords next to a $ref apply too: it requires its target's keys and its own.
@@ -131,6 +135,24 @@ class RefRequiredObject1 implements RefRequired {
 
 class RefRequiredObject2 implements RefRequired {
   required Object? a;
+}
+
+/// So do the members of an allOf, all of which ask keys alone.
+sealed class AllOfRequired { // oneOf
+  AllOfRequiredObject1,
+  AllOfRequiredObject2,
+}
+
+class AllOfRequiredObject1 implements AllOfRequired {
+  required Object? c;
+  required Object? h;
+  absent 'a';
+}
+
+class AllOfRequiredObject2 implements AllOfRequired {
+  required Object? c;
+  required Object? a;
+  absent 'h';
 }
 
 class Alone {

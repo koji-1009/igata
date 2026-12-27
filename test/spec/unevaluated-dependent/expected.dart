@@ -21,13 +21,13 @@ sealed class DependentDiamondObject2 implements DependentDiamond { // oneOf
 class DependentDiamondObject2Object1 implements DependentDiamondObject2 {
   String? a;
   required String x;
-  String? y;
+  absent 'y';
 }
 
 class DependentDiamondObject2Object2 implements DependentDiamondObject2 {
   String? a;
-  String? x;
   required String y;
+  absent 'x';
 }
 
 sealed class DependentNested { // anyOf

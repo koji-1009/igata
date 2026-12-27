@@ -14,20 +14,11 @@ sealed class Vertex { // anyOf
 
 typedef Wood = List<Vertex>;
 
-sealed class Box { // anyOf
-  BoxObject1,
-  BoxObject2,
-}
-
-class BoxObject1 implements Box {
+class Box {
   Boxes? in$; // 'in'
 }
 
 typedef Boxes = List<Box>;
-
-class BoxObject2 implements Box {
-  List<Box>? in$; // 'in'
-}
 
 class Full {
   List<Item>? children;
@@ -64,3 +55,31 @@ sealed class PersonOrString { // oneOf
 }
 
 typedef Boss = Person;
+
+/// The one class Box is, where the list comes first.
+class Crate {
+  Crates? in$; // 'in'
+}
+
+typedef Crates = List<Crate>;
+
+/// Min items: `2`
+class Step(String item1, Route item2);
+
+/// The other tuple holds every Step, also where that comes first.
+sealed class Route { // anyOf
+  RouteList2,
+  RouteInt(int),
+}
+
+/// Min items: `2`
+class RouteList2(String item1, Object? item2) implements Route;
+
+/// Min items: `2`
+class Leg(String item1, Trip item2);
+
+/// So does a list every Leg.
+sealed class Trip { // anyOf
+  TripList(List<Trip>),
+  TripString(String),
+}

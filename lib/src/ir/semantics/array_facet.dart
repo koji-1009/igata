@@ -162,10 +162,15 @@ final class ArrayFacet({
   ArrayFacet withConditional(List<ConditionalKeys> schemas) =>
       _with(branchHolders, schemas);
 
+  /// This facet with [most] items at most.
+  ArrayFacet withMaxItems(int? most) =>
+      _with(branchHolders, conditional, maxItems: most);
+
   ArrayFacet _with(
     List<Node> branchHolders,
-    List<ConditionalKeys> conditional,
-  ) => ArrayFacet(
+    List<ConditionalKeys> conditional, {
+    int? maxItems,
+  }) => ArrayFacet(
     items: items,
     prefix: prefix,
     closed: closed,
@@ -178,7 +183,7 @@ final class ArrayFacet({
     said: said,
     anyOf: anyOf,
     minItems: minItems,
-    maxItems: maxItems,
+    maxItems: maxItems ?? this.maxItems,
     contains: contains,
     within: within,
     matchless: matchless,

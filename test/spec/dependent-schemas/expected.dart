@@ -124,24 +124,24 @@ class CodedObject1 implements Coded {
 
 /// In a oneOf member that refers to a schema too, the discriminator names no string either.
 sealed class PaidOrCount { // oneOf
-  PaidOrCountVariant1,
+  PaidOrCountObject1,
+  PaidOrCountString(String),
   PaidOrCountInt(int),
 }
 
 /// Min properties: `3`
-sealed class PaidOrCountVariant1 implements PaidOrCount { // oneOf, discriminator 'card'
-  PaidOrCountVariant1Object1 = 'debit',
-  PaidOrCountVariant1Object2 = 'credit',
-  PaidOrCountVariant1String(String),
+sealed class PaidOrCountObject1 implements PaidOrCount { // oneOf, discriminator 'card'
+  PaidOrCountObject1Object1 = 'debit',
+  PaidOrCountObject1Object2 = 'credit',
 }
 
-class PaidOrCountVariant1Object1 implements PaidOrCountVariant1 {
+class PaidOrCountObject1Object1 implements PaidOrCountObject1 {
   String? base;
   required String debit;
   required Object? card;
 }
 
-class PaidOrCountVariant1Object2 implements PaidOrCountVariant1 {
+class PaidOrCountObject1Object2 implements PaidOrCountObject1 {
   String? base;
   required String credit;
   required Object? card;

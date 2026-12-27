@@ -43,6 +43,13 @@
         "description": "Keywords next to a $ref apply too: it requires its target's keys and its own.",
         "oneOf": [{ "$ref": "#/components/schemas/ByC", "required": ["h"] }, { "required": ["a"] }]
       },
+      "AllOfRequired": {
+        "description": "So do the members of an allOf, all of which ask keys alone.",
+        "oneOf": [
+          { "allOf": [{ "$ref": "#/components/schemas/ByC" }, { "required": ["h"] }] },
+          { "allOf": [{ "$ref": "#/components/schemas/ByC" }, { "required": ["a"] }] }
+        ]
+      },
       "Alone": {
         "oneOf": [{ "required": [] }, { "required": ["a"] }]
       },

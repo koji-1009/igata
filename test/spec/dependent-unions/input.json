@@ -92,6 +92,13 @@
           },
           { "type": "integer" }
         ]
+      },
+      "OfRef": {
+        "description": "And where the member and the schema it refers to ask of two keys.",
+        "oneOf": [
+          { "$ref": "#/components/schemas/OrString", "dependentRequired": { "c": ["d"] } },
+          { "type": "integer" }
+        ]
       }
     }
   }

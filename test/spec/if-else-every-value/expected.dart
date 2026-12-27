@@ -21,4 +21,11 @@ class LabeledObject2 implements Labeled {
   String? x;
 }
 
+/// Min items: `1`
 typedef ShortOrNone = List<String>;
+
+/// The if admits every list and some strings: which strings no type says.
+sealed class TextOrNone { // oneOf
+  TextOrNoneStringList(List<String>),
+  TextOrNoneString(String),
+}

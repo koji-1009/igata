@@ -22,34 +22,52 @@ final class UnionMembers(
 
   /// The keys the `oneOf` member at [node] asks for, where that is all it
   /// asks ([Variant.keys]): of every value ([_keysOnly], with the properties
-  /// [declared] beside the `oneOf`), or, in 3.1 and 3.2, of the values of
-  /// the one `$ref` or `$dynamicRef` beside them, with annotations at most
-  /// (`{$ref: Lookup, required: [id]}`).
+  /// [declared] beside the `oneOf`), or of the values of the one schema a
+  /// `$ref` or `$dynamicRef` beside them reaches, with annotations at most:
+  /// `{$ref: Lookup, required: [id]}` in 3.1 and 3.2, and
+  /// `{allOf: [{$ref: Lookup}, {required: [id]}]}`. The keys an `allOf` alone
+  /// asks for are asked of every value.
   MemberKeys? keys(Node node, Map<String, Object?>? declared) {
     final keys = _keysOnly(node, const {}, declared);
     if (keys != null) return MemberKeys(keys);
+    final names = <String>{};
+    final beside = <String>{};
+    return _keysBeside(node, names, beside) &&
+            (beside.length == 1 || beside.isEmpty && names.isNotEmpty)
+        ? MemberKeys(names.toList(), beside: beside.firstOrNull)
+        : null;
+  }
+
+  /// Whether the schema at [node] asks only the keys added to [names] of the
+  /// values of the schemas its references reach, added to [beside], in its
+  /// `allOf` members too.
+  bool _keysBeside(Node node, Set<String> names, Set<String> beside) {
     final m = node.map;
+    if (m == null) return false;
     final targets = references.targets(node);
-    if (m == null || !_version.isJsonSchema || targets.length != 1) {
-      return null;
+    // In 3.0 the keywords next to $ref are ignored.
+    final reads = targets.isEmpty || _version.isJsonSchema;
+    if (reads) {
+      for (final MapEntry(key: k, value: x) in m.entries) {
+        if (k == 'required' && x is List<Object?>) {
+          names.addAll(x.whereType<String>());
+        } else if (k == 'allOf' && x is List<Object?>) {
+          for (var i = 0; i < x.length; i++) {
+            final member = node.child(k).child('$i');
+            final keys = _keysOnly(member, const {});
+            if (keys != null) {
+              names.addAll(keys);
+            } else if (!_keysBeside(member, names, beside)) {
+              return false;
+            }
+          }
+        } else if (k != r'$ref' && k != r'$dynamicRef' && !_saysNothing(m, k)) {
+          return false;
+        }
+      }
     }
-    final asksKeys = m.keys.every(
-      (k) =>
-          k == r'$ref' ||
-          k == r'$dynamicRef' ||
-          k == 'required' ||
-          _saysNothing(m, k),
-    );
-    if (!asksKeys) return null;
-    final required = m['required'];
-    return MemberKeys(
-      {
-        if (required is List<Object?>)
-          for (final key in required)
-            if (key is String) key,
-      }.toList(),
-      beside: targets.single.key,
-    );
+    beside.addAll(targets.map((t) => t.key));
+    return true;
   }
 
   /// The keys the schema at [node] requires, when that is all it asks of
@@ -92,7 +110,8 @@ final class UnionMembers(
           k == 'required' ||
           _saysNothing(m, k) ||
           otherKinds.contains(k) ||
-          (k == 'type' && x == 'object') ||
+          (k == 'type' &&
+              (x == 'object' || x is List<Object?> && x.contains('object'))) ||
           (k == 'properties' &&
               x is Map<String, Object?> &&
               x.keys.every(

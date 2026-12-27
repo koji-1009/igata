@@ -144,6 +144,7 @@
         "unevaluatedItems": false
       },
       "PastMember": {
+        "description": "The second item always matches contains, whatever a member evaluates past it.",
         "type": "array",
         "prefixItems": [{ "type": "number" }, { "const": "abc" }],
         "contains": { "type": "string", "minLength": 3 },
@@ -153,12 +154,13 @@
         "unevaluatedItems": false
       },
       "PastBranch": {
+        "description": "A member evaluates a string past the prefix item, which would match contains with three characters: no type says it.",
         "type": "array",
-        "prefixItems": [{ "type": "number" }, { "const": "abc" }],
+        "prefixItems": [{ "type": "number" }],
         "contains": { "type": "string", "minLength": 3 },
         "minContains": 0,
         "maxContains": 0,
-        "oneOf": [{ "prefixItems": [{}, {}, { "type": "number" }] }],
+        "oneOf": [{ "prefixItems": [{}, { "type": "string" }] }],
         "unevaluatedItems": false
       }
     }

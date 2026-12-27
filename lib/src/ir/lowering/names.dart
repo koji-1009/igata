@@ -105,25 +105,13 @@ String fileWord(SourceFile file) {
 }
 
 /// The word naming the variant of the member [v], the [index]th: its
-/// title, or the kinds it says, of which, where it lists values, those
-/// some value it lists is of (those oneOf leaves it): the kinds its
-/// `type` says, where one says them, else those of its values.
+/// title, or the kinds it says: where it lists values, those of the values
+/// (those oneOf leaves it).
 String variantHint(Variant v, int index) {
-  final literals = v.info.literals;
-  var kinds = v.info.effectiveKinds & ~Kind.nul;
-  if (literals != null) {
-    if (v.info.typed != Kind.all) kinds = v.info.typed & ~Kind.nul;
-    final listed = literals.fold(0, (k, x) => k | Kind.of(x));
-    for (final kind in const [
-      Kind.object,
-      Kind.array,
-      Kind.string,
-      Kind.number,
-      Kind.boolean,
-    ]) {
-      if (listed & kind == 0) kinds &= ~kind;
-    }
-  }
+  final kinds =
+      (v.info.literals?.fold<int>(0, (k, x) => k | Kind.of(x)) ??
+          v.info.effectiveKinds) &
+      ~Kind.nul;
   final title = v.info.doc.title;
   if (title != null && words(title).isNotEmpty) return pascalCase(title);
   return switch (kinds) {
@@ -131,7 +119,7 @@ String variantHint(Variant v, int index) {
     Kind.array => 'List${index + 1}',
     Kind.string => 'String',
     Kind.integer => 'Int',
-    Kind.number => 'Num',
+    Kind.number || Kind.fraction => 'Num',
     Kind.boolean => 'Bool',
     _ => 'Variant${index + 1}',
   };

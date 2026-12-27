@@ -67,6 +67,45 @@
             ]
           }
         }
+      },
+      "Crates": { "type": "array", "items": { "$ref": "#/components/schemas/Crate" } },
+      "Crate": {
+        "description": "The one class Box is, where the list comes first.",
+        "anyOf": [
+          { "type": "object", "properties": { "in": { "$ref": "#/components/schemas/Crates" } } },
+          {
+            "type": "object",
+            "properties": { "in": { "type": "array", "items": { "$ref": "#/components/schemas/Crate" } } }
+          }
+        ]
+      },
+      "Step": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "$ref": "#/components/schemas/Route" }],
+        "items": false,
+        "minItems": 2
+      },
+      "Route": {
+        "description": "The other tuple holds every Step, also where that comes first.",
+        "anyOf": [
+          { "$ref": "#/components/schemas/Step" },
+          { "type": "array", "prefixItems": [{ "type": "string" }, {}], "items": false, "minItems": 2 },
+          { "type": "integer" }
+        ]
+      },
+      "Leg": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "$ref": "#/components/schemas/Trip" }],
+        "items": false,
+        "minItems": 2
+      },
+      "Trip": {
+        "description": "So does a list every Leg.",
+        "anyOf": [
+          { "$ref": "#/components/schemas/Leg" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Trip" } },
+          { "type": "string" }
+        ]
       }
     }
   }

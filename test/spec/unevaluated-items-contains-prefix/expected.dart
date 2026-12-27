@@ -70,6 +70,8 @@ typedef InMember = List<Object?>;
 /// Where a member evaluates more prefix items than the schema's own, strings follow them too, as the note says.
 typedef Longer = List<Object?>;
 
-typedef PastMember = List<Object?>;
+/// The second item always matches contains, whatever a member evaluates past it.
+typedef PastMember = List<num>;
 
+/// A member evaluates a string past the prefix item, which would match contains with three characters: no type says it.
 typedef PastBranch = List<Object?>;

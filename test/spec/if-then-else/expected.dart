@@ -68,11 +68,11 @@ class ByTypeObject2 implements ByType {
 }
 
 sealed class ByTypeObject2N { // oneOf
-  ByTypeObject2NNum,
+  ByTypeObject2NInt,
   ByTypeObject2NString(String),
 }
 
-enum ByTypeObject2NNum implements ByTypeObject2N {
+enum ByTypeObject2NInt implements ByTypeObject2N {
   $1(1),
 }
 

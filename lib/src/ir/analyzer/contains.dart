@@ -63,6 +63,9 @@ final class Contains(
       maxItems = atMost(maxItems, max);
     } else if (max == 0 && _notContained(node, m, own, within)) {
       // None matches: the items are those contains does not admit.
+    } else if (max == 0 ? _endedAt(own.prefix, containsNode) : null
+        case final length?) {
+      maxItems = atMost(maxItems, length);
     } else if (max == 0 ? _closedPrefixMarks(node, own, containsNode) : null
         case final closedMarks?) {
       // The array ends before the first prefix item that matches it.
@@ -106,6 +109,14 @@ final class Contains(
   bool once(Node keyword) {
     final (_, min, max) = _asked[document.scopedKey(keyword)]!;
     return min == 1 && max == null;
+  }
+
+  /// The `contains` that [keyword], a `contains` or `maxContains`
+  /// [ArrayFacet.unsaid] lists, is of, where no item is to match it
+  /// (`maxContains: 0`, `minContains: 0`); `null` where some may.
+  Node? noneOf(Node keyword) {
+    final (contains, _, max) = _asked[document.scopedKey(keyword)]!;
+    return max == 0 ? contains : null;
   }
 
   /// Whether [value], one a schema lists, meets none of the `contains` of one
@@ -316,6 +327,30 @@ final class Contains(
       ),
     );
     return true;
+  }
+
+  /// How many items an array has at most where none may match the schema
+  /// [contains]: those before the first of [prefix] that matches it always,
+  /// where none of them ever does; `null` where that is not told.
+  int? _endedAt(List<List<Node>> prefix, Node contains) {
+    for (final (i, schemas) in prefix.indexed) {
+      final mark = _marked(schemas, contains);
+      if (mark != false) return mark == null ? null : i;
+    }
+    return null;
+  }
+
+  /// [array], the arrays of several schemas met, ended before the position
+  /// that a `contains` of one, which no item is to match, admits every value
+  /// of ([_endedAt]): another has the positions.
+  ArrayFacet ended(ArrayFacet array) {
+    var most = array.maxItems;
+    for (final keyword in array.unsaid) {
+      final contains = noneOf(keyword);
+      final end = contains == null ? null : _endedAt(array.prefix, contains);
+      if (end != null && (most == null || end < most)) most = end;
+    }
+    return most == array.maxItems ? array : array.withMaxItems(most);
   }
 
   /// Whether each item of [prefix] (the schemas each meets) matches the

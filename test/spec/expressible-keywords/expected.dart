@@ -124,7 +124,7 @@ enum ContainsUnreadItem {
   b('b'),
 }
 
-/// A pattern Dart cannot read decides no item: contains and maxContains are ignored, with a warning.
+/// A pattern Dart cannot read decides no item: contains is ignored, with a warning.
 typedef ContainsUnread = List<ContainsUnreadItem>;
 
 /// Object keywords read the objects items lists: {a: 1} has a key, so no item can be one.
@@ -143,8 +143,14 @@ typedef ContainsNoArray = List<ContainsNoArrayItem>;
 /// Array keywords a string passes too.
 typedef ContainsOtherArray = List<Never>;
 
-/// Past prefixItems the items are those items lists that contains rejects, but the first is any string, a among them: `List<String>`, and contains and maxContains are ignored, with a warning.
+/// Past prefixItems the items are those items lists that contains rejects, but the first is any string, a among them: `List<String>`, and contains is ignored, with a warning.
 typedef ContainsPastPrefix = List<String>;
+
+/// maxContains 0: the second item, whose schema is that of contains, ends the list before it.
+typedef ContainsNoLong = List<num>;
+
+/// So does one in another member of an allOf.
+typedef ContainsNoneMet = List<num>;
 
 /// dependentRequired is a class without a, and one with b.
 sealed class DepReq { // anyOf

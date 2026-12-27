@@ -1,6 +1,5 @@
 #/components/schemas/Typed/contains: contains is ignored: a Dart list does not say which items match
-#/components/schemas/NoneMatchUnsaid/contains: contains is ignored: a Dart list does not say which items match
-#/components/schemas/NoneMatchUnsaid/maxContains: maxContains is ignored: a Dart list does not say how many items match
+#/components/schemas/NoneMatchUnsaid/contains: contains is ignored: Dart has no type for the items it does not admit
 #/components/schemas/HasString/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/HasString/maxContains: maxContains is ignored: a Dart list does not say how many items match
 #/components/schemas/TwoSources/contains: contains is ignored: a Dart list does not say which items match
