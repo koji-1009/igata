@@ -118,8 +118,13 @@ final class References(
 
   /// Whether the schema at [from] reaches the one at [to]: by its references
   /// and those of the schemas it holds and reaches.
-  bool reaches(Node from, Node to) {
-    final pending = [from];
+  bool reaches(Node from, Node to) => _reaches([from], to);
+
+  /// Whether the schema at [node] reaches itself, as [reaches] says.
+  bool reachesItself(Node node) => _reaches(_from(document.enter(node)), node);
+
+  bool _reaches(Iterable<Node> from, Node to) {
+    final pending = [...from];
     final seen = <String>{};
     while (pending.isNotEmpty) {
       final here = document.enter(pending.removeLast());

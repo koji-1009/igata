@@ -200,6 +200,81 @@
           }
         }
       },
+      "Ant": {
+        "description": "Its kids are lowered when Dog has them beside any list, which holds them.",
+        "type": "object",
+        "properties": {
+          "kids": { "type": "array", "items": { "anyOf": [{ "$ref": "#/components/schemas/Dog" }, { "type": "string" }] } }
+        }
+      },
+      "Dog": {
+        "type": "object",
+        "properties": { "list": { "anyOf": [{ "$ref": "#/components/schemas/Ant/properties/kids" }, { "type": "array" }] } }
+      },
+      "Town": {
+        "description": "So are its homes, a map.",
+        "type": "object",
+        "properties": { "homes": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Home" } } }
+      },
+      "Home": {
+        "type": "object",
+        "properties": { "map": { "anyOf": [{ "$ref": "#/components/schemas/Town/properties/homes" }, { "type": "object" }] } }
+      },
+      "Bee": {
+        "description": "Its eggs are one list where Hive has them twice, not a list of it.",
+        "type": "object",
+        "properties": { "eggs": { "type": "array", "items": { "$ref": "#/components/schemas/Hive" } } }
+      },
+      "Eggs": { "allOf": [{ "$ref": "#/components/schemas/Bee/properties/eggs" }], "minItems": 1 },
+      "Hive": {
+        "type": "object",
+        "properties": {
+          "eggs": { "anyOf": [{ "$ref": "#/components/schemas/Bee/properties/eggs" }, { "$ref": "#/components/schemas/Eggs" }, { "type": "string" }] }
+        }
+      },
+      "City": {
+        "description": "Its parks are a map alone, as no list is of one member only: no list holds them.",
+        "type": "object",
+        "properties": {
+          "parks": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/Tags" },
+              { "$ref": "#/components/schemas/Tags" },
+              { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Park" } }
+            ]
+          }
+        }
+      },
+      "Park": {
+        "type": "object",
+        "properties": { "near": { "anyOf": [{ "$ref": "#/components/schemas/City/properties/parks" }, { "type": "array" }] } }
+      },
+      "Item": {
+        "description": "One class, of both members: Other, which it is lowered in, has it as its variant.",
+        "anyOf": [
+          { "type": "object", "properties": { "other": { "$ref": "#/components/schemas/Other" } } },
+          { "type": "object", "properties": { "other": { "$ref": "#/components/schemas/Other" } } }
+        ]
+      },
+      "Other": { "anyOf": [{ "$ref": "#/components/schemas/Item" }, { "type": "string" }] },
+      "Pair": {
+        "description": "So is the class of a tuple.",
+        "anyOf": [
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "$ref": "#/components/schemas/Half" }], "items": false, "minItems": 2 },
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "$ref": "#/components/schemas/Half" }], "items": false, "minItems": 2 }
+        ]
+      },
+      "Half": { "anyOf": [{ "$ref": "#/components/schemas/Pair" }, { "type": "string" }] },
+      "Lead": {
+        "description": "One variant of Team, which has it and a member of it.",
+        "anyOf": [
+          { "type": "object", "properties": { "team": { "$ref": "#/components/schemas/Team" } } },
+          { "type": "object", "properties": { "team": { "$ref": "#/components/schemas/Team" } } }
+        ]
+      },
+      "Team": {
+        "anyOf": [{ "$ref": "#/components/schemas/Lead" }, { "$ref": "#/components/schemas/Lead/anyOf/0" }, { "type": "string" }]
+      },
       "Path": {
         "description": "Has the first member of its step before the union: that notes no length, as the other states none.",
         "type": "object",

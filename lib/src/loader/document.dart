@@ -352,13 +352,24 @@ final class Document._(
   }
 
   /// The schema of the `$id` [resource] in [file], or else in the document,
-  /// whose references are followed first: one may lead to it.
+  /// whose references are followed first: one may lead to it. So are those of
+  /// every file where one of the two has that `$id` in what is data unless a
+  /// reference leads there.
   Node? _idOf(SourceFile file, Uri resource) {
     Node? known() => _index.id(file, resource) ?? _index.id(main, resource);
-    final id = known();
-    if (id != null || _mainFollowed || !version.isJsonSchema) return id;
-    _mainFollowed = true;
-    _follow(main);
+    if (!version.isJsonSchema) return null;
+    if (known() case final id?) return id;
+    if (!_mainFollowed) {
+      _mainFollowed = true;
+      _follow(main);
+      if (known() case final id?) return id;
+    }
+    if (_followed ||
+        !{file, main}.any((f) => _index.written(f).contains(resource))) {
+      return null;
+    }
+    _followed = true;
+    _follow();
     return known();
   }
 

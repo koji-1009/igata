@@ -158,6 +158,88 @@ sealed class PageTreeItem { // anyOf
   PageTreeItemList(List<PageTreeItem>),
 }
 
+/// Its kids are lowered when Dog has them beside any list, which holds them.
+class Ant {
+  List<DogOrString>? kids;
+}
+
+sealed class DogOrString { // oneOf
+  Dog,
+  DogOrStringString(String),
+}
+
+class Dog implements DogOrString {
+  List<Object?>? list;
+}
+
+/// So are its homes, a map.
+class Town {
+  Map<String, Home>? homes;
+}
+
+class Home {
+  Map<String, Object?>? map;
+}
+
+/// Its eggs are one list where Hive has them twice, not a list of it.
+class Bee {
+  List<Hive>? eggs;
+}
+
+class Hive {
+  HiveEggs? eggs;
+}
+
+sealed class HiveEggs { // anyOf
+  HiveEggsHiveList(List<Hive>),
+  HiveEggsString(String),
+}
+
+/// Min items: `1`
+typedef Eggs = List<Hive>;
+
+/// Its parks are a map alone, as no list is of one member only: no list holds them.
+class City {
+  Map<String, Park>? parks;
+}
+
+class Park {
+  ParkNear? near;
+}
+
+sealed class ParkNear { // anyOf
+  ParkNearParkMap(Map<String, Park>),
+  ParkNearList(List<Object?>),
+}
+
+/// One class, of both members: Other, which it is lowered in, has it as its variant.
+class Item implements Other {
+  Other? other;
+}
+
+sealed class Other { // anyOf
+  Item,
+  OtherString(String),
+}
+
+/// So is the class of a tuple.
+class Pair(String item1, Half item2) implements Half;
+
+sealed class Half { // anyOf
+  Pair,
+  HalfString(String),
+}
+
+/// One variant of Team, which has it and a member of it.
+class Lead implements Team {
+  Team? team;
+}
+
+sealed class Team { // anyOf
+  Lead,
+  TeamString(String),
+}
+
 /// Has the first member of its step before the union: that notes no length, as the other states none.
 class Path {
   PathStep? first;

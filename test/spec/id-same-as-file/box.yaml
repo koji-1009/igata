@@ -1,0 +1,2 @@
+type: array
+items: { $ref: 'input.yaml#/x-shapes/example' }
