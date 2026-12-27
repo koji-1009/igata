@@ -50,8 +50,16 @@
           "deprecated": { "type": "boolean" },
           "print": { "type": "string" },
           "experimental": { "type": ["string", "null"] },
-          "paired": { "$ref": "#/components/schemas/Paired" }
+          "paired": { "$ref": "#/components/schemas/Paired" },
+          "address": { "$ref": "#/components/schemas/Address" }
         }
+      },
+      "Address": {
+        "type": "object",
+        "properties": { "country": { "type": "string" } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "postal_code": { "pattern": "^[0-9]{5}$" } } },
+        "else": { "properties": { "postal_code": { "pattern": "^[A-Z]" } } }
       },
       "Paired": {
         "type": "object",

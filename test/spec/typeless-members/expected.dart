@@ -162,6 +162,7 @@ sealed class IfInMember { // oneOf
 }
 
 class IfInMemberObject1 implements IfInMember {
+  IgataOmittable<Object?> b;
   required Object? a;
 }
 
@@ -172,6 +173,8 @@ sealed class IfElseInMember { // oneOf
 }
 
 class IfElseInMemberObject1 implements IfElseInMember {
+  IgataOmittable<Object?> b;
+  IgataOmittable<Object?> c;
   required Object? a;
 }
 

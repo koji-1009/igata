@@ -1019,7 +1019,9 @@ final class Analyzer(
     final restricted = refuted == null ? null : restrict(otherwise, refuted);
     if (refuted != null && restricted == null) return null;
     final secondWhole = (restricted ?? otherwise).doc.orElse(elseDoc);
-    var second = (restricted ?? otherwise).copyWith(doc: elseDoc);
+    var second = _declaring(restricted ?? otherwise, [
+      ifNode,
+    ]).copyWith(doc: elseDoc);
     if (elseNode != null) second = _readIn(node, second, elseNode);
     final keepsFirst = !first.isNever || !says(first);
     final variants = [
@@ -1094,7 +1096,8 @@ final class Analyzer(
 
   /// [met], what the schema at [node] admits with the `if` / `then` /
   /// `else` of each of [unread] ignored, with those read whose part [met]
-  /// decides ([_decided]), their warnings taken back; and those left.
+  /// decides ([_decided]), their warnings taken back; and those left, whose
+  /// keys [met] declares all the same ([_declaring]).
   (Info, List<Node>) _readDecided(Node node, Info met, List<Node> unread) {
     var left = unread;
     var changed = true;
@@ -1102,7 +1105,7 @@ final class Analyzer(
       changed = false;
       final next = <Node>[];
       for (final c in left) {
-        final decided = _decided(node, c, met);
+        final decided = _decided(node, c, _undeclaring(met, _partsOf(c)));
         if (decided == null) {
           next.add(c);
           continue;
@@ -1117,8 +1120,134 @@ final class Analyzer(
       }
       left = next;
     }
+    for (final c in left) {
+      met = _declaring(met, _partsOf(c));
+    }
     return (met, left);
   }
+
+  // The keys that schemas no type says declare ([ObjectFacet.conditional]).
+
+  /// The `if`, `then` and `else` the schema at [c] has.
+  static List<Node> _partsOf(Node c) => [
+    for (final k in const ['if', 'then', 'else'])
+      if (c.map!.containsKey(k)) c.child(k),
+  ];
+
+  /// [info] with the keys the schemas at [parts] declare, which apply to
+  /// some of its objects and are not read: [info] itself where each
+  /// is a property already. One that another such schema declares is of both:
+  /// that one may still be read ([_undeclaring]).
+  Info _declaring(Info info, List<Node> parts) {
+    // Nothing they say but the keys is read: nor warned of.
+    final declared = speculate(
+      () => [for (final p in parts) (at: p, keys: _declaredIn(analyze(p)))],
+    );
+    return _conditionally(info, (o) {
+      final added = o.adding(declared);
+      return added.isEmpty ? o.conditional : [...o.conditional, ...added];
+    });
+  }
+
+  /// [info] without the schemas at [parts] among those it declares keys of
+  /// ([_declaring]).
+  Info _undeclaring(Info info, List<Node> parts) => _conditionally(
+    info,
+    (o) => o.conditional.any((s) => parts.any((p) => p.key == s.at.key))
+        ? [
+            for (final s in o.conditional)
+              if (!parts.any((p) => p.key == s.at.key)) s,
+          ]
+        : o.conditional,
+  );
+
+  /// [info] with what [of] makes of the [ObjectFacet.conditional] of its
+  /// objects, in each of its variants; [info] itself where that changes none.
+  Info _conditionally(
+    Info info,
+    List<ConditionalKeys> Function(ObjectFacet object) of,
+  ) {
+    final union = info.union;
+    final Info changed;
+    if (union != null) {
+      final variants = [
+        for (final v in union.variants) v.admitting(_conditionally(v.info, of)),
+      ];
+      if (variants.indexed.every(
+        (v) => identical(v.$2.info, union.variants[v.$1].info),
+      )) {
+        return info;
+      }
+      changed = info.copyWith(
+        union: UnionFacet(
+          variants,
+          exactlyOne: union.exactlyOne,
+          discriminator: union.discriminator,
+          passes: union.passes,
+        ),
+      );
+    } else {
+      if (info.literals != null || info.effectiveKinds & Kind.object == 0) {
+        return info;
+      }
+      final object = info.object ?? ObjectFacet();
+      final schemas = of(object);
+      if (identical(schemas, object.conditional)) return info;
+      changed = info.copyWith(
+        object: object.withConditional(schemas),
+        constraint: true,
+      );
+    }
+    return changed.copyWith(
+      clearAlias: true,
+      refs: [?info.alias, ...info.refs],
+    );
+  }
+
+  /// The keys of the objects of [info] that it names, as a property (with
+  /// what it says of it: `false` too, as the objects it does not apply to
+  /// may have the key), or a key it requires, in each of its variants, with
+  /// those it declares so itself.
+  Map<String, List<PropertyFacet>> _declaredIn(Info info) {
+    final declared = <String, List<PropertyFacet>>{};
+    void add(String key, Iterable<PropertyFacet> facets) {
+      final all = declared[key] ??= [];
+      for (final f in facets) {
+        if (!all.contains(f)) all.add(f);
+      }
+    }
+
+    for (final v in info.union?.variants ?? const <Variant>[]) {
+      _declaredIn(v.info).forEach(add);
+    }
+    final object = info.object;
+    if (object == null || info.effectiveKinds & Kind.object == 0) {
+      return declared;
+    }
+    for (final MapEntry(:key, :value) in object.properties.entries) {
+      add(key, [value]);
+    }
+    for (final key in object.required) {
+      add(key, const []);
+    }
+    for (final s in object.conditional) {
+      s.keys.forEach(add);
+    }
+    return declared;
+  }
+
+  /// What the schemas [object] does not say ([ObjectFacet.conditional])
+  /// document [key] with: its title, description and default, as the first
+  /// that states one has it. Read without keeping what it reads.
+  Doc conditionalDoc(ObjectFacet object, String key) => speculate(() {
+    var doc = Doc.none;
+    for (final s in object.conditional) {
+      for (final facet in s.keys[key] ?? const <PropertyFacet>[]) {
+        doc = doc.orElse(propertyInfo(facet).doc.withConstraints(const {}));
+      }
+    }
+    return doc;
+  });
 
   /// [met], what the schema at [node] admits with the `if` / `then` /
   /// `else` of the schema at [c] (it, or one its `allOf` lists in it)
@@ -1230,11 +1359,12 @@ final class Analyzer(
       )!;
     }
     if (admitted == false || _ifAdmitsNone(node, c, met)) {
-      if (!m.containsKey('else')) return met;
+      if (!m.containsKey('else')) return _declaring(met, [ifNode]);
       final elseNode = c.child('else');
-      return _withPartNots(node, meet(node, [met, analyze(elseNode)]), [
-        elseNode,
-      ]).copyWith(doc: met.doc);
+      return _declaring(
+        _withPartNots(node, meet(node, [met, analyze(elseNode)]), [elseNode]),
+        [ifNode],
+      ).copyWith(doc: met.doc);
     }
     final refuted = refuter.refuted(ifNode, [c, node]);
     final always =
@@ -1257,7 +1387,9 @@ final class Analyzer(
       ).copyWith(doc: met.doc);
     }
     if (apart) return _partsRead(node, c, met, refuted);
-    if (_addsNothingSaid(node, c, met, refuted)) return met;
+    if (_addsNothingSaid(node, c, met, refuted)) {
+      return _declaring(met, _partsOf(c));
+    }
     return _byProperty(node, c, met, refuted) ??
         _partsRead(node, c, met, refuted);
   }
@@ -1293,7 +1425,7 @@ final class Analyzer(
               ]),
       );
       final restricted = refuted == null ? null : restrict(otherwise, refuted);
-      final second = restricted ?? otherwise;
+      final second = _declaring(restricted ?? otherwise, [ifNode]);
       final unsaid =
           restricted == null &&
           !_admitsNone(second) &&
@@ -1462,6 +1594,7 @@ final class Analyzer(
         maxProperties: x.maxProperties,
         maxPropertiesAt: x.maxPropertiesAt,
         names: x.names,
+        conditional: joinConditional(x.conditional, y.conditional),
       ),
       constraint: true,
       clearAlias: true,
@@ -2056,6 +2189,7 @@ final class Analyzer(
           : _asksNothingOf(base, key, at) ||
                 (refuter.refuted(at, [node])?.within(Kind.object).isEmpty ??
                     false)) {
+        if (names == null) base = _declaring(base, [at]);
         continue;
       }
       // The objects with the key.
@@ -2077,6 +2211,7 @@ final class Analyzer(
           '$keyword is ignored for this key: which keys are there makes more '
           'than 1000 cases',
         );
+        if (names == null) base = _declaring(base, [at]);
         continue;
       }
       final without = Info(
@@ -2456,7 +2591,11 @@ final class Analyzer(
     }
     if (base.binary && !target.binary && kinds & Kind.string != 0) return true;
     final bo = base.object;
-    if (bo == null || bo.isEmpty || kinds & Kind.object == 0) return false;
+    if (bo == null ||
+        bo.isEmpty && bo.conditional.isEmpty ||
+        kinds & Kind.object == 0) {
+      return false;
+    }
     final to = target.object;
     if (to == null) return true;
     if (!to.required.containsAll(bo.required)) return true;
@@ -2473,6 +2612,12 @@ final class Analyzer(
       if (after == null || before == null || !before.same(after)) return true;
     }
     if (bo.additional != null && bo.additional!.isNotEmpty) return true;
+    // Keys schemas not read declare, that a class of the target drops.
+    if (!to.saysOthers &&
+        (to.properties.isNotEmpty || to.required.isNotEmpty) &&
+        to.adding(bo.conditional).isNotEmpty) {
+      return true;
+    }
     // An unevaluatedProperties types the keys the target does not evaluate,
     // where it does not evaluate every key: `false` closes the class.
     final bu = bo.unevaluated;
@@ -2912,6 +3057,7 @@ final class Analyzer(
       maxProperties: object.maxProperties,
       maxPropertiesAt: object.maxPropertiesAt,
       names: object.names,
+      conditional: object.conditional,
     );
   }
 

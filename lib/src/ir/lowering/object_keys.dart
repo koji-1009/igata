@@ -14,8 +14,9 @@ final class ObjectKeys(
   /// The analyzer.
   final Analyzer analyzer,
 ) {
-  /// The keys of the object [info] admits in [view]: its properties, and
-  /// keys it requires without a property.
+  /// The keys of the object [info] admits in [view]: its properties, those
+  /// schemas that are not read declare ([ObjectFacet.conditional]), where a
+  /// class would drop them, and keys it requires without a property.
   List<String> inView(Info info, View view) {
     final object = info.object!;
     final forbidden = forbiddenOf(info);
@@ -25,6 +26,16 @@ final class ObjectKeys(
       final p = analyzer.propertyInfo(entry.value);
       if (omits(object, entry.key, p, view)) continue;
       keys.add(entry.key);
+    }
+    // A map, and a class with the other keys, hold them already.
+    if ((keys.isNotEmpty || object.required.isNotEmpty) && !object.saysOthers) {
+      for (final key in object.conditionalKeys) {
+        if (!object.properties.containsKey(key) &&
+            !object.required.contains(key) &&
+            !forbidden.contains(key)) {
+          keys.add(key);
+        }
+      }
     }
     for (final key in object.required) {
       if (!object.properties.containsKey(key)) keys.add(key);
@@ -80,7 +91,11 @@ final class ObjectKeys(
       final keys = _keysAdmitted(node);
       if (keys == null) {
         // The keys it declares or requires that it rejects are none.
-        for (final key in {...object.properties.keys, ...object.required}) {
+        for (final key in {
+          ...object.properties.keys,
+          ...object.conditionalKeys,
+          ...object.required,
+        }) {
           if (analyzer.refuter.acceptance.acceptsAt(node, key) == false) {
             out.add(key);
           }

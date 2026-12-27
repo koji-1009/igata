@@ -33,6 +33,9 @@ class PropertiesObject1 implements Properties {
 }
 
 class PropertiesObject2 implements Properties {
+  IgataOmittable<Object?> b;
+  /// any
+  IgataOmittable<Object?> c;
   required Object? y;
   required Object? a;
 }
@@ -95,6 +98,7 @@ class Values {
   ValuesName? name;
   IgataOmittable<ValuesV?> v;
   ValuesW? w;
+  IgataOmittable<Object?> x;
 }
 
 enum ValuesCode {
