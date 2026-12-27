@@ -8,22 +8,12 @@ import '../../loader/document.dart';
 import '../analyzer.dart';
 import '../semantics_ir.dart';
 
-/// The warning of a `contains` or `maxContains` [keyword] no Dart type
-/// says (see [ArrayFacet.unsaid]).
-void _warnKeyword(Diagnostics diagnostics, Node keyword) {
-  if (keyword.pointer.endsWith('/maxContains')) {
-    diagnostics.warn(
-      keyword.at,
-      'maxContains is ignored: a Dart list does not say how many items '
-      'match',
-    );
-  } else {
-    diagnostics.warn(
-      keyword.at,
-      'contains is ignored: a Dart list does not say which items match',
-    );
-  }
-}
+/// The warning of the `contains` at [at] with a `maxContains` of 0, where no
+/// Dart type says the items it does not admit.
+void _warnNone(Diagnostics diagnostics, String at) => diagnostics.warn(
+  at,
+  'contains is ignored: Dart has no type for the items it does not admit',
+);
 
 /// Reads the items of arrays.
 final class ArrayItems(
@@ -53,8 +43,28 @@ final class ArrayItems(
           continue;
         }
         if (_lengthOnly(info, array, keyword)) continue;
-        _warnKeyword(analyzer.document.diagnostics, keyword);
+        _warnKeyword(keyword);
       }
+    }
+  }
+
+  /// The warning of a `contains` or `maxContains` [keyword] no Dart type
+  /// says (see [ArrayFacet.unsaid]).
+  void _warnKeyword(Node keyword) {
+    final diagnostics = analyzer.document.diagnostics;
+    if (analyzer.contains.noneOf(keyword) case final contains?) {
+      _warnNone(diagnostics, contains.at);
+    } else if (keyword.pointer.endsWith('/maxContains')) {
+      diagnostics.warn(
+        keyword.at,
+        'maxContains is ignored: a Dart list does not say how many items '
+        'match',
+      );
+    } else {
+      diagnostics.warn(
+        keyword.at,
+        'contains is ignored: a Dart list does not say which items match',
+      );
     }
   }
 
@@ -91,11 +101,7 @@ final class ArrayItems(
       if (index != null && index < within.from) continue;
       final left = analyzer.restrict(item, within.values);
       if (left == null) {
-        analyzer.document.diagnostics.warn(
-          within.at,
-          'contains is ignored: Dart has no type for the items it does not '
-          'admit',
-        );
+        _warnNone(analyzer.document.diagnostics, within.at);
         continue;
       }
       if (identical(left, item)) continue;
@@ -136,7 +142,7 @@ final class ArrayItems(
       if (next == null) return null;
       if (identical(next, current)) {
         if (!_lengthOnly(info, current, c)) {
-          _warnKeyword(analyzer.document.diagnostics, c);
+          _warnKeyword(c);
         }
         continue;
       }

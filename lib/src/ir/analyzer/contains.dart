@@ -108,6 +108,14 @@ final class Contains(
     return min == 1 && max == null;
   }
 
+  /// The `contains` that [keyword], a `contains` or `maxContains`
+  /// [ArrayFacet.unsaid] lists, is of, where no item is to match it
+  /// (`maxContains: 0`, `minContains: 0`); `null` where some may.
+  Node? noneOf(Node keyword) {
+    final (contains, _, max) = _asked[document.scopedKey(keyword)]!;
+    return max == 0 ? contains : null;
+  }
+
   /// Whether [value], one a schema lists, meets none of the `contains` of one
   /// of those [array] is asked of ([ArrayFacet.asked]).
   bool rejects(ArrayFacet array, Object? value) =>
