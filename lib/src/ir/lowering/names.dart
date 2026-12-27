@@ -17,22 +17,25 @@ String enumValueName(
   int index,
   NameAllocator members,
 ) {
+  final titled = title != null && words(title).isNotEmpty;
   String raw;
-  if (title != null && words(title).isNotEmpty) {
+  if (titled) {
     raw = title;
   } else {
     raw = switch (value) {
       String() => value,
       int() => value < 0 ? 'minus${-value}' : '$value',
-      double() => (value < 0 ? 'minus${-value}' : '$value').replaceAll(
-        '.',
-        '_',
-      ),
+      // -0.0 is 0.0, as JSON Schema compares numbers.
+      double() =>
+        '${value < 0 ? 'minus' : ''}${value.abs()}'
+            .replaceAll('.', '_')
+            .replaceAll('e-', 'eMinus')
+            .replaceAll('e+', 'e'),
       bool() => '$value',
       _ => 'value${index + 1}',
     };
   }
-  if (value is double && title == null) {
+  if (value is double && !titled) {
     final name = '\$$raw'.replaceFirst(r'$minus', 'minus');
     return members.allocate(name);
   }

@@ -1,0 +1,1 @@
+#/components/schemas/Envelope/oneOf/1: decoded as EnvelopeObject2 only where #/components/schemas/Envelope/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart

@@ -61,17 +61,12 @@ class AccountSettingsCover {
 class AccountInput {
   AccountSettingsTheme? theme;
   AccountSettingsThemeOrString? font;
-  AccountInputMode? mode;
+  AccountMode? mode;
   AccountCover? cover;
   AccountFrameInput? frame;
   Look? look;
   History? history;
   AccountSettingsCover? print;
-}
-
-enum AccountInputMode {
-  light('light'),
-  dark('dark'),
 }
 
 class AccountFrameInput {
@@ -148,6 +143,26 @@ class MenuEntry2 {
 }
 
 typedef MenuEntry = int;
+
+class Ticket {
+  TicketPrice2? price;
+}
+
+sealed class TicketPrice2 { // oneOf
+  TicketPrice2Fixed,
+  TicketPrice2Object2,
+}
+
+/// Fixed
+class TicketPrice2Fixed implements TicketPrice2 {
+  required int amount;
+}
+
+class TicketPrice2Object2 implements TicketPrice2 {
+  required num rate;
+}
+
+typedef TicketPrice = int;
 
 class Step {
   Plan? plan;
@@ -255,12 +270,7 @@ enum TurnItem1 {
   right('right'),
 }
 
-class TurnInput(TurnInputItem1 item1, RobotInput item2);
-
-enum TurnInputItem1 {
-  left('left'),
-  right('right'),
-}
+class TurnInput(TurnItem1 item1, RobotInput item2);
 
 class Parcel {
   int? weight;

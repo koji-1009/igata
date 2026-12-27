@@ -10,6 +10,13 @@
           "b": { "oneOf": [{ "type": "string" }, { "type": "integer" }, { "type": "null" }] }
         }
       },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "price": { "title": "Price", "description": "The price.", "deprecated": true, "default": 0, "type": ["string", "number"], "minimum": 0 },
+          "id": { "description": "Its id.", "type": ["string", "number"] }
+        }
+      },
       "Labels": {
         "type": "object",
         "properties": {

@@ -104,43 +104,51 @@ void _omittable(CodeWriter w) {
       '/// A property that may be left out: [IgataOmitted], or [IgataPresent] with',
     )
     ..line('/// its value, which may be `null`.')
-    ..block('sealed class IgataOmittable<T> {', () {
+    ..block('sealed class IgataOmittable<IgataT> {', () {
       w.line('const IgataOmittable();');
     })
     ..line()
     ..line('/// A property left out.')
-    ..block('final class IgataOmitted<T> extends IgataOmittable<T> {', () {
-      w
-        ..line('/// The property left out.')
-        ..line('const IgataOmitted();')
-        ..line()
-        ..line('@override')
-        ..line('bool operator ==(Object other) => other is IgataOmitted;')
-        ..line()
-        ..line('@override')
-        ..line('int get hashCode => 0;')
-        ..line()
-        ..line('@override')
-        ..line("String toString() => 'IgataOmitted()';");
-    })
+    ..block(
+      'final class IgataOmitted<IgataT> extends IgataOmittable<IgataT> {',
+      () {
+        w
+          ..line('/// The property left out.')
+          ..line('const IgataOmitted();')
+          ..line()
+          ..line('@override')
+          ..line('bool operator ==(Object other) => other is IgataOmitted;')
+          ..line()
+          ..line('@override')
+          ..line('int get hashCode => 0;')
+          ..line()
+          ..line('@override')
+          ..line("String toString() => 'IgataOmitted()';");
+      },
+    )
     ..line()
     ..line('/// A property present, with its value.')
-    ..block('final class IgataPresent<T> extends IgataOmittable<T> {', () {
-      w
-        ..line('/// The property with [value].')
-        ..line('const IgataPresent(this.value);')
-        ..line()
-        ..line('/// The value.')
-        ..line('final T value;')
-        ..line()
-        ..line('@override')
-        ..line('bool operator ==(Object other) =>')
-        ..line('    other is IgataPresent && _deepEquals(value, other.value);')
-        ..line()
-        ..line('@override')
-        ..line('int get hashCode => _deepHash(value);')
-        ..line()
-        ..line('@override')
-        ..line(r"String toString() => 'IgataPresent($value)';");
-    });
+    ..block(
+      'final class IgataPresent<IgataT> extends IgataOmittable<IgataT> {',
+      () {
+        w
+          ..line('/// The property with [value].')
+          ..line('const IgataPresent(this.value);')
+          ..line()
+          ..line('/// The value.')
+          ..line('final IgataT value;')
+          ..line()
+          ..line('@override')
+          ..line('bool operator ==(Object other) =>')
+          ..line(
+            '    other is IgataPresent && _deepEquals(value, other.value);',
+          )
+          ..line()
+          ..line('@override')
+          ..line('int get hashCode => _deepHash(value);')
+          ..line()
+          ..line('@override')
+          ..line(r"String toString() => 'IgataPresent($value)';");
+      },
+    );
 }

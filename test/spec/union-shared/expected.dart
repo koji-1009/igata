@@ -8,6 +8,24 @@ sealed class StringOrInt { // oneOf
   StringOrIntInt(int),
 }
 
+class Product {
+  /// Price
+  ///
+  /// The price.
+  ///
+  /// Default: `0`
+  /// Minimum: `0`
+  @Deprecated('deprecated by the API description')
+  StringOrNum? price;
+  /// Its id.
+  StringOrNum? id;
+}
+
+sealed class StringOrNum { // oneOf
+  StringOrNumString(String),
+  StringOrNumNum(num),
+}
+
 class Labels {
   List<String>? names;
   List<String?>? marks;
