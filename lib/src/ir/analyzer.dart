@@ -749,10 +749,20 @@ final class Analyzer(
       }
     }
     if (_twiceNot(node) case final inner?) {
-      // What it documents is not of the schema, but its constraints hold.
-      final said = readWith(inner, analyze(inner));
-      final doc = Doc(constraints: said.doc.constraints);
-      parts.add(said.copyWith(doc: doc, constraint: true));
+      // Its annotations are not of the schema, but its constraints hold.
+      final said = analyze(inner);
+      parts.add(
+        Info(
+          node: said.node,
+          kinds: said.kinds,
+          said: said.said,
+          typed: said.typed,
+          literals: said.literals,
+          doc: Doc(constraints: said.doc.constraints),
+          constraint: true,
+          admits: said.admits,
+        ),
+      );
     }
     // What the schema's parts admit before its oneOf and anyOf are met.
     final beforeUnions = [...parts];
@@ -2778,20 +2788,33 @@ final class Analyzer(
   }
 
   /// The schema X of the schema at [node] whose `not` says `{ not: X }` and
-  /// nothing else of the values it admits, which is read as an `allOf`
-  /// member is; `null` for any other, and where [_not] or [_notValues] says
-  /// what that leaves.
+  /// nothing else of the values it admits, which is met as an `allOf` member
+  /// is; `null` for any other, and where [_not] or [_notValues] says what
+  /// that leaves. So it is where X is a union, says something of objects or
+  /// arrays, or ignores a part of it: what is inside it has annotations, and
+  /// keys and items it evaluates, which are not of the schema.
   Node? _twiceNot(Node node) {
     final notNode = node.member('not');
     final m = notNode?.map;
     if (m == null) return null;
     final said = m.keys.where((k) => refuter.keywords.saysIn(m, k));
-    return said.length == 1 &&
-            said.single == 'not' &&
-            refuter.refuted(notNode!, [node]) == null &&
-            _acceptance.notValues(node) == null
-        ? document.enter(notNode).child('not')
-        : null;
+    if (said.length != 1 ||
+        said.single != 'not' ||
+        refuter.refuted(notNode!, [node]) != null ||
+        _acceptance.notValues(node) != null) {
+      return null;
+    }
+    final inner = document.enter(notNode).child('not');
+    // What reading it warns of is said where it is met.
+    final plain = speculate(() {
+      final info = analyze(inner);
+      return info.union == null &&
+          info.object == null &&
+          info.array == null &&
+          _ignoredNotsOf(inner).isEmpty &&
+          _ifsIgnoredBy(inner).isEmpty;
+    });
+    return plain ? inner : null;
   }
 
   /// [info], the schema at [node], without the values its `not` lists
@@ -2905,13 +2928,13 @@ final class Analyzer(
       } else if (r is Map<String, Object?> &&
           r.isEmpty &&
           kinds & Kind.object != 0 &&
-          emptyObjectOnly(info.object)) {
+          _emptyObjectAlone(info)) {
         left &= ~Kind.object;
         removed.add(i);
       } else if (r is List<Object?> &&
           r.isEmpty &&
           kinds & Kind.array != 0 &&
-          emptyArrayOnly(info.array)) {
+          _emptyArrayAlone(info)) {
         left &= ~Kind.array;
         removed.add(i);
       } else if (r is bool && kinds & Kind.boolean != 0) {
@@ -2956,6 +2979,29 @@ final class Analyzer(
       readOnly: info.readOnly,
       writeOnly: info.writeOnly,
     );
+  }
+
+  /// Whether the one object [info] admits is the empty one: also where it is
+  /// closed to keys none has a value for, or `propertyNames` admits no key.
+  bool _emptyObjectAlone(Info info) {
+    final object = info.object;
+    if (object == null || object.required.isNotEmpty) return false;
+    bool never(String key) =>
+        _neverHas(info, key) ||
+        (_valueAt(object, key, info.node)?.isNever ?? false);
+    return emptyObjectOnly(object) ||
+        object.names.any((n) => analyze(n).isNever) ||
+        (object.closed && object.allowed!.every(never));
+  }
+
+  /// Whether the one array [info] admits is the empty one: also where its
+  /// first item admits no value.
+  bool _emptyArrayAlone(Info info) {
+    final array = info.array;
+    if (array == null) return false;
+    final first = array.prefix.isEmpty ? array.items : array.prefix.first;
+    return emptyArrayOnly(array) ||
+        (_readNow(() => meetNodes(info.node, first))?.isNever ?? false);
   }
 
   void _warnNot(Node notNode) =>

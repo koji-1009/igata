@@ -81,6 +81,17 @@
           },
           { "type": "integer" }
         ]
+      },
+      "OfAllOf": {
+        "description": "So they are where a schema of the member's allOf says it.",
+        "oneOf": [
+          {
+            "type": ["object", "string"],
+            "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+            "allOf": [{ "dependentRequired": { "a": ["b"] } }]
+          },
+          { "type": "integer" }
+        ]
       }
     }
   }

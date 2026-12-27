@@ -55,14 +55,61 @@
         "not": { "allOf": [{ "anyOf": [{ "required": ["id"] }, { "required": ["name"] }] }, { "required": ["id"] }] }
       },
       "Bounded": {
-        "description": "not: { not: X } is X, whatever it asks.",
-        "not": { "not": { "description": "Not said of it.", "type": "string", "minLength": 3 } }
+        "description": "not: { not: X } is X with its bounds, but for its annotations.",
+        "not": { "not": { "description": "Not said of it.", "type": "string", "minLength": 3, "readOnly": true, "deprecated": true } }
       },
-      "BoundedReferred": {
-        "description": "So it is of a reference.",
-        "not": { "not": { "$ref": "#/components/schemas/Detail" } }
+      "BoundedInside": {
+        "description": "One that asks of objects what a not cannot say is ignored: id is not readOnly.",
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "not": { "not": { "properties": { "id": { "readOnly": true, "minLength": 1 } } } }
       },
-      "Detail": { "type": "object", "properties": { "code": { "type": "string", "pattern": "^a" } }, "minProperties": 1 }
+      "ClosedToNone": {
+        "description": "Its one object is {}, as a is no key of any.",
+        "type": ["object", "string"],
+        "properties": { "a": false },
+        "additionalProperties": false,
+        "not": { "const": {} }
+      },
+      "NamedNone": {
+        "description": "So it is where no key has a name.",
+        "type": ["object", "string"],
+        "propertyNames": false,
+        "not": { "const": {} }
+      },
+      "FirstNone": {
+        "description": "Its one array is [], as no first item has a value.",
+        "type": ["array", "string"],
+        "prefixItems": [false],
+        "not": { "const": [] }
+      },
+      "AnyList": {
+        "description": "[] stays where it is one of many arrays.",
+        "type": "array",
+        "not": { "const": [] }
+      },
+      "Unevaluated": {
+        "description": "The a of a not is not evaluated, so no object has it.",
+        "type": "object",
+        "allOf": [{ "properties": { "b": { "type": "string" } } }],
+        "not": { "not": { "properties": { "a": { "type": "string" } } } },
+        "unevaluatedProperties": false
+      },
+      "EvaluatedByPattern": {
+        "description": "One that a pattern matches is evaluated.",
+        "type": "object",
+        "allOf": [{ "properties": { "b": { "type": "string" } } }],
+        "patternProperties": { "^a": { "type": ["string", "boolean"] } },
+        "not": { "not": { "properties": { "a": { "type": "string" } } } },
+        "unevaluatedProperties": false
+      },
+      "UnevaluatedTyped": {
+        "description": "Or it is what both say.",
+        "type": "object",
+        "allOf": [{ "properties": { "b": { "type": "string" } } }],
+        "not": { "not": { "properties": { "a": { "type": ["string", "boolean"] } } } },
+        "unevaluatedProperties": { "type": ["string", "integer"] }
+      }
     }
   }
 }

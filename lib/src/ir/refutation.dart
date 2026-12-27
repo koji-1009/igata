@@ -75,6 +75,18 @@ final class Refuter(
     List<Node> parents, [
     Set<String> seen = const {},
   ]) {
+    final key = [node, ...parents].map(document.scopedKey).join('\n');
+    if (_terms[key] case final known?) return known;
+    final terms = _readTerms(node, parents, seen);
+    if (terms != null) _terms[key] = terms;
+    return terms;
+  }
+
+  /// What [refutedTerms] says of each schema and its parents, where it says it:
+  /// several references may lead to one.
+  final Map<String, List<ValueSet>> _terms = {};
+
+  List<ValueSet>? _readTerms(Node node, List<Node> parents, Set<String> seen) {
     final value = node.value;
     if (value == false) return [ValueSet.all];
     final m = node.map;

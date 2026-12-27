@@ -275,6 +275,21 @@ final class Acceptance(
   /// `null` where one of them cannot be decided. None of them reaches the
   /// schema again: `Analyzer` reports a schema that does.
   bool? acceptsAt(Node node, Object? x) {
+    if (x is! Map<String, Object?> && x is! List<Object?>) {
+      return _acceptsAt(node, x);
+    }
+    // What a member evaluates of it asks again whether it admits it.
+    final known = _accepted[x!] ??= {};
+    final key = keywords.document.scopedKey(node);
+    return known.containsKey(key)
+        ? known[key]
+        : known[key] = _acceptsAt(node, x);
+  }
+
+  /// What [acceptsAt] says of each object and array, by the schema's key.
+  final Expando<Map<String, bool?>> _accepted = Expando();
+
+  bool? _acceptsAt(Node node, Object? x) {
     final m = node.map;
     // true, and anything else read as a schema that admits every value.
     if (m == null) return node.value != false;

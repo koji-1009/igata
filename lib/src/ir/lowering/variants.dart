@@ -382,14 +382,15 @@ List<Variant> ofEachKind(Variant v) {
 /// reads apart, or the one boolean left of it, and its values of the others.
 bool _splitByKind(Variant v, UnionFacet union) {
   if (v.info.alias != null || !union.exactlyOne) return false;
+  // What a oneOf or anyOf in it lists, or an if in it reads, is a union.
   final own = {v.member.key, v.info.node.key};
+  bool listed(Node member) =>
+      memberPlace(member) != null ||
+      const ['/if', '/then', '/else'].any(member.key.endsWith);
   var seen = 0;
   for (final p in union.variants) {
-    final key = p.member.key;
     final kinds = p.info.effectiveKinds & ~Kind.nul;
-    if (seen & kinds != 0 ||
-        !own.contains(key) &&
-            !own.any((o) => key.startsWith('$o/dependentSchemas/'))) {
+    if (seen & kinds != 0 || !own.contains(p.member.key) && listed(p.member)) {
       return false;
     }
     seen |= kinds;

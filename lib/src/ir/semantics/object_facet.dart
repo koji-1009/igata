@@ -293,9 +293,19 @@ final class ObjectFacet({
   /// This facet as the schemas it is met with see it once its own parts
   /// are met: [schemas], its [unevaluated], type the keys no property and
   /// no pattern names, as [additional] does, a `false` among them closing
-  /// it to them.
+  /// it to them. A property that only a `not` or an `if` says something of
+  /// is none of those evaluated.
   ObjectFacet evaluatedBy(List<Node> schemas) {
     final none = schemas.any((s) => s.value == false);
+    bool evaluated(PropertyFacet facet) =>
+        facet.plain || facet.parts != null || facet.schemas.isNotEmpty;
+    final properties = {
+      for (final MapEntry(:key, :value) in this.properties.entries)
+        if (evaluated(value))
+          key: value
+        else if (!none)
+          key: PropertyFacet(schemas, within: value.within),
+    };
     return ObjectFacet(
       properties: properties,
       required: required,

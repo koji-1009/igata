@@ -60,8 +60,8 @@ final class Resources(
   /// The places of [roots].
   final Set<String> _rootKeys = {};
 
-  /// The resources that have a `$dynamicAnchor`.
-  final Set<Resource> _dynamic = {};
+  /// The names of the `$dynamicAnchor`s of the resources that have some.
+  final Map<Resource, Set<String>> _dynamicNames = {};
 
   /// Whether a `$dynamicRef` is in the files read.
   bool _dynamicRefs = false;
@@ -82,8 +82,9 @@ final class Resources(
   Node? dynamicAnchor(Resource resource, String name) =>
       _dynamicAnchors[(resource.$1, '${resource.$2}#$name')];
 
-  /// Whether [resource] has a `$dynamicAnchor`.
-  bool isDynamic(Resource resource) => _dynamic.contains(resource);
+  /// The names of the `$dynamicAnchor`s of [resource].
+  Set<String> dynamicNamesOf(Resource resource) =>
+      _dynamicNames[resource] ?? const {};
 
   /// The resource the schema at [node] is, by its `$id` (3.1, 3.2): resolved
   /// against the schemas around it.
@@ -117,7 +118,7 @@ final class Resources(
       final dynamic = value[r'$dynamicAnchor'];
       if (dynamic is String) {
         _dynamicAnchors.putIfAbsent((file.id, '$here#$dynamic'), node);
-        _dynamic.add((file.id, here));
+        (_dynamicNames[(file.id, here)] ??= {}).add(dynamic);
       }
       if (value.containsKey(r'$dynamicRef')) _dynamicRefs = true;
       return here;

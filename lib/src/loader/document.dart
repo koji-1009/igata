@@ -235,13 +235,14 @@ final class Document._(
   Resource get _document => (main.id, documentBase);
 
   /// [scope] and [resource], which is read in it: [scope] itself where that
-  /// changes nothing a `$dynamicRef` reaches, which is the outermost. So
-  /// schemas that refer to each other through resources are read in as many
-  /// scopes as there are, not in a new one each time around.
+  /// changes nothing a `$dynamicRef` reaches, which is the outermost
+  /// `$dynamicAnchor` of its name: each of [resource]'s is one's around it
+  /// too. So schemas that refer to each other through resources are read in
+  /// as many scopes as differ, not in a new one each time around.
   List<Resource> _within(List<Resource> scope, Resource resource) =>
-      resource == _document ||
-          scope.contains(resource) ||
-          !_index.isDynamic(resource)
+      _index
+          .dynamicNamesOf(resource)
+          .every((name) => dynamicTarget(name, scope) != null)
       ? scope
       : [...scope, resource];
 
