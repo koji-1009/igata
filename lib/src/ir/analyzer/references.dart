@@ -135,9 +135,9 @@ final class References(
   }
 
   /// The schemas that are [declared] which the one at [node] is, refers to
-  /// or holds, but not what those reach, which their types tell; unless a
-  /// `$dynamicRef` can read the scope they are reached in, which those types
-  /// do not.
+  /// or holds, but not what those reach, which their types tell, unless a
+  /// `$dynamicRef` reaches another schema from here than from where they are
+  /// ([Document.rescoped]).
   List<Node> declaredIn(Node node, bool Function(Node node) declared) {
     final pending = [node];
     final seen = <String>{};
@@ -147,7 +147,7 @@ final class References(
       if (!seen.add(document.scopedKey(here))) continue;
       if (declared(here)) {
         found.add(here);
-        if (!document.readsScope) continue;
+        if (!document.rescoped(here, Located(here, here.base, ''))) continue;
       }
       pending
         ..addAll(_from(here))

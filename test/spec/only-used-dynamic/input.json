@@ -5,7 +5,16 @@
     "/chunks": {
       "get": {
         "operationId": "watchChunks",
+        "parameters": [
+          { "name": "filter", "in": "query", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Filter" } } } }
+        ],
         "responses": {
+          "202": {
+            "description": "A schema inside a resource",
+            "content": {
+              "text/event-stream": { "schema": { "$ref": "#/components/schemas/Event/properties/detail" } }
+            }
+          },
           "200": {
             "description": "Pages of chunks",
             "content": {
@@ -35,7 +44,28 @@
         "type": "object",
         "properties": { "text": { "type": "string" } }
       },
-      "Other": { "type": "object", "properties": { "id": { "type": "string" } } }
+      "Event": {
+        "description": "Not used, though its detail is.",
+        "$id": "https://example.com/event",
+        "$dynamicAnchor": "event",
+        "type": "object",
+        "properties": {
+          "next": { "$dynamicRef": "#event" },
+          "detail": { "type": "object", "properties": { "code": { "type": "integer" } } }
+        }
+      },
+      "Filter": {
+        "type": "object",
+        "properties": {
+          "room": { "type": "string" },
+          "owner": { "readOnly": true, "allOf": [{ "$ref": "#/components/schemas/Owner" }] }
+        }
+      },
+      "Owner": {
+        "description": "Not used: what is sent has no owner.",
+        "type": "object",
+        "properties": { "id": { "type": "string" } }
+      }
     }
   }
 }

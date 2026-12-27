@@ -325,15 +325,26 @@ final class Lowering {
   bool isNamed(Node node) => _names.containsKey(node.key);
 
   /// The types, once all is lowered, of the schemas lowered by themselves
-  /// (named, in another file, or that a JSON Pointer reaches) that the one at
-  /// [node], which types nothing, is, refers to or holds: in [view] where
-  /// they differ by it.
-  List<DartType> typesIn(Node node, View view) {
-    _Slot? slot(Node n) =>
-        _slots['${n.key}|${view.name}'] ?? _slots['${n.key}|${View.read.name}'];
+  /// (named, in another file, or inside one) that each of [untyped], which
+  /// types nothing, is, refers to or holds: in its view where they differ by
+  /// it.
+  List<DartType> typesIn(Iterable<(Node, View)> untyped) {
+    // Those inside a schema are lowered once for each scope they are in.
+    final made = <(String, View), List<DartType>>{};
+    for (final MapEntry(key: decl, value: at) in _madeFor.entries) {
+      (made[at] ??= []).add(RefType(decl));
+    }
+    List<DartType>? inView(Node n, View view) =>
+        switch (_slots['${n.key}|${view.name}']?.type) {
+          final type? => [type],
+          null => made[(n.key, view)],
+        };
+    List<DartType>? of(Node n, View view) =>
+        inView(n, view) ?? inView(n, View.read);
     return [
-      for (final n in analyzer.declaredIn(node, (n) => slot(n) != null))
-        ?slot(n)!.type,
+      for (final (node, view) in untyped)
+        for (final n in analyzer.declaredIn(node, (n) => of(n, view) != null))
+          ...of(n, view)!,
     ];
   }
 
