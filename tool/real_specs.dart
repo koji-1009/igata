@@ -223,7 +223,16 @@ Future<void> _fetch(List<String> files) async {
       final target = File(p.join(_specs, file));
       if (target.existsSync() && target.lengthSync() > 0) return;
       stdout.writeln('fetch $file');
-      final response = await (await client.getUrl(Uri.parse(url))).close();
+      Future<HttpClientResponse> get() async =>
+          await (await client.getUrl(Uri.parse(url))).close();
+      var response = await get();
+      // The host answers 503 at times: asked again after 2, 4, 8 and 16 s.
+      for (var s = 2; response.statusCode >= 500 && s <= 16; s *= 2) {
+        stdout.writeln('fetch $file again: status ${response.statusCode}');
+        await response.drain<void>();
+        await Future<void>.delayed(Duration(seconds: s));
+        response = await get();
+      }
       if (response.statusCode != HttpStatus.ok) {
         throw HttpException(
           'status ${response.statusCode}',
