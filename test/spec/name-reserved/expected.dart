@@ -14,6 +14,14 @@ typedef IgataRawResponse2 = String;
 
 typedef IgataTResult2 = String;
 
+typedef T = String;
+
+typedef R = String;
+
+typedef IgataT2 = String;
+
+typedef IgataR2 = String;
+
 class Record2 {
   String? file;
   Map<String, Object?>? rest;
