@@ -177,3 +177,25 @@ class InMemberObject2 implements InMember {
   String? a;
   required String b;
 }
+
+/// A member's objects and strings are a variant each, as those of any member of several kinds.
+sealed class OfMember { // oneOf
+  OfMemberObject1,
+  OfMemberString(String),
+  OfMemberInt(int),
+}
+
+sealed class OfMemberObject1 implements OfMember { // anyOf
+  OfMemberObject1Object1,
+  OfMemberObject1Object2,
+}
+
+class OfMemberObject1Object1 implements OfMemberObject1 {
+  String? b;
+  absent 'a';
+}
+
+class OfMemberObject1Object2 implements OfMemberObject1 {
+  String? a;
+  required String b;
+}
