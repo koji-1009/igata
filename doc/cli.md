@@ -112,7 +112,8 @@ binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 
 - A byte order mark before a document's text is not part of it. A document whose text starts with `{` (after white space) is JSON; any other is YAML. An empty document is read as JSON, so it is a syntax error (`1:1: unexpected end of input`).
 - JSON is read keeping the order of keys; a key repeated in one object is an error, as are the other syntax errors, at their line and column.
 - YAML is YAML 1.2 (core schema), read by `package:yaml`.
-  - Keys are text (`200:` is `"200"`). A key repeated in one mapping is an error, also two that are one text (`200:` and `'200':`).
+  - Keys are text (`200:` is `"200"`), an alias as a key that of the node it names, a mapping or sequence what is written. A key repeated in one mapping is an error, also two that are one text (`200:` and `'200':`) or one number (`1:` and `1.0:`).
+  - The tags of the core schema (`!!str 200`) say what a value is; `!` alone says that it is a string (`! 200`); any other (`!include`, `!!binary`) is an error. So is one written out (`!<tag:yaml.org,2002:str>`), and a `!!float` of one digit (`!!float 8`), which `package:yaml` does not read.
   - A number keeps its notation (`1.50`). `.inf`, `-.inf` and `.nan`, which no JSON number is, are an error (`7:16: .inf is not a JSON number`).
   - An alias is the node it names, so a path item shared by an alias is one path item. An alias inside the node it names is an error.
   - The merge key `<<` is YAML 1.1, so it is an ordinary key, with a warning.
