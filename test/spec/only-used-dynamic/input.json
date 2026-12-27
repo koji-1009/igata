@@ -1,0 +1,41 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Only used, through a $dynamicRef", "version": "1" },
+  "paths": {
+    "/chunks": {
+      "get": {
+        "operationId": "watchChunks",
+        "responses": {
+          "200": {
+            "description": "Pages of chunks",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$id": "https://example.com/chunks",
+                  "$ref": "https://example.com/page",
+                  "$defs": { "item": { "$dynamicAnchor": "item", "$ref": "https://example.com/chunk" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Page": {
+        "$id": "https://example.com/page",
+        "type": "object",
+        "properties": { "items": { "type": "array", "items": { "$dynamicRef": "#item" } } },
+        "$defs": { "item": { "$dynamicAnchor": "item" } }
+      },
+      "Chunk": {
+        "$id": "https://example.com/chunk",
+        "type": "object",
+        "properties": { "text": { "type": "string" } }
+      },
+      "Other": { "type": "object", "properties": { "id": { "type": "string" } } }
+    }
+  }
+}

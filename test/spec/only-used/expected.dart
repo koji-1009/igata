@@ -32,6 +32,10 @@ class Delta {
   String? text;
 }
 
+class LogEntry {
+  int? line;
+}
+
 /// What the text of a parameter is encoded with.
 class FilterInput {
   String? room;
@@ -76,9 +80,11 @@ query watchChat: WatchChatOperation -> WatchChatResult {
   String? filter; // query
   /// Chunks, and the end
   200 WatchChatResult200: Stream<IgataServerSentEvent> (text/event-stream);
+  /// Lines of a schema inside one not used
+  202 WatchChatResult202: Stream<Object?> (application/jsonl);
   unexpected WatchChatResultUnexpected;
   other WatchChatResultOther;
   future WatchChatResultFuture;
-  dataOrThrow: Stream<IgataServerSentEvent>;
-  dataOrNull: Stream<IgataServerSentEvent>?;
+  dataOrThrow: Object?;
+  dataOrNull: Object?;
 }

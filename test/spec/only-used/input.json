@@ -55,6 +55,14 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Lines of a schema inside one not used",
+            "content": {
+              "application/jsonl": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Log/properties/entry" } }
+              }
+            }
           }
         }
       }
@@ -114,6 +122,13 @@
         "description": "Used in Chunk alone.",
         "type": "object",
         "properties": { "text": { "type": "string" } }
+      },
+      "Log": {
+        "description": "Not used, though its entry is.",
+        "type": "object",
+        "properties": {
+          "entry": { "type": "object", "properties": { "line": { "type": "integer" } } }
+        }
       },
       "Filter": {
         "description": "What the text of a parameter is encoded with.",

@@ -134,20 +134,24 @@ final class References(
     return false;
   }
 
-  /// The schemas that are [named] which the one at [node] is, refers to or
-  /// holds, but not what those reach.
-  List<Node> namedIn(Node node, bool Function(Node node) named) {
+  /// The schemas that are [declared] which the one at [node] is, refers to
+  /// or holds, but not what those reach, which their types tell; unless a
+  /// `$dynamicRef` can read the scope they are reached in, which those types
+  /// do not.
+  List<Node> declaredIn(Node node, bool Function(Node node) declared) {
     final pending = [node];
     final seen = <String>{};
     final found = <Node>[];
     while (pending.isNotEmpty) {
       final here = document.enter(pending.removeLast());
-      if (!seen.add(here.key)) continue;
-      if (named(here)) {
+      if (!seen.add(document.scopedKey(here))) continue;
+      if (declared(here)) {
         found.add(here);
-      } else {
-        pending.addAll(_from(here));
+        if (!document.readsScope) continue;
       }
+      pending
+        ..addAll(_from(here))
+        ..addAll(targets(here));
     }
     return found;
   }
