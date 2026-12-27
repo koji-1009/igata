@@ -1,0 +1,149 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Payment": {
+        "description": "An if in the else of another is read with the values of that else.",
+        "type": "object",
+        "required": ["type"],
+        "properties": { "type": { "enum": ["card", "bank", "cash"] } },
+        "if": { "properties": { "type": { "const": "card" } } },
+        "then": { "required": ["number"], "properties": { "number": { "type": "string" } } },
+        "else": {
+          "if": { "properties": { "type": { "const": "bank" } } },
+          "then": { "required": ["iban"], "properties": { "iban": { "type": "string" } } }
+        }
+      },
+      "Transfer": {
+        "description": "So where else holds for every value.",
+        "type": "object",
+        "required": ["type"],
+        "properties": { "type": { "enum": ["bank", "cash"] } },
+        "if": { "properties": { "type": { "const": "card" } } },
+        "then": { "required": ["number"] },
+        "else": {
+          "if": { "properties": { "type": { "const": "bank" } } },
+          "then": { "required": ["iban"], "properties": { "iban": { "type": "string" } } }
+        }
+      },
+      "Party": {
+        "description": "A not in then that no Dart type says is ignored alone.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["person", "company"] } },
+        "if": { "properties": { "kind": { "const": "person" } } },
+        "then": { "required": ["name"], "properties": { "name": { "type": "string", "not": { "const": "" } } } },
+        "else": { "required": ["vat"], "properties": { "vat": { "type": "string" } } }
+      },
+      "Strict": { "type": "object", "required": ["x"], "properties": { "x": { "type": "string", "not": { "const": "" } } } },
+      "After": {
+        "description": "Whether then is read already changes nothing.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["a", "b"] } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "$ref": "#/components/schemas/Strict" }
+      },
+      "Before": {
+        "description": "Nor that it is read later.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["a", "b"] } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "$ref": "#/components/schemas/StrictLater" }
+      },
+      "StrictLater": { "type": "object", "required": ["x"], "properties": { "x": { "type": "string", "not": { "const": "" } } } },
+      "Parcel": {
+        "description": "A not that the member's then cannot say alone is read with the whole schema.",
+        "type": "object",
+        "required": ["type", "size"],
+        "properties": { "type": { "enum": ["letter", "box"] }, "size": { "enum": ["s", "l"] } },
+        "allOf": [
+          {
+            "type": "object",
+            "properties": { "type": { "enum": ["letter", "box"] } },
+            "if": { "properties": { "type": { "const": "box" } } },
+            "then": { "not": { "properties": { "size": { "const": "s" } } } }
+          }
+        ]
+      },
+      "NotEmpty": {
+        "description": "So is a not in if, where Dart types say the values it does not admit; the if in else, without an else, is ignored.",
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "x": { "type": "string" } },
+        "if": { "required": ["name"], "properties": { "name": { "not": { "const": "" } } } },
+        "then": { "required": ["x"] },
+        "else": {
+          "if": { "properties": { "x": { "const": "z" } } },
+          "then": { "properties": { "zip": { "type": "string" } } }
+        }
+      },
+      "Nested": {
+        "description": "The keys an if in an ignored then declares are fields too.",
+        "type": "object",
+        "properties": { "kind": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": {
+          "if": { "properties": { "size": { "const": "s" } } },
+          "then": { "properties": { "depth": { "type": "string" } } }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "required": ["type"],
+        "properties": { "type": { "enum": ["card", "bank"] } },
+        "if": { "properties": { "type": { "const": "card" } } },
+        "then": {
+          "required": ["number"],
+          "properties": { "number": { "type": "string" } },
+          "not": { "properties": { "number": { "pattern": "^0" } } }
+        }
+      },
+      "Saved": { "$ref": "#/components/schemas/Account" },
+      "Cells": {
+        "description": "Not lists of other items.",
+        "type": "array",
+        "items": { "type": "string" },
+        "if": { "minItems": 5 },
+        "then": { "maxItems": 9 },
+        "else": { "if": { "uniqueItems": true }, "then": { "items": { "enum": ["a"] } }, "else": { "maxItems": 0 } }
+      },
+      "Mode": {
+        "description": "An if that a member reads alone, and the whole schema does not read better, is as the member reads it.",
+        "type": ["string", "object"],
+        "allOf": [
+          {
+            "if": { "const": "auto" },
+            "then": { "type": "string" },
+            "else": { "type": ["string", "object"], "properties": { "level": { "type": "integer" } } }
+          }
+        ]
+      },
+      "ModeOrNot": {
+        "description": "So is one in the else of another.",
+        "type": ["string", "object", "boolean"],
+        "if": { "type": "boolean" },
+        "then": { "const": true },
+        "else": {
+          "if": { "const": "auto" },
+          "then": { "type": "string" },
+          "else": { "type": ["string", "object"], "properties": { "level": { "type": "integer" } } }
+        }
+      },
+      "Rows": {
+        "description": "Lists that meet as one list, in the else of another too.",
+        "type": "array",
+        "items": { "type": "string" },
+        "if": { "minItems": 5 },
+        "then": { "maxItems": 9 },
+        "else": { "if": { "minItems": 1 }, "then": { "minItems": 3 }, "else": { "maxItems": 0 } }
+      },
+      "Fractions": {
+        "description": "The numbers but the integers no Dart type says: the strings are left out alone.",
+        "type": ["object", "string", "number", "boolean"],
+        "not": { "type": ["string", "integer"] }
+      }
+    }
+  }
+}

@@ -979,7 +979,7 @@ final class Lowering {
     final parts = info.copyWith(refs: const []);
     _memberOf[parts] = _memberOf[info];
     final apart = Lowering._apart(this);
-    return _diagnostics.undone(() {
+    return _diagnostics.undone(keepIf: (_) => false, () {
       final own = apart._inline(parts, view, _ownName);
       bool noted(Node node) {
         if (_diagnostics.infos.any((d) => d.at == node.at)) return true;

@@ -1,0 +1,158 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Item": {
+        "description": "A closed schema reads its if itself: what that evaluates is not left.",
+        "type": "object",
+        "required": ["code"],
+        "properties": { "kind": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "old" } } },
+        "then": false,
+        "else": { "properties": { "code": { "type": "string" } } },
+        "unevaluatedProperties": false
+      },
+      "Alias": { "$ref": "#/components/schemas/Item" },
+      "Two": {
+        "description": "What the second if evaluates is known once it is read.",
+        "type": "object",
+        "required": ["code"],
+        "properties": { "kind": { "type": "string" } },
+        "if": { "required": ["note"] },
+        "then": { "required": ["code"] },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "old" } } },
+            "then": false,
+            "else": { "properties": { "code": { "type": "string" } } }
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "Base": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["a", "b"] } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "properties": { "x": { "type": "string" } }, "not": { "properties": { "x": { "pattern": "^0" } } } },
+        "not": { "properties": { "size": { "const": "s" } } }
+      },
+      "First": { "$ref": "#/components/schemas/Base" },
+      "Second": {
+        "description": "The not of the target is applied, whatever read it before.",
+        "$ref": "#/components/schemas/Base",
+        "properties": { "size": { "enum": ["s", "l"] } }
+      },
+      "Typeless": {
+        "description": "Both ifs are read without a type.",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["m", "n"] }, "v": { "type": ["string", "integer"] } },
+        "allOf": [
+          {
+            "if": { "properties": { "v": { "type": "string" } } },
+            "then": { "properties": { "v": { "enum": ["low", "high"] } } }
+          },
+          {
+            "if": { "properties": { "kind": { "const": "m" } } },
+            "then": { "required": ["c"], "properties": { "c": { "type": "string" } } }
+          }
+        ]
+      },
+      "Named": {
+        "description": "A not in if that no Dart type says is ignored alone: an empty name is on both sides.",
+        "type": "object",
+        "properties": { "name": { "type": "string" } },
+        "if": { "properties": { "name": { "type": "string", "not": { "const": "" } } } },
+        "then": { "required": ["c"], "properties": { "c": { "type": "string" } } },
+        "else": { "required": ["d"] }
+      },
+      "Member": {
+        "description": "No warning of an else that no value reaches.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "const": "a" } },
+        "allOf": [
+          {
+            "type": "object",
+            "if": { "properties": { "kind": { "const": "a" } }, "required": ["kind"] },
+            "then": { "properties": { "x": { "type": "string" } } },
+            "else": { "properties": { "y": { "type": "string" } }, "not": { "properties": { "y": { "pattern": "^0" } } } }
+          }
+        ]
+      },
+      "MemberClosed": {
+        "description": "Nor in a closed schema, which reads the if of its member.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "const": "a" } },
+        "allOf": [
+          {
+            "type": "object",
+            "if": { "properties": { "kind": { "const": "a" } }, "required": ["kind"] },
+            "then": { "properties": { "x": { "type": "string" } } },
+            "else": { "properties": { "y": { "type": "string" } }, "not": { "properties": { "y": { "pattern": "^0" } } } }
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "MemberSplit": {
+        "description": "Each side is closed to what it evaluates, though the member reads its if alone.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["a", "b"] } },
+        "allOf": [
+          { "$ref": "#/components/schemas/Titled" },
+          {
+            "type": "object",
+            "properties": { "kind": { "type": "string" } },
+            "if": { "properties": { "kind": { "const": "a" } }, "required": ["kind"] },
+            "then": { "properties": { "x": { "type": "string" } } },
+            "else": { "properties": { "y": { "type": "string" } } }
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "Coded": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["a", "b"] } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "properties": { "x": { "type": "string" } } },
+        "else": { "properties": { "y": { "type": "string" } } }
+      },
+      "RefSplit": {
+        "description": "So where the if is that of the target.",
+        "$ref": "#/components/schemas/Coded",
+        "unevaluatedProperties": false
+      },
+      "OneMember": {
+        "description": "The sides of the if in else are of one member of the oneOf: no value is of both for that.",
+        "type": "object",
+        "oneOf": [{}, { "required": ["a"], "properties": { "c": { "type": "string" } } }],
+        "if": { "type": "integer" },
+        "else": {
+          "type": "object",
+          "required": ["c"],
+          "properties": { "c": { "type": "string" } },
+          "if": { "properties": { "a": { "type": "string" } } },
+          "then": { "properties": { "c": { "not": { "const": "" } } } }
+        }
+      },
+      "Titled": { "type": "object", "properties": { "title": { "type": "string" } } },
+      "Dynamic": {
+        "description": "The target of a $dynamicRef is read with what is beside it.",
+        "$dynamicRef": "#part",
+        "required": ["type", "size"],
+        "properties": { "size": { "enum": ["s", "l"] } }
+      },
+      "Part": {
+        "$dynamicAnchor": "part",
+        "type": "object",
+        "properties": { "type": { "enum": ["box", "letter"] } },
+        "if": { "properties": { "type": { "const": "box" } } },
+        "then": { "not": { "properties": { "size": { "const": "s" } } } }
+      }
+    }
+  }
+}
