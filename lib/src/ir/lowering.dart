@@ -115,6 +115,9 @@ final class _Slot(
   /// The list or map it is, where it is one: lowered in it, as its type is not
   /// known yet ([Lowering._listed]).
   DartType Function()? list;
+
+  /// Whether [list] is of a map.
+  bool isMap = false;
 }
 
 /// A class (or union) whose members are being lowered.
@@ -376,37 +379,69 @@ final class Lowering {
   /// was being lowered when the variant was made, that union itself, or the
   /// class, tuple's class or enum the one member it was left with is, as it is
   /// where that was lowered before. (That is no variant of itself: a schema that
-  /// reaches itself with no list, map or object between is an error.)
+  /// reaches itself with no list, map or object between is an error.) Two that
+  /// are one type then are one variant.
   void _unwrap(UnionDecl union) {
-    for (final (i, v) in union.variants.indexed) {
-      final other = switch (v) {
-        VariantDecl(
-          wrapper: _?,
-          type: RefType(nullable: false, decl: AliasDecl(:final instead)),
-        ) =>
-          instead,
+    final variants = <VariantDecl>[];
+    for (final v in union.variants) {
+      final decl = switch (v.type) {
+        RefType(nullable: false, decl: AliasDecl(:final instead)) => instead,
+        RefType(:final decl) when v.direct => decl,
         _ => null,
       };
-      if (_unionsOf(other) case final unions?) {
-        unions.add(union);
-        union.variants[i] = VariantDecl(
-          wrapper: null,
-          type: RefType(other!),
-          shape: switch (other) {
-            UnionDecl(:final variants) => commonShape([
-              for (final w in variants) w.shape,
-            ]),
-            ClassDecl(:final shape) => shape,
-            _ => v.shape,
-          },
-          at: v.at,
-          discriminatorValues: v.discriminatorValues,
-          discriminatorDefault: v.discriminatorDefault,
-        );
-        union.decodeOrder = bySpecificity(union.variants);
+      final unions = _unionsOf(decl);
+      if (unions == null) {
+        variants.add(v);
+        continue;
+      }
+      if (!unions.contains(union)) unions.add(union);
+      final same = variants.indexWhere(
+        (o) => o.direct && (o.type as RefType).decl == decl,
+      );
+      if (same < 0) {
+        variants.add(_asItself(v, decl!));
+      } else {
+        variants[same] = _asItself(variants[same], decl!, also: v);
       }
     }
+    union.variants.setAll(0, variants);
+    union.variants.length = variants.length;
+    union.decodeOrder = bySpecificity(union.variants);
   }
+
+  /// Reads again what decoding [union] checks of the classes that are its
+  /// variants, and so of the unions it is a variant of.
+  void _reshape(UnionDecl union) {
+    for (final (i, v) in union.variants.indexed) {
+      if (v.direct) {
+        union.variants[i] = _asItself(v, (v.type as RefType).decl);
+      }
+    }
+    union.decodeOrder = bySpecificity(union.variants);
+    union.unions.forEach(_reshape);
+  }
+
+  /// The variant [v] as its declaration [decl] itself, for the values of the
+  /// discriminator that name it or [also].
+  static VariantDecl _asItself(VariantDecl v, Decl decl, {VariantDecl? also}) =>
+      VariantDecl(
+        wrapper: null,
+        type: RefType(decl),
+        shape: switch (decl) {
+          UnionDecl(:final variants) => commonShape([
+            for (final w in variants) w.shape,
+          ]),
+          ClassDecl(:final shape) => shape,
+          _ => v.shape,
+        },
+        at: v.at,
+        discriminatorValues: [
+          ...v.discriminatorValues,
+          ...?also?.discriminatorValues,
+        ],
+        discriminatorDefault:
+            v.discriminatorDefault || (also?.discriminatorDefault ?? false),
+      );
 
   /// The unions [decl] is a variant of, where it can be one itself.
   static List<UnionDecl>? _unionsOf(Decl? decl) => switch (decl) {
@@ -706,15 +741,7 @@ final class Lowering {
           when !alias.settled:
         final (slot, node) = _making[alias] ?? (null, null);
         final list = slot?.list;
-        if (list == null) return type;
-        if (analyzer.reaches(node!, union)) {
-          if (slot!.named) return type;
-          // One with no name is no typedef, but a list or map of items or values
-          // not known yet: a member that admits any holds it.
-          return analyzer.analyze(node).effectiveKinds & Kind.array != 0
-              ? ListType(type.nonNull, nullable: nullable)
-              : MapType(type.nonNull, nullable: nullable);
-        }
+        if (list == null || analyzer.reaches(node!, union)) return type;
         // One that is itself but for lists and maps is not read again.
         slot!.list = null;
         final listed = nullableAs(_listed(list(), union, apart), nullable);
@@ -723,6 +750,19 @@ final class Lowering {
       default:
         return type;
     }
+  }
+
+  /// [type], a member's, as a member of any items or values holds it: a list or
+  /// map with no name whose type is not known yet is no typedef, but a list or
+  /// map of what is not known.
+  DartType _unnamedList(DartType type) {
+    if (type case RefType(decl: final AliasDecl alias) when !alias.settled) {
+      final slot = _making[alias]?.$1;
+      if (slot != null && !slot.named && slot.list != null) {
+        return slot.isMap ? MapType(type) : ListType(type);
+      }
+    }
+    return type;
   }
 
   /// The schema that [info] is a reference to, but for `null`: itself, or
@@ -1632,7 +1672,9 @@ final class Lowering {
         !object.closed &&
         (_keys.forbiddenOf(info).isNotEmpty || absent.isNotEmpty);
     if (keys.isEmpty && !lacking) {
-      slot?.list = () => _map(info, view, hint);
+      slot
+        ?..list = (() => _map(info, view, hint))
+        ..isMap = true;
       return _map(info, view, hint);
     }
     final decl = ClassDecl(_declName(slot, hint), info.noted, info.node.at);
@@ -1698,8 +1740,9 @@ final class Lowering {
         constant: constant ? literals.single : null,
       ));
     }
-    // What its decoder checks is known before the types of its fields are:
-    // a union among them that it is a variant of reads it.
+    // What its decoder checks is known before the types of its fields are, but
+    // for the keys these make absent: a union among them that it is a variant
+    // of reads it.
     final allowed = object.allowed;
     final lacking = {..._keys.forbiddenOf(info), ...absent};
     decl.shape = DecodeShape(
@@ -1736,6 +1779,7 @@ final class Lowering {
       // Only the types of a union's members may tell that it admits no value.
       if (!isRequired && unaliased(type) == const NeverType()) {
         decl.shape = decl.shape.without(key);
+        decl.unions.forEach(_reshape);
         continue;
       }
       final nullable = type.nullable;
@@ -2320,7 +2364,8 @@ final class Lowering {
         left.add((v, c));
         continue;
       }
-      if (plain.any((o) => o.$2 != t && subsumes(o.$2, t))) continue;
+      final listed = _unnamedList(t);
+      if (plain.any((o) => o.$2 != t && subsumes(o.$2, listed))) continue;
       // In anyOf, a list of items another list's items are a part of adds
       // none.
       if (!exactlyOne &&

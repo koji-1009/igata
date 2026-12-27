@@ -130,22 +130,30 @@ final class Resources(
     if (names) index(node);
   }
 
-  /// Whether an object of [file] not read as a schema so far has an `$id`: a
-  /// `$ref` may say that it is one.
-  bool hasUnread(SourceFile file) {
-    bool unread(Object? value, String pointer) => switch (value) {
-      final Map<String, Object?> map =>
-        map[r'$id'] is String && !_own.containsKey(Node.keyOf(file, pointer)) ||
-            map.entries.any(
-              (e) => unread(e.value, childPointer(pointer, e.key)),
-            ),
-      final List<Object?> list => list.indexed.any(
-        (e) => unread(e.$2, childPointer(pointer, '${e.$1}')),
-      ),
-      _ => false,
-    };
-    return unread(file.root, '#');
-  }
+  /// The URIs that the `$id`s of [file] say, those in its data too: a `$ref`
+  /// may lead there, which makes it a schema.
+  Set<Uri> written(SourceFile file) => _written[file] ??= () {
+    final out = <Uri>{};
+    void read(Object? value, Uri base) {
+      if (value is List<Object?>) {
+        for (final item in value) {
+          read(item, base);
+        }
+      } else if (value is Map<String, Object?>) {
+        final id = idUri(value[r'$id'], base);
+        if (id != null) out.add(id);
+        for (final item in value.values) {
+          read(item, id ?? base);
+        }
+      }
+    }
+
+    read(file.root, file.base);
+    return out;
+  }();
+
+  /// What [written] found.
+  final Map<SourceFile, Set<Uri>> _written = {};
 
   /// The `$ref`s and `$dynamicRef`s in [root], as [index] reads it, each with
   /// the object that has it.

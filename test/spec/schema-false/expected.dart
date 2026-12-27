@@ -22,6 +22,21 @@ class NoOwnerAlone {
   absent 'owner';
 }
 
+class Cat implements CatOrHolder {
+  String? a;
+}
+
+/// Told from a Cat by the owner it does not have, which is known after its child: no warning.
+class Holder implements CatOrHolder {
+  CatOrHolder? child;
+  absent 'owner';
+}
+
+sealed class CatOrHolder { // oneOf
+  Cat,
+  Holder,
+}
+
 /// A key it requires that admits no value: no value is of it.
 class Impossible {
   required Never a;
