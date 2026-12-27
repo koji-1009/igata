@@ -14,6 +14,21 @@
       }
     },
     "/search": {
+      "get": {
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "querystring",
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": { "type": "object", "additionalProperties": { "type": "string" } },
+                "encoding": { "next": { "allowReserved": true } }
+              }
+            }
+          }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      },
       "post": {
         "parameters": [
           { "name": "q", "in": "query", "allowReserved": true, "schema": { "type": "string" } },
