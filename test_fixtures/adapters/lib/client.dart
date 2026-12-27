@@ -935,10 +935,12 @@ String igataEssence(String mediaType) {
 }
 
 /// Whether [actual] (a response's content-type) is of [documented], a media
-/// type or a range (`image/*`, `*/*`).
+/// type or a range (`image/*`, `*/*`). An empty one, that of a response
+/// without a content-type, is of none.
 bool igataMediaMatches(String documented, String actual) {
   final d = igataEssence(documented);
   final a = igataEssence(actual);
+  if (a.isEmpty) return false;
   if (d == a || d == '*/*') return true;
   if (d.endsWith('/*')) return a.startsWith(d.substring(0, d.length - 1));
   return false;

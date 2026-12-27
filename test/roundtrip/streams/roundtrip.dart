@@ -404,6 +404,9 @@ void main() {
       chat.readsStream(response('text/event-stream', statusCode: 500)),
       isFalse,
     );
+    const log = GetLogOperation();
+    expect(log.readsStream(IgataRawResponse(statusCode: 200)), isTrue);
+    expect(log.readsStream(response('text/plain', text: 'a')), isFalse);
     const watch = WatchEventsOperation();
     expect(watch.readsStream(IgataRawResponse(statusCode: 200)), isTrue);
     expect(watch.readsStream(IgataRawResponse(statusCode: 204)), isFalse);
