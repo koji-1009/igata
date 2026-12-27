@@ -49,7 +49,7 @@ class Person implements PersonOrString {
   PersonOrString? head;
 }
 
-sealed class PersonOrString { // anyOf
+sealed class PersonOrString { // oneOf
   Person,
   PersonOrStringString(String),
 }
