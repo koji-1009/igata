@@ -402,8 +402,8 @@ bool classAdmitsAll(ClassDecl a, ClassDecl b) {
 /// [Decl.open].
 bool keepsKeys(ClassDecl a, ClassDecl b) =>
     (b.additional == null || a.additional != null) &&
-    a.fields.length >= b.fields.length &&
-    b.fields.every((g) => a.fields.any((f) => f.json == g.json));
+    a.keys.length >= b.keys.length &&
+    a.keys.containsAll(b.keys);
 
 /// Has [a], the class made for a union's member, and its fields note only
 /// the constraints that the values of [b], the class of a member left out,

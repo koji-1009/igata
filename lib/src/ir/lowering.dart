@@ -382,6 +382,14 @@ final class Lowering {
   /// reaches itself with no list, map or object between is an error.) Two that
   /// are one type then are one variant.
   void _unwrap(UnionDecl union) {
+    bool named(VariantDecl v) =>
+        !v.type.nullable &&
+        switch (v.type) {
+          RefType(decl: AliasDecl(:final instead)) =>
+            _unionsOf(instead) != null,
+          _ => false,
+        };
+    if (!union.variants.any(named)) return;
     final variants = <VariantDecl>[];
     for (final v in union.variants) {
       final decl = switch (v.type) {
