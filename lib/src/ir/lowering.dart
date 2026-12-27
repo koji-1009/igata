@@ -1949,14 +1949,12 @@ final class Lowering {
           if (type case RefType(:final decl)) decl,
           for (final MapEntry(:key, value: slot) in _slots.entries)
             if (slot.decl == decl) ?_whole._slots[key]?.decl,
-        ].where((d) => d is ClassDecl || d is TupleDecl).firstOrNull;
-        if (made == null) return null;
-        return (
-          made,
-          aliasesAround([
-            RefType(made),
-          ], (alias) => analyzer.reaches(_whole._typedefOf[alias]!, info.node)),
-        );
+        ].where((d) => d is ClassDecl || d is TupleDecl);
+        bool around(AliasDecl alias) =>
+            analyzer.reaches(_whole._typedefOf[alias]!, info.node);
+        return made
+            .map((d) => (d, aliasesAround([RefType(d)], around)))
+            .firstOrNull;
       }),
     );
     // The classes or tuples [a] and [b] of two members as they are compared,
