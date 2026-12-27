@@ -1,0 +1,21 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Page": {
+        "$id": "https://example.com/page",
+        "$defs": { "item": { "$dynamicAnchor": "item", "type": "string" } },
+        "type": "object",
+        "properties": { "meta": { "type": "object", "properties": { "first": { "$dynamicRef": "#item" } } } }
+      },
+      "Counts": {
+        "$id": "https://example.com/counts",
+        "description": "Its meta reaches this resource's item, so it is not the component Meta, which is Page's.",
+        "$defs": { "item": { "$dynamicAnchor": "item", "type": "integer" } },
+        "$ref": "page"
+      },
+      "Meta": { "$ref": "https://example.com/page#/properties/meta" }
+    }
+  }
+}

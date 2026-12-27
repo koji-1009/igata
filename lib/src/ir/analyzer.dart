@@ -3749,7 +3749,6 @@ final class Analyzer(
   /// is in neither of a `oneOf`, and is of one member of an `anyOf`, met with
   /// itself.
   bool _ofOthers(Variant a, Variant b) {
-    String scope(Node node) => cacheKey(node).substring(node.key.length);
     return a.members.any((m) {
       final place = memberPlace(m.$1);
       return place != null &&
@@ -3758,7 +3757,7 @@ final class Analyzer(
             return other != null &&
                 other.list == place.list &&
                 other.position != place.position &&
-                scope(m.$1) == scope(n.$1);
+                '${m.$1.scope}' == '${n.$1.scope}';
           });
     });
   }

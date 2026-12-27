@@ -1160,7 +1160,10 @@ final class Lowering {
         own.meets == null &&
         identical(analyzer.analyzed(own.node), own)) {
       final node = own.node;
-      final name = meets == null ? _names[node.key] : null;
+      // The name is that of the schema as read from the document.
+      final name = meets == null && !_document.rescoped(_document.enter(node))
+          ? _names[node.key]
+          : null;
       final type = name != null
           ? _viaTarget(node, view, name)
           : _own(own, info, view, hint, declaring: meets);
@@ -1225,10 +1228,7 @@ final class Lowering {
     final node = origin.node;
     _views.see(node);
     final v = view == View.write && differs(node) ? View.write : View.read;
-    final here = _document.enter(node);
-    final cached =
-        declaring ??
-        (_document.rescoped(here) ? analyzer.cacheKey(here) : here.key);
+    final cached = declaring ?? analyzer.cacheKey(_document.enter(node));
     final key = '$cached|${v.name}';
     if (!_apart && !_slots.containsKey(key)) {
       _lowerOwner(node, v);

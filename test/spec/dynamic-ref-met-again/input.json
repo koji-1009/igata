@@ -1,0 +1,39 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Base": {
+        "$id": "https://example.com/base",
+        "description": "What the $dynamicRef does not reach is one schema, inline and by a $ref, in any resource: side's oneOf met with itself has its two members, and each item of names matches contains.",
+        "$defs": {
+          "id": { "$dynamicAnchor": "id", "type": "string" },
+          "sided": {
+            "type": "object",
+            "properties": {
+              "side": {
+                "oneOf": [
+                  { "title": "Left", "type": "object", "required": ["l"], "properties": { "l": { "type": "string" } } },
+                  { "title": "Right", "type": "object", "required": ["r"], "properties": { "r": { "type": "string" } } }
+                ]
+              },
+              "id": { "$dynamicRef": "#id" }
+            }
+          },
+          "again": { "type": "object", "properties": { "side": { "$ref": "#/$defs/sided/properties/side" } } },
+          "some": { "contains": { "type": "string", "minLength": 2 } }
+        },
+        "type": "object",
+        "properties": {
+          "met": { "allOf": [{ "$ref": "#/$defs/sided" }, { "$ref": "#/$defs/again" }] },
+          "names": { "type": "array", "items": { "type": "string", "minLength": 2 }, "allOf": [{ "$ref": "#/$defs/some" }] }
+        }
+      },
+      "Counted": {
+        "$id": "https://example.com/counted",
+        "$defs": { "id": { "$dynamicAnchor": "id", "type": "integer" } },
+        "$ref": "base"
+      }
+    }
+  }
+}

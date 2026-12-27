@@ -1,0 +1,11 @@
+{
+  "$defs": { "value": { "$dynamicAnchor": "value", "$ref": "missing.json" } },
+  "type": "object",
+  "properties": {
+    "row": {
+      "type": "object",
+      "then": { "$ref": "missing.json" },
+      "properties": { "cell": { "$ref": "cell.json" } }
+    }
+  }
+}

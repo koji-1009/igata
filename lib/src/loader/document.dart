@@ -54,8 +54,8 @@ final class Document._(
   bool _followed = false;
   bool _mainFollowed = false;
 
-  /// What [_rebound] found, by the schema's place, scope and base URI.
-  final Map<String, Set<String>?> _rebounds = {};
+  /// What [scopedKey] is, by the schema's place, scope and base URI.
+  final Map<String, String> _scopedKeys = {};
 
   /// The base URI of the document: its `$self` (3.2), resolved against its
   /// URL, or the URL.
@@ -94,20 +94,14 @@ final class Document._(
   /// admits: there are `$dynamicAnchor`s and `$dynamicRef`s.
   bool get readsScope => _index.readsScope;
 
-  /// The node [ref] (a `$ref` at [at]) points to, in the dynamic scope it is
-  /// reached in, whether or not that changes what it is ([locate]). Throws
-  /// [GenerateError].
-  Node resolve(Node at, String ref) => _locate(at, ref).node;
+  /// The node [ref] (a `$ref` at [at]) points to. Throws [GenerateError].
+  Node resolve(Node at, String ref) => locate(at, ref).node;
 
   /// What [ref] (a `$ref` or `$dynamicRef` in the schema at [at]) reaches,
   /// against [at]'s base URI: a JSON Pointer (`#/components/…`), an anchor
   /// (`#node`), an `$id`, or another file, optionally followed by a pointer
-  /// into it (`defs/a.yaml#/b`). Read as from the document unless it is
-  /// [rescoped]. Throws [GenerateError].
-  Located locate(Node at, String ref) => _settled(_locate(at, ref));
-
-  /// [locate], in the dynamic scope it is reached in.
-  Located _locate(Node at, String ref) {
+  /// into it (`defs/a.yaml#/b`). Throws [GenerateError].
+  Located locate(Node at, String ref) {
     final from = enter(at);
     final (node, base, resource, fragment) =
         (_targets[(from.file.id, from.base)] ??= {})[ref] ??= _found(from, ref);
@@ -250,12 +244,37 @@ final class Document._(
         if (dynamicTarget(name, scope) == null) (name, resource),
     ];
     if (added.isEmpty) return scope;
-    return [...scope, ...added]..sort((a, b) => a.$1.compareTo(b.$1));
+    return DynamicScope(
+      [...scope.bound, ...added]..sort((a, b) => a.$1.compareTo(b.$1)),
+      scopedKey,
+    );
   }
 
-  /// The key a schema's reading is kept by: the location of [node], and the
-  /// dynamic scope it is read in where a `$dynamicRef` can read that.
-  String scopedKey(Node node) => readsScope ? node.scopedKey : node.key;
+  /// The key a schema's reading is kept by ([Node.scopedKey]): the location of
+  /// [node], and where it is [rescoped], what of the dynamic scope it is read
+  /// in says what it reaches. So a schema is not read in a scope for each way
+  /// to it. A keyword that is a number (`maxContains`) is of the schema it is
+  /// in.
+  String scopedKey(Node node) {
+    if (!readsScope) return node.key;
+    if (node.value is num) {
+      final schema = node.parent!;
+      return '${node.key}${scopedKey(schema).substring(schema.key.length)}';
+    }
+    final alone = Node(
+      node.file,
+      node.pointer,
+      node.value,
+      node.base,
+      _within(DynamicScope.none, (node.file.id, node.base)),
+    );
+    if ('${node.scope}' == '${alone.scope}') return node.key;
+    return _scopedKeys['${node.key} ${node.scope} ${node.base}'] ??=
+        switch (_apart(node, alone)) {
+          null => node.key,
+          final says => '${node.key} $says',
+        };
+  }
 
   /// What the `$ref` and `$dynamicRef` of the schema at [here] reach (a
   /// `$dynamicRef` in 3.1 and 3.2, which have it; [dynamicReach]).
@@ -272,14 +291,9 @@ final class Document._(
 
   /// What the `$dynamicRef` [ref] in the schema at [node] reaches: what a
   /// `$ref` would, but where that is a `$dynamicAnchor`, the one of that
-  /// name in the outermost resource the value is reached through. Read as from
-  /// the document unless it is [rescoped].
-  Located dynamicReach(Node node, String ref) =>
-      _settled(_dynamicReach(node, ref));
-
-  /// [dynamicReach], in the dynamic scope it is reached in.
-  Located _dynamicReach(Node node, String ref) {
-    final found = _locate(node, ref);
+  /// name in the outermost resource the value is reached through.
+  Located dynamicReach(Node node, String ref) {
+    final found = locate(node, ref);
     if (!isDynamicAnchor(found)) return found;
     final name = found.fragment;
     final outer = dynamicTarget(name, node.scope);
@@ -303,7 +317,7 @@ final class Document._(
   Node? dynamicTarget(String name, DynamicScope scope) {
     final own = _index.dynamicAnchor(_document, name);
     if (own != null) return own;
-    for (final (named, resource) in scope) {
+    for (final (named, resource) in scope.bound) {
       if (named == name) return _index.dynamicAnchor(resource, name);
     }
     return null;
@@ -313,70 +327,54 @@ final class Document._(
   /// references reach, reaches another schema in the dynamic scope [node] is
   /// read in than read from the document: then it is a schema of its own
   /// there.
-  bool rescoped(Node node) => _rebound(node) != null;
+  bool rescoped(Node node) => scopedKey(node) != node.key;
 
-  /// The names of the scope of [node] that say what it reaches, where it is
-  /// [rescoped]; else `null`.
-  Set<String>? _rebound(Node node) {
-    if (!readsScope) return null;
-    final alone = _alone(node);
-    if (node.scopedKey == alone.scopedKey) return null;
-    return _rebounds.putIfAbsent('${node.scopedKey} ${node.base}', () {
-      final names = _contested(node);
-      return _differ(node, alone, names) ? names : null;
-    });
+  /// Whether the schemas at [one] and [other], alike as written and in one
+  /// resource, reach the same by their references in the dynamic scope each
+  /// is read in.
+  bool reachSame(Node one, Node other) =>
+      !readsScope ||
+      '${one.scope}' == '${other.scope}' ||
+      _apart(one, other) == null;
+
+  /// What of the dynamic scope of [one] says that it reaches another schema
+  /// than [other], alike as written and in one resource, by the same
+  /// references; `null` where it reaches the same.
+  String? _apart(Node one, Node other) {
+    while (true) {
+      final read = _files.length;
+      final names = _contested(one, other);
+      final differ = _differ(one, other, names, read);
+      if (differ != null) return differ ? _said(one, names) : null;
+    }
   }
 
-  /// [node] as it is read from the document: in the resource it is in alone.
-  Node _alone(Node node) => Node(
-    node.file,
-    node.pointer,
-    node.value,
-    node.base,
-    _within(const [], (node.file.id, node.base)),
-  );
+  /// What the dynamic scope of [node] says of [names], of all where `null`.
+  static String _said(Node node, Set<String>? names) => [
+    for (final bound in node.scope.bound)
+      if (names == null || names.contains(bound.$1)) bound,
+  ].join(' ');
 
-  /// [found], read as from the document unless it is [rescoped], and then with
-  /// what of its scope says what it reaches: so a schema is not read in a
-  /// scope for each way to it.
-  Located _settled(Located found) {
-    if (!readsScope) return found;
-    final node = found.node;
-    final names = _rebound(node);
-    final settled = names == null
-        ? _alone(node)
-        : Node(node.file, node.pointer, node.value, node.base, [
-            for (final bound in node.scope)
-              if (names.contains(bound.$1)) bound,
-          ]);
-    return Located(settled, found.resource, found.fragment);
-  }
-
-  /// Whether a `$dynamicRef` reached from [one] and from [other], one schema
-  /// in two dynamic scopes, by the same references, reaches two schemas:
-  /// [names] are those of the scopes that can tell.
-  bool _differ(Node one, Node other, Set<String> names) {
-    String scopeOf(Node node) => [
-      for (final bound in node.scope)
-        if (names.contains(bound.$1)) bound,
-    ].join(' ');
+  /// Whether a `$dynamicRef` reached from [one] and from [other] by the same
+  /// references reaches two schemas: [names] are those of the scopes that can
+  /// tell, `null` where that is not known yet. `null` where a file was read
+  /// for it, past the [read] ones, which may tell.
+  bool? _differ(Node one, Node other, Set<String>? names, int read) {
     final seen = <String>{};
     final pending = [(one, other, false)];
     while (pending.isNotEmpty) {
       final (a, b, named) = pending.removeLast();
       final (x, y) = (enter(a), enter(b));
-      final (inX, inY) = (scopeOf(x), scopeOf(y));
+      final (inX, inY) = (_said(x, names), _said(y, names));
       // In one scope, all that it reaches is one.
-      if (inX == inY || !seen.add('${x.key} $inX $inY')) continue;
-      if (x.map?[r'$ref'] case final String ref) {
-        pending.add((_locate(x, ref).node, _locate(y, ref).node, false));
+      if (inX == inY || !seen.add('${x.key} ${y.key} $inX $inY')) continue;
+      for (final keyword in _refKeywords) {
+        final toX = _reachedBy(x, keyword, reading: true);
+        final toY = _reachedBy(y, keyword, reading: true);
+        if (toX?.key != toY?.key) return true;
+        if (toX != null && toY != null) pending.add((toX, toY, false));
       }
-      if (x.map?[r'$dynamicRef'] case final String ref) {
-        final toX = _dynamicReach(x, ref).node;
-        final toY = _dynamicReach(y, ref).node;
-        if (toX.key != toY.key) return true;
-        pending.add((toX, toY, false));
-      }
+      if (_files.length != read) return null;
       for (final (key, names) in _keysIn(x, named)) {
         pending.add((x.child(key), y.child(key), names));
       }
@@ -384,13 +382,32 @@ final class Document._(
     return false;
   }
 
-  /// The names that `$dynamicRef`s in [node], or in what it may reach in its
-  /// scope or from the document, ask for, and several resources on the way
-  /// have: the scope says which of them is reached.
-  Set<String> _contested(Node node) {
+  static const _refKeywords = [r'$ref', r'$dynamicRef'];
+
+  /// What the [keyword] of [node], a `$ref` or a `$dynamicRef`, reaches;
+  /// `null` where there is none, and where it reaches nothing, which is an
+  /// error where it is read, or, unless [reading], a file not read yet.
+  Node? _reachedBy(Node node, String keyword, {required bool reading}) {
+    final ref = node.map?[keyword];
+    if (ref is! String) return null;
+    try {
+      if (!reading) _target(node, ref, reading: false);
+      return keyword == r'$ref'
+          ? locate(node, ref).node
+          : dynamicReach(node, ref).node;
+    } on GenerateError {
+      return null;
+    }
+  }
+
+  /// The names that `$dynamicRef`s in [one] and [other], or in what they may
+  /// reach in their scopes, ask for, and several resources on the way have:
+  /// the scope says which of them is reached. `null` where a reference leads
+  /// to what is not read yet, or to nothing.
+  Set<String>? _contested(Node one, Node other) {
     final owners = <String, Set<Resource>>{};
     final asked = <String>{};
-    final pending = [(node, false)];
+    final pending = [(one, false), (other, false)];
     void join(Resource resource) {
       for (final name in _index.dynamicNamesOf(resource)) {
         if ((owners[name] ??= {}).add(resource) && asked.contains(name)) {
@@ -400,7 +417,7 @@ final class Document._(
     }
 
     join(_document);
-    for (final (_, resource) in node.scope) {
+    for (final (_, resource) in [...one.scope.bound, ...other.scope.bound]) {
       join(resource);
     }
     final seen = <String>{};
@@ -409,13 +426,15 @@ final class Document._(
       final here = enter(next);
       if (!seen.add(here.key)) continue;
       join((here.file.id, here.base));
-      if (here.map?[r'$ref'] case final String ref) {
-        pending.add((_locate(here, ref).node, false));
-      }
-      if (here.map?[r'$dynamicRef'] case final String ref) {
-        final found = _locate(here, ref);
+      for (final keyword in _refKeywords) {
+        final ref = here.map?[keyword];
+        if (ref is! String) continue;
+        if (_reachedBy(here, keyword, reading: false) == null) return null;
+        final found = locate(here, ref);
         pending.add((found.node, false));
-        if (isDynamicAnchor(found) && asked.add(found.fragment)) {
+        if (keyword == r'$dynamicRef' &&
+            isDynamicAnchor(found) &&
+            asked.add(found.fragment)) {
           for (final resource in owners[found.fragment] ?? const <Resource>{}) {
             pending.add((
               _index.dynamicAnchor(resource, found.fragment)!,
@@ -436,11 +455,11 @@ final class Document._(
 
   /// The keys of [node] that hold schemas, or objects or lists of them, each
   /// with whether the keys in its value are names: so they are in [node]
-  /// where it is [named].
+  /// where it is [named]. Not `$defs`, whose schemas only references reach.
   static List<(String, bool)> _keysIn(Node node, bool named) => [
     for (var i = 0; i < (node.list?.length ?? 0); i++) ('$i', false),
     for (final key in node.map?.keys ?? const <String>[])
-      if (named || !dataKeywords.contains(key))
+      if (named || key != r'$defs' && !dataKeywords.contains(key))
         (key, !named && nameKeywords.contains(key)),
   ];
 

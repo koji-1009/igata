@@ -188,8 +188,8 @@ final class Contains(
       (s) =>
           s.file == contains.file &&
           s.base == contains.base &&
-          (!document.readsScope || jsonEquals(s.scope, contains.scope)) &&
-          jsonEquals(s.value, contains.value),
+          jsonEquals(s.value, contains.value) &&
+          document.reachSame(s, contains),
     );
     return same ? true : _itemMark(schemas, contains);
   }

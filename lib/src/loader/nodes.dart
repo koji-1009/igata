@@ -56,19 +56,38 @@ final class SourceFile(
 /// URI, which another file may declare too.
 typedef Resource = (String file, Uri uri);
 
-/// The dynamic scope a schema is read in, as far as a `$dynamicRef` can tell:
-/// the outermost resource that has a `$dynamicAnchor` of each name, sorted by
-/// name. A name the document's own resource has is left out: a `$dynamicRef`
-/// reaches that one whatever the scope is.
-typedef DynamicScope = List<(String name, Resource resource)>;
+/// The dynamic scope a schema is read in, as far as a `$dynamicRef` can tell.
+final class const DynamicScope(
+  /// The outermost resource that has a `$dynamicAnchor` of each name, sorted
+  /// by name. A name the document's own resource has is left out: a
+  /// `$dynamicRef` reaches that one whatever the scope is.
+  final List<(String name, Resource resource)> bound,
+
+  /// The [Node.scopedKey] of a node in it.
+  final String Function(Node node) keyOf,
+) {
+  /// The scope of what is in no resource with a `$dynamicAnchor` but the
+  /// document.
+  static const none = DynamicScope([], _keyOf);
+
+  static String _keyOf(Node node) => node.key;
+
+  @override
+  String toString() => bound.join(' ');
+}
 
 /// A value of the document at a location.
 final class Node {
   /// Creates a node.
-  new(this.file, String pointer, this.value, this.base, [this.scope = const []])
-    : _pointer = pointer,
-      _parent = null,
-      _token = '';
+  new(
+    this.file,
+    String pointer,
+    this.value,
+    this.base, [
+    this.scope = DynamicScope.none,
+  ]) : _pointer = pointer,
+       _parent = null,
+       _token = '';
 
   /// The member [_token] of [_parent].
   new _member(Node parent, this._token, this.value)
@@ -89,6 +108,9 @@ final class Node {
   final Node? _parent;
   final String _token;
 
+  /// The node it was reached from as a member ([child]), or `null`.
+  Node? get parent => _parent;
+
   /// Its value.
   final Object? value;
 
@@ -105,8 +127,9 @@ final class Node {
   /// A key identifying the location (file and pointer).
   String get key => keyOf(file, pointer);
 
-  /// A key identifying the schema: its [key], and the [scope] it is read in.
-  String get scopedKey => scope.isEmpty ? key : '$key ${scope.join(' ')}';
+  /// A key identifying the schema: its [key], and what of the [scope] it is
+  /// read in makes it another than read from the document.
+  String get scopedKey => scope.keyOf(this);
 
   /// The [key] of [pointer] in [file].
   static String keyOf(SourceFile file, String pointer) =>
