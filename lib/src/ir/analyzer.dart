@@ -1692,7 +1692,7 @@ final class Analyzer(
         (refuted != null &&
             speculate(() {
               final rest = restrict(met, refuted);
-              return rest != null && _admitsNone(rest);
+              return rest != null && admitsNone(rest);
             }));
     if (always) {
       // Of values if admits each of, it says nothing more.
@@ -1761,15 +1761,15 @@ final class Analyzer(
     var second = restricted ?? otherwise;
     final unsaid =
         restricted == null &&
-        !_admitsNone(second) &&
+        !admitsNone(second) &&
         !_ifAdmitsNoneOf(node, c, second);
     if (unsaid && (sides.exact || elseNode == null)) return null;
     // Of several kinds, objects are read apart ([_byKind]): told before the
     // ifs in the sides are read, which are read there.
     if (!objectsAlone(met) &&
         !listsMerge(first, second) &&
-        !_admitsNone(first) &&
-        !_admitsNone(second) &&
+        !admitsNone(first) &&
+        !admitsNone(second) &&
         (apart ||
             restricted == null ||
             _byProperty(first, second, refuted!) == null)) {
@@ -1787,8 +1787,8 @@ final class Analyzer(
       second = _evaluated(second);
     }
     second = _declaring(second, [ifNode]);
-    if (_admitsNone(first)) return second.copyWith(doc: met.doc);
-    if (_admitsNone(second)) return first.copyWith(doc: met.doc);
+    if (admitsNone(first)) return second.copyWith(doc: met.doc);
+    if (admitsNone(second)) return first.copyWith(doc: met.doc);
     final lists = listsMerge(first, second);
     if (!lists &&
         !(objectsAlone(met) && objectsAlone(first) && objectsAlone(second))) {
@@ -1855,8 +1855,8 @@ final class Analyzer(
     }
     final key = keys.present.single;
     if (keys.values.length != 1 || !keys.values.containsKey(key)) return null;
-    if (_admitsNone(second)) return first;
-    if (_admitsNone(first)) return second;
+    if (admitsNone(second)) return first;
+    if (admitsNone(first)) return second;
     return _oneShape(first, second, key);
   }
 
@@ -2009,7 +2009,7 @@ final class Analyzer(
     final ifNode = c.child('if');
     return met.effectiveKinds & ~Kind.object & _listing.kindsAtMost(ifNode) ==
             0 &&
-        speculate(() => _admitsNone(meet(node, [met, analyze(ifNode)])));
+        speculate(() => admitsNone(meet(node, [met, analyze(ifNode)])));
   }
 
   /// Whether [first], the values an `if` admits, are apart from those it does
@@ -2017,34 +2017,58 @@ final class Analyzer(
   /// are on both sides.
   bool _apartOf(Info first, ValueSet refuted) {
     final both = restrict(first, refuted);
-    return both != null && _admitsNone(both);
+    return both != null && admitsNone(both);
   }
 
   /// Whether [info] admits no value, as far as its keywords tell: it is no
-  /// kind, or objects only, and a key they require admits no value.
-  bool _admitsNone(Info info) {
-    if (info.isNever) return true;
-    final object = info.object;
-    if (object == null ||
-        info.union != null ||
-        info.effectiveKinds != Kind.object) {
-      return false;
+  /// kind; it is a union, each member of which admits none; or it is objects
+  /// only, and a key they require, but one that [omits] says is not there,
+  /// admits none. Without [omits], as while schemas are read, the value of a
+  /// key is only asked whether it is of no kind: one read further may reach a
+  /// schema being read, and what is told would depend on which is read first.
+  bool admitsNone(
+    Info info, {
+    bool Function(ObjectFacet object, String key, Info value)? omits,
+  }) {
+    // Whether each value read on the way admits none, by its schema: one
+    // reached again inside itself may admit one.
+    final known = <String, bool>{};
+    late final bool Function(ObjectFacet object) keysNone;
+    bool none(Info info) {
+      if (info.isNever) return true;
+      if (info.union case final union?) {
+        return union.variants.every((v) => none(v.info));
+      }
+      final object = info.object;
+      return object != null &&
+          info.effectiveKinds == Kind.object &&
+          info.literals == null &&
+          keysNone(object);
     }
-    return _keysAdmitNone(object);
+
+    keysNone = (object) => object.required.any((key) {
+      final property = object.properties[key];
+      if (property == null) return false;
+      final value = _readNow(() => propertyInfo(property));
+      if (value == null) return false;
+      if (omits == null) return value.isNever;
+      if (omits(object, key, value)) return false;
+      final id = identity(value);
+      if (known[id] case final known?) return known;
+      known[id] = false;
+      return known[id] = none(value);
+    });
+    return none(info);
   }
 
   /// Whether [object] admits no object, as far as its keys tell: a key it
   /// requires admits no value (one that cannot be read yet may admit one).
-  bool _keysAdmitNone(ObjectFacet object) {
-    for (final key in object.required) {
-      final property = object.properties[key];
-      if (property != null &&
-          (_readNow(() => propertyInfo(property))?.isNever ?? false)) {
-        return true;
-      }
-    }
-    return false;
-  }
+  bool _keysAdmitNone(ObjectFacet object) => object.required.any((key) {
+    final property = object.properties[key];
+    if (property == null) return false;
+    final value = _readNow(() => propertyInfo(property));
+    return value != null && value.isNever;
+  });
 
   // `not`: the values it leaves where a Dart type says them, the values it
   // lists left out, and the `not` a schema ignores alone ([_ignoredNots])
@@ -2896,11 +2920,12 @@ final class Analyzer(
             if (!_ofOthers(a, b))
               Variant(
                 a.member,
-                meet(a.member, [a.info, b.info]),
+                meet(a.member, [_apartFrom(a.info, b), _apartFrom(b.info, a)]),
+                keys: a.keys,
                 metWith: [
                   ...a.metWith,
                   for (final m in b.members)
-                    if (!a.members.any((n) => n.key == m.key)) m,
+                    if (!a.members.any((n) => n.$1.key == m.$1.key)) m,
                 ],
               ),
       ];
@@ -2980,16 +3005,39 @@ final class Analyzer(
   bool _ofOthers(Variant a, Variant b) {
     String scope(Node node) => cacheKey(node).substring(node.key.length);
     return a.members.any((m) {
-      final place = memberPlace(m);
+      final place = memberPlace(m.$1);
       return place != null &&
           b.members.any((n) {
-            final other = memberPlace(n);
+            final other = memberPlace(n.$1);
             return other != null &&
                 other.list == place.list &&
                 other.position != place.position &&
-                scope(m) == scope(n);
+                scope(m.$1) == scope(n.$1);
           });
     });
+  }
+
+  /// [info], which is met with [v], without the members of a union in it that
+  /// are others of the union [v] is of a member of ([_ofOthers]).
+  Info _apartFrom(Info info, Variant v) {
+    final union = info.union;
+    if (union == null) return info;
+    var same = true;
+    final left = <Variant>[];
+    for (final x in union.variants) {
+      final apart = _ofOthers(x, v) ? never(x.info) : _apartFrom(x.info, v);
+      same = same && identical(apart, x.info);
+      if (!apart.isNever) left.add(x.admitting(apart));
+    }
+    if (same) return info;
+    return partsLeft(
+      info.node,
+      info,
+      left,
+      union.exactlyOne,
+      union.discriminator,
+      passes: union.passes,
+    );
   }
 
   /// Whether [member], a union's written in the schema, is met with the

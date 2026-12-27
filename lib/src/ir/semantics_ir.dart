@@ -71,11 +71,12 @@ final class Variant(
   /// `Lowering`).
   final MemberKeys? keys,
 
-  /// Of unions met, the others' members it meets [member] with.
-  final List<Node> metWith = const [],
+  /// Of unions met, the others' members it meets [member] with, each with
+  /// its keys, as [keys] are of [member].
+  final List<(Node, MemberKeys?)> metWith = const [],
 }) {
-  /// [member] and those it is met with.
-  List<Node> get members => [member, ...metWith];
+  /// The members it is of, of each union met, with their keys.
+  List<(Node, MemberKeys?)> get members => [(member, keys), ...metWith];
 
   /// The same member, where it admits [info].
   Variant admitting(Info info) =>
