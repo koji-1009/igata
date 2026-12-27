@@ -1,7 +1,25 @@
 {
   "openapi": "3.1.0",
-  "paths": {},
+  "paths": {
+    "/orders": {
+      "get": {
+        "operationId": "listOrders",
+        "parameters": [{ "$ref": "#/components/parameters/Sort" }],
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "/customers": {
+      "get": {
+        "operationId": "listCustomers",
+        "parameters": [{ "$ref": "#/components/parameters/Sort" }],
+        "responses": { "204": { "description": "ok" } }
+      }
+    }
+  },
   "components": {
+    "parameters": {
+      "Sort": { "name": "sort", "in": "query", "schema": { "enum": ["asc", "desc"] } }
+    },
     "schemas": {
       "Order": {
         "description": "A $ref to a schema inside a later component: that component is declared first, and the schema is the class made in it, named where it is.",
@@ -10,7 +28,15 @@
       },
       "Customer": {
         "type": "object",
-        "properties": { "address": { "type": "object", "properties": { "city": { "type": "string" } } } }
+        "properties": {
+          "address": { "type": "object", "properties": { "city": { "type": "string" } } },
+          "tier": { "enum": ["gold", "basic"] }
+        }
+      },
+      "Guest": {
+        "description": "A property that states more of it makes another schema.",
+        "allOf": [{ "$ref": "#/components/schemas/Customer" }],
+        "properties": { "tier": { "description": "The tier shown." }, "nick": { "type": "string" } }
       },
       "Vip": {
         "description": "allOf brings in a component's property: its schema is the class made there.",
@@ -21,7 +47,8 @@
         "type": "object",
         "properties": {
           "id": { "type": "string", "readOnly": true },
-          "owner": { "type": "object", "properties": { "name": { "type": "string" } } }
+          "owner": { "type": "object", "properties": { "name": { "type": "string" } } },
+          "state": { "enum": ["open", "closed"] }
         }
       }
     }

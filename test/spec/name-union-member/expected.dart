@@ -61,17 +61,12 @@ class AccountSettingsCover {
 class AccountInput {
   AccountSettingsTheme? theme;
   AccountSettingsThemeOrString? font;
-  AccountInputMode? mode;
+  AccountMode? mode;
   AccountCover? cover;
   AccountFrameInput? frame;
   Look? look;
   History? history;
   AccountSettingsCover? print;
-}
-
-enum AccountInputMode {
-  light('light'),
-  dark('dark'),
 }
 
 class AccountFrameInput {
@@ -255,12 +250,7 @@ enum TurnItem1 {
   right('right'),
 }
 
-class TurnInput(TurnInputItem1 item1, RobotInput item2);
-
-enum TurnInputItem1 {
-  left('left'),
-  right('right'),
-}
+class TurnInput(TurnItem1 item1, RobotInput item2);
 
 class Parcel {
   int? weight;

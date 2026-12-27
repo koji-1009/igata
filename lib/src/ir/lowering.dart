@@ -720,7 +720,11 @@ final class Lowering {
     final v = view == View.write && differs(node) ? View.write : View.read;
     final cached = analyzer.cacheKey(_document.enter(node));
     final key = '$cached|${v.name}';
-    if (!_apart && !_slots.containsKey(key)) _lowerOwner(node, v);
+    if (!_apart && !_slots.containsKey(key)) {
+      _lowerOwner(node, v);
+      // The read view has no `writeOnly` property.
+      if (v != view && !_slots.containsKey(key)) _lowerOwner(node, view);
+    }
     final known = _slots[key];
     if (known != null) {
       if (view == View.read) known.inRead ??= hint;
@@ -792,7 +796,10 @@ final class Lowering {
       return nullableAs(type, info.admitsNull);
     }
     if (slot == null &&
-        (info.object != null || info.array != null || info.union != null)) {
+        (info.object != null ||
+            info.array != null ||
+            info.union != null ||
+            info.literals != null)) {
       return _guarded(info, view, hint);
     }
     if (info.union != null) return _union(info, view, hint, slot);
