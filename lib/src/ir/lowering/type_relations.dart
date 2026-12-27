@@ -34,6 +34,17 @@ bool holdsOpen(Decl decl) => _reached(
   implemented: false,
 ).any((d) => d is AliasDecl ? !d.settled : d.open);
 
+/// The typedefs of lists and maps that the values of [types] are of or hold
+/// and that [around] says are of the schemas a union is inside. (One of a
+/// declaration names that, whatever it holds.)
+Set<AliasDecl> aliasesAround(
+  Iterable<DartType> types,
+  bool Function(AliasDecl alias) around,
+) => {
+  for (final d in _reached(const [], types, implemented: false))
+    if (d is AliasDecl && d.settled && d.target is! RefType && around(d)) d,
+};
+
 /// The declarations [roots] and the types [used] reach, as they are found:
 /// what their values hold and, where [implemented], the unions they are
 /// variants of.
@@ -78,7 +89,7 @@ Iterable<Decl> _reached(
         }
         if (implemented) queue.addAll(decl.unions);
       case AliasDecl():
-        visit(decl.target);
+        if (decl.settled) visit(decl.target);
       case HolderDecl():
         visit(decl.value);
       case TupleDecl():
@@ -111,10 +122,16 @@ DartType constantType(Object? value) => switch (value) {
 /// Whether [a] and [b] are one Dart type: a typedef as the type it names,
 /// declarations alike member for member and variant for variant (their
 /// names aside). [assumed] holds the declarations taken to be alike while
-/// they are compared: compared again inside themselves, they are.
-bool sameType(DartType a, DartType b, Set<(Decl, Decl)> assumed) {
-  final x = unaliased(a);
-  final y = unaliased(b);
+/// they are compared: compared again inside themselves, they are. Those of
+/// [apart] are types of their own.
+bool sameType(
+  DartType a,
+  DartType b,
+  Set<(Decl, Decl)> assumed, [
+  Set<AliasDecl> apart = const {},
+]) {
+  final x = unaliased(a, apart);
+  final y = unaliased(b, apart);
   if (x.nullable != y.nullable) return false;
   return switch ((x, y)) {
     (AnyType(), AnyType()) ||
@@ -125,26 +142,37 @@ bool sameType(DartType a, DartType b, Set<(Decl, Decl)> assumed) {
     (
       MapType(value: final p),
       MapType(value: final q),
-    ) => sameType(p, q, assumed),
-    (RefType(decl: final p), RefType(decl: final q)) => sameDecl(p, q, assumed),
+    ) => sameType(p, q, assumed, apart),
+    (RefType(decl: final p), RefType(decl: final q)) => sameDecl(
+      p,
+      q,
+      assumed,
+      apart,
+    ),
     _ => false,
   };
 }
 
-bool _sameTypes(List<DartType> a, List<DartType> b, Set<(Decl, Decl)> assumed) {
+bool _sameTypes(
+  List<DartType> a,
+  List<DartType> b,
+  Set<(Decl, Decl)> assumed,
+  Set<AliasDecl> apart,
+) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
-    if (!sameType(a[i], b[i], assumed)) return false;
+    if (!sameType(a[i], b[i], assumed, apart)) return false;
   }
   return true;
 }
 
-/// [type], a typedef as the type it names, where that is known.
-DartType unaliased(DartType type) {
+/// [type], a typedef as the type it names, where that is known, but one of
+/// [apart].
+DartType unaliased(DartType type, [Set<AliasDecl> apart = const {}]) {
   var t = type;
   while (true) {
     if (t case RefType(decl: final AliasDecl alias, :final nullable)
-        when alias.settled) {
+        when alias.settled && !apart.contains(alias)) {
       t = nullable ? alias.target.asNullable : alias.target.nonNull;
     } else {
       return t;
@@ -152,23 +180,29 @@ DartType unaliased(DartType type) {
   }
 }
 
-/// [type], each typedef as the type it names, where that is known: also
-/// those of a list's items and a map's values.
-DartType spelledOut(DartType type) => switch (unaliased(type)) {
-  ListType(:final item, :final nullable) => ListType(
-    spelledOut(item),
-    nullable: nullable,
-  ),
-  MapType(:final value, :final nullable) => MapType(
-    spelledOut(value),
-    nullable: nullable,
-  ),
-  final other => other,
-};
+/// [type], each typedef as the type it names, where that is known, but those
+/// of [apart]: also those of a list's items and a map's values.
+DartType spelledOut(DartType type, [Set<AliasDecl> apart = const {}]) =>
+    switch (unaliased(type, apart)) {
+      ListType(:final item, :final nullable) => ListType(
+        spelledOut(item, apart),
+        nullable: nullable,
+      ),
+      MapType(:final value, :final nullable) => MapType(
+        spelledOut(value, apart),
+        nullable: nullable,
+      ),
+      final other => other,
+    };
 
 /// Whether [a] and [b] are alike, as [sameType] says: no two are while one
 /// is [Decl.open].
-bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
+bool sameDecl(
+  Decl a,
+  Decl b,
+  Set<(Decl, Decl)> assumed, [
+  Set<AliasDecl> apart = const {},
+]) {
   if (identical(a, b)) return true;
   if (a.open || b.open) return false;
   if (!assumed.add((a, b))) return true;
@@ -178,7 +212,7 @@ bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
         return false;
       }
       final (x, y) = (p.additional, q.additional);
-      if (x == null || y == null ? x != y : !sameType(x, y, assumed)) {
+      if (x == null || y == null ? x != y : !sameType(x, y, assumed, apart)) {
         return false;
       }
       for (var i = 0; i < p.fields.length; i++) {
@@ -189,7 +223,7 @@ bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
             f.presence != g.presence ||
             f.hasConstant != g.hasConstant ||
             !jsonEquals(f.constant, g.constant) ||
-            !sameType(f.type, g.type, assumed)) {
+            !sameType(f.type, g.type, assumed, apart)) {
           return false;
         }
       }
@@ -218,25 +252,28 @@ bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
             !_sameShape(v.shape, w.shape) ||
             !jsonEquals(v.discriminatorValues, w.discriminatorValues) ||
             v.discriminatorDefault != w.discriminatorDefault ||
-            !sameType(v.type, w.type, assumed)) {
+            !sameType(v.type, w.type, assumed, apart)) {
           return false;
         }
       }
       return true;
     case (final TupleDecl p, final TupleDecl q):
-      return _sameTypes(p.items, q.items, assumed);
+      return _sameTypes(p.items, q.items, assumed, apart);
     default:
       return false;
   }
 }
 
 /// Whether classes [a] and [b], two, are the same but for their names: the
-/// same fields of the same types (typedefs as the types they name), other
-/// values, and keys decoding checks. Neither is [Decl.open].
-bool sameClass(ClassDecl a, ClassDecl b) {
+/// same fields of the same types (typedefs as the types they name, but those
+/// of [apart]), other values, and keys decoding checks. Neither is
+/// [Decl.open].
+bool sameClass(ClassDecl a, ClassDecl b, Set<AliasDecl> apart) {
+  bool same(DartType x, DartType y) =>
+      spelledOut(x, apart) == spelledOut(y, apart);
   final (x, y) = (a.additional, b.additional);
   if (a.fields.length != b.fields.length ||
-      (x == null || y == null ? x != y : spelledOut(x) != spelledOut(y))) {
+      (x == null || y == null ? x != y : !same(x, y))) {
     return false;
   }
   for (var i = 0; i < a.fields.length; i++) {
@@ -244,7 +281,7 @@ bool sameClass(ClassDecl a, ClassDecl b) {
     final g = b.fields[i];
     if (f.json != g.json ||
         f.name != g.name ||
-        spelledOut(f.type) != spelledOut(g.type) ||
+        !same(f.type, g.type) ||
         f.presence != g.presence ||
         f.hasConstant != g.hasConstant ||
         !jsonEquals(f.constant, g.constant)) {
@@ -293,8 +330,12 @@ bool subsumes(DartType a, DartType b) => switch ((a, b)) {
 /// field for field: the keys [a] requires, fixes, admits and leaves out
 /// are so in [b] ([DecodeShape.within]), [a] has a field for each of
 /// [b]'s, and each key [b] admits has a value [a] admits there
-/// ([admitsAll]). Neither is [Decl.open].
-bool classAdmitsAll(ClassDecl a, ClassDecl b) {
+/// ([admitsAll], with [apart]). Neither is [Decl.open].
+bool classAdmitsAll(
+  ClassDecl a,
+  ClassDecl b, [
+  Set<AliasDecl> apart = const {},
+]) {
   if (!b.shape.within(a.shape)) return false;
   if (!b.fields.every((g) => a.fields.any((f) => f.json == g.json))) {
     return false;
@@ -305,14 +346,15 @@ bool classAdmitsAll(ClassDecl a, ClassDecl b) {
   for (final f in a.fields) {
     final g = b.fields.where((g) => g.json == f.json).firstOrNull;
     if (g != null) {
-      if (!admitsAll(f.type, g.type)) return false;
+      if (!admitsAll(f.type, g.type, apart)) return false;
     } else if (!b.shape.forbidden.contains(f.json) &&
         (bAllowed == null || bAllowed.contains(f.json)) &&
-        (bOthers == null || !admitsAll(f.type, bOthers))) {
+        (bOthers == null || !admitsAll(f.type, bOthers, apart))) {
       return false;
     }
   }
-  return bOthers == null || admitsAll(a.additional ?? const AnyType(), bOthers);
+  return bOthers == null ||
+      admitsAll(a.additional ?? const AnyType(), bOthers, apart);
 }
 
 /// Has [a], the class made for a union's member, and its fields note only
@@ -433,11 +475,12 @@ bool reaches(DartType type, AliasDecl alias) => switch (type) {
 /// same type (a typedef as the type it names), `num` of `int` and
 /// `double`, a primitive type of an enum's values of its kind, a union of
 /// a member's (a typedef made for a union being lowered of a member's
-/// lowered so far: [loweredSoFar]), a list of a list's items.
-bool admitsAll(DartType a, DartType b) {
+/// lowered so far: [loweredSoFar]), a list of a list's items. The typedefs
+/// of [apart] are types of their own.
+bool admitsAll(DartType a, DartType b, [Set<AliasDecl> apart = const {}]) {
   if (a == b) return true;
   if (b.nullable && !a.nullable) return false;
-  final (x, y) = (spelledOut(a).nonNull, spelledOut(b).nonNull);
+  final (x, y) = (spelledOut(a, apart).nonNull, spelledOut(b, apart).nonNull);
   if (x == y) return true;
   return switch ((x, y)) {
     (AnyType(), _) || (_, NeverType()) => true,
@@ -445,12 +488,16 @@ bool admitsAll(DartType a, DartType b) {
       true,
     (PrimType(:final prim), RefType(decl: EnumDecl(:final values))) =>
       values.every((v) => _ofPrim(prim, v.json)),
-    (ListType(item: final p), ListType(item: final q)) => admitsAll(p, q),
+    (ListType(item: final p), ListType(item: final q)) => admitsAll(
+      p,
+      q,
+      apart,
+    ),
     (RefType(decl: final UnionDecl u), _) => u.variants.any(
-      (v) => admitsAll(v.type, y),
+      (v) => admitsAll(v.type, y, apart),
     ),
     (RefType(decl: final AliasDecl a), _) => (loweredSoFar[a] ?? const []).any(
-      (m) => admitsAll(m.$2, y),
+      (m) => admitsAll(m.$2, y, apart),
     ),
     _ => false,
   };

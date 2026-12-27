@@ -238,6 +238,9 @@ final class Lowering {
   /// that has no name of its own.
   final Map<Decl, (String, View)> _madeFor = Map.identity();
 
+  /// The schema each typedef is of, once its type is known.
+  final Map<Decl, Node> _typedefOf = Map.identity();
+
   /// What [_hinted] was for each union (its schema's key), once its members
   /// were lowered, in each view it was.
   final Map<String, Set<Decl>> _madeIn = {};
@@ -500,8 +503,16 @@ final class Lowering {
     if (namedName == null && !_apart && !_slots.containsKey(key)) {
       _lowerOwner(target, v);
     }
-    final known = _slots[key];
     final analyzed = analyzer.analyze(target);
+    // A named schema that is another is lowered after that one, which may
+    // refer to it: its type is known there then.
+    if (analyzed.alias case final alias?
+        when namedName != null &&
+            _names.containsKey(alias.key) &&
+            !_slots.containsKey(key)) {
+      _viaTarget(alias, v, hint);
+    }
+    final known = _slots[key];
     final doc = _docs[target.key];
     final info = doc == null
         ? analyzed
@@ -560,7 +571,7 @@ final class Lowering {
     Node target,
     View view,
   ) {
-    final settled = _settle(slot, info, type, target.at);
+    final settled = _settle(slot, info, type, target);
     final made = _hinted;
     _hinted = slot.hinted;
     final decl = slot.decl;
@@ -647,8 +658,8 @@ final class Lowering {
   /// Records [type], what [info] lowered through [slot] is, as the slot's
   /// type: the typedef made for it where there is one, or the class that
   /// holds its value where that typedef would refer to itself, before the
-  /// types made inside it.
-  DartType _settle(_Slot slot, Info info, DartType type, String at) {
+  /// types made inside it. A typedef is of the schema at [node].
+  DartType _settle(_Slot slot, Info info, DartType type, Node node) {
     final decl = slot.decl;
     if (decl is AliasDecl && reaches(type, decl)) {
       final holder = HolderDecl(
@@ -663,6 +674,7 @@ final class Lowering {
       slot.type = RefType(holder, nullable: type.nullable);
     } else if (decl is AliasDecl) {
       decl.target = type;
+      _typedefOf[decl] = node;
       if (!decls.contains(decl)) _declare(decl);
       slot.type = RefType(decl, nullable: type.nullable);
     } else if (decl != null) {
@@ -672,7 +684,8 @@ final class Lowering {
       final doc = type is NeverType
           ? info.noted.withConstraints(const {})
           : info.noted;
-      final alias = AliasDecl(slot.name, doc, at)..target = type;
+      final alias = AliasDecl(slot.name, doc, node.at)..target = type;
+      _typedefOf[alias] = node;
       slot.decl = alias;
       _declare(alias);
       slot.type = RefType(alias, nullable: type.nullable);
@@ -741,7 +754,7 @@ final class Lowering {
       _openMeets[byMeets] = slot;
     }
     try {
-      return _settle(slot, info, _lower(info, view, hint, slot), info.node.at);
+      return _settle(slot, info, _lower(info, view, hint, slot), info.node);
     } finally {
       if (meets == null) {
         open.remove(origin);
@@ -795,7 +808,7 @@ final class Lowering {
           ..depth = _classes.length
           ..position = decls.length;
     _slots[key] = slot;
-    final type = _settle(slot, info, _lower(info, v, name, slot), node.at);
+    final type = _settle(slot, info, _lower(info, v, name, slot), node);
     if (slot.decl case final decl?) _madeFor[decl] = (node.key, v);
     return type;
   }
@@ -1708,8 +1721,14 @@ final class Lowering {
     bool own(Decl decl) =>
         madeIn.contains(decl) ||
         (_madeFor[decl]?.$1.startsWith('${info.node.key}/') ?? false);
-    // Each member with its type, typedefs as the types they name.
-    final plain = [for (final (v, t) in lowered) (v, spelledOut(t))];
+    // Each member with its type, typedefs as the types they name, but those
+    // of the schemas the union is inside: what they name is known or not by
+    // which of the two is lowered first, so that their schemas tell which
+    // those are.
+    final apart = aliasesAround([
+      for (final (_, t) in lowered) t,
+    ], (alias) => analyzer.reaches(_typedefOf[alias]!, info.node));
+    final plain = [for (final (v, t) in lowered) (v, spelledOut(t, apart))];
     final referredTo = [
       for (final (_, t) in plain)
         if (t case RefType(:final decl) when !own(decl)) decl,
@@ -1723,9 +1742,9 @@ final class Lowering {
     // The class or tuple [decl], a member's, lowered apart ([_whole]): that
     // member's type or, where a union the member refers to is not that class
     // there, as it was reached inside the class, the class made there for its
-    // schema.
-    final wholes = <Decl, Decl?>{};
-    Decl? whole(Decl decl) => wholes.putIfAbsent(
+    // schema. With it, the typedefs [apart] in it.
+    final wholes = <Decl, (Decl, Set<AliasDecl>)?>{};
+    (Decl, Set<AliasDecl>)? whole(Decl decl) => wholes.putIfAbsent(
       decl,
       () => analyzer.speculate(() {
         final (v, _) = plain.firstWhere((p) => p.$2 == RefType(decl));
@@ -1733,31 +1752,41 @@ final class Lowering {
         // be typed while that is half made there.
         _whole._inline(info, view, hint);
         final type = unaliased(_whole._inline(v.info, view, hint));
-        return [
+        final made = [
           if (type case RefType(:final decl)) decl,
           for (final MapEntry(:key, value: slot) in _slots.entries)
             if (slot.decl == decl) ?_whole._slots[key]?.decl,
-        ].where((d) => d is ClassDecl || d is TupleDecl).firstOrNull;
+        ].where((d) => d is ClassDecl || d is TupleDecl);
+        bool around(AliasDecl alias) =>
+            analyzer.reaches(_whole._typedefOf[alias]!, info.node);
+        return made
+            .map((d) => (d, aliasesAround([RefType(d)], around)))
+            .firstOrNull;
       }),
     );
-    // The classes or tuples [a] and [b] of two members as they are compared:
-    // where one is half made, both as they are once whole. `null` where they
-    // are not.
-    (D, D)? comparable<D extends Decl>(D a, D b) {
+    // The classes or tuples [a] and [b] of two members as they are compared,
+    // with the typedefs [apart] in them: where one is half made, both as they
+    // are once whole. `null` where they are not.
+    (D, D, Set<AliasDecl>)? comparable<D extends Decl>(D a, D b) {
       if (_comparing || !half(a) && !half(b)) {
-        return a.open || b.open ? null : (a, b);
+        return a.open || b.open ? null : (a, b, apart);
       }
-      return [if ((whole(a), whole(b)) case (final D x, final D y)) (x, y)]
-          .firstOrNull;
+      return [
+        if ((whole(a), whole(b)) case (
+          (final D x, final inX),
+          (final D y, final inY),
+        ))
+          (x, y, {...inX, ...inY}),
+      ].firstOrNull;
     }
 
     bool admits(ClassDecl a, ClassDecl b) =>
-        [?comparable(a, b)].any((p) => classAdmitsAll(p.$1, p.$2));
+        [?comparable(a, b)].any((p) => classAdmitsAll(p.$1, p.$2, p.$3));
     bool sameClasses(ClassDecl a, ClassDecl b) =>
-        [?comparable(a, b)].any((p) => sameClass(p.$1, p.$2));
+        [?comparable(a, b)].any((p) => sameClass(p.$1, p.$2, p.$3));
     // The tuple [b] as it is compared, where it is [a], item for item.
     TupleDecl? alike(TupleDecl a, TupleDecl b) => switch (comparable(a, b)) {
-      (final x, final y) when sameDecl(x, y, {}) => y,
+      (final x, final y, final apart) when sameDecl(x, y, {}, apart) => y,
       _ => null,
     };
     // Values of a kind another member admits whole are that member's.
@@ -1781,7 +1810,7 @@ final class Lowering {
       if (t is NeverType) continue;
       final written = lowered[i].$2;
       // Typedefs of one type are that type.
-      final same = kept.indexWhere((k) => spelledOut(k.$2) == t);
+      final same = kept.indexWhere((k) => spelledOut(k.$2, apart) == t);
       if (same >= 0) {
         if (kept[same].$2 != written) {
           kept[same] = (kept[same].$1, t);
@@ -1814,8 +1843,8 @@ final class Lowering {
             (o) =>
                 o.$2 is ListType &&
                 o.$2 != t &&
-                !admitsAll(t, o.$2) &&
-                admitsAll(o.$2, t),
+                !admitsAll(t, o.$2, apart) &&
+                admitsAll(o.$2, t, apart),
           )) {
         continue;
       }
@@ -1866,7 +1895,7 @@ final class Lowering {
               other,
               own,
               (key) => _valueAt(v.info, key).noted,
-              admits,
+              (a, b) => half(b) ? admits(a, b) : classAdmitsAll(a, b),
               alike,
             );
           }
@@ -1928,7 +1957,7 @@ final class Lowering {
       for (final (_, t) in kept)
         if (t is PrimType) t.prim,
     ];
-    final apart =
+    final kindsApart =
         prims.length == kept.length &&
         prims.toSet().length == prims.length &&
         prims
@@ -1939,12 +1968,12 @@ final class Lowering {
                 .length <=
             1;
     // Shared, such a union is one of them.
-    if (structural && apart) exactlyOne = true;
+    if (structural && kindsApart) exactlyOne = true;
     final members = [for (final (_, t) in kept) t];
     final key = !structural
         ? null
         : _Shared(
-            apart
+            kindsApart
                 ? [
                     for (final p in Prim.values)
                       if (prims.contains(p)) PrimType(p),
@@ -1991,7 +2020,7 @@ final class Lowering {
       for (final (v, t) in plain) {
         if (kept.any((k) => identical(k.$1, v))) continue;
         final holder = kept.indexWhere(
-          (k) => holdsObjects(spelledOut(k.$2), t, admits),
+          (k) => holdsObjects(spelledOut(k.$2, apart), t, admits),
         );
         if (holder >= 0) membersOf[holder].add(v);
       }

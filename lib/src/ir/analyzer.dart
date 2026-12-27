@@ -203,6 +203,9 @@ final class Analyzer(
     }
   }
 
+  /// Whether the schema at [from] reaches the one at [to] ([References]).
+  bool reaches(Node from, Node to) => _references.reaches(from, to);
+
   /// Where a schema is read: the schemas being read, which it cannot read, and
   /// what is being compared and met. What was read before it can matter too,
   /// where schemas refer to each other; that is not told apart.

@@ -1,0 +1,59 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Tree": { "type": "array", "items": { "$ref": "#/components/schemas/Node" } },
+      "Node": {
+        "anyOf": [
+          { "type": "string" },
+          { "$ref": "#/components/schemas/Tree" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Node" } }
+        ]
+      },
+      "Vertex": {
+        "anyOf": [
+          { "type": "string" },
+          { "$ref": "#/components/schemas/Wood" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Vertex" } }
+        ]
+      },
+      "Wood": { "type": "array", "items": { "$ref": "#/components/schemas/Vertex" } },
+      "Box": {
+        "anyOf": [
+          { "type": "object", "properties": { "in": { "$ref": "#/components/schemas/Boxes" } } },
+          {
+            "type": "object",
+            "properties": { "in": { "type": "array", "items": { "$ref": "#/components/schemas/Box" } } }
+          }
+        ]
+      },
+      "Boxes": { "type": "array", "items": { "$ref": "#/components/schemas/Box" } },
+      "Order": {
+        "type": "object",
+        "properties": { "buyer": { "$ref": "#/components/schemas/Shop/properties/name" } }
+      },
+      "Orders": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } },
+      "Shop": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "recent": { "anyOf": [{ "$ref": "#/components/schemas/Orders" }, { "type": "array" }, { "type": "string" }] }
+        }
+      },
+      "Boss": { "$ref": "#/components/schemas/Person" },
+      "Person": {
+        "type": "object",
+        "properties": {
+          "head": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/Boss" },
+              { "$ref": "#/components/schemas/Person" },
+              { "type": "string" }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
