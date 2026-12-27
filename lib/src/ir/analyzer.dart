@@ -178,9 +178,7 @@ final class Analyzer(
         for (final c in _ignoredBy(entered).nots) 'not ${c.key}': c,
         ..._ifsIgnoredBy(entered),
       }.entries) {
-        if (_within(c, entered) && _decidesEach(ignored, c, info)) {
-          _unwarn(ignored, c);
-        }
+        if (_decidesEach(ignored, c, info)) _unwarn(ignored, c, [entered]);
       }
       _unwarnUnevaluated(entered, info);
       _keep(key, info);
@@ -211,7 +209,7 @@ final class Analyzer(
       final at = childAt(node, key);
       for (final d in [..._diagnostics.warnings]) {
         if (d.at == at && d.message.startsWith('$key is ignored')) {
-          _diagnostics.retract(at, d.message);
+          _diagnostics.retract(at, d.message, (_) => true);
         }
       }
     }
@@ -394,21 +392,26 @@ final class Analyzer(
     // That schema's own type.
     if (parts.length == 1) {
       for (final c in nots) {
-        _settleIgnored('not ${c.key}', c, applied: false);
+        _settleIgnored('not ${c.key}', c, schemas, applied: false);
       }
       for (final MapEntry(:key, value: c) in partly.entries) {
-        _settleIgnored(key, c, applied: false);
+        _settleIgnored(key, c, schemas, applied: false);
       }
       return;
     }
+    final entered = [for (final s in schemas) document.enter(s)];
     // Not one that a reference among them reaches.
-    bool stated(Node c) => schemas.any((s) => _within(c, document.enter(s)));
+    bool stated(Node c) => entered.any((s) => _within(c, s));
     final met = meet(node, parts);
     _withIgnored(schemas, met, (c, applied) {
-      if (stated(c)) _settleIgnored('not ${c.key}', c, applied: applied);
+      if (stated(c)) {
+        _settleIgnored('not ${c.key}', c, entered, applied: applied);
+      }
     });
     for (final MapEntry(:key, value: c) in partly.entries) {
-      if (stated(c)) _settleIgnored(key, c, applied: _decidesEach(key, c, met));
+      if (stated(c)) {
+        _settleIgnored(key, c, entered, applied: _decidesEach(key, c, met));
+      }
     }
   }
 
@@ -529,23 +532,45 @@ final class Analyzer(
     });
   }
 
-  /// Takes back the warnings of those of [alone] in the schema at [node]
+  /// Takes back the warnings of those of [alone] of the schema at [node]
   /// that are not among [still]: no value it admits is left to them.
   void _unsay(Node node, Map<String, Node> alone, Map<String, Node> still) {
     for (final MapEntry(:key, value: c) in alone.entries) {
-      if (still.containsKey(key) || !_within(c, node)) continue;
-      _unwarn(key, c);
+      if (!still.containsKey(key)) _unwarn(key, c, [node]);
+    }
+  }
+
+  /// The warnings of the `not` or `if` of the schema at [c], which is read,
+  /// known by [key] ([Ignored]).
+  List<Diagnostic> _warnings(String key, Node c) => key.startsWith('not ')
+      ? _ignoredBy(c).ownNot
+      : [
+          Diagnostic(
+            childAt(c, 'if'),
+            key.startsWith('else ') ? elseForEveryValue : conditionalIgnored,
+          ),
+        ];
+
+  /// Warns that the type of the schema at [node] ignores the `not` or `if` of
+  /// the schema at [c], known by [key] ([Ignored]), wherever that is.
+  void _stillIgnored(String key, Node c, Node node) {
+    for (final d in _warnings(key, c)) {
+      _diagnostics.warn(d.at, d.message, by: node.key);
     }
   }
 
   /// Takes back the warnings of the `not` or `if` of the schema at [c], known
-  /// by [key] ([Ignored]).
-  void _unwarn(String key, Node c) => key.startsWith('not ')
-      ? _retractNot(c)
-      : _retract(
-          childAt(c, 'if'),
-          key.startsWith('else ') ? elseForEveryValue : conditionalIgnored,
-        );
+  /// by [key] ([Ignored]), of the schemas at [nodes] and those in them, which
+  /// read it: a schema elsewhere that ignores it, as a reference's target or
+  /// one that refers to it, has a type of its own.
+  void _unwarn(String key, Node c, List<Node> nodes) {
+    for (final d in _warnings(key, c)) {
+      _diagnostics.retract(d.at, d.message, (by) => _isIn(by, nodes));
+    }
+  }
+
+  static bool _isIn(String key, List<Node> nodes) =>
+      nodes.any((n) => key == n.key || key.startsWith('${n.key}/'));
 
   /// The schemas the one at [node] is read with: the target of its `$ref`,
   /// and its `allOf` members.
@@ -820,7 +845,7 @@ final class Analyzer(
       // else read for every value is what the schema says where none of its
       // values passes if.
       if (_ifAdmitsNone(node, node, met)) {
-        _diagnostics.retract(childAt(node, 'if'), elseForEveryValue);
+        _unwarn('else ${node.key}', node, [node]);
       } else {
         sides.everyValue[node.key] = node;
       }
@@ -838,9 +863,7 @@ final class Analyzer(
     } else if (_conditionals.asks(m)) {
       // Ignored alone where no Dart type says the values `if` does not
       // admit of what the schema admits ([_conditional]).
-      if (conditional != null) {
-        _diagnostics.warn(childAt(node, 'if'), conditionalIgnored);
-      }
+      if (conditional != null) _stillIgnored(node.key, node, node);
       unread.insert(0, node);
     }
     unread.addAll(again);
@@ -856,6 +879,7 @@ final class Analyzer(
       }
     }
     if (partly.isNotEmpty) {
+      partly.forEach((key, c) => _stillIgnored(key, c, node));
       _ignore(
         node,
         (ignored) => ignored.copyWith(partly: partly),
@@ -1612,37 +1636,26 @@ final class Analyzer(
     return sides.reading(_attempt, read);
   }
 
-  /// Takes back the warnings of the `not`s and the `if`s in the schema at
+  /// Takes back the warnings of the `not`s and the `if`s of the schema at
   /// [node] that every side with them reads ([sides]), and warns of the `if`s
   /// whose `else` is read for every value.
   void _settle(Node node, _Sides sides) {
     _unsay(node, sides.alone, sides.ignored);
     for (final MapEntry(:key, value: (n, decided)) in sides.inside.entries) {
-      if (decided && _within(n, node)) _unwarn(key, n);
+      if (decided) _unwarn(key, n, [node]);
     }
     for (final n in sides.nots.values) {
-      if (_within(n, node) && !sides.left.containsKey('not ${n.key}')) {
-        _retractNot(n);
-      }
+      final key = 'not ${n.key}';
+      if (!sides.left.containsKey(key)) _unwarn(key, n, [node]);
     }
     for (final c in sides.ifs.values) {
-      final at = childAt(c, 'if');
-      final everyValue = sides.everyValue.containsKey(c.key);
-      if (everyValue) _diagnostics.warn(at, elseForEveryValue);
-      // One in a schema a reference reaches is ignored still in that
-      // schema's own type.
-      if (!_within(c, node)) continue;
-      if (!sides.left.containsKey('if ${c.key}')) {
-        _retract(at, conditionalIgnored);
+      if (!sides.left.containsKey('if ${c.key}')) _unwarn(c.key, c, [node]);
+      final key = 'else ${c.key}';
+      if (sides.everyValue.containsKey(c.key)) {
+        _stillIgnored(key, c, node);
+      } else {
+        _unwarn(key, c, [node]);
       }
-      if (!everyValue) _retract(at, elseForEveryValue);
-    }
-  }
-
-  /// Takes back the warning [message] at [at], where there is one.
-  void _retract(String at, String message) {
-    if (_diagnostics.warnings.contains(Diagnostic(at, message))) {
-      _diagnostics.retract(at, message);
     }
   }
 
@@ -1667,6 +1680,9 @@ final class Analyzer(
     _settle(node, sides);
     partly.addAll(sides.ignored);
     if (left.isNotEmpty) {
+      for (final c in left) {
+        _stillIgnored(c.key, c, node);
+      }
       // Those there before are of a reading that a cycle ended ([_readNow]):
       // the schema is read anew.
       _ignore(
@@ -2658,12 +2674,22 @@ final class Analyzer(
   // lists left out, and the `not` a schema ignores alone ([Ignored.nots])
   // applied where it is read with more.
 
-  /// Keeps that the `not` of the schema at [node] is ignored there.
-  void _notIgnored(Node node) => _ignore(
-    node,
-    (ignored) => ignored.copyWith(ownNot: true),
-    undo: (ignored, before) => ignored.copyWith(ownNot: before.ownNot),
-  );
+  /// Keeps that the `not` of the schema at [node] is ignored there, and warns
+  /// of it: that it is as a whole, or for the values at [values].
+  void _notIgnored(Node node, [List<Node>? values]) {
+    final said = [
+      if (values == null)
+        Diagnostic(childAt(node, 'not'), _notIgnoredMessage)
+      else
+        for (final v in values) Diagnostic(v.at, _notIgnoredForValue),
+    ];
+    _ignore(
+      node,
+      (ignored) => ignored.copyWith(ownNot: said),
+      undo: (ignored, before) => ignored.copyWith(ownNot: before.ownNot),
+    );
+    _stillIgnored('not ${node.key}', node, node);
+  }
 
   /// [result], what the schemas at [nodes] admit together, with the `not` of
   /// the schema at [c] (one they are read with, which ignores it alone)
@@ -2717,19 +2743,19 @@ final class Analyzer(
 
   /// [result], what the schema at [node] admits, with the nots of [nots]
   /// (the schemas it is read with ignore them alone) applied where a Dart
-  /// type says them of it ([_applyNot]); their warnings are taken back
-  /// where they are in it. Those left, and its own where it ignores it, are
-  /// kept for a schema it is read with.
+  /// type says them of it ([_applyNot]); the warnings that it ignores them
+  /// are taken back. Those left, and its own where it ignores it, are kept
+  /// for a schema it is read with.
   Info _readIgnoredNots(Node node, Info result, List<Node> nots) {
     final left = <Node>[];
-    if (_ignoredBy(node).ownNot) {
+    if (_ignoredBy(node).ownNot.isNotEmpty) {
       // Its own, decided on each value it lists.
       final listed = _notListed(result, node);
       if (listed == null) {
         left.add(node);
       } else {
         result = listed;
-        _retractNot(node);
+        _unwarn('not ${node.key}', node, [node]);
       }
     }
     for (final c in nots) {
@@ -2739,9 +2765,12 @@ final class Analyzer(
         continue;
       }
       result = applied;
-      if (_within(c, node)) _retractNot(c);
+      _unwarn('not ${c.key}', c, [node]);
     }
     if (left.isNotEmpty) {
+      for (final c in left) {
+        _stillIgnored('not ${c.key}', c, node);
+      }
       _ignore(
         node,
         (ignored) => ignored.copyWith(nots: left),
@@ -2751,24 +2780,19 @@ final class Analyzer(
     return result;
   }
 
-  /// Takes back the warnings that the `not` of the schema at [c] is
-  /// ignored, as a whole or for a value.
-  void _retractNot(Node c) {
-    _retract(childAt(c, 'not'), _notIgnoredMessage);
-    for (final (_, at)
-        in _acceptance.notValues(c) ?? const <(Object?, Node)>[]) {
-      _retract(at.at, _notIgnoredForValue);
-    }
-  }
-
   /// Takes back the warnings of the `not` or `if` of the schema at [c], known
-  /// by [key] ([Ignored]), where a type has it [applied], unless another
-  /// ignores it, now or before.
-  void _settleIgnored(String key, Node c, {required bool applied}) {
+  /// by [key] ([Ignored]), of [schemas], where a type made of them has it
+  /// [applied], unless another ignores it, now or before.
+  void _settleIgnored(
+    String key,
+    Node c,
+    List<Node> schemas, {
+    required bool applied,
+  }) {
     if (_ignoredKept.contains(key)) return;
     if (applied) {
       final before = {..._diagnostics.warnings};
-      _unwarn(key, c);
+      _unwarn(key, c, schemas);
       final gone = before.difference({..._diagnostics.warnings});
       if (gone.isEmpty) return;
       _takenBack[key] = [...gone];
@@ -2776,7 +2800,7 @@ final class Analyzer(
     }
     _ignoredKept.add(key);
     for (final d in _takenBack[key] ?? const <Diagnostic>[]) {
-      _diagnostics.warn(d.at, d.message);
+      _diagnostics.warn(d.at, d.message, by: c.key);
     }
   }
 
@@ -2816,7 +2840,6 @@ final class Analyzer(
       return info;
     }
     _notIgnored(node);
-    _warnNot(notNode);
     return _withoutWhole(info, notNode);
   }
 
@@ -2883,14 +2906,10 @@ final class Analyzer(
       emptyOnly: _emptyOnly(node),
     );
     if (staying.isEmpty) return result;
-    _notIgnored(node);
-    if (removed.isNotEmpty) {
-      for (final i in staying.toList()..sort()) {
-        _diagnostics.warn(rejected[i].$2.at, _notIgnoredForValue);
-      }
-      return result;
-    }
-    _warnNot(node.child('not'));
+    _notIgnored(
+      node,
+      removed.isEmpty ? null : [for (final i in staying) rejected[i].$2],
+    );
     return result;
   }
 
@@ -3061,9 +3080,6 @@ final class Analyzer(
     return emptyArrayOnly(array) ||
         (_readNow(() => meetNodes(info.node, first))?.isNever ?? false);
   }
-
-  void _warnNot(Node notNode) =>
-      _diagnostics.warn(notNode.at, _notIgnoredMessage);
 
   // `unevaluatedProperties` and `unevaluatedItems` once a schema's parts are
   // met.

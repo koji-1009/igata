@@ -25,6 +25,16 @@
 #/components/schemas/Pairs/allOf/1/anyOf/2/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/Pairs/allOf/1/anyOf/3/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/Pairs/allOf/1/anyOf/4/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NameOrMany/else/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NameOrMany/else/anyOf/1/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NameOrMany/else/anyOf/2/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NameOrMany/else/anyOf/3/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NameOrMany/else/anyOf/4/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NameOrMany/else/anyOf/5/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NameOrMany/else/anyOf/6/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NameOrMany/else/anyOf/7/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NameOrMany/else/anyOf/8/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NameOrMany/else/anyOf/9/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/PairsRead/allOf/0/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/PairsRead/allOf/0/anyOf/1/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/PairsRead/allOf/0/anyOf/2/contains: contains is ignored: a Dart list does not say which items match

@@ -41,6 +41,10 @@ final class Diagnostics {
 
   final Set<Diagnostic> _seen = {};
 
+  /// The schemas whose type each of [warnings] is so of, by key: one is
+  /// taken back where it is so of none ([retract]).
+  final Map<Diagnostic, Set<String>> _by = {};
+
   /// While [undone] runs: how to take back each change, in order.
   List<void Function()>? _undo;
 
@@ -77,41 +81,42 @@ final class Diagnostics {
     }
   }
 
-  /// Keeps how to make [change] again ([made]).
-  void _make(
-    void Function(String at, String message) change,
-    String at,
-    String message,
-  ) => made?.add(() => change(at, message));
-
-  /// Adds a warning once.
-  void warn(String at, String message) {
-    _make(warn, at, message);
+  /// Adds a warning once, which is so of the type of the schema [by], where
+  /// that may be taken back ([retract]).
+  void warn(String at, String message, {String by = ''}) {
+    made?.add(() => warn(at, message, by: by));
     final d = Diagnostic(at, message);
-    if (!_seen.add(d)) return;
-    warnings.add(d);
+    final all = _by[d] ??= {};
+    if (!all.add(by)) return;
+    if (all.length == 1) warnings.add(d);
+    _undo?.add(() => _notSo(d, {by}));
+  }
+
+  /// Takes back a warning added before of the schemas that [of] tells, where
+  /// what it said is not so of them after all: the schema around the part it
+  /// is of says it. It stays where it is so of another.
+  void retract(String at, String message, bool Function(String by) of) {
+    made?.add(() => retract(at, message, of));
+    final d = Diagnostic(at, message);
+    final not = {...?_by[d]?.where(of)};
+    if (not.isEmpty) return;
+    _notSo(d, not);
     _undo?.add(() {
-      _seen.remove(d);
-      warnings.remove(d);
+      final all = _by[d] ??= {};
+      if (all.isEmpty) warnings.add(d);
+      all.addAll(not);
     });
   }
 
-  /// Takes back a warning added before, where what it said is not so after
-  /// all: the schema around the part it is of says it.
-  void retract(String at, String message) {
-    _make(retract, at, message);
-    final i = warnings.indexOf(Diagnostic(at, message));
-    final d = warnings.removeAt(i);
-    _seen.remove(d);
-    _undo?.add(() {
-      _seen.add(d);
-      warnings.insert(i, d);
-    });
+  /// Takes [d] back of the schemas [not].
+  void _notSo(Diagnostic d, Set<String> not) {
+    final all = _by[d]!..removeAll(not);
+    if (all.isEmpty) warnings.remove(d);
   }
 
   /// Adds a note once.
   void info(String at, String message) {
-    _make(info, at, message);
+    made?.add(() => info(at, message));
     final key = Diagnostic('$at\u0000info', message);
     if (!_seen.add(key)) return;
     final d = Diagnostic(at, message);

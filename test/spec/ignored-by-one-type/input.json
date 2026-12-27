@@ -1,0 +1,106 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "IfIgnoredBefore": {
+        "type": "object",
+        "properties": { "kind": { "type": "string" } },
+        "allOf": [{ "$ref": "#/components/schemas/IfRead/allOf/0" }]
+      },
+      "IfRead": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["a", "b"] } },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "a" } } },
+            "then": { "required": ["x"], "properties": { "x": { "type": "string" } } }
+          }
+        ]
+      },
+      "IfReadFirst": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["a", "b"] } },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "a" } } },
+            "then": { "required": ["x"], "properties": { "x": { "type": "string" } } }
+          }
+        ]
+      },
+      "IfIgnoredAfter": {
+        "type": "object",
+        "properties": { "kind": { "type": "string" } },
+        "allOf": [{ "$ref": "#/components/schemas/IfReadFirst/allOf/0" }]
+      },
+      "ElseIgnoredBefore": {
+        "type": "object",
+        "required": ["code"],
+        "properties": { "kind": { "type": "string" } },
+        "allOf": [{ "$ref": "#/components/schemas/ElseRead/allOf/0" }]
+      },
+      "ElseRead": {
+        "type": "object",
+        "required": ["kind", "code"],
+        "properties": { "kind": { "enum": ["old", "new"] } },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "old" } } },
+            "then": false,
+            "else": { "properties": { "code": { "type": "string" } } }
+          }
+        ]
+      },
+      "ElseReadFirst": {
+        "type": "object",
+        "required": ["kind", "code"],
+        "properties": { "kind": { "enum": ["old", "new"] } },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "old" } } },
+            "then": false,
+            "else": { "properties": { "code": { "type": "string" } } }
+          }
+        ]
+      },
+      "ElseIgnoredAfter": {
+        "type": "object",
+        "required": ["code"],
+        "properties": { "kind": { "type": "string" } },
+        "allOf": [{ "$ref": "#/components/schemas/ElseReadFirst/allOf/0" }]
+      },
+      "NotIgnoredBefore": {
+        "type": "object",
+        "properties": { "size": { "type": "string" } },
+        "allOf": [{ "$ref": "#/components/schemas/NotRead/allOf/0" }]
+      },
+      "NotRead": {
+        "type": "object",
+        "properties": { "size": { "enum": ["s", "m"] } },
+        "allOf": [{ "not": { "properties": { "size": { "const": "s" } } } }]
+      },
+      "NotReadFirst": {
+        "type": "object",
+        "properties": { "size": { "enum": ["s", "m"] } },
+        "allOf": [{ "not": { "properties": { "size": { "const": "s" } } } }]
+      },
+      "NotIgnoredAfter": {
+        "type": "object",
+        "properties": { "size": { "type": "string" } },
+        "allOf": [{ "$ref": "#/components/schemas/NotReadFirst/allOf/0" }]
+      },
+      "ReadByBoth": {
+        "type": "object",
+        "properties": { "size": { "enum": ["l", "m"] } },
+        "allOf": [{ "$ref": "#/components/schemas/ReadByTwo/allOf/0" }]
+      },
+      "ReadByTwo": {
+        "type": "object",
+        "properties": { "size": { "enum": ["s", "l"] } },
+        "allOf": [{ "not": { "properties": { "size": { "const": "l" } } } }]
+      }
+    }
+  }
+}
