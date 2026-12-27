@@ -901,9 +901,12 @@ final class Analyzer(
       if (dropped.contains(v)) continue;
       var left = v.info;
       for (final d in dropped) {
-        final set = refuter.refuted(d.member, [node]);
-        final narrowed = set == null ? null : restrict(left, set);
-        if (narrowed != null) left = narrowed;
+        // Where that is not told of a whole member, it is of the kinds it
+        // admits every value of.
+        final set =
+            refuter.refuted(d.member, [node]) ??
+            ValueSet(kinds: Kind.all & ~_listing.wholeKinds(d.member));
+        left = _kept(left, set);
       }
       if (!left.isNever) kept.add(v.admitting(left));
     }

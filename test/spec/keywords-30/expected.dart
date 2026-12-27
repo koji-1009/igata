@@ -18,6 +18,9 @@ sealed class Either { // oneOf
 /// not: { const } is not: {}, which admits no value.
 typedef Nothing = Never;
 
+/// Nor does a keyword igata does not know.
+typedef NotNamed = int;
+
 /// Nor in members' properties: without const both members admit every object, so oneOf admits none.
 typedef OneOfKinds = Never;
 

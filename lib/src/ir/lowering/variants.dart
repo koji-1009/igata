@@ -55,8 +55,10 @@ final class Variants(
     };
     final left = <Variant>[];
     for (final (v, lists) in of) {
-      final out = lists.fold(0, (kinds, list) => kinds | shared[list]!);
       final kinds = v.info.effectiveKinds;
+      var out = lists.fold(0, (kinds, list) => kinds | shared[list]!);
+      // No Dart type says the numbers without the integers.
+      if (kinds & ~out & Kind.number == Kind.fraction) out &= ~Kind.integer;
       if (kinds & out == 0) {
         left.add(v);
       } else if (kinds & ~out != 0) {
@@ -74,18 +76,14 @@ final class Variants(
 
   /// The kinds two of [members] admit every value of.
   int _wholeInTwo(Iterable<Node> members) {
-    var kinds = 0;
-    for (final kind in const [
-      Kind.object,
-      Kind.array,
-      Kind.string,
-      Kind.number,
-      Kind.boolean,
-    ]) {
-      bool whole(Node m) => analyzer.refuter.listing.admitsEveryOf(m, kind);
-      if (members.where(whole).length > 1) kinds |= kind;
+    var one = 0;
+    var two = 0;
+    for (final m in members) {
+      final kinds = analyzer.refuter.listing.wholeKinds(m);
+      two |= one & kinds;
+      one |= kinds;
     }
-    return kinds;
+    return two;
   }
 
   /// oneOf admits a value only one member admits. A member that asks

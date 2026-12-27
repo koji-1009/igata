@@ -136,11 +136,11 @@ final class UnionMembers(
     return references.targets(node).every((t) => _admitsAnyValue(t, path));
   }
 
-  /// Whether keyword [k] of the schema [m] says nothing for [_keysOnly]: an
-  /// annotation ([isPlainAnnotation]), no keyword of a 3.0 Schema Object, or
-  /// an `if`, `then` or `else` alone ([lone]).
+  /// Whether keyword [k] of the schema [m] says nothing for [_keysOnly]:
+  /// nothing of the values it admits ([saysOfValues]), or it is an `if`,
+  /// `then` or `else` alone ([lone]).
   bool _saysNothing(Map<String, Object?> m, String k) =>
-      isPlainAnnotation(k) || !defines(_version, k) || lone(m, k);
+      !saysOfValues(_version, k) || lone(m, k);
 
   /// Whether a property schema of a `oneOf` member asks nothing its
   /// declaration beside the `oneOf` ([declared]) does not: the same

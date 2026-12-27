@@ -18,49 +18,49 @@ bool lone(Map<String, Object?> m, String k) => switch (k) {
   _ => false,
 };
 
-/// Whether a Schema Object of [version] has keyword [k]: in 3.0, one it
-/// does not define is no keyword, which says nothing.
-bool defines(OasVersion version, String k) =>
-    version.isJsonSchema || !notIn30Keywords.contains(k);
+/// Whether key [k] of a schema of [version] says something of the values it
+/// admits: a keyword that asks something of a value ([_asking]), but in 3.0
+/// one a 3.0 Schema Object does not define ([_notIn30]), and in 3.1 and 3.2
+/// 3.0's `nullable`. Any other says nothing, one igata does not know too:
+/// an annotation (`title`, `x-…`), an identifier (`$id`), a view
+/// (`readOnly`), what content is, `discriminator`.
+bool saysOfValues(OasVersion version, String k) =>
+    _asking.contains(k) &&
+    (version.isJsonSchema ? k != 'nullable' : !_notIn30.contains(k));
 
-/// The keywords that say nothing of the values a schema admits:
-/// annotations, identifiers, views, what content is, `discriminator`.
-const silentKeywords = {
-  'title',
-  'description',
-  r'$comment',
-  'default',
-  'example',
-  'examples',
-  'deprecated',
-  'externalDocs',
-  'xml',
-  'format',
-  'readOnly',
-  'writeOnly',
-  r'$id',
-  r'$anchor',
-  r'$dynamicAnchor',
-  r'$schema',
-  r'$defs',
-  'definitions',
-  'discriminator',
-  'contentEncoding',
-  'contentMediaType',
-  'contentSchema',
+/// Whether key [k] of a schema says nothing of the values it admits in any
+/// version ([saysOfValues]), or is 3.0's `nullable`, which says nothing
+/// without `type`.
+bool isAnnotation(String k) => k == 'nullable' || !_asking.contains(k);
+
+/// The keywords that ask something of a value.
+const _asking = {
+  'type',
+  'nullable',
+  'enum',
+  'const',
+  r'$ref',
+  r'$dynamicRef',
+  'allOf',
+  'anyOf',
+  'oneOf',
+  'not',
+  'if',
+  'then',
+  'else',
+  ...valueKeywords,
+  ...objectKeywords,
+  ...arrayKeywords,
 };
 
-/// The keywords igata reads that a 3.0 Schema Object does not define: in a
-/// 3.0 document they say nothing.
-const notIn30Keywords = {
+/// Those of [_asking] that a 3.0 Schema Object does not define.
+const _notIn30 = {
   'const',
-  'dependentRequired',
-  'minContains',
-  'maxContains',
   r'$dynamicRef',
   'if',
   'then',
   'else',
+  'dependentRequired',
   'dependentSchemas',
   'patternProperties',
   'unevaluatedProperties',
@@ -68,15 +68,8 @@ const notIn30Keywords = {
   'prefixItems',
   'unevaluatedItems',
   'contains',
-  r'$id',
-  r'$anchor',
-  r'$dynamicAnchor',
-  r'$schema',
-  r'$defs',
-  'definitions',
-  'contentMediaType',
-  'contentEncoding',
-  'contentSchema',
+  'minContains',
+  'maxContains',
 };
 
 /// The keywords that apply schemas to an object's keys or values or to an

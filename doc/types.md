@@ -17,6 +17,8 @@ The sections after [Doc comments](#doc-comments) give each keyword's rules in de
 
 In 3.1 and 3.2, a Schema Object is JSON Schema 2020-12.
 
+A keyword that asks nothing of a value does not change which values a schema admits, wherever it is (in a `not`, an `if`, a `oneOf` member): an annotation (`title`, `format`, `x-…`), an identifier (`$id`, `$anchor`, `$defs`), `readOnly` and `writeOnly`, what content is (`contentMediaType`), and one igata does not know (`markdownDescription`).
+
 A 3.0 Schema Object is the one OpenAPI 3.0 defines. The keywords it does not define (`const`, `if` / `then` / `else`, `prefixItems`, `contains`, `patternProperties`, `propertyNames`, `dependentRequired`, `dependentSchemas`, `unevaluatedProperties` / `unevaluatedItems`, `$id`, `$anchor`, `$defs`, `$dynamicRef`, …) say nothing in it, without a warning, as no keyword igata does not know does. It is a JSON object whose `type` is a string. These are errors where they are read:
 
 - a boolean schema (`true`, `false`), and any other value that is not an object (`additionalProperties: true` is no schema but a boolean OpenAPI 3.0 allows there);
@@ -123,7 +125,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
   - `{ type: object, properties: { a, b }, oneOf: [{ required: [a] }, {}] }` is a class without `a`.
   - `{ type: array, items: { type: [string, number] }, oneOf: [{ contains: { type: number } }, {}] }` is `List<String>`.
   - Two such members admit no value.
-- A kind two members admit every value of is in neither, as a member without `type` admits every value of the kinds its keywords do not ask of: `oneOf: [{ required: [a] }, { required: [b] }]` admits no array, string, number, boolean or `null`, only objects.
+- A kind two members admit every value of is in neither, as a member without `type` admits every value of the kinds its keywords do not ask of: `oneOf: [{ required: [a] }, { required: [b] }]` admits no array, string, number, boolean or `null`, only objects. What a member asks in a `not`, an `if` or a `oneOf` of its own counts too: `{ required: [a], not: { type: string } }` admits every number, and no string.
 - Any member is left out where other members admit each of its values, as a Dart type says what they do not admit (or a type for each of their properties and required keys: the objects whose `a` is no number, those whose `b` is no string). Its values are left out of the others where a Dart type says them; where none does, as in the arrays none of whose items `contains` admits, the others keep them.
   - In `oneOf: [{ type: object, properties: { a }, additionalProperties: false }, { type: object, properties: { b: { type: string } } }]`, every object of the first has no `b`, so the second admits it too, and the type is the second's.
   - In `oneOf: [Cat, Dog, Lizard]`, where `Lizard` is an object of an optional string `petType` and `Cat` and `Dog` require one, `Lizard` admits every `Cat` and every `Dog`. These so match two members, and the type is `Lizard`, whatever the `discriminator` says.
@@ -528,7 +530,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 `if` / `then` / `else` is read where each side met with the rest is one Dart type:
 
 - Where one side admits no value: the value is the other side's.
-- Where `then` and `else` say only what no Dart type says (bounds, lengths of strings, patterns, of the value or of its properties; not counts of items, which can make a list `List<Never>` or a tuple's class), and so leave its kinds and the values it lists as they are: the rest is the type. Not where the rest met with `if` is a union, as with an `if` of `oneOf` or `anyOf`, whose members are not compared one by one.
+- Where `then` and `else` say only what no Dart type says (bounds, lengths of strings, patterns, annotations but those that say bytes, a `double`, `readOnly` or `writeOnly`, of the value or of its properties; not counts of items, which can make a list `List<Never>` or a tuple's class), and so leave its kinds and the values it lists as they are: the rest is the type. Not where the rest met with `if` is a union, as with an `if` of `oneOf` or `anyOf`, whose members are not compared one by one.
 - Where `if` asks only the value of one property (`properties: { v: { type: string } }`) and the sides are objects alike but for that property: one class, whose property has the values of either side, in their order, and is required where both sides require it.
 - Where the sides are lists that meet as one list.
 - Where the sides are objects otherwise (with `null` or not), or split by kind: a union of each side's type, `if` and `then`'s first. `{ type: object, properties: { a, b }, if: { required: [a] }, then: { required: [b] } }` is `XObject1`, with `a` and `b` required, and `XObject2`, without `a`. A kind that `then` and `else` by themselves both admit stays, as `if` tells which of them a value is of: `{ type: [string, object], if: { type: string }, then: { format: date }, else: { required: [start] } }` is a `String` or a class with `start`. It is a `oneOf` where a Dart type says the values `if` does not admit, and an `anyOf` where `else` is read for every value (below).

@@ -130,51 +130,106 @@ final class Listing(
   }
 
   /// Whether the schema at [node] admits every value of [kind] (a kind but
-  /// `null`): where none of its keywords asks anything of that kind
-  /// (`required` of strings), but a `type` that names it, an `allOf` whose
-  /// members admit every one, an `anyOf` one of whose members does, and so
-  /// the schemas its references reach. `false` where one may ask something
-  /// ([seen], the references followed on the way, are not read again).
-  bool admitsEveryOf(Node node, int kind, [Set<String> seen = const {}]) {
-    // `true` (a member reaching `false` admits nothing: it is no variant).
-    final m = node.map ?? const <String, Object?>{};
+  /// `null`), as its keywords say ([_admitsOf]).
+  bool admitsEveryOf(Node node, int kind) =>
+      _admitsOf(node, kind, const {}) == true;
+
+  /// The kinds, but `null`, the schema at [node] admits every value of
+  /// ([admitsEveryOf]), the integers and the other numbers apart.
+  int wholeKinds(Node node) => const [
+    Kind.object,
+    Kind.array,
+    Kind.string,
+    Kind.integer,
+    Kind.fraction,
+    Kind.boolean,
+  ].where((kind) => admitsEveryOf(node, kind)).fold(0, (a, b) => a | b);
+
+  /// Whether the schema at [node] admits every value of [kind] or none;
+  /// `null` where it admits some, or that is not told. The keywords of other
+  /// kinds, and 3.0's `nullable`, ask nothing of it, one of its own kind may
+  /// ask something; a `type` names the kind or not, an `enum` or `const` may
+  /// list values of others alone, and what `allOf`, `anyOf`, `oneOf`, `not`,
+  /// `if` and the references (each of [seen] is not followed again) say is
+  /// told from what the schemas they apply do.
+  bool? _admitsOf(Node node, int kind, Set<String> seen) {
+    final m = node.map;
+    if (m == null) return node.value != false;
     final here = keywords.document.enter(node);
-    for (final target in keywords.document.targets(here)) {
-      if (seen.contains(target.uri) ||
-          !admitsEveryOf(target.node, kind, {...seen, target.uri})) {
-        return false;
+    bool? at(Node n) => _admitsOf(n, kind, seen);
+    final verdicts = <bool?>[
+      for (final target in keywords.document.targets(here))
+        seen.contains(target.uri)
+            ? null
+            : _admitsOf(target.node, kind, {...seen, target.uri}),
+    ];
+    if (keywords.readsSiblings(m)) {
+      for (final MapEntry(key: k, value: x) in m.entries) {
+        if (!keywords.saysIn(m, k) ||
+            k == 'nullable' ||
+            (objectKeywords.contains(k) && kind != Kind.object) ||
+            (arrayKeywords.contains(k) && kind != Kind.array) ||
+            (stringKeywords.contains(k) && kind != Kind.string) ||
+            (numberKeywords.contains(k) && kind & Kind.number == 0)) {
+          continue;
+        }
+        List<bool?> members(List<Object?> list) => [
+          for (var i = 0; i < list.length; i++) at(here.child(k).child('$i')),
+        ];
+        switch (k) {
+          case r'$ref' || r'$dynamicRef' || 'then' || 'else':
+            break;
+          case 'type':
+            verdicts.add(
+              Kind.ofType(x) & kind == 0
+                  ? false
+                  : otherKinds(x).within(kind).isEmpty
+                  ? true
+                  : null,
+            );
+          case 'const':
+            verdicts.add(Kind.of(x) & kind == 0 ? false : null);
+          case 'enum' when x is List<Object?>:
+            verdicts.add(x.every((v) => Kind.of(v) & kind == 0) ? false : null);
+          case 'allOf' when x is List<Object?>:
+            verdicts.addAll(members(x));
+          case 'anyOf' when x is List<Object?>:
+            final each = members(x);
+            verdicts.add(
+              each.contains(true)
+                  ? true
+                  : each.contains(null)
+                  ? null
+                  : false,
+            );
+          case 'oneOf' when x is List<Object?>:
+            final each = members(x);
+            final whole = each.where((v) => v == true).length;
+            verdicts.add(
+              whole > 1
+                  ? false
+                  : each.contains(null)
+                  ? null
+                  : whole == 1,
+            );
+          case 'not':
+            verdicts.add(switch (at(here.child('not'))) {
+              null => null,
+              final all => !all,
+            });
+          case 'if':
+            bool? side(String k) => m.containsKey(k) ? at(here.child(k)) : true;
+            verdicts.add(switch (at(here.child('if'))) {
+              true => side('then'),
+              false => side('else'),
+              null => side('then') == side('else') ? side('then') : null,
+            });
+          default:
+            verdicts.add(null);
+        }
       }
     }
-    if (!keywords.readsSiblings(m)) return true;
-    bool member(Object? x, int i, String k) =>
-        admitsEveryOf(here.child(k).child('$i'), kind, seen);
-    for (final MapEntry(key: k, value: x) in m.entries) {
-      if (!keywords.saysIn(m, k) || k == r'$ref' || k == r'$dynamicRef') {
-        continue;
-      }
-      // Keywords of other kinds, and 3.0's nullable, ask nothing of it.
-      if (k == 'nullable' ||
-          (objectKeywords.contains(k) && kind != Kind.object) ||
-          (arrayKeywords.contains(k) && kind != Kind.array) ||
-          (stringKeywords.contains(k) && kind != Kind.string) ||
-          (numberKeywords.contains(k) && kind != Kind.number)) {
-        continue;
-      }
-      final bool whole;
-      switch (k) {
-        case 'type':
-          whole = otherKinds(x).within(kind).isEmpty;
-        case 'allOf' when x is List<Object?>:
-          whole = [for (var i = 0; i < x.length; i++) i]
-              .every((i) => member(x[i], i, k));
-        case 'anyOf' when x is List<Object?>:
-          whole = [for (var i = 0; i < x.length; i++) i]
-              .any((i) => member(x[i], i, k));
-        default:
-          whole = false;
-      }
-      if (!whole) return false;
-    }
-    return true;
+    if (verdicts.contains(false)) return false;
+    return verdicts.contains(null) ? null : true;
   }
 }

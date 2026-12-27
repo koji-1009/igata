@@ -1,0 +1,91 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "NotNamed": { "description": "A keyword igata does not know says nothing in not.", "type": ["string", "integer"], "not": { "type": "string", "markdownDescription": "A name." } },
+      "Listed": { "description": "Nor of the values listed.", "enum": ["a", 1], "not": { "type": "string", "markdownDescription": "A name." } },
+      "IfNamed": { "description": "Nor in if.", "type": ["string", "integer"], "if": { "type": "string", "markdownDescription": "A name." }, "then": { "const": "a" } },
+      "Strings": { "description": "Nor in contains.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2, "contains": { "type": "string", "markdownDescription": "A name." }, "maxContains": 1 },
+      "OneOfListed": { "description": "Nor in a oneOf member: a is of both.", "oneOf": [{ "enum": ["a", 1] }, { "type": "string", "markdownDescription": "A name." }] },
+      "WithA": {
+        "description": "A oneOf member that asks a key alone leaves out the key of the other: a keyword that identifies it asks nothing.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "oneOf": [{ "required": ["a"], "$anchor": "withA" }, { "required": ["b"] }]
+      },
+      "Content": {
+        "description": "Nor does one that says how it is used, or what its content is.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "oneOf": [{ "required": ["a"], "readOnly": true }, { "required": ["b"], "contentMediaType": "application/json" }]
+      },
+      "NotOther": {
+        "description": "Both members admit every number: a not of strings asks nothing of them.",
+        "oneOf": [{ "type": ["string", "number"] }, { "required": ["a"], "not": { "type": "string" } }]
+      },
+      "IfMember": {
+        "description": "Both admit every string, which the if of an object leaves as it is.",
+        "type": ["array", "string"],
+        "oneOf": [{ "type": "string" }, { "if": { "type": "object" }, "then": { "required": ["c"] } }]
+      },
+      "IfLong": {
+        "description": "And whether the if admits it or not, where then and else both admit every one.",
+        "type": ["array", "string"],
+        "oneOf": [{ "type": "string" }, { "if": { "minLength": 2 }, "then": { "type": ["array", "string"] }, "else": true }]
+      },
+      "NotLong": {
+        "description": "Not where a not leaves some of them out.",
+        "type": ["array", "string"],
+        "oneOf": [{ "type": "string" }, { "not": { "type": "string", "minLength": 2 } }]
+      },
+      "OneInOne": {
+        "description": "And the oneOf that one member of admits.",
+        "type": ["array", "string"],
+        "oneOf": [{ "type": "string" }, { "oneOf": [{ "required": ["a"] }, { "enum": [1, null] }] }]
+      },
+      "TwoInOne": {
+        "description": "Not one that two members of admit.",
+        "type": ["array", "string"],
+        "oneOf": [{ "type": "string" }, { "oneOf": [{ "required": ["a"] }, { "required": ["b"] }] }]
+      },
+      "Counts": {
+        "description": "Both admit every integer, as they would every number.",
+        "oneOf": [{ "type": ["integer", "boolean"] }, { "type": ["integer", "array"] }]
+      },
+      "Fractions": {
+        "description": "No Dart type says the numbers without the integers.",
+        "oneOf": [{ "type": ["integer", "boolean"] }, { "type": ["number", "string"] }]
+      },
+      "Note": {
+        "description": "A then that says which view has a property is read.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["draft", "sent"] }, "sentAt": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "draft" } } },
+        "then": { "properties": { "sentAt": { "readOnly": true } } }
+      },
+      "Contact": {
+        "description": "A then that says only a format is not read.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["mail", "sms"] }, "to": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "mail" } } },
+        "then": { "properties": { "to": { "format": "email" } } }
+      },
+      "Price": {
+        "description": "One that says a double is.",
+        "type": "object",
+        "required": ["unit", "amount"],
+        "properties": { "unit": { "enum": ["kilo", "each"] }, "amount": { "type": "number" } },
+        "if": { "properties": { "unit": { "const": "kilo" } } },
+        "then": { "properties": { "amount": { "format": "double" } } }
+      },
+      "LongName": {
+        "description": "A keyword of strings asks nothing of the integers both members admit.",
+        "type": ["object", "integer"],
+        "oneOf": [{ "required": ["a"] }, { "type": ["number", "string"], "minLength": 2 }]
+      }
+    }
+  }
+}
