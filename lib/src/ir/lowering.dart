@@ -1647,8 +1647,8 @@ final class Lowering {
     bool own(Decl decl) =>
         madeIn.contains(decl) ||
         (_madeFor[decl]?.$1.startsWith('${info.node.key}/') ?? false);
-    // Each member with its type, a typedef of a declared type as that.
-    final plain = [for (final (v, t) in lowered) (v, declaredType(t))];
+    // Each member with its type, typedefs as the types they name.
+    final plain = [for (final (v, t) in lowered) (v, spelledOut(t))];
     final referredTo = [
       for (final (_, t) in plain)
         if (t case RefType(:final decl) when !own(decl)) decl,
@@ -1720,10 +1720,10 @@ final class Lowering {
       if (t is NeverType) continue;
       final written = lowered[i].$2;
       // Typedefs of one type are that type.
-      final same = kept.indexWhere((k) => unaliased(k.$2) == unaliased(t));
+      final same = kept.indexWhere((k) => spelledOut(k.$2) == t);
       if (same >= 0) {
         if (kept[same].$2 != written) {
-          kept[same] = (kept[same].$1, unaliased(t));
+          kept[same] = (kept[same].$1, t);
         }
         continue;
       }
@@ -1930,7 +1930,7 @@ final class Lowering {
       for (final (v, t) in plain) {
         if (kept.any((k) => identical(k.$1, v))) continue;
         final holder = kept.indexWhere(
-          (k) => holdsObjects(unaliased(k.$2), t, admits),
+          (k) => holdsObjects(spelledOut(k.$2), t, admits),
         );
         if (holder >= 0) membersOf[holder].add(v);
       }

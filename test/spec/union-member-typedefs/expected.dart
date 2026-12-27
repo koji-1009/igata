@@ -18,6 +18,61 @@ typedef PairAlias = Pair;
 
 typedef PairOrAlike = PairAlias;
 
+/// Max length: `5`
+typedef Text = String;
+
+/// A typedef of a primitive type is compared as that type.
+typedef TextOrWord = Text;
+
+typedef Ratio = num;
+
+typedef RatioOrInt = Ratio;
+
+class Settings {
+  String? theme;
+}
+
+typedef Metadata = Map<String, Object?>;
+
+typedef SettingsOrMetadata = Metadata;
+
+typedef Texts = List<Text>;
+
+/// So are those of the items of a list.
+typedef TextsOrStrings = List<String>;
+
+typedef TextsOrNone = Texts;
+
+class Signed {
+  required Text by;
+}
+
+/// And of the fields of a class.
+typedef SignedOrAlike = Signed;
+
+typedef Dict = Map<String, Text>;
+
+sealed class Mixed { // anyOf
+  MixedDict(Dict),
+  MixedInt(int),
+}
+
+/// And of the values of a map, in a list too.
+typedef Rows = List<Mixed>;
+
+class Tagged {
+  Dict? tags;
+  String? name;
+}
+
+typedef TaggedOrNamed = Tagged;
+
+/// A list of texts is one of values.
+sealed class Value { // anyOf
+  ValueText(Text),
+  ValueList(List<Value>),
+}
+
 /// Author is inside it, and typed before its fields are known: no member of Author admits the other's values, and both stay.
 class Writer implements Author {
   required String pen;

@@ -31,6 +31,63 @@
           { "$ref": "#/components/schemas/PairAlias" }
         ]
       },
+      "Text": { "type": "string", "maxLength": 5 },
+      "TextOrWord": {
+        "description": "A typedef of a primitive type is compared as that type.",
+        "anyOf": [{ "$ref": "#/components/schemas/Text" }, { "enum": ["a", "b"] }]
+      },
+      "Ratio": { "type": "number" },
+      "RatioOrInt": { "anyOf": [{ "$ref": "#/components/schemas/Ratio" }, { "type": "integer" }] },
+      "Settings": { "type": "object", "properties": { "theme": { "type": "string" } } },
+      "Metadata": { "type": "object" },
+      "SettingsOrMetadata": { "anyOf": [{ "$ref": "#/components/schemas/Settings" }, { "$ref": "#/components/schemas/Metadata" }] },
+      "Texts": { "type": "array", "items": { "$ref": "#/components/schemas/Text" } },
+      "TextsOrStrings": {
+        "description": "So are those of the items of a list.",
+        "anyOf": [{ "$ref": "#/components/schemas/Texts" }, { "type": "array", "items": { "type": "string" } }]
+      },
+      "TextsOrNone": {
+        "anyOf": [{ "$ref": "#/components/schemas/Texts" }, { "$ref": "#/components/schemas/Texts", "maxItems": 0 }]
+      },
+      "Signed": { "type": "object", "required": ["by"], "properties": { "by": { "$ref": "#/components/schemas/Text" } } },
+      "SignedOrAlike": {
+        "description": "And of the fields of a class.",
+        "anyOf": [
+          { "$ref": "#/components/schemas/Signed" },
+          { "type": "object", "required": ["by"], "properties": { "by": { "type": "string" } } }
+        ]
+      },
+      "Dict": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Text" } },
+      "Mixed": { "anyOf": [{ "$ref": "#/components/schemas/Dict" }, { "type": "integer" }] },
+      "Rows": {
+        "description": "And of the values of a map, in a list too.",
+        "anyOf": [
+          { "type": "array", "items": { "$ref": "#/components/schemas/Mixed" } },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Dict" } }
+        ]
+      },
+      "Tagged": {
+        "type": "object",
+        "properties": { "tags": { "$ref": "#/components/schemas/Dict" }, "name": { "type": "string" } }
+      },
+      "TaggedOrNamed": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Tagged" },
+          {
+            "type": "object",
+            "required": ["name"],
+            "properties": { "tags": { "type": "object", "additionalProperties": { "type": "string" } }, "name": { "type": "string" } }
+          }
+        ]
+      },
+      "Value": {
+        "description": "A list of texts is one of values.",
+        "anyOf": [
+          { "$ref": "#/components/schemas/Text" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Value" } },
+          { "$ref": "#/components/schemas/Texts" }
+        ]
+      },
       "Writer": {
         "description": "Author is inside it, and typed before its fields are known: no member of Author admits the other's values, and both stay.",
         "type": "object",
