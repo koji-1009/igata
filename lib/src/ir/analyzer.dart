@@ -3031,9 +3031,8 @@ final class Analyzer(
     // something of the Dart type.
     final refs = <Node>[];
     for (final p in constraining) {
-      final alias = p.alias;
-      if (alias != null && !refs.any((r) => r.key == alias.key)) {
-        refs.add(alias);
+      for (final ref in [?p.alias, ...p.refs]) {
+        if (!refs.any((r) => r.key == ref.key)) refs.add(ref);
       }
     }
     final unions = [
@@ -3148,14 +3147,15 @@ final class Analyzer(
     met = withoutSharedMet(_acceptance, met, [
       for (final u in unions) u.union!,
     ]);
-    // One member left is that member, the schema's.
+    // One member left is that member, the schema's, and may be of the type of
+    // a reference it is met from.
     if (met.length == 1) {
       return met.single.info.copyWith(
         node: node,
         doc: doc.orElse(met.single.info.doc),
         readOnly: readOnly || met.single.info.readOnly,
         writeOnly: writeOnly || met.single.info.writeOnly,
-        refs: refs,
+        refs: [...refs, ...met.single.info.refs],
       );
     }
     return unionInfo(
