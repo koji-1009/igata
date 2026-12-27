@@ -895,6 +895,8 @@ final class Lowering {
 
   DartType _lower(Info info, View view, TypeName hint, _Slot? slot) {
     _items.warnUnsaid(info);
+    // What is lowered apart is taken back, and is no type.
+    if (!_apart) _settleNots(info);
     final alias = info.alias;
     if (alias != null) {
       final type = _viaTarget(alias, view, hint);
@@ -1489,29 +1491,9 @@ final class Lowering {
       return parts ? _lowerPart(info, view, hint) : _inline(info, view, hint);
     }
 
-    final others = object.closedBeyondPatterns
-        ? null
-        : additional ?? const <Node>[];
-    final byPattern = <String, List<Node>>{};
-    for (final (pattern, s) in object.patterns) {
-      (byPattern[pattern] ??= []).add(s);
-    }
-    final kinds = _keys.kinds(object);
-    final valueTypes = <DartType>[
-      if (kinds == null) ...[
-        if (others != null) value(others),
-        for (final schemas in byPattern.values) value(schemas),
-      ] else
-        for (final (:schemas, :rejecting) in kinds)
-          if (rejecting.isEmpty)
-            if (schemas.isNotEmpty)
-              value(schemas)
-            else if (others != null)
-              value(others),
-    ];
     final some = [
-      for (final t in valueTypes)
-        if (t != const NeverType()) t,
+      for (final schemas in _otherSchemas(object))
+        if (value(schemas) case final t when t != const NeverType()) t,
     ];
     if (some.isEmpty) return const NeverType();
     for (final t in some) {
@@ -1525,6 +1507,51 @@ final class Lowering {
       );
     }
     return const AnyType();
+  }
+
+  /// The schemas of the values of [object]'s keys that no property names,
+  /// for each set of keys ([_otherValues]).
+  List<List<Node>> _otherSchemas(ObjectFacet object) {
+    final others = object.closedBeyondPatterns
+        ? null
+        : object.additional ?? const <Node>[];
+    final kinds = _keys.kinds(object);
+    if (kinds != null) {
+      return [
+        for (final (:schemas, :rejecting) in kinds)
+          if (rejecting.isEmpty)
+            if (schemas.isNotEmpty) schemas else ?others,
+      ];
+    }
+    final byPattern = <String, List<Node>>{};
+    for (final (pattern, s) in object.patterns) {
+      (byPattern[pattern] ??= []).add(s);
+    }
+    return [?others, ...byPattern.values];
+  }
+
+  /// Settles the warnings of the nots in the values of [info]'s properties,
+  /// items and other keys (`Analyzer.settleNots`), in each of its variants:
+  /// also where its type is that of a schema it refers to. A variant is
+  /// [of] the schema that has the union, where the not may be.
+  void _settleNots(Info info, [Node? of]) {
+    final node = of ?? info.node;
+    for (final v in info.union?.variants ?? const <Variant>[]) {
+      _settleNots(v.info, node);
+    }
+    final object = info.object;
+    final array = info.array;
+    for (final schemas in [
+      for (final facet in object?.properties.values ?? const <PropertyFacet>[])
+        for (final part in facet.parts ?? [facet]) part.schemas,
+      if (object != null && !object.closed) ..._otherSchemas(object),
+      ...?array?.prefix,
+      ?array?.items,
+      for (final any in array?.anyOf ?? const <ItemsAnyOf>[])
+        ...any.alternatives,
+    ]) {
+      analyzer.settleNots(node, schemas);
+    }
   }
 
   DartType _literals(
