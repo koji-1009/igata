@@ -899,14 +899,18 @@ final class Lowering {
     if (!_apart) _settleIgnored(info);
     final alias = info.alias;
     if (alias != null) {
+      if (!_apart && info.meets != null) _warnInside(info, view, {});
       final type = _viaTarget(alias, view, hint);
       return nullableAs(type, info.admitsNull);
     }
     if (info.isNever) return const NeverType();
     final ref = _sameRef(info, view);
     if (ref != null) {
-      _items.warnMatched(info);
-      if (!_isAny(info, view)) _keys.warnNamesOf(info);
+      if (!_apart) {
+        _items.warnMatched(info);
+        if (!_isAny(info, view)) _keys.warnNamesOf(info);
+        _warnInside(info, view, {});
+      }
       final type = _viaTarget(ref, view, hint);
       return nullableAs(type, info.admitsNull);
     }
@@ -948,6 +952,42 @@ final class Lowering {
         }
     }
     return nullable ? type.asNullable : type;
+  }
+
+  /// Warns of the `contains` and `propertyNames` no Dart type says in the
+  /// values of the properties, items and other keys of [info] in [view],
+  /// where [info] is of a reference's type, which does not lower them.
+  /// [reached] has those warned of, which a recursive schema reaches again.
+  void _warnInside(Info info, View view, Set<String> reached) {
+    for (final v in info.union?.variants ?? const <Variant>[]) {
+      _warnInside(v.info, view, reached);
+    }
+    if (info.literals != null) return;
+    final kinds = info.effectiveKinds;
+    final object = kinds & Kind.object == 0 ? null : info.object;
+    final array = kinds & Kind.array == 0 ? null : info.array;
+    final length = array?.maxItems;
+    for (final value in [
+      if (object != null) ...[
+        for (final key in _keys.inView(info, view)) _valueAt(info, key),
+        if (!object.closed)
+          for (final schemas in _otherSchemas(object))
+            analyzer.meetNodes(info.node, schemas),
+      ],
+      if (array != null) ...[
+        for (final (i, schemas) in array.prefix.indexed)
+          if (length == null || i < length)
+            _items.item(info, array, schemas, i),
+        if (!array.closed && (length == null || length > array.prefix.length))
+          _items.item(info, array, array.items, null),
+      ],
+    ]) {
+      if (!reached.add(analyzer.identity(value))) continue;
+      _items.warnUnsaid(value);
+      _items.warnMatched(value);
+      if (!_isAny(value, view)) _keys.warnNamesOf(value);
+      _warnInside(value, view, reached);
+    }
   }
 
   /// Whether the type of [info], which is no union, in [view] is any value: it

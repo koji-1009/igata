@@ -370,7 +370,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 - `propertyNames` that lists the keys closes the object to them: by `enum`, `const`, or `anyOf` / `oneOf` members that list them (a key two `oneOf` members list is in none). They are its fields, of the types its properties, `patternProperties` or `additionalProperties` give them: `{ propertyNames: { enum: [a, b] }, additionalProperties: { type: string } }` has `String? a` and `String? b`.
 - So does `propertyNames` whose own `pattern` is fixed text anchored at both ends, as [Values](#values) reads it. It closes the object to the texts the pattern matches that its other keywords do not reject (`{ pattern: "^(a|bb)$", maxLength: 1 }` to `a`).
 - `propertyNames` that rules out keys by value (`not: { enum: [...] }`) makes those properties absent (`Never` where one is required).
-- Other `propertyNames` are ignored, as a Dart class or map is keyed by any string. They get a warning where they rule out keys the object admits otherwise, beside a `$ref` too. They get none where the schema is any value (`Object?`).
+- Other `propertyNames` are ignored, as a Dart class or map is keyed by any string. They get a warning where they rule out keys the object admits otherwise, beside a `$ref` and inside its properties, items and other values too. They get none where the schema is any value (`Object?`).
 
 ## Arrays
 
