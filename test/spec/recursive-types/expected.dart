@@ -46,7 +46,7 @@ sealed class RichText { // oneOf, or null
   RichTextLinkOrRichTextList(List<LinkOrRichText?>),
 }
 
-sealed class LinkOrRichText { // anyOf
+sealed class LinkOrRichText { // oneOf
   Link,
   LinkOrRichTextRichText(RichText),
 }

@@ -100,13 +100,15 @@ final class Variants(
   List<Variant> exclusive(List<Variant> variants, View view) {
     // The members that ask only keys, by theirs: what they ask, of which
     // values, and the oneOf they are of.
-    final asking = <String, ({String of, Iterable<String> names})>{};
+    final asking =
+        <String, ({String of, Iterable<String> names, bool reference})>{};
     for (final v in variants) {
       for (final (m, asked) in v.members) {
         if (asked == null) continue;
         asking[m.key] ??= (
           of: '${memberPlace(m)!.list} ${asked.beside}',
           names: asked.names,
+          reference: asked.beside != null,
         );
       }
     }
@@ -119,7 +121,10 @@ final class Variants(
                 if (asked == null ? null : asking[m.key] case final own?)
                   for (final MapEntry(:key, value: other) in asking.entries)
                     if (key != m.key && other.of == own.of)
-                      {...other.names}..removeAll(own.names),
+                      (
+                        names: {...other.names}..removeAll(own.names),
+                        reference: own.reference,
+                      ),
             ], view)
             case final left when !left.isNever)
           v.admitting(left),
@@ -129,8 +134,15 @@ final class Variants(
   /// [info] without the objects that have, for one of [others], every key of
   /// it that [view] has: of a union, each of its variants, as which key is
   /// left out of [view] is said by what each is of besides (3.1 and 3.2 leave
-  /// out none that is required).
-  Info _apart(Info info, List<Set<String>> others, View view) {
+  /// out none that is required). What is no object passes the keys, so that
+  /// it is of both members where they ask them of the values of one
+  /// `reference` ([MemberKeys.beside]), and else where both admit it, which
+  /// [wholeKindsOut] and `withoutShared` say.
+  Info _apart(
+    Info info,
+    List<({Set<String> names, bool reference})> others,
+    View view,
+  ) {
     if (info.union case final union?) {
       final apart = [
         for (final v in union.variants) (v, _apart(v.info, others, view)),
@@ -149,20 +161,19 @@ final class Variants(
         passes: union.passes,
       );
     }
+    if (info.effectiveKinds & Kind.object == 0) {
+      return others.any((o) => o.reference) ? never(info) : info;
+    }
     final names = <String>{};
     for (final other in others) {
       final asked = [
-        for (final k in other)
+        for (final k in other.names)
           if (analyzer.document.version.isJsonSchema ||
               !keys.leftOut(info, k, view))
             k,
       ];
       if (asked.isEmpty) return never(info);
       if (asked.length == 1) names.add(asked.single);
-    }
-    // What is no object passes the keys of both members.
-    if (others.isNotEmpty && info.effectiveKinds & Kind.object == 0) {
-      return never(info);
     }
     if (names.isEmpty) return info;
     // `type: object` alone says nothing of keys but what is not there.
@@ -180,6 +191,12 @@ final class Variants(
   /// in [view]: its kinds, the values it lists, and of an object the keys
   /// it requires, fixes, allows and lacks.
   DecodeShape shape(Info info, View view) {
+    if (info.union case final union?) {
+      return commonShape([
+        for (final v in union.variants)
+          if (v.info.effectiveKinds & ~Kind.nul != 0) shape(v.info, view),
+      ]);
+    }
     final kinds = info.effectiveKinds & ~Kind.nul;
     final object = info.object;
     final literals = info.literals;

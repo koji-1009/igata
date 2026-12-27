@@ -1,0 +1,91 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Color": { "enum": ["red", "green", "blue"] },
+      "Base": { "type": "object", "properties": { "color": { "$ref": "#/components/schemas/Color" } } },
+      "Restated": {
+        "description": "The if of a property stated again is decided on the values the target lists.",
+        "$ref": "#/components/schemas/Base",
+        "properties": { "color": { "if": { "const": "red" }, "then": false } }
+      },
+      "Unchanged": {
+        "description": "One that rejects no value listed adds nothing.",
+        "$ref": "#/components/schemas/Base",
+        "properties": { "color": { "if": { "const": "black" }, "then": false } }
+      },
+      "Alone": {
+        "description": "Alone, no Dart type says it.",
+        "type": "object",
+        "properties": { "color": { "if": { "const": "red" }, "then": false } }
+      },
+      "Both": {
+        "description": "The type of Alone ignores it still.",
+        "allOf": [{ "$ref": "#/components/schemas/Base" }, { "$ref": "#/components/schemas/Alone" }]
+      },
+      "Shaded": {
+        "type": "object",
+        "properties": { "shade": { "oneOf": [{ "const": "dark" }, { "const": "light" }] } }
+      },
+      "Dark": {
+        "description": "So where oneOf members list the values.",
+        "$ref": "#/components/schemas/Shaded",
+        "properties": { "shade": { "if": { "const": "light" }, "then": false } }
+      },
+      "Prio": { "oneOf": [{ "const": 1 }, { "const": 2 }, { "const": 3 }] },
+      "Later": {
+        "description": "Beside such a schema itself.",
+        "$ref": "#/components/schemas/Prio",
+        "if": { "const": 1 },
+        "then": false
+      },
+      "NotA": {
+        "description": "A not so, with null.",
+        "oneOf": [{ "const": "a" }, { "const": "bb" }, { "type": "null" }],
+        "not": { "type": "string", "pattern": "^a" }
+      },
+      "ColorOrObj": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/Color" },
+          { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } }
+        ]
+      },
+      "OtherKinds": {
+        "description": "Of a union with values that the not and the if ask nothing of.",
+        "type": "object",
+        "properties": {
+          "a": { "$ref": "#/components/schemas/ColorOrObj", "not": { "type": "string", "pattern": "^r" } },
+          "b": { "$ref": "#/components/schemas/ColorOrObj", "if": { "type": "string", "pattern": "^r" }, "then": false },
+          "c": { "$ref": "#/components/schemas/ColorOrObj" }
+        }
+      },
+      "OfThose": {
+        "description": "And stated again.",
+        "$ref": "#/components/schemas/OtherKinds",
+        "properties": { "c": { "not": { "type": "string", "pattern": "^r" } } }
+      },
+      "Outer": { "type": "object", "properties": { "base": { "$ref": "#/components/schemas/Base" } } },
+      "Deeper": {
+        "description": "In a property of a property, of an allOf member.",
+        "allOf": [
+          { "$ref": "#/components/schemas/Outer" },
+          { "properties": { "base": { "properties": { "color": { "if": { "const": "red" }, "then": false } } } } }
+        ]
+      },
+      "InIf": {
+        "description": "In a property of an if whose sides are of one type.",
+        "type": "object",
+        "required": ["color"],
+        "properties": { "color": { "$ref": "#/components/schemas/Color" }, "x": { "type": "string" } },
+        "if": { "properties": { "color": { "if": { "const": "red" }, "then": false } } },
+        "then": { "properties": { "x": { "minLength": 1 } } }
+      },
+      "Undecided": {
+        "description": "Dart cannot read the pattern, which so decides no value.",
+        "$ref": "#/components/schemas/Base",
+        "properties": { "color": { "if": { "pattern": "(?<" }, "then": false } }
+      }
+    }
+  }
+}

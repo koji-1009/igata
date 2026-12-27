@@ -81,7 +81,7 @@ final class ArrayItems(
   /// The item at [index] of [info]'s arrays ([array]), of [schemas]: the
   /// items past the prefix where [index] is `null`. Within what its
   /// `maxContains: 0` leaves, where a Dart type says it, else with a
-  /// warning.
+  /// warning. With the keys that schemas not read declare inside it.
   Info item(Info info, ArrayFacet array, List<Node> schemas, int? index) {
     var item = analyzer.meetNodes(
       schemas.isEmpty ? info.node : schemas.first,
@@ -107,11 +107,10 @@ final class ArrayItems(
         ], (of) => '${of.single} without ${within.at}'),
       );
     }
-    for (final any in array.anyOf) {
-      if (index != null && index < any.from) continue;
-      item = analyzer.anyOfItem(info.node, item, any.alternatives);
-    }
-    return item;
+    return analyzer.declaringInside(
+      analyzer.anyOfItem(info.node, array, item, index),
+      saidOfItem(array.conditional, array, index),
+    );
   }
 
   /// [array], [info]'s, where an item at least matches each of its
@@ -130,6 +129,7 @@ final class ArrayItems(
       maxItems: array.maxItems,
       within: array.within,
       matchless: array.matchless,
+      conditional: array.conditional,
     );
     for (final c in array.contains) {
       final next = _oneMatch(info, current, c);
@@ -180,6 +180,7 @@ final class ArrayItems(
         minItems: 1,
         maxItems: 1,
         within: array.within,
+        conditional: array.conditional,
       );
     }
     return ArrayFacet(
@@ -192,6 +193,7 @@ final class ArrayItems(
       minItems: n,
       maxItems: n,
       within: array.within,
+      conditional: array.conditional,
     );
   }
 }

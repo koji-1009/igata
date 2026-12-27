@@ -40,9 +40,13 @@
           "expression": { "$ref": "#/components/schemas/Expression" },
           "block": { "$ref": "#/components/schemas/Block" },
           "sign": { "$ref": "#/components/schemas/Sign" },
-          "rate": { "$ref": "#/components/schemas/Rate" }
+          "rate": { "$ref": "#/components/schemas/Rate" },
+          "guest": { "$ref": "#/components/schemas/Guest" }
         }
       },
+      "Guest": { "anyOf": [{ "$ref": "#/components/schemas/MaybeUser" }, { "$ref": "#/components/schemas/MaybeTeam" }] },
+      "MaybeUser": { "oneOf": [{ "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }, { "type": "null" }] },
+      "MaybeTeam": { "oneOf": [{ "$ref": "#/components/schemas/Team" }, { "type": "null" }] },
       "Rate": { "anyOf": [{ "enum": [1.5, 2] }, { "type": "integer" }] },
       "Sign": {
         "anyOf": [

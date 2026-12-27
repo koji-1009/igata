@@ -84,7 +84,7 @@
         "then": false
       },
       "ContainsUnread": {
-        "description": "Nor in contains, though if asks only of arrays, which no listed value is but the first.",
+        "description": "Nor in contains, of the array: b is no array, so that if admits it and then rejects it.",
         "enum": [["a"], "b"],
         "if": { "contains": { "pattern": "(?<" } },
         "then": false

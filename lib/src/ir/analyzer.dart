@@ -105,6 +105,13 @@ final class Analyzer(
   /// The schemas whose own `not` [_not] or [_notValues] ignores, by key.
   final Set<String> _notIgnoredAt = {};
 
+  /// The nots and `if`s a type ignores ([settleIgnored]), by the keys
+  /// [_partly] knows them by.
+  final Set<String> _ignoredKept = {};
+
+  /// The warnings [_settleIgnored] took back, by the same keys.
+  final Map<String, List<Diagnostic>> _takenBack = {};
+
   /// The pairs [_adds] is comparing.
   final Set<String> _comparing = {};
 
@@ -188,7 +195,15 @@ final class Analyzer(
     final before = made?.length ?? 0;
     _stack.add(entered.key);
     try {
-      final info = _read(entered);
+      final info = _listsAdmitted(_read(entered), [entered]);
+      for (final MapEntry(key: ignored, value: c) in {
+        for (final c in _ignoredNotsOf(entered)) 'not ${c.key}': c,
+        ..._ifsIgnoredBy(entered),
+      }.entries) {
+        if (_within(c, entered) && _decidesEach(ignored, c, info)) {
+          _unwarn(ignored, c);
+        }
+      }
       _keep(key, info);
       if (made == null) {
         _readings.remove(key);
@@ -201,6 +216,20 @@ final class Analyzer(
     } finally {
       _stack.removeLast();
     }
+  }
+
+  /// Whether the schema at [from] reaches the one at [to] ([References]).
+  bool reaches(Node from, Node to) => _references.reaches(from, to);
+
+  /// [info], what the schemas at [nodes] admit met, without the values it
+  /// lists that one of them rejects, where its keywords decide that
+  /// ([Acceptance.acceptsAt]): what only some of its members list, or what
+  /// two members of a `oneOf` admit, is told of each value once all is met.
+  Info _listsAdmitted(Info info, List<Node> nodes) {
+    bool rejected(Object? value) =>
+        nodes.any((n) => _acceptance.acceptsAt(n, value) == false);
+    if (!listedBy(info).any(rejected)) return info;
+    return leaving(rejected(null) ? withoutNull(info) : info, rejected);
   }
 
   /// Where a schema is read: the schemas being read, which it cannot read, and
@@ -289,8 +318,11 @@ final class Analyzer(
       for (final s in schemas) cacheKey(document.enter(s)): analyze(s),
     };
     if (parts.length == 1) return parts.values.single;
-    final met = meet(at, [...parts.values]);
-    if (met.alias != null || met.meets != null) return met;
+    final whole = meet(at, [...parts.values]);
+    final met = _withIgnored(schemas, whole, (c, applied) {});
+    if (met.alias != null || (identical(met, whole) && met.meets != null)) {
+      return met;
+    }
     final keys = {
       for (final MapEntry(:key, value: part) in parts.entries)
         switch (part) {
@@ -303,16 +335,98 @@ final class Analyzer(
     );
   }
 
+  /// [met], what [schemas] admit met, with what they ignore alone: the nots
+  /// ([_ignoredNots]) where a Dart type says them of it ([_applyNot]), of
+  /// each of which [each] is told whether it is, and without the values it
+  /// lists that one of [schemas] rejects ([_listsAdmitted]).
+  Info _withIgnored(
+    List<Node> schemas,
+    Info met,
+    void Function(Node c, bool applied) each,
+  ) {
+    for (final c in {
+      for (final s in schemas)
+        for (final c in _ignoredNotsOf(s)) c.key: c,
+    }.values) {
+      final applied = _applyNot(schemas, met, c);
+      each(c, applied != null || _decidesEach('not ${c.key}', c, met));
+      met = applied ?? met;
+    }
+    return _listsAdmitted(met, schemas);
+  }
+
+  /// Settles the warnings of the nots and the `if`s that [schemas], of a
+  /// value of the type of the schema at [node] (a property, an item or the
+  /// value of another key), ignore alone: one in [node] is not ignored where
+  /// each type with it applies it ([meetNodes]), whichever is made first. An
+  /// `if` is applied where it is decided for each value listed.
+  void settleIgnored(Node node, List<Node> schemas) {
+    final parts = [for (final s in schemas) analyze(s)];
+    final nots = [for (final s in schemas) ..._ignoredNotsOf(s)];
+    final partly = {for (final s in schemas) ..._ifsIgnoredBy(s)};
+    if (nots.isEmpty && partly.isEmpty) return;
+    // That schema's own type.
+    if (parts.length == 1) {
+      for (final c in nots) {
+        _settleIgnored('not ${c.key}', c, applied: false);
+      }
+      for (final MapEntry(:key, value: c) in partly.entries) {
+        _settleIgnored(key, c, applied: false);
+      }
+      return;
+    }
+    // Not one that a reference among them reaches.
+    bool stated(Node c) => schemas.any((s) => _within(c, document.enter(s)));
+    final met = meet(node, parts);
+    _withIgnored(schemas, met, (c, applied) {
+      if (stated(c)) _settleIgnored('not ${c.key}', c, applied: applied);
+    });
+    for (final MapEntry(:key, value: c) in partly.entries) {
+      if (stated(c)) _settleIgnored(key, c, applied: _decidesEach(key, c, met));
+    }
+  }
+
+  /// Whether the `not` or `if` of the schema at [c], which [_partly] knows by
+  /// [key], is decided for each value of [info]: each that is listed (and
+  /// `null` alone) by the keywords there ([Acceptance.acceptsAt]), those of
+  /// other kinds as it asks nothing of them. What the schema ignores alone is
+  /// applied then ([_listsAdmitted]).
+  bool _decidesEach(String key, Node c, Info info) {
+    if (info.union case final union?) {
+      return union.variants.every((v) => _decidesEach(key, c, v.info));
+    }
+    final kinds = info.effectiveKinds;
+    final listed =
+        info.literals ?? (kinds & ~Kind.nul == 0 ? const [null] : null);
+    if (listed != null) {
+      return listed.every((v) => _acceptance.acceptsAt(c, v) != null);
+    }
+    final asked = key.startsWith('not ') ? 'not' : 'if';
+    return (asked == 'not' || !c.map!.containsKey('else')) &&
+        kinds & _listing.kindsAtMost(c.child(asked)) == 0;
+  }
+
   /// What a schema made of [infos] is known by: [key] of what each is.
   Meets madeOf(List<Info> infos, String Function(List<String> of) key) => Meets(
     key([for (final i in infos) identity(i)]),
     key([for (final i in infos) identity(i, inOrder: true)]),
   );
 
+  /// [item], the item at [index] of [array], [at]'s, or one past its prefix
+  /// where that is `null`, matching one at least of each of the
+  /// [ArrayFacet.anyOf] that bound it.
+  Info anyOfItem(Node at, ArrayFacet array, Info item, int? index) {
+    for (final any in array.anyOf) {
+      if (index != null && index < any.from) continue;
+      item = _anyOf(at, item, any.alternatives);
+    }
+    return item;
+  }
+
   /// An item of [item], [at]'s, that matches one of [alternatives] (each
   /// the schemas it meets) at least (see [ItemsAnyOf]). Known by what it
   /// meets ([Info.meets]), the same wherever it is.
-  Info anyOfItem(Node at, Info item, List<List<Node>> alternatives) {
+  Info _anyOf(Node at, Info item, List<List<Node>> alternatives) {
     String key(List<Node> schemas) =>
         schemas.map((n) => cacheKey(document.enter(n))).join(' & ');
     // There are two at least: the `contains` of several schemas, or one
@@ -394,16 +508,18 @@ final class Analyzer(
   void _unsay(Node node, Map<String, Node> alone, Map<String, Node> still) {
     for (final MapEntry(:key, value: c) in alone.entries) {
       if (still.containsKey(key) || !_within(c, node)) continue;
-      if (key.startsWith('not ')) {
-        _retractNot(c);
-      } else {
-        _retract(
+      _unwarn(key, c);
+    }
+  }
+
+  /// Takes back the warnings of the `not` or `if` of the schema at [c], which
+  /// [_partly] keeps by [key].
+  void _unwarn(String key, Node c) => key.startsWith('not ')
+      ? _retractNot(c)
+      : _retract(
           childAt(c, 'if'),
           key.startsWith('else ') ? elseForEveryValue : conditionalIgnored,
         );
-      }
-    }
-  }
 
   /// The schemas the one at [node] is read with: the target of its `$ref`,
   /// and its `allOf` members.
@@ -420,6 +536,13 @@ final class Analyzer(
           document.enter(node.child('allOf').child('$i')),
     ];
   }
+
+  /// The `if`s the schema at [node], which is read, ignores, and what those
+  /// it reads leave ignored, by the keys [_partly] knows them by.
+  Map<String, Node> _ifsIgnoredBy(Node node) => {
+    for (final c in _unreadOf(node)) c.key: c,
+    ..._partlyOf(node),
+  };
 
   /// What [_partly] keeps for the schema at [node], which is read.
   Map<String, Node> _partlyOf(Node node) {
@@ -1186,8 +1309,67 @@ final class Analyzer(
       sides,
       (own) => _conditionalSides(node, m, s, read, own),
     );
-    if (info != null) _settle(node, sides);
+    if (info != null) {
+      _decideInside(node, s, sides);
+      _settle(node, sides);
+    }
     return info;
+  }
+
+  /// Keeps in [sides] whether each `not` and `if` in a property that the `if`, `then`
+  /// and `else` of the schema at [c] state, and those in them, is decided by
+  /// the values of [met], which that is read with: it is not ignored then,
+  /// also where no type is made of the side it is in.
+  void _decideInside(Node c, Info met, _Sides sides) {
+    void inside(Node part, Info met, Info said) {
+      if (met.union case final union?) {
+        for (final v in union.variants) {
+          inside(part, v.info, said);
+        }
+      }
+      final object = met.object;
+      final stated = said.object;
+      if (object == null || stated == null) return;
+      for (final MapEntry(:key, value: facet) in stated.properties.entries) {
+        final here = [
+          for (final s in facet.schemas)
+            if (_within(document.enter(s), part)) s,
+        ];
+        if (here.isEmpty) continue;
+        final own = _readNow(() => meetNodes(part, here));
+        final property = object.properties[key];
+        final value = _readNow(
+          () => property == null
+              ? meetNodes(part, othersAt(object, key) ?? const [])
+              : propertyInfo(property),
+        );
+        if (own == null || value == null) continue;
+        void decided(String key, Node n, bool applied) {
+          final before = sides.inside[key]?.$2 ?? true;
+          sides.inside[key] = (n, before && applied);
+        }
+
+        _withIgnored(here, value, (n, applied) {
+          decided('not ${n.key}', n, applied);
+        });
+        for (final s in here) {
+          for (final MapEntry(:key, value: n) in _ifsIgnoredBy(s).entries) {
+            decided(key, n, _decidesEach(key, n, value));
+          }
+        }
+        inside(part, value, own);
+      }
+    }
+
+    // What reading them warns of is warned of where they are read.
+    void parts(Node c) {
+      for (final part in _partsOf(c)) {
+        inside(part, met, analyze(part));
+        if (part.map?.containsKey('if') ?? false) parts(part);
+      }
+    }
+
+    speculate(() => parts(c));
   }
 
   /// What [_conditional] reads, with what the sides apply and leave kept in
@@ -1258,6 +1440,7 @@ final class Analyzer(
         doc: (keepsFirst ? firstWhole : secondWhole).orElse(single.doc),
       );
     }
+    // Of kinds told apart, it may be a reference's type still.
     return unionInfo(
       node,
       variants,
@@ -1267,7 +1450,7 @@ final class Analyzer(
       readOnly: s.readOnly,
       writeOnly: s.writeOnly,
       passes: variants.any((v) => !says(v.info)),
-    );
+    ).copyWith(refs: [?s.alias, ...s.refs]);
   }
 
   /// [region], the values the schema at [node] admits on one side of an
@@ -1332,6 +1515,9 @@ final class Analyzer(
   /// whose `else` is read for every value.
   void _settle(Node node, _Sides sides) {
     _unsay(node, sides.alone, sides.ignored);
+    for (final MapEntry(:key, value: (n, decided)) in sides.inside.entries) {
+      if (decided && _within(n, node)) _unwarn(key, n);
+    }
     for (final n in sides.nots.values) {
       if (_within(n, node) && !sides.left.containsKey('not ${n.key}')) {
         _retractNot(n);
@@ -1424,6 +1610,7 @@ final class Analyzer(
           next.add(c);
           continue;
         }
+        _decideInside(c, met, sides);
         met = decided;
         changed = true;
         sides.ifs[c.key] = c;
@@ -1451,53 +1638,123 @@ final class Analyzer(
   Info _declaring(Info info, List<Node> parts) {
     // Nothing they say but the keys is read: nor warned of.
     final declared = speculate(
-      () => [for (final p in parts) (at: p, keys: _declaredIn(analyze(p)))],
+      () => [for (final p in parts) _declaredIn(p, analyze(p))],
     );
-    return _conditionally(info, (o) {
-      final added = _adding(o, declared);
-      return added.isEmpty ? o.conditional : [...o.conditional, ...added];
-    });
+    return _withDeclared(info, declared, dropped: false);
+  }
+
+  /// [info] with those of [schemas] that declare a key its objects
+  /// ([_adding]) and arrays ([_addingItems]) do not have, which are put in
+  /// [adding] by where each is.
+  Info _withDeclared(
+    Info info,
+    List<ConditionalKeys> schemas, {
+    required bool dropped,
+    Map<String, ConditionalKeys>? adding,
+  }) {
+    List<ConditionalKeys> joined(
+      List<ConditionalKeys> has,
+      List<ConditionalKeys> added,
+    ) {
+      for (final s in added) {
+        adding?[cacheKey(s.at)] = s;
+      }
+      return added.isEmpty ? has : [...has, ...added];
+    }
+
+    return _conditionally(
+      info,
+      (o) => joined(o.conditional, _adding(o, schemas, dropped: dropped)),
+      (a) => joined(a.conditional, _addingItems(a, schemas, dropped: dropped)),
+    );
   }
 
   /// Those of [schemas] that [object] does not have and that declare a key
-  /// no property of it does, or one inside the value of its property
+  /// no property of it does, or one inside the value of a key of it
   /// ([_insideOf]); where [dropped], a key that a class of it drops, as a map
   /// and a class with the other keys do not.
   List<ConditionalKeys> _adding(
     ObjectFacet object,
     List<ConditionalKeys> schemas, {
-    bool dropped = false,
+    required bool dropped,
   }) {
+    final properties = object.properties;
     final others =
         !dropped ||
         !object.saysOthers &&
-            (object.properties.isNotEmpty || object.required.isNotEmpty);
+            (properties.isNotEmpty || object.required.isNotEmpty);
+    bool adds(ConditionalKeys s) =>
+        others && s.keys.keys.any((key) => !properties.containsKey(key)) ||
+        properties.entries.any(
+          (e) => _addsInside(
+            () => propertyInfo(e.value),
+            saidOfKey([s], e.key),
+            dropped: dropped,
+          ),
+        ) ||
+        object.required.any(
+          (key) =>
+              !properties.containsKey(key) &&
+              _addsInside(
+                () => meetNodes(s.at, othersAt(object, key) ?? const []),
+                saidOfKey([s], key),
+                dropped: dropped,
+              ),
+        ) ||
+        [
+          ?object.additional,
+          for (final (_, schema) in object.patterns) [schema],
+        ].any(
+          (schemas) => _addsInside(
+            () => meetNodes(s.at, schemas),
+            saidOfOthers([s], object),
+            dropped: dropped,
+          ),
+        );
     return [
       for (final s in schemas)
-        if (!object.conditional.any((t) => t.at.key == s.at.key) &&
-            s.keys.entries.any(
-              (e) => object.properties.containsKey(e.key)
-                  ? _addsInside(object, e.key, e.value, dropped: dropped)
-                  : others,
-            ))
-          s,
+        if (!object.conditional.any((t) => t.at.key == s.at.key) && adds(s)) s,
     ];
   }
 
-  /// Whether what [facets] say of the property [key] of [object] declares a
-  /// key its value does not ([_adding]). One that cannot be read yet
-  /// ([_readNow]) may.
+  /// Those of [schemas] that [array] does not have and that declare a key
+  /// inside its items, as [_adding] says of objects.
+  List<ConditionalKeys> _addingItems(
+    ArrayFacet array,
+    List<ConditionalKeys> schemas, {
+    required bool dropped,
+  }) {
+    bool adds(ConditionalKeys s) =>
+        [
+          for (final (i, schemas) in array.prefix.indexed) (schemas, i),
+          if (!array.closed) (array.items, null),
+        ].any(
+          (item) => _addsInside(
+            () => anyOfItem(s.at, array, meetNodes(s.at, item.$1), item.$2),
+            saidOfItem([s], array, item.$2),
+            dropped: dropped,
+          ),
+        );
+
+    return [
+      for (final s in schemas)
+        if (!array.conditional.any((t) => t.at.key == s.at.key) && adds(s)) s,
+    ];
+  }
+
+  /// Whether what [facets] say of the value [of] gives declares a key it does
+  /// not ([_adding]). One that cannot be read yet ([_readNow]) may.
   bool _addsInside(
-    ObjectFacet object,
-    String key,
+    Info Function() of,
     List<PropertyFacet> facets, {
     required bool dropped,
   }) {
+    if (facets.isEmpty) return false;
     // What is read here compares apart.
     final outer = _compared;
     _compared = null;
     final inside = _readNow(() => _insideOf(facets));
-    final value = _readNow(() => propertyInfo(object.properties[key]!));
+    final value = _readNow(of);
     _compared = outer;
     if (inside == null || value == null) return true;
     if (inside.isEmpty) return false;
@@ -1514,11 +1771,17 @@ final class Analyzer(
       final union? => union.variants.any((v) => adds(v.info)),
       _ =>
         info.effectiveKinds & Kind.object != 0 &&
-            _adding(
-              info.object ?? ObjectFacet(),
-              inside,
-              dropped: dropped,
-            ).isNotEmpty,
+                _adding(
+                  info.object ?? ObjectFacet(),
+                  inside,
+                  dropped: dropped,
+                ).isNotEmpty ||
+            info.effectiveKinds & Kind.array != 0 &&
+                _addingItems(
+                  info.array ?? ArrayFacet(),
+                  inside,
+                  dropped: dropped,
+                ).isNotEmpty,
     };
     try {
       return adds(value);
@@ -1528,24 +1791,38 @@ final class Analyzer(
     }
   }
 
-  /// The keys that [facets], what schemas not read say of one property,
-  /// declare inside its value, by where each is: once, though a recursive
-  /// schema reaches it again at each level.
+  /// The keys that [facets], what schemas not read say of one value, declare
+  /// inside it, by where each is: once, though a recursive schema reaches it
+  /// again at each level.
   List<ConditionalKeys> _insideOf(Iterable<PropertyFacet> facets) {
     final inside = <String, ConditionalKeys>{};
     for (final f in facets) {
       final info = propertyInfo(f);
-      final keys = _declaredIn(info);
-      if (keys.isEmpty) continue;
       // A `$ref` declares what its schema does, wherever it is.
       final at = info.alias ?? _facetNode(f);
-      final known = inside[cacheKey(at)] ??= (at: at, keys: {});
-      keys.forEach((key, facets) {
-        final all = known.keys[key] ??= [];
-        all.addAll(facets.where((f) => !all.contains(f)));
-      });
+      final declared = _declaredIn(at, info);
+      if (declared.keys.isEmpty &&
+          declared.others.isEmpty &&
+          declared.arrays.isEmpty) {
+        continue;
+      }
+      final known = inside[cacheKey(at)];
+      if (known == null) {
+        inside[cacheKey(at)] = declared;
+      } else {
+        _join(known, declared);
+      }
     }
     return [...inside.values];
+  }
+
+  /// Adds what [other] declares to [declared], each once.
+  static void _join(ConditionalKeys declared, ConditionalKeys other) {
+    void add<T>(List<T> all, List<T> more) =>
+        all.addAll([...more.where((x) => !all.contains(x))]);
+    other.keys.forEach((key, facets) => add(declared.keys[key] ??= [], facets));
+    add(declared.others, other.others);
+    add(declared.arrays, other.arrays);
   }
 
   /// What [schemas] are known by, in whatever order they are.
@@ -1555,21 +1832,24 @@ final class Analyzer(
   /// The value of the property [key] of [object] ([propertyInfo]), with the
   /// keys that its schemas not read ([ObjectFacet.conditional]) declare
   /// inside it, where its class would drop them.
-  Info valueAt(ObjectFacet object, String key) {
-    final value = propertyInfo(object.properties[key]!);
-    final inside = speculate(
-      () => _insideOf([for (final s in object.conditional) ...?s.keys[key]]),
-    );
-    if (inside.isEmpty) return value;
+  Info valueAt(ObjectFacet object, String key) => declaringInside(
+    propertyInfo(object.properties[key]!),
+    saidOfKey(object.conditional, key),
+  );
+
+  /// [value], of a key or an item, with the keys that [facets], what schemas
+  /// not read say of it, declare inside it, where its class would drop them.
+  Info declaringInside(Info value, List<PropertyFacet> facets) {
+    if (facets.isEmpty) return value;
+    final inside = speculate(() => _insideOf(facets));
     // Those that add a key to an object of the value.
     final adding = <String, ConditionalKeys>{};
-    final declared = _conditionally(value, (o) {
-      final added = _adding(o, inside, dropped: true);
-      for (final s in added) {
-        adding[cacheKey(s.at)] = s;
-      }
-      return added.isEmpty ? o.conditional : [...o.conditional, ...added];
-    });
+    final declared = _withDeclared(
+      value,
+      inside,
+      dropped: true,
+      adding: adding,
+    );
     if (identical(declared, value)) return value;
     final by = _declaringKey(adding.values);
     return declared.copyWith(
@@ -1583,27 +1863,37 @@ final class Analyzer(
 
   /// [info] without the schemas at [parts] among those it declares keys of
   /// ([_declaring]).
-  Info _undeclaring(Info info, List<Node> parts) => _conditionally(
-    info,
-    (o) => o.conditional.any((s) => parts.any((p) => p.key == s.at.key))
-        ? [
-            for (final s in o.conditional)
-              if (!parts.any((p) => p.key == s.at.key)) s,
-          ]
-        : o.conditional,
-  );
+  Info _undeclaring(Info info, List<Node> parts) {
+    List<ConditionalKeys> left(List<ConditionalKeys> schemas) {
+      final others = [
+        for (final s in schemas)
+          if (!parts.any((p) => p.key == s.at.key)) s,
+      ];
+      return others.length == schemas.length ? schemas : others;
+    }
 
-  /// [info] with what [of] makes of the [ObjectFacet.conditional] of its
-  /// objects, in each of its variants; [info] itself where that changes none.
+    return _conditionally(
+      info,
+      (o) => left(o.conditional),
+      (a) => left(a.conditional),
+    );
+  }
+
+  /// [info] with what [ofObject] and [ofArray] make of the
+  /// [ObjectFacet.conditional] of its objects and the
+  /// [ArrayFacet.conditional] of its arrays, in each of its variants; [info]
+  /// itself where that changes none.
   Info _conditionally(
     Info info,
-    List<ConditionalKeys> Function(ObjectFacet object) of,
+    List<ConditionalKeys> Function(ObjectFacet object) ofObject,
+    List<ConditionalKeys> Function(ArrayFacet array) ofArray,
   ) {
     final union = info.union;
     final Info changed;
     if (union != null) {
       final variants = [
-        for (final v in union.variants) v.admitting(_conditionally(v.info, of)),
+        for (final v in union.variants)
+          v.admitting(_conditionally(v.info, ofObject, ofArray)),
       ];
       if (variants.indexed.every(
         (v) => identical(v.$2.info, union.variants[v.$1].info),
@@ -1619,16 +1909,25 @@ final class Analyzer(
         ),
       );
     } else {
-      if (info.literals != null || info.effectiveKinds & Kind.object == 0) {
-        return info;
+      if (info.literals != null) return info;
+      ObjectFacet? object;
+      if (info.effectiveKinds & Kind.object != 0) {
+        final of = info.object ?? ObjectFacet();
+        final schemas = ofObject(of);
+        if (!identical(schemas, of.conditional)) {
+          object = of.withConditional(schemas);
+        }
       }
-      final object = info.object ?? ObjectFacet();
-      final schemas = of(object);
-      if (identical(schemas, object.conditional)) return info;
-      changed = info.copyWith(
-        object: object.withConditional(schemas),
-        constraint: true,
-      );
+      ArrayFacet? array;
+      if (info.effectiveKinds & Kind.array != 0) {
+        final of = info.array ?? ArrayFacet();
+        final schemas = ofArray(of);
+        if (!identical(schemas, of.conditional)) {
+          array = of.withConditional(schemas);
+        }
+      }
+      if (object == null && array == null) return info;
+      changed = info.copyWith(object: object, array: array, constraint: true);
     }
     return changed.copyWith(
       clearAlias: true,
@@ -1639,31 +1938,48 @@ final class Analyzer(
   /// The keys of the objects of [info] that it names, as a property (with
   /// what it says of it: `false` too, as the objects it does not apply to
   /// may have the key), or a key it requires, in each of its variants, with
-  /// those it declares so itself.
-  Map<String, List<PropertyFacet>> _declaredIn(Info info) {
-    final declared = <String, List<PropertyFacet>>{};
-    void add(String key, Iterable<PropertyFacet> facets) {
-      final all = declared[key] ??= [];
-      for (final f in facets) {
-        if (!all.contains(f)) all.add(f);
+  /// those it declares so itself; and what it says of the values of its
+  /// other keys and of its items, where more may be declared. The schema is
+  /// that at [at].
+  ConditionalKeys _declaredIn(Node at, Info info) {
+    final declared = (
+      at: at,
+      keys: <String, List<PropertyFacet>>{},
+      others: <ObjectFacet>[],
+      arrays: <ArrayFacet>[],
+    );
+    for (final v in info.union?.variants ?? const <Variant>[]) {
+      _join(declared, _declaredIn(at, v.info));
+    }
+    if (info.object case final object?
+        when info.effectiveKinds & Kind.object != 0) {
+      _join(declared, (
+        at: at,
+        keys: {
+          for (final MapEntry(:key, :value) in object.properties.entries)
+            key: [value],
+          for (final key in object.required)
+            if (!object.properties.containsKey(key)) key: const [],
+        },
+        others: [
+          if ((object.additional?.isNotEmpty ?? false) ||
+              object.patterns.isNotEmpty)
+            object,
+        ],
+        arrays: const [],
+      ));
+      for (final s in object.conditional) {
+        _join(declared, s);
       }
     }
-
-    for (final v in info.union?.variants ?? const <Variant>[]) {
-      _declaredIn(v.info).forEach(add);
-    }
-    final object = info.object;
-    if (object == null || info.effectiveKinds & Kind.object == 0) {
-      return declared;
-    }
-    for (final MapEntry(:key, :value) in object.properties.entries) {
-      add(key, [value]);
-    }
-    for (final key in object.required) {
-      add(key, const []);
-    }
-    for (final s in object.conditional) {
-      s.keys.forEach(add);
+    if (info.array case final array?
+        when info.effectiveKinds & Kind.array != 0) {
+      if (array.items.isNotEmpty || array.prefix.isNotEmpty) {
+        declared.arrays.add(array);
+      }
+      for (final s in array.conditional) {
+        _join(declared, s);
+      }
     }
     return declared;
   }
@@ -2245,27 +2561,34 @@ final class Analyzer(
     });
   }
 
-  /// [result], what the schema at [node] admits, with the `not` of the
-  /// schema at [c] (one [node] is read with, which ignores it alone)
+  /// [result], what the schemas at [nodes] admit together, with the `not` of
+  /// the schema at [c] (one they are read with, which ignores it alone)
   /// applied: the values it lists left out, or what it leaves kept
-  /// ([restrict]); `null` where a Dart type says neither of [result].
-  Info? _applyNot(Node node, Info result, Node c) {
+  /// ([restrict]), [result] itself where that is all of it; `null` where a
+  /// Dart type says neither of [result].
+  Info? _applyNot(List<Node> nodes, Info result, Node c) {
     final values = _acceptance.notValues(c);
     if (values != null) {
-      final m = node.map!;
       final staying = <int>{};
       final left = _leaveOut(
         result,
         [for (final (v, _) in values) v],
         staying,
         <int>{},
-        emptyOnly: countOf(m['maxLength']) == 0 && admitting(m, _version)(''),
+        emptyOnly: nodes.any(_emptyOnly),
       );
       return staying.isEmpty ? left : null;
     }
-    final left = refuter.refuted(c.child('not'), [c, node]);
+    final left = refuter.refuted(c.child('not'), [c, ...nodes]);
     if (left == null) return _notListed(result, c);
-    return restrict(result, left)?.copyWith(constraint: true);
+    final kept = restrict(result, left);
+    return identical(kept, result) ? result : kept?.copyWith(constraint: true);
+  }
+
+  /// Whether the strings the schema at [node] admits are the empty one alone.
+  bool _emptyOnly(Node node) {
+    final m = node.map ?? const <String, Object?>{};
+    return countOf(m['maxLength']) == 0 && admitting(m, _version)('');
   }
 
   /// [result] without the values it lists that the `not` of the schema at
@@ -2306,7 +2629,7 @@ final class Analyzer(
       }
     }
     for (final c in nots) {
-      final applied = _applyNot(node, result, c);
+      final applied = _applyNot([node], result, c);
       if (applied == null) {
         if (!left.any((n) => n.key == c.key)) left.add(c);
         continue;
@@ -2339,13 +2662,32 @@ final class Analyzer(
     }
   }
 
+  /// Takes back the warnings of the `not` or `if` of the schema at [c], known
+  /// by [key] as [_partly] keeps it, where a type has it [applied], unless
+  /// another ignores it, now or before.
+  void _settleIgnored(String key, Node c, {required bool applied}) {
+    if (_ignoredKept.contains(key)) return;
+    if (applied) {
+      final before = {..._diagnostics.warnings};
+      _unwarn(key, c);
+      final gone = before.difference({..._diagnostics.warnings});
+      if (gone.isEmpty) return;
+      _takenBack[key] = [...gone];
+      return;
+    }
+    _ignoredKept.add(key);
+    for (final d in _takenBack[key] ?? const <Diagnostic>[]) {
+      _diagnostics.warn(d.at, d.message);
+    }
+  }
+
   /// [part], a part of the `if` / `then` / `else` of a schema met with
   /// what the schema at [node] admits, with the nots [read] (the `if` and
   /// `then` it meets, or the `else`) ignore alone, which [part] may say
   /// ([_readIgnoredNots]).
   Info _withPartNots(Node node, Info part, List<Node> read, _Sides sides) {
     for (final c in [for (final r in read) ..._ignoredNotsOf(r)]) {
-      final applied = _applyNot(node, part, c);
+      final applied = _applyNot([node], part, c);
       if (applied == null) {
         sides.left['not ${c.key}'] = c;
         continue;
@@ -2395,17 +2737,12 @@ final class Analyzer(
     final staying = <int>{};
     final removed = <int>{};
     final values = [for (final (v, _) in rejected) v];
-    bool emptyOnly(Node n) {
-      final m = n.map ?? const <String, Object?>{};
-      return countOf(m['maxLength']) == 0 && admitting(m, _version)('');
-    }
-
     final result = _leaveOut(
       info,
       values,
       staying,
       removed,
-      emptyOnly: emptyOnly(node) || (within != null && emptyOnly(within)),
+      emptyOnly: _emptyOnly(node) || (within != null && _emptyOnly(within)),
     );
     if (staying.isEmpty) return result;
     _notIgnored(node);
@@ -3113,7 +3450,7 @@ final class Analyzer(
     // A union met first (what a schema admits, met with the parts of an
     // if / then / else or the classes of its dependent keys) keeps its
     // fields first; one beside the schema's own keywords, its last.
-    var met = <Variant>[];
+    final met = <Variant>[];
     for (final v in variants) {
       var info = v.info;
       if (base != null) {
@@ -3142,11 +3479,6 @@ final class Analyzer(
       }
       if (!info.isNever) met.add(v.admitting(info));
     }
-    // Met with values that others list, a value two members of a oneOf admit
-    // is in none.
-    met = withoutSharedMet(_acceptance, met, [
-      for (final u in unions) u.union!,
-    ]);
     // One member left is that member, the schema's, and may be of the type of
     // a reference it is met from.
     if (met.length == 1) {
@@ -3276,9 +3608,9 @@ final class Analyzer(
         return true;
       }
     } else if (ba != null && kinds & Kind.array != 0) {
-      if (target.array == null) return true;
+      if (target.array == null && !ba.isEmpty) return true;
       if (ba.prefix.isNotEmpty || ba.closed) return true;
-      final ta = endedArray(target.node, target.array!);
+      final ta = endedArray(target.node, target.array ?? ArrayFacet());
       // Lengths that make the target's contains said ([_mergeArrays]), or may
       // leave the item that matches it one place.
       if (ba.maxItems != null && ta.unsaid.any(contains.once)) return true;
@@ -3306,6 +3638,10 @@ final class Analyzer(
       }
       if (ba.items.isNotEmpty &&
           !ba.items.every((s) => ta.items.any((t) => t.key == s.key))) {
+        return true;
+      }
+      // Keys schemas not read declare inside items, whose classes drop them.
+      if (_addingItems(ta, ba.conditional, dropped: true).isNotEmpty) {
         return true;
       }
     }
@@ -3367,6 +3703,9 @@ final class Analyzer(
           // The null of a property's value is of the object's type.
           if (ti.admitsNull && !si.admitsNull) return true;
           if (_adds(si, ti)) return true;
+          // What it ignores alone, which the target's value decides.
+          final left = _withIgnored([s, ...tp.schemas], ti, (c, applied) {});
+          if (!identical(left, ti)) return true;
         }
       }
       return false;
@@ -3577,6 +3916,7 @@ final class Analyzer(
       contains: matched,
       within: [...a.within, ...b.within],
       matchless: matchless,
+      conditional: joinConditional(a.conditional, b.conditional),
     );
   }
 
@@ -3671,6 +4011,7 @@ final class Analyzer(
         kinds: scope & k,
         said: true,
         literals: values,
+        constraint: true,
         clearAlias: true,
       );
     }
@@ -3704,6 +4045,7 @@ final class Analyzer(
         contains: a.contains,
         within: a.within,
         matchless: a.matchless,
+        conditional: a.conditional,
       );
       kinds |= Kind.array;
     }
@@ -3915,6 +4257,12 @@ final class _Sides({
 
   /// The schemas whose `if` / `then` / `else` a side reads.
   final Map<String, Node> ifs = {};
+
+  /// The schemas whose `not` or `if`, in a property the sides state, the
+  /// values read with them decide, each of them where it is `true`
+  /// ([Analyzer._decideInside]), by the keys [Analyzer._partly] knows them
+  /// by.
+  final Map<String, (Node, bool)> inside = {};
 
   /// Those whose `not` or `if` a side leaves ignored.
   final Map<String, Node> left = {};

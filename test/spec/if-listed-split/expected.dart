@@ -66,10 +66,9 @@ enum Unread {
   value2(<String, Object?>{'b': 1}),
 }
 
-/// Nor in contains, though if asks only of arrays, which no listed value is but the first.
+/// Nor in contains, of the array: b is no array, so that if admits it and then rejects it.
 enum ContainsUnread {
   value1(<Object?>['a']),
-  b('b'),
 }
 
 /// Nor in an anyOf member, or in an if in if.

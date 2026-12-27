@@ -109,7 +109,7 @@ class Full {
 /// So it is where the union comes first: what Full alone has is kept.
 typedef Item = Full;
 
-sealed class CrateOrString { // anyOf
+sealed class CrateOrString { // oneOf
   CrateOrStringCrate(Crate),
   CrateOrStringString(String),
 }

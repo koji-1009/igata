@@ -254,6 +254,7 @@ final class Contains(
       contains: contains,
       within: a.within,
       matchless: a.matchless,
+      conditional: a.conditional,
     );
   }
 

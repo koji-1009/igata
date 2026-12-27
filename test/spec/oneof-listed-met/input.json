@@ -24,6 +24,30 @@
         "oneOf": [{ "type": "string" }, { "type": ["string", "integer"] }],
         "anyOf": [{ "enum": ["a"] }, { "enum": [1, 2] }]
       },
+      "Color": { "enum": ["red", "green"] },
+      "Obj": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } },
+      "ColorOrObj": { "oneOf": [{ "$ref": "#/components/schemas/Color" }, { "$ref": "#/components/schemas/Obj" }, { "const": 0 }] },
+      "Positive": {
+        "description": "0 is of both members. The members that lose no value are what they were.",
+        "$ref": "#/components/schemas/ColorOrObj",
+        "oneOf": [{ "type": ["string", "object", "number"] }, { "type": "number", "maximum": 0 }]
+      },
+      "Nested": {
+        "description": "So is a union that is a member.",
+        "oneOf": [
+          { "oneOf": [{ "$ref": "#/components/schemas/Color" }, { "$ref": "#/components/schemas/Obj" }] },
+          { "enum": [0, 1] }
+        ],
+        "not": { "type": "number", "maximum": 0 }
+      },
+      "NullLeft": {
+        "description": "1 is of both members, and null is left.",
+        "oneOf": [{ "enum": [1, null] }, { "const": 1 }]
+      },
+      "OtherLeft": {
+        "description": "And of the integers, those of the second.",
+        "allOf": [{ "enum": [2, null] }, { "oneOf": [{ "enum": [1, null] }, { "type": "integer" }] }]
+      },
       "Nulls": {
         "description": "null is of both members.",
         "enum": ["a", 1, null],

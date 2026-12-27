@@ -4,7 +4,6 @@
 library;
 
 import '../../loader/document.dart';
-import '../../loader/pointer.dart';
 import '../name_allocator.dart';
 import '../nominal_ir.dart';
 import '../semantics_ir.dart';
@@ -91,20 +90,14 @@ String wrapperName(String union, DartType type, int index) {
   return type is! RefType && namedAfter(word, union) ? word : '$union$word';
 }
 
-/// The word naming [target], a schema in another file that no component
-/// names: the file's name without its extension (`Order.yaml` is
-/// `Order`), or the last token of the pointer into it (`common.json#/Error`
-/// is `Error`).
-String hoistedWord(Node target) {
-  final pointer = target.pointer;
-  if (pointer == '#') {
-    final segments = target.file.url.pathSegments;
-    return (segments.isEmpty ? '' : segments.last).replaceFirst(
-      RegExp(r'\.(json|ya?ml)$', caseSensitive: false),
-      '',
-    );
-  }
-  return unescapeToken(pointer.substring(pointer.lastIndexOf('/') + 1));
+/// The word naming the schema that [file] is: the file's name without its
+/// extension (`Order.yaml` is `Order`).
+String fileWord(SourceFile file) {
+  final segments = file.url.pathSegments;
+  return (segments.isEmpty ? '' : segments.last).replaceFirst(
+    RegExp(r'\.(json|ya?ml)$', caseSensitive: false),
+    '',
+  );
 }
 
 /// The word naming the variant of the member [v], the [index]th: its
