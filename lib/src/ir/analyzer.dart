@@ -1440,6 +1440,7 @@ final class Analyzer(
         doc: (keepsFirst ? firstWhole : secondWhole).orElse(single.doc),
       );
     }
+    // Of kinds told apart, it may be a reference's type still.
     return unionInfo(
       node,
       variants,
@@ -1449,7 +1450,7 @@ final class Analyzer(
       readOnly: s.readOnly,
       writeOnly: s.writeOnly,
       passes: variants.any((v) => !says(v.info)),
-    );
+    ).copyWith(refs: [?s.alias, ...s.refs]);
   }
 
   /// [region], the values the schema at [node] admits on one side of an

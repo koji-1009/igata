@@ -113,6 +113,7 @@
 - `generate` and `init` print `wrote <path>` as they write each file, so the files written before one that cannot be are named.
 - An empty `--client` is a usage error (64), and of `generate`, the library function, an `ArgumentError`. It wrote `export '';`, which does not compile. The URI is escaped in `api.dart` as in the other files (`../it's/client.dart`).
 - On Windows, a message about another file names it by its path there: `schemas\User.yaml#/properties/id`, and `D:\shared\User.yaml#/properties/id` on another drive. It put the names together with `/`, so the latter was `../../D:/shared/User.yaml`, which is no path.
+- **Breaking**: a `$ref` to a union of values of different kinds (`Event: { type: [object, string], … }`) with an `if` beside it that adds nothing to its type is that type: `Named: { $ref: Event, if: { type: string }, then: { minLength: 2 } }` is `typedef Named = Event`. So is one beside which a `oneOf` or `anyOf` says its kinds in another order. They were unions of their own, with a class like each of the target's (`NamedObject2`, like `EventObject1`).
 - `doc/types.md` says what `copyWith` takes for a `T?` field: an `IgataOmittable<T?>`, so `IgataPresent(null)` sets it to `null`. It said the constructor alone could.
 - `doc/recipes.md`: with `withAuth`, requests that get a 401 together share one refresh of the token, where each made its own; `cached` returns the result it waits for, where it waited for itself. With `dart:io`, cancelling stops a request until its response arrives; it said that it stops the response too.
 

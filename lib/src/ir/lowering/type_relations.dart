@@ -240,15 +240,15 @@ bool sameDecl(
       }
       return true;
     case (final UnionDecl p, final UnionDecl q):
-      if (p.exactlyOne != q.exactlyOne ||
-          p.discriminator != q.discriminator ||
-          p.variants.length != q.variants.length) {
+      final (ps, qs) = (_byKinds(p), _byKinds(q));
+      if (p.discriminator != q.discriminator || ps.length != qs.length) {
         return false;
       }
-      for (var i = 0; i < p.variants.length; i++) {
-        final v = p.variants[i];
-        final w = q.variants[i];
-        if (v.direct != w.direct ||
+      for (var i = 0; i < ps.length; i++) {
+        final (v, vOne) = ps[i];
+        final (w, wOne) = qs[i];
+        if (vOne != wOne ||
+            v.direct != w.direct ||
             !_sameShape(v.shape, w.shape) ||
             !jsonEquals(v.discriminatorValues, w.discriminatorValues) ||
             v.discriminatorDefault != w.discriminatorDefault ||
@@ -262,6 +262,48 @@ bool sameDecl(
     default:
       return false;
   }
+}
+
+/// The variants of [union] in the order of the kinds of values that tell them
+/// apart, those of a union that is one of them as its own. Those with kinds
+/// in common stay in their order, each with those kinds, and with whether one
+/// alone may admit a value, which is so of one apart from the others.
+List<(VariantDecl, bool)> _byKinds(UnionDecl union) => [
+  for (final (_, variants, one) in _ofKinds(union)..sort((a, b) => a.$1 - b.$1))
+    for (final v in variants) (v, one),
+];
+
+/// The variants of [union] by the kinds of values that tell them apart
+/// ([_byKinds]).
+List<(int, List<VariantDecl>, bool)> _ofKinds(UnionDecl union) {
+  final variants = union.variants;
+  final apart = <int>[];
+  for (final v in variants) {
+    var kinds = v.shape.kinds;
+    apart.removeWhere((k) {
+      if (k & kinds == 0) return false;
+      kinds |= k;
+      return true;
+    });
+    apart.add(kinds);
+  }
+  final all = <(int, List<VariantDecl>, bool)>[];
+  for (final kinds in apart) {
+    final alike = [
+      for (final v in variants)
+        if (v.shape.kinds & ~kinds == 0) v,
+    ];
+    if (alike
+        case [
+          VariantDecl(direct: true, type: RefType(decl: final UnionDecl inner)),
+        ]
+        when inner.discriminator == null) {
+      all.addAll(_ofKinds(inner));
+    } else {
+      all.add((kinds, alike, alike.length == 1 || union.exactlyOne));
+    }
+  }
+  return all;
 }
 
 /// Whether classes [a] and [b], two, are the same but for their names: the
@@ -417,10 +459,10 @@ void _noteAlike(
   }
 }
 
-/// The types of the values [decl] holds, in order.
+/// The types of the values [decl] holds, in the order [sameDecl] compares.
 List<DartType> _typesIn(Decl decl) => switch (decl) {
   ClassDecl() => [for (final f in decl.fields) f.type, ?decl.additional],
-  UnionDecl() => [for (final v in decl.variants) v.type],
+  UnionDecl() => [for (final (v, _) in _byKinds(decl)) v.type],
   TupleDecl() => decl.items,
   _ => const [],
 };
