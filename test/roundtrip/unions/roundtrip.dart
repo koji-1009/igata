@@ -333,6 +333,22 @@ void main() {
       );
     });
 
+    test('and why, as the class of that member whose keys it has says', () {
+      // `equals` is a member met with each member of another union.
+      expect(
+        failure(
+          '{"tagged": {"op": "equals", "field": "a", "value": 1, "name": "b"}}',
+        ),
+        r'$.tagged.value: expected a string, got a number',
+      );
+      expect(
+        failure(
+          '{"tagged": {"op": "equals", "field": "a", "value": 1, "id": 1}}',
+        ),
+        r'$.tagged.value: expected a string, got a number',
+      );
+    });
+
     test('however deep it is in members of the union it is of', () {
       // Each level is read once: twice, 40 levels would never end.
       String nested(String leaf) =>

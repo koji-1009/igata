@@ -2022,7 +2022,7 @@ final class Lowering {
               ..._variants.discriminatorValues(discriminator, m),
           }.toList(),
           discriminatorDefault: membersOf[i].any(
-            (m) => _variants.namesMember(discriminator?.defaultMapping, m),
+            (m) => _variants.isDefault(discriminator, m),
           ),
         ),
       );

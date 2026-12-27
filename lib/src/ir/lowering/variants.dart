@@ -218,12 +218,13 @@ final class Variants(
   /// 3.1 and 3.2 read unless `mapping` has that value, 3.0 where no key of
   /// `mapping` names it.
   List<String> discriminatorValues(Discriminator? d, Variant v) {
-    if (d == null) return const [];
+    final member = d?.memberOf(v);
+    if (d == null || member == null) return const [];
     final document = analyzer.document;
-    final target = v.info.alias ?? _aliasOf(v);
+    final target = _aliasOf(member, v);
     final values = [
       for (final entry in d.mapping.entries)
-        if (namesMember(entry.value, v)) entry.key,
+        if (_named(entry.value, member, v)) entry.key,
     ];
     if (target == null) return values;
     // `#/components/schemas/Cat` in the document is `Cat`.
@@ -242,22 +243,31 @@ final class Variants(
     return values;
   }
 
-  /// Whether [schema], which a discriminator names, is the member of [v] or
-  /// the schema it refers to.
-  bool namesMember(Node? schema, Variant v) =>
-      schema != null &&
-      (schema.key == v.member.key ||
-          schema.key == (v.info.alias ?? _aliasOf(v))?.key);
+  /// Whether the `defaultMapping` of [d] names [v].
+  bool isDefault(Discriminator? d, Variant v) {
+    final schema = d?.defaultMapping;
+    final member = d?.memberOf(v);
+    return schema != null && member != null && _named(schema, member, v);
+  }
 
-  /// The schema the member of [v] refers to, where it is a `$ref` with
-  /// keywords beside it (no alias then). `null` where [v] has no objects,
-  /// the values a discriminator names: those of other kinds beside a union a
-  /// key asks for (`dependentSchemas`) have the schema they are in as theirs.
-  Node? _aliasOf(Variant v) {
-    if (v.info.effectiveKinds & Kind.object == 0) return null;
-    final ref = v.member.map?[r'$ref'];
-    if (ref is! String) return null;
-    return analyzer.document.resolve(v.member, ref);
+  /// Whether [schema], which a discriminator names, is [member], that of
+  /// [v], or the schema it refers to.
+  bool _named(Node schema, Node member, Variant v) =>
+      schema.key == member.key || schema.key == _aliasOf(member, v)?.key;
+
+  /// The schema [member], that of [v], refers to, with or without keywords
+  /// beside its `$ref`: not that of a class [v] has the type of by what the
+  /// member is met with. A `$ref` with keywords beside it names none where
+  /// [v] has no objects, the values a discriminator names.
+  Node? _aliasOf(Node member, Variant v) {
+    final alias = analyzer.analyze(member).alias;
+    final ref = member.map?[r'$ref'];
+    if (alias != null ||
+        ref is! String ||
+        v.info.effectiveKinds & Kind.object == 0) {
+      return alias;
+    }
+    return analyzer.document.resolve(member, ref);
   }
 
   /// Warns of each of [variants], a `oneOf`'s, that decodes only where one
@@ -268,11 +278,15 @@ final class Variants(
       for (var j = 0; j < i; j++) {
         final a = variants[j];
         final b = variants[i];
-        // The discriminator tells them apart: each has values of it, or
-        // one has and the other takes the values it does not list.
+        // The discriminator tells them apart: each has values of its own,
+        // or one has and the other takes the values it does not list.
         bool named(VariantDecl v) =>
             v.discriminatorValues.isNotEmpty || v.discriminatorDefault;
-        if (named(a) && named(b)) continue;
+        if (named(a) &&
+            named(b) &&
+            !a.discriminatorValues.any(b.discriminatorValues.contains)) {
+          continue;
+        }
         if (a.shape.within(b.shape) &&
             b.shape.within(a.shape) &&
             a.shape.kinds & Kind.object != 0 &&

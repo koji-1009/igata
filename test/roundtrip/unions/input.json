@@ -31,6 +31,7 @@
           "event": { "$ref": "#/components/schemas/Event" },
           "label": { "$ref": "#/components/schemas/Label" },
           "filter": { "$ref": "#/components/schemas/Filter" },
+          "tagged": { "$ref": "#/components/schemas/TaggedFilter" },
           "target": { "$ref": "#/components/schemas/Target" },
           "code": { "$ref": "#/components/schemas/Code" },
           "rule": { "$ref": "#/components/schemas/Rule" },
@@ -220,6 +221,13 @@
         "oneOf": [
           { "enum": ["bug", "docs"] },
           { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } }, "additionalProperties": false }
+        ]
+      },
+      "TaggedFilter": {
+        "$ref": "#/components/schemas/Filter",
+        "anyOf": [
+          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } },
+          { "type": "object", "required": ["id"], "properties": { "id": { "type": "integer" } } }
         ]
       },
       "Filter": {

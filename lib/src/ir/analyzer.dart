@@ -3140,7 +3140,7 @@ final class Analyzer(
       node,
       met,
       unions.every((u) => u.union!.exactlyOne),
-      unions.first.union!.discriminator,
+      unions.map((u) => u.union!.discriminator).nonNulls.firstOrNull,
       doc: doc,
       readOnly: readOnly,
       writeOnly: writeOnly,

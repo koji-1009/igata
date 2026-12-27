@@ -28,13 +28,22 @@ final class const Discriminator(
   /// Explicit `mapping` values and the nodes they name.
   final Map<String, Node> mapping,
 
-  /// Where it is written.
-  final String at, [
+  /// The schema that has it.
+  final Node schema, [
 
   /// The schema its `defaultMapping` names (OpenAPI 3.2): the member a
   /// value without the property, or with a value no mapping names, is.
   final Node? defaultMapping,
-]);
+]) {
+  /// Of the members [variant] is of, where unions are met, the one it names:
+  /// that of the union of [schema]. `null` where it is of none.
+  Node? memberOf(Variant variant) => [
+    for (final (member, _) in variant.members)
+      if (memberPlace(member)?.list case final list?
+          when list == '${schema.key}/oneOf' || list == '${schema.key}/anyOf')
+        member,
+  ].firstOrNull;
+}
 
 /// A union of variants (`oneOf`, `anyOf`), each already met with the
 /// keywords beside it.
