@@ -787,6 +787,7 @@ final class Lowering {
     if (info.isNever) return const NeverType();
     final ref = _sameRef(info, view);
     if (ref != null) {
+      _items.warnMatched(info);
       final type = _viaTarget(ref, view, hint);
       return nullableAs(type, info.admitsNull);
     }
@@ -958,8 +959,9 @@ final class Lowering {
   /// in [view] is the one the parts of [info] say, but for `null`; their
   /// number where there is none. All are lowered apart ([Lowering._apart]),
   /// with what that says taken back. Where [info] is typed wider than it says
-  /// (a note at it: the rest of a list closed, its positions differ), there
-  /// is none: it is where the note is.
+  /// (a note at it: the rest of a list closed, its positions differ), it is
+  /// where the note is: of a target only where that has its note too, or is
+  /// a typedef of one that has.
   int _likeAt(Info info, View view) {
     final none = info.refs.length;
     final parts = info.copyWith(refs: const []);
@@ -967,9 +969,17 @@ final class Lowering {
     final apart = Lowering._apart(this);
     return _diagnostics.undone(() {
       final own = apart._inline(parts, view, _ownName);
-      if (_diagnostics.infos.any((d) => d.at == info.node.at)) return none;
+      bool noted(Node node) {
+        if (_diagnostics.infos.any((d) => d.at == node.at)) return true;
+        final named = analyzer.analyze(node);
+        final next = named.alias ?? apart._sameRef(named, view);
+        return next != null && noted(next);
+      }
+
+      final wider = _diagnostics.infos.any((d) => d.at == info.node.at);
       for (final (i, ref) in info.refs.indexed) {
         final target = apart._viaTarget(ref, view, _ownName);
+        if (wider && !noted(ref)) continue;
         if (sameType(own.nonNull, target.nonNull, {})) return i;
       }
       return none;

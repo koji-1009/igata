@@ -164,13 +164,6 @@ Info addNull(Info info) {
   );
 }
 
-/// Whether [info] says the value is not `null`.
-bool rejectsNull(Info info) {
-  if (info.union != null) return !info.admitsNull;
-  if (!info.said) return false;
-  return !info.admitsNull;
-}
-
 /// [info] without `null` (the same schema otherwise: [Info.meets] kept).
 Info withoutNull(Info info) {
   final union = info.union;

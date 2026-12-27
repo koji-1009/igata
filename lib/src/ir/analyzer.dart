@@ -2370,7 +2370,7 @@ final class Analyzer(
       for (final q in constraining) {
         if (!identical(q, p)) result = withHolders(result, q.array);
       }
-      if (p.admitsNull && constraining.any(rejectsNull)) {
+      if (p.admitsNull && constraining.any((c) => !c.admitsNull)) {
         return withoutNull(result);
       }
       return result;
@@ -2470,7 +2470,7 @@ final class Analyzer(
       var info = base == null || !_adds(base, v.info)
           ? withHolders(v.info, base?.array)
           : meet(v.member, first ? [v.info, base] : [base, v.info]);
-      if (base != null && info.admitsNull && rejectsNull(base)) {
+      if (base != null && info.admitsNull && !base.admitsNull) {
         info = withoutNull(info);
       }
       if (!info.isNever) met.add(v.admitting(info));
@@ -2565,11 +2565,23 @@ final class Analyzer(
         return true;
       }
     } else if (ba != null && kinds & Kind.array != 0) {
-      final ta = target.array;
-      if (ta == null) return true;
+      if (target.array == null) return true;
       if (ba.prefix.isNotEmpty || ba.closed) return true;
-      // A maxItems that makes the target's contains said ([_mergeArrays]).
+      final ta = endedArray(target.node, target.array!);
+      // Lengths that make the target's contains said ([_mergeArrays]), or may
+      // leave the item that matches it one place.
       if (ba.maxItems != null && ta.unsaid.any(contains.once)) return true;
+      if (ta.contains.isNotEmpty &&
+          (ba.minItems != null || ba.maxItems != null)) {
+        return true;
+      }
+      // And a contains that the target's makes said.
+      if ((ta.closed || ta.maxItems != null) && ba.unsaid.any(contains.once)) {
+        return true;
+      }
+      if (ta.typedLengths(ba.minItems, ba.maxItems) != ta.typedLengths()) {
+        return true;
+      }
       if (ba.contains.isNotEmpty ||
           ba.within.isNotEmpty ||
           ba.anyOf.isNotEmpty ||
@@ -2611,7 +2623,11 @@ final class Analyzer(
       final after = met.counted(keys, met.required);
       if (after == null || before == null || !before.same(after)) return true;
     }
-    if (bo.additional != null && bo.additional!.isNotEmpty) return true;
+    // Other keys, of any value too, that a class of the target drops.
+    if (bo.additional case final others?
+        when others.isNotEmpty || !to.evaluatesAll) {
+      return true;
+    }
     // Keys schemas not read declare, that a class of the target drops.
     if (!to.saysOthers &&
         (to.properties.isNotEmpty || to.required.isNotEmpty) &&
@@ -2641,6 +2657,8 @@ final class Analyzer(
           if (si.readOnly != ti.readOnly || si.writeOnly != ti.writeOnly) {
             return true;
           }
+          // The null of a property's value is of the object's type.
+          if (ti.admitsNull && !si.admitsNull) return true;
           if (_adds(si, ti)) return true;
         }
       }
@@ -2648,6 +2666,16 @@ final class Analyzer(
     } finally {
       _comparing.remove(pair);
     }
+  }
+
+  /// [array], that of the schema at [at], ended before the first position
+  /// that admits no value, as its type is (one that cannot be read yet may
+  /// admit one).
+  ArrayFacet endedArray(Node at, ArrayFacet array) {
+    final end = array.prefix.indexWhere(
+      (p) => _readNow(() => meetNodes(at, p))?.isNever ?? false,
+    );
+    return end < 0 ? array : array.endedAt(end);
   }
 
   Info _meetPlain(
