@@ -4,6 +4,8 @@
 - **Breaking**: the class of a multipart response with binary content that several operations refer to is one, named after the first of them, as that of any other content is. Each operation had one of its own.
 - **Breaking**: media types of a request body whose types are one but for a `typedef` (`Name` and `String`) are one body, or one variant, as a response's are. Each was a variant of its own (`PostNamesBodyJson` and `PostNamesBodyJson2`).
 - A response of several media types without a `content-type` is read as the first of them, also where a later one is `*/*`. It was read as `*/*`.
+- An empty `contentType` (`''`) for a request body of `*/*` throws `ArgumentError`, as any other that the body cannot be sent as does. It was sent as the `content-type`.
+- `operations.igata.dart` does not import the models where only a media type after the first names one, a `typedef` of the first's type. `dart analyze` reported the import as unused.
 - The operations of a response whose multipart parts are bytes of any name, beside another media type, import `dart:typed_data`. They did not compile.
 - A request body of several media types, one of which admits no value, has no `dead_code` that `dart analyze` reports.
 - `IgataOmittable` has `valueOrNull`: its value, and `null` where the property is left out too (`pet.tag.valueOrNull`).
