@@ -42,7 +42,13 @@
       "Nested": { "enum": [[1e400], { "a": 1e-400 }, 2] },
       "NotHuge": { "type": "integer", "not": { "enum": [1e400] } },
       "NotNotHuge": { "type": "integer", "not": { "not": { "enum": [1e400, 2] } } },
-      "ZeroMax": { "type": "array", "maxItems": 0.0 }
+      "ZeroMax": { "type": "array", "maxItems": 0.0 },
+      "HugeOrNull": {
+        "description": "One that else lists is left out too, with a warning.",
+        "type": ["null", "integer"],
+        "if": { "type": "null" },
+        "else": { "enum": [1e400, 2] }
+      }
     }
   }
 }

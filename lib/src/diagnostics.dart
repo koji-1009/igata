@@ -96,19 +96,6 @@ final class Diagnostics {
     });
   }
 
-  /// Takes back a warning added before, where what it said is not so after
-  /// all: the schema around the part it is of says it.
-  void retract(String at, String message) {
-    _make(retract, at, message);
-    final i = warnings.indexOf(Diagnostic(at, message));
-    final d = warnings.removeAt(i);
-    _seen.remove(d);
-    _undo?.add(() {
-      _seen.add(d);
-      warnings.insert(i, d);
-    });
-  }
-
   /// Adds a note once.
   void info(String at, String message) {
     _make(info, at, message);

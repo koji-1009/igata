@@ -275,6 +275,7 @@ ApiModel buildModel(
           ...lowering.typesIn(reader.untyped),
         ], all)
       : all;
+  analyzer.warnIgnored();
   diagnostics.order(document.placeOf);
   return ApiModel(
     decls,

@@ -7,16 +7,7 @@ import '../../loader/document.dart';
 import '../refutation.dart';
 import '../semantics_ir.dart';
 import '../value_sets.dart';
-
-/// The warning where `else` is read for every value.
-const elseForEveryValue =
-    'if / then / else: Dart has no type for the values if does not admit; '
-    'else is read for every value';
-
-/// The warning where an `if` / `then` / `else` is ignored.
-const conditionalIgnored =
-    'if / then / else is ignored: Dart has no type for a value that '
-    'depends on another';
+import 'ignored.dart';
 
 /// How schemas read their `if` / `then` / `else`.
 final class Conditionals(
@@ -84,16 +75,16 @@ final class Conditionals(
     return _reads[key] = read;
   }
 
-  /// Warns where the `if` / `then` / `else` of the schema [m] at [node] is
-  /// ignored, and where its `else` is read for every value: values `if`
-  /// admits that `then` does not and `else` does are typed too ([of]).
-  void warn(Node node, Map<String, Object?> m) {
+  /// Keeps in [ignored] where the `if` / `then` / `else` of the schema [m] at
+  /// [node] is ignored, and where its `else` is read for every value: values
+  /// `if` admits that `then` does not and `else` does are typed too ([of]).
+  void warn(Node node, Map<String, Object?> m, Ignored ignored) {
     if (!asks(m)) return;
     final read = of(node, m);
     if (read == null) {
-      document.diagnostics.warn(node.child('if').at, conditionalIgnored);
+      ignored.warn(node.child('if').at, conditionalIgnored);
     } else if (read.everyValue) {
-      document.diagnostics.warn(node.child('if').at, elseForEveryValue);
+      ignored.warn(node.child('if').at, elseForEveryValue);
     }
   }
 

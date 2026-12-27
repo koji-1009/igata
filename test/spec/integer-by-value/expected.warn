@@ -4,3 +4,4 @@
 #/components/schemas/FarExponents/enum/0: 1e99999999999999999999 is left out: no Dart int holds it
 #/components/schemas/Nested/enum/0: [1e400] is left out: no Dart value holds it
 #/components/schemas/Nested/enum/1: {"a": 1e-400} is left out: no Dart value holds it
+#/components/schemas/HugeOrNull/else/enum/0: 1e400 is left out: no Dart int holds it

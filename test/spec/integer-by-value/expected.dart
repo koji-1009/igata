@@ -57,3 +57,8 @@ enum NotNotHuge {
 
 /// Max items: `0.0`
 typedef ZeroMax = List<Never>;
+
+/// One that else lists is left out too, with a warning.
+enum HugeOrNull { // or null
+  $2(2),
+}
