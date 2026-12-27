@@ -25,8 +25,8 @@ In a 3.0 document, the keywords 3.0 does not define (`const`, `prefixItems`, `if
 | `type: integer` | `int` (`format: int64` too; see [Numbers](type-rules.md#numbers)) |
 | `type: number` | `num`; `format: float` or `double` is `double` (see [Numbers](type-rules.md#numbers)) |
 | `type: boolean` | `bool` |
-| `type: [T, "null"]` (3.1, 3.2), `nullable: true` (3.0, see [below](#nullable-30)) | `T?` |
-| `type` of several kinds, `[string, integer]` (3.1, 3.2) | a sealed class with a variant per kind; `[integer, number]` is `num`, and all of object, array, string, number and boolean `Object` (`Object?` with `"null"`), where nothing more is said of them |
+| `type: [T, "null"]` (3.1, 3.2); `nullable: true` (3.0, see [below](#nullable-30)) | `T?` |
+| `type` of several kinds, `[string, integer]` (3.1, 3.2) | a sealed class with a variant per kind; `[integer, number]` is `num`, and all of object, array, string, number and boolean `Object` (`Object?` with `"null"`), where nothing a Dart type can say is said of them (`minLength` is not, `items` is) |
 | `enum`; `const` (3.1, 3.2) | an `enum` whose values hold the JSON value as `json`; `null` among them makes the type nullable; `true` and `false` together are `bool` (see [Values](type-rules.md#values)) |
 | an object with properties | a class: one field per property (see [Properties](#properties)); with `additionalProperties: V` too, a field `Map<String, V> additionalProperties` of the other keys |
 | an object without properties | `Map<String, Object?>`; `Map<String, V>` with `additionalProperties: V`, `Map<String, Never>` with `false` (see [Objects and maps](type-rules.md#objects-and-maps)) |
