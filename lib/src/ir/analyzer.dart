@@ -720,6 +720,16 @@ final class Analyzer(
     }
     // What the schema's parts admit before its oneOf and anyOf are met.
     final beforeUnions = [...parts];
+    // Whether its anyOf leaves the keyword it is read part by part for
+    // ignored ([_meetAll]): it is read whole then.
+    bool restIgnored() =>
+        !m.containsKey('unevaluatedItems') &&
+        parts.any((p) {
+          final union = p.union;
+          return union != null &&
+              !union.exactlyOne &&
+              evaluateApart(union.variants);
+        });
     final unions = <(List<Variant>, bool)>[];
     for (final (key, exactlyOne) in const [('oneOf', true), ('anyOf', false)]) {
       if (m[key] is! List<Object?>) continue;
@@ -737,6 +747,7 @@ final class Analyzer(
         ),
       );
     }
+    if (perPart && restIgnored()) return null;
     var met =
         _oneOfRest(node, m, [
           ...beforeUnions,
@@ -1014,13 +1025,7 @@ final class Analyzer(
       constraint = true;
     }
 
-    final format = m['format'];
-    final doubleFormat = format == 'float' || format == 'double';
-    // 3.0 says bytes with `format: binary`; 3.1 says `format` has no effect
-    // on how content is encoded, unless asked to read it as 3.0 does.
-    var binary = format == 'binary' && (!_version.isJsonSchema || binaryFormat);
-    // The bytes as they are: `contentEncoding: binary` (MIME's, in any
-    // case), or binary content that no other encoding makes text.
+    final doubleFormat = saysDouble(m);
     final contentMediaType = m['contentMediaType'];
     if (_version.isJsonSchema &&
         contentMediaType is String &&
@@ -1030,15 +1035,7 @@ final class Analyzer(
         'not a media type',
       );
     }
-    final contentEncoding = m['contentEncoding'];
-    if (_version.isJsonSchema &&
-        ((contentEncoding is String &&
-                contentEncoding.toLowerCase() == 'binary') ||
-            (contentMediaType is String &&
-                !m.containsKey('contentEncoding') &&
-                isBinaryMediaType(contentMediaType)))) {
-      binary = true;
-    }
+    final binary = saysBytes(m, _version, binaryFormat: binaryFormat);
 
     final object = objectAsks
         ? objectFacet(
@@ -2103,7 +2100,8 @@ final class Analyzer(
 
   /// [met] with the `if` / `then` / `else` of the schema at [c] read where
   /// [met] as a whole decides it (see [_decided]); [apart], by the readings
-  /// that read the parts with what each evaluates.
+  /// that read the parts with what each evaluates, where [met] has objects or
+  /// arrays that the schema at [node] says what is left of.
   Info? _decidedWhole(
     Node node,
     Node c,
@@ -2111,6 +2109,13 @@ final class Analyzer(
     _Sides sides, {
     bool apart = false,
   }) {
+    final kinds = met.effectiveKinds;
+    apart =
+        apart &&
+        (kinds & Kind.object != 0 &&
+                node.map!.containsKey('unevaluatedProperties') ||
+            kinds & Kind.array != 0 &&
+                node.map!.containsKey('unevaluatedItems'));
     // [region] with the schemas [read] say of it.
     Info side(Info region, List<Node> read) => _nested(
       node,
@@ -2410,7 +2415,8 @@ final class Analyzer(
       final keys = boundsOnly(
         part,
         region.effectiveKinds,
-        (k) => _neverHas(region, k),
+        (k) => _kindsAt(region, k, part),
+        binaryFormat: binaryFormat,
       );
       if (keys == null) return false;
       final narrowed = meet(node, [region, analyze(part)]);
@@ -2927,7 +2933,12 @@ final class Analyzer(
         readOnly: info.readOnly,
         writeOnly: info.writeOnly,
         passes: union.passes,
-      ).copyWith(meets: info.meets);
+      ).copyWith(
+        meets: info.meets,
+        // Of the type of a reference the keywords add nothing to ([_adds]).
+        alias: kept.length == union.variants.length ? info.alias : null,
+        refs: info.refs,
+      );
     }
     if (info.array case final array? when array.unevaluated != null) {
       info = _counted(
@@ -3269,7 +3280,19 @@ final class Analyzer(
   /// only what no Dart type says or what none has ([boundsOnly]).
   bool _asksNothingOf(Info info, String key, Node at) =>
       _neverHas(info, key) ||
-      boundsOnly(at, Kind.object, (k) => _neverHas(info, k)) != null;
+      boundsOnly(
+            at,
+            Kind.object,
+            (k) => _kindsAt(info, k, at),
+            binaryFormat: binaryFormat,
+          ) !=
+          null;
+
+  /// The kinds the value of [key] is of in the objects [info] admits, read at
+  /// [at]: none where none has it, and every one where that is not told.
+  int _kindsAt(Info info, String key, Node at) => _neverHas(info, key)
+      ? 0
+      : _valueAt(info.object, key, at)?.effectiveKinds ?? Kind.all;
 
   // Schemas met: one schema admitting what all of them admit ([meet]), and
   // whether one adds anything to another ([_adds]).
@@ -3478,7 +3501,8 @@ final class Analyzer(
           );
           if (v.info.object != null ||
               v.info.array != null ||
-              v.info.union != null) {
+              v.info.union != null ||
+              v.info.literals != null) {
             declaredAs[info] = declaredAs[v.info] ?? v.info;
           }
         }

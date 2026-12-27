@@ -44,6 +44,20 @@
         "description": "What is left to one around an anyOf depends on whether Address matches: Bill is not closed, as an Address has no iban.",
         "anyOf": [{ "$ref": "#/components/schemas/Address" }, { "$ref": "#/components/schemas/Bill" }],
         "unevaluatedProperties": false
+      },
+      "Plan": {
+        "type": "object",
+        "required": ["k"],
+        "properties": { "k": { "enum": ["a", "b"] } },
+        "if": { "properties": { "k": { "const": "a" } } },
+        "then": { "properties": { "x": { "type": "string" } } },
+        "else": { "properties": { "y": { "type": "string" } } }
+      },
+      "PlanWith": {
+        "description": "Ignored for its anyOf, it leaves the type as it is without it.",
+        "$ref": "#/components/schemas/Plan",
+        "anyOf": [{ "properties": { "p": { "type": "string" } } }, { "properties": { "r": { "type": "string" } } }],
+        "unevaluatedProperties": false
       }
     }
   }

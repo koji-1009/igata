@@ -45,3 +45,50 @@ sealed class AddressOrBill { // anyOf
   Address,
   Bill,
 }
+
+sealed class Plan { // oneOf
+  PlanObject1,
+  PlanObject2,
+}
+
+class PlanObject1 implements Plan {
+  String get k => 'a';
+  String? x;
+}
+
+class PlanObject2 implements Plan {
+  String get k => 'b';
+  String? y;
+}
+
+/// Ignored for its anyOf, it leaves the type as it is without it.
+sealed class PlanWith { // anyOf
+  PlanWithObject1,
+  PlanWithObject2,
+  PlanWithObject3,
+  PlanWithObject4,
+}
+
+class PlanWithObject1 implements PlanWith {
+  String get k => 'a';
+  String? x;
+  String? p;
+}
+
+class PlanWithObject2 implements PlanWith {
+  String get k => 'a';
+  String? x;
+  String? r;
+}
+
+class PlanWithObject3 implements PlanWith {
+  String get k => 'b';
+  String? y;
+  String? p;
+}
+
+class PlanWithObject4 implements PlanWith {
+  String get k => 'b';
+  String? y;
+  String? r;
+}

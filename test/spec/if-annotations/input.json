@@ -1,0 +1,27 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Note": {
+        "description": "No keyword of then says a type: base64 is text, format says no bytes in 3.1, and no string is a double.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": { "type": "string" },
+          "image": { "type": "string" },
+          "file": { "type": "string" },
+          "size": { "type": "string" }
+        },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": {
+          "properties": {
+            "image": { "contentEncoding": "base64", "contentMediaType": "image/png" },
+            "file": { "format": "binary" },
+            "size": { "format": "double" }
+          }
+        }
+      }
+    }
+  }
+}
