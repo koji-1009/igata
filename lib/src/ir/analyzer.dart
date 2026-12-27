@@ -472,14 +472,16 @@ final class Analyzer(
   }) {
     final value = node.value;
     if (!_version.isJsonSchema) {
-      // A 3.0 Schema Object is an object, whose `type` is a string.
+      // A 3.0 Schema Object is an object, whose `type` is a string; what is
+      // next to a `$ref` is ignored.
       if (value is! Map<String, Object?>) {
         throw GenerateError(
           node.at,
           'a schema must be an object in OpenAPI 3.0',
         );
       }
-      if (value['type'] case final type? when type is! String) {
+      if (value['type'] case final type?
+          when type is! String && value[r'$ref'] is! String) {
         throw GenerateError(
           childAt(node, 'type'),
           'type must be a string in OpenAPI 3.0',
