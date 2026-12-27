@@ -6,6 +6,7 @@ library;
 import '../../loader/document.dart';
 import '../../loader/pointer.dart';
 import '../analyzer.dart';
+import '../analyzer/infos.dart';
 import '../nominal_ir.dart';
 import '../semantics_ir.dart';
 import '../value_sets.dart';
@@ -34,7 +35,7 @@ final class Variants(
     // The members of each oneOf, by their keys.
     final oneOfs = <String, Map<String, Node>>{};
     for (final v in variants) {
-      for (final m in [v.member, ...v.metWith]) {
+      for (final (m, _) in v.members) {
         final list = memberPlace(m)?.list;
         if (list != null && list.endsWith('/oneOf')) {
           (oneOfs[list] ??= {})[m.key] = m;
@@ -75,61 +76,87 @@ final class Variants(
   /// ([MemberKeys.beside]), each lacks the key another requires where that
   /// is one key; where it is several, a Dart class cannot say that one of
   /// them is missing, and the member stays as it is. One that has all of
-  /// another's keys admits nothing. A key left out of [view] is required on
-  /// the other side only.
+  /// another's keys admits nothing, nor does one that requires, by the schemas
+  /// it is met with, a key it lacks. Where the `oneOf` is met with other
+  /// unions, each variant is of a member of each. A key left out of [view] is
+  /// required on the other side only.
   List<Variant> exclusive(List<Variant> variants, View view) {
-    if (variants.where((v) => v.keys != null).length < 2) return variants;
-    final names = [
+    // The members that ask only keys, by theirs: what they ask, of which
+    // values, and the oneOf they are of.
+    final asking = <String, ({String of, Iterable<String> names})>{};
+    for (final v in variants) {
+      for (final (m, asked) in v.members) {
+        if (asked == null) continue;
+        asking[m.key] ??= (
+          of: '${memberPlace(m)!.list} ${asked.beside}',
+          names: asked.names,
+        );
+      }
+    }
+    if (asking.length < 2) return variants;
+    return [
       for (final v in variants)
-        v.keys == null
-            ? null
-            : [
-                for (final k in v.keys!.names)
-                  if (!keys.leftOut(v.info, k, view)) k,
-              ],
+        if (_apart(v.info, [
+              for (final (m, asked) in v.members)
+                // Not of its values of other kinds, which it asks no key of.
+                if (asked == null ? null : asking[m.key] case final own?)
+                  for (final MapEntry(:key, value: other) in asking.entries)
+                    if (key != m.key && other.of == own.of)
+                      {...other.names}..removeAll(own.names),
+            ], view)
+            case final left when !left.isNever)
+          v.admitting(left),
     ];
-    final out = <Variant>[];
-    for (var i = 0; i < variants.length; i++) {
-      final v = variants[i];
-      final own = names[i];
-      if (own == null) {
-        out.add(v);
-        continue;
-      }
-      final missing = [
-        for (var j = 0; j < variants.length; j++)
-          if (j != i &&
-              names[j] != null &&
-              variants[j].keys!.beside == v.keys!.beside)
-            [
-              for (final k in names[j]!)
-                if (!own.contains(k)) k,
-            ],
+  }
+
+  /// [info] without the objects that have, for one of [others], every key of
+  /// it that [view] has: of a union, each of its variants, as which key is
+  /// left out of [view] is said by what each is of besides (3.1 and 3.2 leave
+  /// out none that is required).
+  Info _apart(Info info, List<Set<String>> others, View view) {
+    if (info.union case final union?) {
+      final apart = [
+        for (final v in union.variants) (v, _apart(v.info, others, view)),
       ];
-      if (missing.any((m) => m.isEmpty)) continue;
-      final forbidden = {
-        for (final m in missing)
-          if (m.length == 1) m.single,
-      };
-      // `type: object` alone says nothing of keys but what is not there.
-      final object =
-          v.info.object ??
-          (v.info.effectiveKinds & Kind.object != 0 ? ObjectFacet() : null);
-      if (forbidden.isEmpty || object == null) {
-        out.add(v);
-        continue;
-      }
-      // A named member narrowed is a class of the union's own.
-      out.add(
-        v.admitting(
-          v.info.copyWith(
-            object: object.forbidding(forbidden),
-            clearAlias: true,
-          ),
-        ),
+      // One it leaves as it is keeps its declaration.
+      if (apart.every((v) => identical(v.$2, v.$1.info))) return info;
+      return partsLeft(
+        info.node,
+        info,
+        [
+          for (final (v, left) in apart)
+            if (!left.isNever) v.admitting(left),
+        ],
+        union.exactlyOne,
+        union.discriminator,
+        passes: union.passes,
       );
     }
-    return out;
+    final names = <String>{};
+    for (final other in others) {
+      final asked = [
+        for (final k in other)
+          if (analyzer.document.version.isJsonSchema ||
+              !keys.leftOut(info, k, view))
+            k,
+      ];
+      if (asked.isEmpty) return never(info);
+      if (asked.length == 1) names.add(asked.single);
+    }
+    // What is no object passes the keys of both members.
+    if (others.isNotEmpty && info.effectiveKinds & Kind.object == 0) {
+      return never(info);
+    }
+    if (names.isEmpty) return info;
+    // `type: object` alone says nothing of keys but what is not there.
+    final left = (info.object ?? ObjectFacet()).forbidding(names);
+    final kinds = info.effectiveKinds;
+    // A named member narrowed is a class of the union's own.
+    return info.copyWith(
+      kinds: noObject(left) ? kinds & ~Kind.object : kinds,
+      object: left,
+      clearAlias: true,
+    );
   }
 
   /// What decoding checks of a value [info], a member of a union, admits
@@ -278,7 +305,10 @@ List<Variant> ofEachKind(Variant v) {
         v.member,
         info.copyWith(kinds: parts[i], said: true),
         keys: parts[i] == Kind.object ? v.keys : null,
-        metWith: v.metWith,
+        metWith: [
+          for (final (m, keys) in v.metWith)
+            (m, parts[i] == Kind.object ? keys : null),
+        ],
       ),
   ];
 }

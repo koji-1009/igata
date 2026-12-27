@@ -1492,9 +1492,18 @@ final class Lowering {
     // multipart body, or as such a body.
     DartType Function(Info info, View view, TypeName hint)? lowerMember,
   }) {
+    // A member that admits no value here, where a key it requires may be left
+    // out, is none. What that reads is said where the members are lowered.
+    bool admitsNone(Variant v) => analyzer.speculate(
+      () => analyzer.admitsNone(
+        v.info,
+        omits: (object, key, value) => _keys.omits(object, key, value, view),
+      ),
+    );
     var variants = [
       for (final v in all)
-        if (!v.info.isNever) ...ofEachKind(v),
+        for (final part in ofEachKind(v))
+          if (!admitsNone(part)) part,
     ];
     // Of a union one list type is left of, the notes its members' lists
     // have are one, of the union's schema.
@@ -1509,7 +1518,7 @@ final class Lowering {
     }
 
     variants = _variants.wholeKindsOut(variants);
-    if (exactlyOne) variants = _variants.exclusive(variants, view);
+    variants = _variants.exclusive(variants, view);
     final nullable = variants.any((v) => v.info.admitsNull);
     final rest = [
       for (final v in variants)
@@ -1579,20 +1588,22 @@ final class Lowering {
     _classes.add(boundary);
     // A variant of a oneOf or anyOf member is numbered by that member's
     // position; one of several of a kind made of one schema (by counts, by
-    // the keys others depend on, a side of if) by its own.
+    // the keys others depend on, a side of if) by its own. So are all those of
+    // unions met, where one member is met with several.
     String kindOf(Variant v) =>
         '${v.member.key} ${v.info.effectiveKinds & ~Kind.nul}';
     final ofKind = <String, int>{};
     for (final v in rest) {
       ofKind.update(kindOf(v), (n) => n + 1, ifAbsent: () => 1);
     }
+    final met = rest.any((v) => v.metWith.isNotEmpty && ofKind[kindOf(v)]! > 1);
     try {
       for (var i = 0; i < rest.length; i++) {
         final v = rest[i];
         final vInfo = v.info.admitsNull ? _withoutNullInfo(v.info) : v.info;
         _memberOf[vInfo] = (info, i);
         final position = switch (memberPlace(v.member)) {
-          final place? when ofKind[kindOf(v)] == 1 => place.position,
+          final place? when !met && ofKind[kindOf(v)] == 1 => place.position,
           _ => i,
         };
         final memberHint = TypeName(

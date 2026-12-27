@@ -35,6 +35,42 @@
       "RequiredInNestedMember": {
         "description": "Nor required in a member's allOf.",
         "allOf": [{ "$ref": "#/components/schemas/StampedBase" }, { "allOf": [{ "type": "object", "required": ["stamp"] }] }]
+      },
+      "Circle": {
+        "type": "object",
+        "required": ["kind", "radius"],
+        "properties": { "kind": { "type": "string", "enum": ["circle"], "readOnly": true }, "radius": { "type": "number" } }
+      },
+      "Square": {
+        "type": "object",
+        "required": ["kind", "side"],
+        "properties": { "kind": { "type": "string", "enum": ["square"], "readOnly": true }, "side": { "type": "number" } }
+      },
+      "Shape": { "oneOf": [{ "$ref": "#/components/schemas/Circle" }, { "$ref": "#/components/schemas/Square" }] },
+      "Stored": {
+        "type": "object",
+        "required": ["region"],
+        "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" }, "region": { "type": "string" } }
+      },
+      "Imported": {
+        "type": "object",
+        "required": ["source"],
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "source": { "type": "string" } }
+      },
+      "Item": {
+        "description": "An id is left out when sending where it is readOnly only.",
+        "oneOf": [{ "required": ["id"] }, { "required": ["name"] }],
+        "anyOf": [{ "$ref": "#/components/schemas/Stored" }, { "$ref": "#/components/schemas/Imported" }]
+      },
+      "Either": { "oneOf": [{ "$ref": "#/components/schemas/Stored" }, { "$ref": "#/components/schemas/Imported" }] },
+      "Nested": {
+        "description": "So where a member is a union.",
+        "oneOf": [{ "required": ["id"] }, { "required": ["name"] }],
+        "anyOf": [{ "$ref": "#/components/schemas/Either" }]
+      },
+      "Round": {
+        "description": "Only a square that is received has a kind, which no circle's is.",
+        "allOf": [{ "$ref": "#/components/schemas/Shape" }, { "type": "object", "properties": { "kind": { "type": "string", "enum": ["circle"] } } }]
       }
     }
   }
