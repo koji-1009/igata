@@ -280,6 +280,10 @@ final class ResponseIR({
   /// The type of `data`, or `null` when it has no content.
   required final DartType? dataType,
 
+  /// Where its media types are of different types: the variant of the sealed
+  /// class [dataType] that each is read as.
+  final Map<MediaIR, VariantDecl> variants = const {},
+
   /// Its description.
   required final Doc doc,
 

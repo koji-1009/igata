@@ -7,10 +7,18 @@ class EventInput {
   String? name;
 }
 
+typedef Count = int;
+
 class GetEventsResponse202Item {
   required String data;
   String? event;
   int? retry;
+}
+
+/// A stream beside a whole array is a variant of its own.
+sealed class GetEventsData206 { // oneOf
+  GetEventsData206JsonSeq(Stream<Event>),
+  GetEventsData206Json(List<Event>),
 }
 
 // GET /events
@@ -19,8 +27,12 @@ query getEvents: GetEventsOperation -> GetEventsResult {
   200 GetEventsResult200: Stream<Event> (application/jsonl);
   /// Each event is read from its object as its itemSchema's type.
   202 GetEventsResult202: Stream<GetEventsResponse202Item> (text/event-stream);
-  /// A stream beside a whole array is Object?.
-  206 GetEventsResult206: Object? (application/json-seq, application/json);
+  /// Streams of a typedef and of the type it names are of one type.
+  203 GetEventsResult203: Stream<Count> (application/jsonl, application/x-ndjson);
+  /// A stream beside a whole array is a variant of its own.
+  206 GetEventsResult206: GetEventsData206 (application/json-seq, application/json);
+  /// Items with the same headers, in any order, are of one type.
+  207 GetEventsResult207: Stream<({String value, Count xA, String xB})> (multipart/mixed, multipart/related);
   unexpected GetEventsResultUnexpected;
   other GetEventsResultOther;
   future GetEventsResultFuture;

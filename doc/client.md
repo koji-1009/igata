@@ -414,7 +414,18 @@ How `decodeResponse` reads a response into its result's `data` and header getter
 
 ### Response bodies
 
-- A status with one media type reads the body as that type, whatever the response's `content-type`. With several, it reads it as the first one the `content-type` matches (the media type without parameters, in any case, or a range that holds it: `image/*`, `*/*`), or as the first one where none does or there is no `content-type`. `data` has the type the media types share, or `Object?` where they differ (with a note).
+- A status with one media type reads the body as that type, whatever the response's `content-type`. With several, it reads it as the first one the `content-type` matches (the media type without parameters, in any case, or a range that holds it: `image/*`, `*/*`), or as the first one where none does or there is no `content-type`.
+- `data` has the type the media types share. Where they differ it is a sealed class, `GetReportData200` (`<Operation>Data<status>`), with a variant per media type, named after its kind as those of [a request's body](#headers-and-bodies) are (`GetReportData200Json(report)`, `GetReportData200Text(text)`). Media types of the same kind and Dart type are one variant. A response that several operations refer to has one such class, named after the first of them. The variant is that of the media type the body is read as:
+
+```dart
+switch (await api.getReport().dataOrThrow) {
+  case GetReportData200Json(:final value):
+    show(value);
+  case GetReportData200Text(value: final csv):
+    save(csv);
+}
+```
+
 - JSON is decoded from UTF-8 (an empty body is `null`) into the schema's type (see [types](types.md#decoding)).
 - Text is a `String` (malformed UTF-8 replaced).
 - JSON Lines, JSON text sequences and `text/event-stream` are a `Stream` of their items (see [Streams](#streams)).
@@ -482,7 +493,7 @@ if (result case WatchEventsResult200(:final data)) {
 }
 ```
 
-- `data` is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), or else the one above (see [types](types.md#media-types)).
+- `data` (or the `value` of its variant, where the response has media types of other types too) is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), or else the one above (see [types](types.md#media-types)).
   - A JSON sequence's items are read from UTF-8 as JSON into `T`.
   - An event with an `itemSchema` is read into `T` from the object OpenAPI makes of it, its `toJson()`.
   - A part is read as a multipart array's item is (see [Multipart responses](#multipart-responses)), after a preamble and up to the closing delimiter (an empty body has none).

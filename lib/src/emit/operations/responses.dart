@@ -220,14 +220,20 @@ void writeDecodeResponse(CodeWriter w, Codec codec, OperationIR op) {
       ..block(
         'static ${codec.typeName(r.dataType!)} _read${r.variant}(IgataRawResponse response) {',
         () {
+          String read(MediaIR m) {
+            final data = _readMedia(codec, m);
+            final variant = r.variants[m];
+            return variant == null ? data : '${variant.name}($data)';
+          }
+
           w.line("final contentType = response.contentType ?? '';");
           for (final m in r.media) {
             w.line(
               'if (igataMediaMatches(${dartString(m.mediaType)}, contentType)) '
-              'return ${_readMedia(codec, m)};',
+              'return ${read(m)};',
             );
           }
-          w.line('return ${_readMedia(codec, r.media.first)};');
+          w.line('return ${read(r.media.first)};');
         },
       );
   }

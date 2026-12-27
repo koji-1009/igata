@@ -189,7 +189,9 @@ DartType unaliased(DartType type, [Set<AliasDecl> apart = const {}]) {
 }
 
 /// [type], each typedef as the type it names, where that is known, but those
-/// of [apart]: also those of a list's items and a map's values.
+/// of [apart]: also those of a list's or stream's items and a map's values.
+/// The headers of a stream's items, fields of a record, are in the order of
+/// their names, as theirs does not tell records apart.
 DartType spelledOut(DartType type, [Set<AliasDecl> apart = const {}]) =>
     switch (unaliased(type, apart)) {
       ListType(:final item, :final nullable) => ListType(
@@ -200,6 +202,14 @@ DartType spelledOut(DartType type, [Set<AliasDecl> apart = const {}]) =>
         spelledOut(value, apart),
         nullable: nullable,
       ),
+      StreamType(item: final item?, :final nullable, :final headers) =>
+        StreamType(
+          spelledOut(item, apart),
+          nullable: nullable,
+          headers: [
+            for (final (name, type) in headers) (name, spelledOut(type, apart)),
+          ]..sort((a, b) => a.$1.compareTo(b.$1)),
+        ),
       final other => other,
     };
 

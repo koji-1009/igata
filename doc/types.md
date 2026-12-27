@@ -268,7 +268,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
   - a property's: `UserRole`;
   - an array's items: `TagsItem` (a reserved `List` is `List2`, its items `List2Item`); a `prefixItems` position, by its number from 1: `PairItem1`;
   - a union member's: by its `title`, or else by its kind and its number from 1 among the members (an object `PetObject1`, the items of a list `PetList2Item`), but those of the one member left (see [Unions](#unions)) as the schema's own: `AccountTheme` for the `theme` of `Account: { anyOf: [{ title: Settings, properties: { theme: … } }, …] }`;
-  - an operation's request body: `CreateItemRequest`; its response: `GetReportResponse200` (`DeleteThingsResponseDefault`); the items of a stream: `WatchEventsResponse200Item`; a response header: `GetReportResponse200XMode`; a parameter: `ListOrgItemsFilter`; a body of several media types: `ReplaceItemBody`. A schema that several operations share, as of a parameter in `components.parameters`, is one declaration, named after the first operation that has it.
+  - an operation's request body: `CreateItemRequest`; its response: `GetReportResponse200` (`DeleteThingsResponseDefault`); the items of a stream: `WatchEventsResponse200Item`; a response header: `GetReportResponse200XMode`; a parameter: `ListOrgItemsFilter`; a body of several media types: `ReplaceItemBody`; a response's `data` of several types: `GetReportData200`. A schema that several operations share, as of a parameter in `components.parameters`, is one declaration, named after the first operation that has it.
 
   An inline class or union that differs by view is, in the write view, the read view's name with `Input` where the read view is declared: `LoginDeviceInput` for the `device` of `LoginInput`. One that is the same in both views, as an `enum` is, is one declaration, named after where the read view has it (`LoginSize`, `LoginMode`), or, where only the write view has it, as inside a `writeOnly` property, after where that does (`LoginInputMode`). These are named after where they are in the write view all the same:
   - a class, union or `enum` that several schemas make, as of a property two `allOf` members declare, or one of several that one schema makes, as the object of `type: [object, string]`: `LoginInputOwnerObject1`;
@@ -600,7 +600,6 @@ A **warning** says a part of the document has a meaning the output does not. A *
 | `<value> is left out: no Dart int holds it` (or `number`, `value`) | warning, at the value |
 | `a list whose items differ by position is List<Object?> where its length varies` | note, at the array; at the schema of a `oneOf` / `anyOf` whose members are one such list |
 | `a map whose values differ by key is Map<String, Object?>` | note |
-| `its media types are of different types, so data is Object?` | note, at a response's `content` |
 | `named <name>, as <operation> is named <base>` | warning, at an operation |
 | `named <name>, as <schema> is named <base>` | warning, at a schema of `components.schemas` another one there takes the name of |
 | `OpenAPI 3.0 requires responses; none is typed` | warning, at an operation |

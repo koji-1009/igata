@@ -386,12 +386,15 @@ void main() {
     final events = response('text/event-stream', text: 'data: a\n\n');
     expect(chat.readsStream(events), isTrue);
     final data = (chat.decodeResponse(events) as ChatResult200).data;
-    expect(await (data as Stream<IgataServerSentEvent>).toList(), [
+    expect(await (data as ChatData200Events).value.toList(), [
       IgataServerSentEvent('a'),
     ]);
     final json = response('application/json', text: '{"id": 1}');
     expect(chat.readsStream(json), isFalse);
-    expect((chat.decodeResponse(json) as ChatResult200).data, Item(id: 1));
+    expect(
+      (chat.decodeResponse(json) as ChatResult200).data,
+      ChatData200Json(Item(id: 1)),
+    );
     expect(chat.readsStream(IgataRawResponse(statusCode: 200)), isFalse);
     expect(
       chat.readsStream(response('text/event-stream', statusCode: 400)),
