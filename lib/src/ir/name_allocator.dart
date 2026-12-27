@@ -106,8 +106,9 @@ const reservedTypes = {
   'Deprecated', 'Function', 'Record', 'Enum', 'StateError', 'Set',
   'UnsupportedError', 'ArgumentError', 'Exception', 'StringBuffer', 'Type',
   'Stream',
-  // The type parameter of the results' `when`.
-  'IgataTResult',
+  // The type parameters of the generated code: of the results' `when`, of
+  // the models' `IgataOmittable` and helpers, of the operations' base class.
+  'IgataTResult', 'IgataT', 'IgataR',
   // The runtime's (client.dart).
   'IgataClient', 'IgataSend', 'IgataOperation', 'IgataQueryOperation',
   'IgataMutationOperation',

@@ -42,9 +42,9 @@ String emitOperations({
     )
     ..line('typedef ${name}Client = IgataClient<$schema>;')
     ..line()
-    ..line('/// An operation of the API, with the result [R].')
+    ..line('/// An operation of the API, with the result [IgataR].')
     ..block(
-      'sealed class $base<R> implements IgataOperation<$schema, R> {',
+      'sealed class $base<IgataR> implements IgataOperation<$schema, IgataR> {',
       () => body
         // The runtime this code is written against: another one fails here.
         ..line('const $base() : assert(igataRuntimeVersion1 == 1);')
