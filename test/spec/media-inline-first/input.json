@@ -1,0 +1,27 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/name": {
+      "put": {
+        "description": "Of media types whose types are one but for a typedef, the first says how it is written: no operation names Name.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "type": "string" } },
+            "application/vnd.a+json": { "schema": { "$ref": "#/components/schemas/Name" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "stored",
+            "content": {
+              "application/json": { "schema": { "type": "string" } },
+              "application/vnd.a+json": { "schema": { "$ref": "#/components/schemas/Name" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": { "schemas": { "Name": { "type": "string" } } }
+}

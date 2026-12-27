@@ -934,9 +934,9 @@ String igataEssence(String mediaType) {
       .toLowerCase();
 }
 
-/// Whether [actual] (a response's content-type) is of [documented], a media
-/// type or a range (`image/*`, `*/*`). An empty one, that of a response
-/// without a content-type, is of none.
+/// Whether [actual] (a response's content-type, or the one to send) is of
+/// [documented], a media type or a range (`image/*`, `*/*`). An empty one,
+/// as that of a response without a content-type, is of none.
 bool igataMediaMatches(String documented, String actual) {
   final d = igataEssence(documented);
   final a = igataEssence(actual);
