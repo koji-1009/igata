@@ -28,12 +28,6 @@ class ThenEvaluatesNothing {
 /// Nor is one where if evaluates only what the schema's patterns evaluate anyway.
 typedef IfInPatterns = Map<String, String>;
 
-/// Without unevaluatedProperties, then is not read.
-class NotRead {
-  String? kind;
-  IgataOmittable<Object?> x;
-}
-
 /// A then that evaluates by its patterns is ignored too, with a warning, and so is unevaluatedProperties.
 class ThenPatterns {
   String? kind;

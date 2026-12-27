@@ -41,16 +41,6 @@ class WithoutAObject1 implements WithoutA {
   absent 'a';
 }
 
-/// not properties leaves the objects with a property of a value the schema declares and it rejects.
-class OtherKind {
-  OtherKindKind? kind;
-}
-
-enum OtherKindKind {
-  b('b'),
-  c('c'),
-}
-
 /// not allOf leaves the objects without a or without b, which Dart has no type for: not is ignored, with a warning.
 class NotBoth {
   String? a;

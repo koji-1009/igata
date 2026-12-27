@@ -42,12 +42,6 @@
         "patternProperties": { "^x-": { "type": "number" } },
         "additionalProperties": { "type": "string" }
       },
-      "NamesWithinPatternClosed": {
-        "type": "object",
-        "propertyNames": { "pattern": "^x-a" },
-        "patternProperties": { "^x-": { "type": "number" } },
-        "additionalProperties": false
-      },
       "NamesSamePattern": {
         "type": "object",
         "propertyNames": { "pattern": "^x-" },

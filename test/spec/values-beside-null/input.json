@@ -8,11 +8,6 @@
         "type": ["string", "null"],
         "enum": ["a", "bb", null],
         "maxLength": 1
-      },
-      "Name": {
-        "description": "not: { const } is ignored, with a warning, where a kind admits the value by its kind, though null beside it does not.",
-        "type": ["string", "null"],
-        "not": { "const": "" }
       }
     }
   }

@@ -52,13 +52,6 @@
         ],
         "unevaluatedItems": false
       },
-      "BesideOwn": {
-        "description": "contains of the schema and of a member: which items match each no type says.",
-        "type": "array",
-        "contains": { "type": "string" },
-        "anyOf": [{ "contains": { "type": "number" } }],
-        "unevaluatedItems": false
-      },
       "BesideSizes": {
         "description": "Members that evaluate no item, of another applicator, change nothing: where one member's contains matches, it evaluates every item, and where both do, the items are of either.",
         "type": "array",

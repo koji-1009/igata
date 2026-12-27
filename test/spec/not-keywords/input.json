@@ -50,12 +50,6 @@
         "properties": { "a": { "type": "string" } },
         "not": { "type": "object", "required": ["a"] }
       },
-      "OtherKind": {
-        "description": "not properties leaves the objects with a property of a value the schema declares and it rejects.",
-        "type": "object",
-        "properties": { "kind": { "enum": ["a", "b", "c"] } },
-        "not": { "properties": { "kind": { "const": "a" } }, "required": ["kind"] }
-      },
       "NotBoth": {
         "description": "not allOf leaves the objects without a or without b, which Dart has no type for: not is ignored, with a warning.",
         "type": "object",

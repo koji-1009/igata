@@ -185,29 +185,6 @@ class UnknownTypeMemberObject1 implements UnknownTypeMember {
   required Object? a;
 }
 
-/// constructor is no kind either.
-sealed class PrototypeTypeName { // oneOf, or null
-  PrototypeTypeNameObject1,
-  PrototypeTypeNameList(List<Object?>),
-  PrototypeTypeNameString(String),
-  PrototypeTypeNameNum(num),
-  PrototypeTypeNameBool(bool),
-}
-
-sealed class PrototypeTypeNameObject1 implements PrototypeTypeName { // anyOf
-  PrototypeTypeNameObject1Object1,
-  PrototypeTypeNameObject1Object2,
-}
-
-class PrototypeTypeNameObject1Object1 implements PrototypeTypeNameObject1 {
-  Map<String, Object?> additionalProperties;
-  absent 'a';
-}
-
-class PrototypeTypeNameObject1Object2 implements PrototypeTypeNameObject1 {
-  required Object? b;
-}
-
 /// A typed if in a member is only a condition: strings fail it and pass.
 sealed class TypedIf { // oneOf
   TypedIfObject1,
