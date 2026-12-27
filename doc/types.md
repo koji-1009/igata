@@ -70,7 +70,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 | no | no | `T?` | a missing key is `null`; an explicit `null` is rejected | left out when `null` |
 | no | yes | `IgataOmittable<T?>`, default `IgataOmitted()` | a missing key is `IgataOmitted()`, `null` is `IgataPresent(null)`, a value `IgataPresent(value)` | left out when `IgataOmitted()` |
 
-- `IgataOmittable<T>` is a sealed class of `IgataOmitted<T>()` and `IgataPresent<T>(value)`, declared in the models. It tells a missing key from `null` both ways, in every class (requests and responses).
+- `IgataOmittable<T>` is a sealed class of `IgataOmitted<T>()` and `IgataPresent<T>(value)`, declared in the models. It tells a missing key from `null` both ways, in every class (requests and responses). Its `valueOrNull` is the value, and `null` for both: `pet.tag.valueOrNull`.
 - A required property that has one value (`const`, or an `enum` of one value, not `null`) is a getter of its type (`String`, `int`, `num`, `bool`, or `Object` for an array or object) returning it, with no constructor argument. Decoding checks that the JSON has that value, and encoding writes it.
 - `default` is an annotation: it is written in the doc comment, and does not make a property required or fill in a missing key.
 - A key in `required` that no property declares is a required field. Its type is the one its `patternProperties` or `additionalProperties` give it, or `Object?` (`null` and any value are values; a missing key is not), also where a pattern Dart cannot read may match it.
