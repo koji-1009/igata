@@ -251,16 +251,18 @@ final class Document._(
   }
 
   /// The key a schema's reading is kept by ([Node.scopedKey]): the location of
-  /// [node], and where it is [rescoped], what of the dynamic scope it is read
-  /// in says what it reaches. So a schema is not read in a scope for each way
-  /// to it. A keyword that is a number (`maxContains`) is of the schema it is
-  /// in.
-  String scopedKey(Node node) {
-    if (!readsScope) return node.key;
-    if (node.value is num) {
-      final schema = node.parent!;
-      return '${node.key}${scopedKey(schema).substring(schema.key.length)}';
+  /// the schema [at], and where it is [rescoped], what of the dynamic scope it
+  /// is read in says what it reaches. So a schema is not read in a scope for
+  /// each way to it. A resource has one key [enter]ed or not. A keyword that
+  /// is a number (`maxContains`) is of the schema it was read in.
+  String scopedKey(Node at) {
+    if (!readsScope) return at.key;
+    if (at.value is num) {
+      final schema = at.parent;
+      if (schema == null) return at.key;
+      return '${at.key}${scopedKey(schema).substring(schema.key.length)}';
     }
+    final node = enter(at);
     final alone = Node(
       node.file,
       node.pointer,
@@ -455,11 +457,18 @@ final class Document._(
 
   /// The keys of [node] that hold schemas, or objects or lists of them, each
   /// with whether the keys in its value are names: so they are in [node]
-  /// where it is [named]. Not `$defs`, whose schemas only references reach.
+  /// where it is [named]. Not data, `$defs`, whose schemas only references
+  /// reach, `contentSchema`, extensions, and `then` and `else` without `if`,
+  /// which are not read; a keyword igata does not know is among the keys.
   static List<(String, bool)> _keysIn(Node node, bool named) => [
     for (var i = 0; i < (node.list?.length ?? 0); i++) ('$i', false),
     for (final key in node.map?.keys ?? const <String>[])
-      if (named || key != r'$defs' && !dataKeywords.contains(key))
+      if (named ||
+          !(dataKeywords.contains(key) ||
+              key == r'$defs' ||
+              key == 'contentSchema' ||
+              key.startsWith('x-') ||
+              (key == 'then' || key == 'else') && !node.map!.containsKey('if')))
         (key, !named && nameKeywords.contains(key)),
   ];
 

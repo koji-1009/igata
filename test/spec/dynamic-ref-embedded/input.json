@@ -1,0 +1,40 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Flags": {
+        "description": "contains reaches the resource alone, whose kind is a string: no item is one.",
+        "type": "array",
+        "items": { "type": ["string", "boolean"] },
+        "contains": { "$ref": "https://example.com/own" },
+        "minContains": 0,
+        "maxContains": 0
+      },
+      "Page": {
+        "$id": "https://example.com/page",
+        "description": "The resource is written in this one, whose kind is a boolean: no item is one.",
+        "$defs": { "kind": { "$dynamicAnchor": "kind", "type": "boolean" } },
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": { "type": ["string", "boolean"] },
+            "contains": {
+              "$id": "https://example.com/own",
+              "$defs": { "kind": { "$dynamicAnchor": "kind", "type": "string" } },
+              "$dynamicRef": "#kind"
+            },
+            "minContains": 0,
+            "maxContains": 0
+          }
+        }
+      },
+      "Number": {
+        "description": "A $ref to a number, which is no schema, says nothing.",
+        "type": "object",
+        "properties": { "any": { "$ref": "https://example.com/page#/properties/names/maxContains" } }
+      }
+    }
+  }
+}

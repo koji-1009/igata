@@ -474,7 +474,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 - `$dynamicRef` reaches the `$dynamicAnchor` of its name in the outermost schema resource the value was reached through, where it first resolves, as a `$ref` would, to a `$dynamicAnchor`. Where it first resolves to anything else (a JSON Pointer, an `$anchor`), it is that `$ref`, as JSON Schema 2020-12 says.
 - A `$ref` is an error at the `$ref` where it is not a string, is not a URI reference, has a malformed percent-encoding, or its target is not found.
   - This holds wherever it is in a schema that is read, also in a part no Dart type says: a `not`, a `contains`, an `if` / `then` / `else` ignored with a warning, and the schemas such a part reaches.
-  - One in what is not read is not: in `$defs` no `$ref` reaches, `contentSchema`, and a `then` or `else` without `if` (an `if` without `then` and `else` is read, though it asks nothing).
+  - One in what is not read is not: in `$defs` no `$ref` reaches, `contentSchema`, an `x-` key, and a `then` or `else` without `if` (an `if` without `then` and `else` is read, though it asks nothing).
 - Parameters, request bodies, responses, headers, path items and (3.2) media types may be `$ref`s. In 3.1 and 3.2, a `description` next to the `$ref` to a parameter, request body, response or header replaces the target's, as OpenAPI says it does for every object with a `description`.
 
 ### Cycles
