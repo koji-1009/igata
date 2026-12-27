@@ -120,6 +120,8 @@ final class Codec({
       // body is never decoded.
       case BytesType(:final received):
         final helper = received ? '_bytes' : '_binary';
+        // The helper names the type, which nothing else may.
+        typeName(type);
         use(helper);
         return '$helper($json, $path)';
       // No JSON is a stream: a union decodes one where it has tested the

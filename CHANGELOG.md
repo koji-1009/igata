@@ -2,6 +2,10 @@
 
 - **Breaking**: the `data` of a response whose media types are of different types is a sealed class with a variant for each, as a request's body is. A 200 of JSON and `text/event-stream` has a `CreateChatData200 data`, a `CreateChatData200Json` or a `CreateChatData200Events` with the content as its `value`. It was an `Object?`, with a note, which is gone. Media types whose types are one but for a `typedef` (`Name` and `String`) share it, where they were an `Object?` too.
 - **Breaking**: the class of a multipart response with binary content that several operations refer to is one, named after the first of them, as that of any other content is. Each operation had one of its own.
+- **Breaking**: media types of a request body whose types are one but for a `typedef` (`Name` and `String`) are one body, or one variant, as a response's are. Each was a variant of its own (`PostNamesBodyJson` and `PostNamesBodyJson2`).
+- A response of several media types without a `content-type` is read as the first of them, also where a later one is `*/*`. It was read as `*/*`.
+- The operations of a response whose multipart parts are bytes of any name, beside another media type, import `dart:typed_data`. They did not compile.
+- A request body of several media types, one of which admits no value, has no `dead_code` that `dart analyze` reports.
 - `IgataOmittable` has `valueOrNull`: its value, and `null` where the property is left out too (`pet.tag.valueOrNull`).
 - `generate --only-used` (`only_used: true`, `GenerateOptions.onlyUsed`) declares only the types the operations reach, under the names they have without it. It is off by default, where every schema in `components.schemas` is declared.
 - A schema without `type` whose `items` or `additionalProperties` reach the schema itself (`children: { items: { $ref: Category } }` in `Category`), and a schema that admits `null` with a union inside it that has the schema as a member, are typed as others are. `generate` ended with an internal error (exit code 70).

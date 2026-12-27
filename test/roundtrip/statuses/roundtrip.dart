@@ -495,6 +495,18 @@ void main() {
       );
     });
 
+    test('the first where it has no content-type, whatever a range holds', () {
+      const getExport = GetExportOperation();
+      expect(
+        getExport.decodeResponse(response(200, '{"id": 1}')).dataOrThrow,
+        const GetExportData200Json(Thing(id: 1)),
+      );
+      expect(
+        getExport.decodeResponse(response(200, 'PDF', 'a/b')).dataOrThrow,
+        isA<GetExportData200Bytes>(),
+      );
+    });
+
     test('Unexpected for another status', () {
       expect(
         getReport.decodeResponse(response(404, 'gone', 'text/plain')),
@@ -801,6 +813,7 @@ void main() {
         DeleteThingOperation() => response(404, '{"title": "gone"}'),
         PutThingOperation() || HeadThingOperation() => response(204),
         GetReportOperation() => response(200, 'id', 'text/csv'),
+        GetExportOperation() => response(200, '{"id": 1}'),
         ListThingsOperation() => 'not a result',
       },
     );

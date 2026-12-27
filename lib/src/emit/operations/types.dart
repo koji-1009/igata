@@ -35,12 +35,13 @@ bool usesModels(List<OperationIR> operations) {
 }
 
 /// Whether a parameter or body of [operations] is required and
-/// admits no value (`Never`).
+/// admits no value (`Never`), or a variant of a body admits none.
 bool unmakeable(List<OperationIR> operations) => [
   for (final op in operations) ...[
     for (final p in op.params)
       if (p.required) p.type,
     if (op.body case final body? when body.required) body.type,
+    for (final v in op.body?.variants ?? const <VariantDecl>[]) v.type,
     for (final h in op.body?.partHeaders ?? const <PartHeaderIR>[])
       if (h.required) h.fieldType,
   ],
