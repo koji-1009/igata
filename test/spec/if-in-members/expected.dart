@@ -27,5 +27,6 @@ enum EveryValueObject1Flag {
 }
 
 class EveryValueObject2 implements EveryValue {
+  IgataOmittable<Object?> flag;
   required Object? b;
 }

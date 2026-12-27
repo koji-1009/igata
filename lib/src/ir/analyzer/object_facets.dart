@@ -94,6 +94,7 @@ ObjectFacet objectFacet(
     additional = const [];
   }
   List<Node>? unevaluated;
+  var evaluatesRest = false;
   if (version.isJsonSchema &&
       apKey == null &&
       m.containsKey('unevaluatedProperties')) {
@@ -103,7 +104,8 @@ ObjectFacet objectFacet(
         ? evaluations.unreadKeys(node, perPart: perPart)
         : null;
     if (unread != null) {
-      // As if it were not there.
+      // It says nothing of the keys, but evaluates them.
+      evaluatesRest = true;
       document.diagnostics.warn(
         node.child('unevaluatedProperties').at,
         'unevaluatedProperties is ignored: which keys are left to it '
@@ -121,6 +123,7 @@ ObjectFacet objectFacet(
       required: required,
       additional: additional,
       unevaluated: unevaluated,
+      evaluatesRest: evaluatesRest,
       closed: closed,
       allowed: closed ? properties.keys.toSet() : null,
       patterns: patterns,

@@ -6,6 +6,7 @@
 library;
 
 import '../../loader/document.dart';
+import '../analyzer/keywords.dart';
 import '../value_sets.dart';
 import '../values.dart';
 
@@ -56,6 +57,10 @@ final class PropertyFacet(
       PropertyFacet(schemas, within: [...within, (set, at)], parts: parts);
 }
 
+/// Where a schema is, and the keys it declares ([ObjectFacet.conditional]),
+/// each with what is said of its value: nothing of one it only requires.
+typedef ConditionalKeys = ({Node at, Map<String, List<PropertyFacet>> keys});
+
 /// What a schema says of objects.
 final class ObjectFacet({
   Map<String, PropertyFacet>? properties,
@@ -71,6 +76,10 @@ final class ObjectFacet({
   /// [additional] (`Analyzer._evaluated`): to the schemas it is met with,
   /// it evaluates every key.
   final List<Node>? unevaluated,
+
+  /// Whether an `unevaluatedProperties` that is ignored, as which keys are
+  /// left to it depends on the value, evaluates every key all the same.
+  final bool evaluatesRest = false,
 
   /// Whether keys other than [allowed] are forbidden.
   final bool closed = false,
@@ -108,12 +117,31 @@ final class ObjectFacet({
   /// The schemas of `propertyNames`, which every key meets: read by the
   /// lowering, which keys the object by the strings they admit.
   final List<Node> names = const [],
+
+  /// The schemas that apply to some of the objects and that no type here
+  /// says, an `if` / `then` / `else` or a `dependentSchemas` not read, with
+  /// the keys they declare: a class has them as fields of any value.
+  final List<ConditionalKeys> conditional = const [],
 }) {
   /// Declared properties, in document order.
   final Map<String, PropertyFacet> properties = properties ?? {};
 
   /// Required keys.
   final Set<String> required = required ?? <String>{};
+
+  /// The keys the schemas of [conditional] declare, in their order.
+  Set<String> get conditionalKeys => {
+    for (final s in conditional) ...s.keys.keys,
+  };
+
+  /// Those of [schemas] that [conditional] does not have and that declare a
+  /// key no property does.
+  List<ConditionalKeys> adding(List<ConditionalKeys> schemas) => [
+    for (final s in schemas)
+      if (!conditional.any((t) => t.at.key == s.at.key) &&
+          !s.keys.keys.every(properties.containsKey))
+        s,
+  ];
 
   /// This facet, with the [keys] no object has.
   ObjectFacet forbidding(Set<String> keys) => keyed(forbidden: keys);
@@ -128,6 +156,7 @@ final class ObjectFacet({
     required: {...this.required, ...required},
     additional: additional,
     unevaluated: unevaluated,
+    evaluatesRest: evaluatesRest,
     closed: closed,
     allowed: allowed,
     patterns: patterns,
@@ -139,6 +168,7 @@ final class ObjectFacet({
     maxProperties: maxProperties,
     maxPropertiesAt: maxPropertiesAt,
     names: names,
+    conditional: conditional,
   );
 
   /// This facet as one case of its counts says it ([counted]): with the
@@ -149,6 +179,7 @@ final class ObjectFacet({
     required: {...this.required, ...required},
     additional: additional,
     unevaluated: unevaluated,
+    evaluatesRest: evaluatesRest,
     closed: closed,
     allowed: allowed,
     patterns: patterns,
@@ -156,14 +187,30 @@ final class ObjectFacet({
     hasPropertiesKeyword: hasPropertiesKeyword,
     forbidden: {...forbidden, ...absent},
     names: names,
+    conditional: conditional,
   );
 
-  /// This facet with [schemas] as its [unevaluated].
-  ObjectFacet withUnevaluated(List<Node>? schemas) => ObjectFacet(
+  /// This facet with its [unevaluated] ignored ([evaluatesRest]).
+  ObjectFacet ignoringUnevaluated() =>
+      _with(unevaluated: null, evaluatesRest: true, conditional: conditional);
+
+  /// This facet with [schemas] as its [conditional].
+  ObjectFacet withConditional(List<ConditionalKeys> schemas) => _with(
+    unevaluated: unevaluated,
+    evaluatesRest: evaluatesRest,
+    conditional: schemas,
+  );
+
+  ObjectFacet _with({
+    required List<Node>? unevaluated,
+    required bool evaluatesRest,
+    required List<ConditionalKeys> conditional,
+  }) => ObjectFacet(
     properties: properties,
     required: required,
     additional: additional,
-    unevaluated: schemas,
+    unevaluated: unevaluated,
+    evaluatesRest: evaluatesRest,
     closed: closed,
     allowed: allowed,
     patterns: patterns,
@@ -175,6 +222,7 @@ final class ObjectFacet({
     maxProperties: maxProperties,
     maxPropertiesAt: maxPropertiesAt,
     names: names,
+    conditional: conditional,
   );
 
   /// Whether it evaluates every key, so that an `unevaluatedProperties` met
@@ -182,6 +230,17 @@ final class ObjectFacet({
   /// `unevaluatedProperties` of its own) types those no property and no
   /// pattern names, or there are none.
   bool get evaluatesAll => additional != null || closed || closedBeyondPatterns;
+
+  /// Whether [schemas], an [unevaluated] met with it, type no key: it
+  /// evaluates every key. Where its own is ignored ([evaluatesRest]), one
+  /// that asks nothing still keeps the keys in a map.
+  bool leavesNone(List<Node> schemas) =>
+      evaluatesAll || evaluatesRest && schemas.any((s) => asksOfRest(s.value));
+
+  /// Whether it says of the keys no property names which there are or what
+  /// their values are: a class of it has them all, or there are none. One of
+  /// any other facet with a key drops them.
+  bool get saysOthers => evaluatesAll || patterns.isNotEmpty;
 
   /// This facet as the schemas it is met with see it once its own parts
   /// are met: [schemas], its [unevaluated], type the keys no property and
@@ -302,6 +361,7 @@ final class ObjectFacet({
     required: required,
     additional: additional,
     unevaluated: unevaluated,
+    evaluatesRest: evaluatesRest,
     closed: true,
     allowed: allowed,
     patterns: patterns,
@@ -315,12 +375,14 @@ final class ObjectFacet({
     names: names,
   );
 
-  /// Whether the schema says anything of objects beyond their kind.
+  /// Whether the schema says anything of objects beyond their kind, but for
+  /// the keys of [conditional]: a map holds those.
   bool get isEmpty =>
       properties.isEmpty &&
       required.isEmpty &&
       additional == null &&
       unevaluated == null &&
+      !evaluatesRest &&
       !closed &&
       patterns.isEmpty &&
       forbidden.isEmpty &&
@@ -503,7 +565,10 @@ ObjectFacet mergeObjects(ObjectFacet a, ObjectFacet b) {
       additional: closed ? null : additional,
       // The `unevaluatedProperties` of [a] types the keys [b] evaluates
       // none of ([b] has its own in [ObjectFacet.additional] already).
-      unevaluated: closed || b.evaluatesAll ? null : a.unevaluated,
+      unevaluated: closed || b.leavesNone(a.unevaluated ?? const [])
+          ? null
+          : a.unevaluated,
+      evaluatesRest: a.evaluatesRest || b.evaluatesRest,
       closed: closed,
       allowed: allowed,
       patterns: patterns,
@@ -515,9 +580,20 @@ ObjectFacet mergeObjects(ObjectFacet a, ObjectFacet b) {
       maxProperties: maxOfB ? bMax : aMax,
       maxPropertiesAt: maxOfB ? b.maxPropertiesAt : a.maxPropertiesAt,
       names: [...a.names, ...b.names],
+      conditional: joinConditional(a.conditional, b.conditional),
     ),
   );
 }
+
+/// The schemas of [a] and [b] ([ObjectFacet.conditional]), each once.
+List<ConditionalKeys> joinConditional(
+  List<ConditionalKeys> a,
+  List<ConditionalKeys> b,
+) => [
+  ...a,
+  for (final s in b)
+    if (!a.any((t) => t.at.key == s.at.key)) s,
+];
 
 /// Whether the one object [object] admits is `{}`: it requires no key and
 /// admits none, closed to every key without patterns, or by
@@ -536,6 +612,7 @@ bool emptyObjectOnly(ObjectFacet? object) =>
 /// of them ([PropertyFacet.plain]).
 bool alikeBut(ObjectFacet a, ObjectFacet b, String key) {
   if (a.closed != b.closed ||
+      a.evaluatesRest != b.evaluatesRest ||
       a.closedBeyondPatterns != b.closedBeyondPatterns ||
       a.minProperties != b.minProperties ||
       a.maxProperties != b.maxProperties ||

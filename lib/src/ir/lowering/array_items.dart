@@ -61,21 +61,21 @@ final class ArrayItems(
   /// Whether [keyword] says no more of [array], [info]'s, than a length
   /// (`Contains.lengthOnly`), where a position that admits no value ends it, as
   /// it ends its type.
-  bool _lengthOnly(Info info, ArrayFacet array, Node keyword) {
-    final end = array.prefix.indexWhere(
-      (p) => analyzer.meetNodes(info.node, p).isNever,
-    );
-    return analyzer.contains.lengthOnly(
-      end < 0
-          ? array
-          : ArrayFacet(
-              prefix: array.prefix.sublist(0, end),
-              closed: true,
-              minItems: array.minItems,
-              maxItems: array.maxItems,
-            ),
-      keyword,
-    );
+  bool _lengthOnly(Info info, ArrayFacet array, Node keyword) => analyzer
+      .contains
+      .lengthOnly(analyzer.endedArray(info.node, array), keyword);
+
+  /// Warns of the `contains` of the arrays of [info] that [matchedOne] warns
+  /// of, where [info] is of a reference's type, which does not lower them: of
+  /// a union, of those of its variants too.
+  void warnMatched(Info info) {
+    for (final v in info.union?.variants ?? const <Variant>[]) {
+      warnMatched(v.info);
+    }
+    if (info.array case final array?
+        when info.literals == null && info.effectiveKinds & Kind.array != 0) {
+      matchedOne(info, array);
+    }
   }
 
   /// The item at [index] of [info]'s arrays ([array]), of [schemas]: the

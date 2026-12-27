@@ -17,6 +17,8 @@ The sections after [Doc comments](#doc-comments) give each keyword's rules in de
 
 In 3.1 and 3.2, a Schema Object is JSON Schema 2020-12.
 
+A keyword that asks nothing of a value does not change which values a schema admits, wherever it is (in a `not`, an `if`, a `oneOf` member): an annotation (`title`, `format`, `x-…`), an identifier (`$id`, `$anchor`, `$defs`), `readOnly` and `writeOnly`, what content is (`contentMediaType`), and one igata does not know (`markdownDescription`).
+
 A 3.0 Schema Object is the one OpenAPI 3.0 defines. The keywords it does not define (`const`, `if` / `then` / `else`, `prefixItems`, `contains`, `patternProperties`, `propertyNames`, `dependentRequired`, `dependentSchemas`, `unevaluatedProperties` / `unevaluatedItems`, `$id`, `$anchor`, `$defs`, `$dynamicRef`, …) say nothing in it, without a warning, as no keyword igata does not know does. It is a JSON object whose `type` is a string. These are errors where they are read:
 
 - a boolean schema (`true`, `false`), and any other value that is not an object (`additionalProperties: true` is no schema but a boolean OpenAPI 3.0 allows there);
@@ -59,6 +61,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
   - its `mapping` is not an object of strings (a component schema's name or a URI reference) each reaching a schema;
   - (3.2) its `defaultMapping` is not such a string.
 - A `oneOf` / `anyOf` next to object keywords is a union of one object each, every member with those keywords; a member of a kind the other parts rule out is left out.
+- Several `oneOf` / `anyOf` that a schema meets (its own two, those of its `allOf` members) are a union of each member of one with each of the next. One that it meets more than once, as where two `allOf` members refer to it, is met member by member.
 
 ## Properties
 
@@ -77,7 +80,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
   1. the schema's own properties: those of `properties`, then the keys its `patternProperties` name;
   2. those of the schemas it applies (`allOf` members, `$ref` / `$dynamicRef` targets);
   3. those of the `oneOf` / `anyOf` member a variant has;
-  4. those of the `if` and `then`, or `else`, of the variant it is (the schema's own, then its `allOf` members'), and of the dependent schemas it meets;
+  4. those of the `if` and `then`, or `else`, of the variant it is (the schema's own, then its `allOf` members'), and of the dependent schemas it meets; then those that [ones not read into the type](#if--then--else) declare;
   5. the required keys no property declares.
 
   A union is last wherever it is in an `allOf`.
@@ -123,7 +126,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
   - `{ type: object, properties: { a, b }, oneOf: [{ required: [a] }, {}] }` is a class without `a`.
   - `{ type: array, items: { type: [string, number] }, oneOf: [{ contains: { type: number } }, {}] }` is `List<String>`.
   - Two such members admit no value.
-- A kind two members admit every value of is in neither, as a member without `type` admits every value of the kinds its keywords do not ask of: `oneOf: [{ required: [a] }, { required: [b] }]` admits no array, string, number, boolean or `null`, only objects.
+- A kind two members admit every value of is in neither, as a member without `type` admits every value of the kinds its keywords do not ask of: `oneOf: [{ required: [a] }, { required: [b] }]` admits no array, string, number, boolean or `null`, only objects. What a member asks in a `not`, an `if` or a `oneOf` of its own counts too: `{ required: [a], not: { type: string } }` admits every number, and no string.
 - Any member is left out where other members admit each of its values, as a Dart type says what they do not admit (or a type for each of their properties and required keys: the objects whose `a` is no number, those whose `b` is no string). Its values are left out of the others where a Dart type says them; where none does, as in the arrays none of whose items `contains` admits, the others keep them.
   - In `oneOf: [{ type: object, properties: { a }, additionalProperties: false }, { type: object, properties: { b: { type: string } } }]`, every object of the first has no `b`, so the second admits it too, and the type is the second's.
   - In `oneOf: [Cat, Dog, Lizard]`, where `Lizard` is an object of an optional string `petType` and `Cat` and `Dog` require one, `Lizard` admits every `Cat` and every `Dog`. These so match two members, and the type is `Lizard`, whatever the `discriminator` says.
@@ -301,15 +304,15 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 
 - What a schema does not state of its title, description and default is, in this order:
   1. that of the first of its `allOf` members that does;
-  2. that of the member of each `oneOf` / `anyOf` it meets (its own, or one an `allOf` member or a `$ref` target has) that alone admits a value but `null`;
+  2. that of the member of each `oneOf` / `anyOf` it meets (its own, or one an `allOf` member or a `$ref` target has) that alone admits a value but `null`; not where its type is the target's, with or without `null`, which the target documents (`{ $ref: Nick, type: string }` of `Nick: { anyOf: [{ type: string, description: … }, { type: "null" }] }`);
   3. that of its `then` or `else` that alone does.
 - Its value constraints are its own and those of all these, which its values meet.
   - Of a keyword several state, the one that admits fewest values is noted: the greatest `minimum`, `exclusiveMinimum`, `minLength`, `minItems` and `minProperties`, the least `maximum`, `exclusiveMaximum`, `maxLength`, `maxItems` and `maxProperties`.
   - Each different `pattern` and `multipleOf` is noted, in that order, on a line of its own: `{ type: string, minLength: 1, allOf: [{ minLength: 3, pattern: "^a" }, { pattern: "b$" }] }` notes `` Min length: `3` ``, `` Pattern: `^a` `` and `` Pattern: `b$` ``.
 - Where its type is the one made for one member (a class, a union or an `enum`), the types of the others left out (see [Unions](#unions)), that member's title, description and default are the schema's where it states none. Its value constraints are not, as the values of the others need not meet them.
 - So of each field of a class made for a member that holds the values of members left out for it, in what is read or in what is sent, only the value constraints that these state of it too, as a property or by a pattern, `additionalProperties` or `unevaluatedProperties`, are noted: of a keyword, the one that admits most values, and each `pattern` and `multipleOf` they share. `anyOf: [{ type: object, properties: { a: { type: string } } }, { type: object, properties: { a: { type: string, minLength: 1 } } }]` notes nothing of `a`. A field that their objects cannot have (they are closed, or have `not: { required: [a] }`) notes its own. The class itself, where it is one variant of several, notes its constraints as a field does, and so do the classes made for the items of a tuple's and their fields. The class of a component that a member refers to notes that component's. One that is named after the union, as may be that of a schema in its `$defs` (`RecipientObject1`), is noted as one made for a member.
-- A field that several of the schemas met declare (see [Properties](#properties)) is documented the same way: by the first of its declarations, in the order of its fields, that states each annotation, and by the value constraints of all of them.
-- A `$ref` target's own annotations document the target's declaration, not what refers to it.
+- A field that several of the schemas met declare (see [Properties](#properties)) is documented the same way: by the first of its declarations, in the order of its fields, that states each annotation, and by the value constraints of all of them. So is one that a `oneOf` or `anyOf` member written in the schema declares and the schema around it too: with `properties: { kind: { description: The kind., type: string } }` beside a `oneOf` whose first member has `properties: { kind: { type: string }, r: … }`, every class has "The kind." at `kind`.
+- A `$ref` target's own annotations document the target's declaration, not what refers to it. So a member that is a `$ref`, to whose type the schema around it adds nothing, is documented as its target is.
 
 ### Parameters, deprecation and operations
 
@@ -352,7 +355,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
   - The keys of `dependentRequired`, then those of `dependentSchemas`, are met in their order as `allOf` members are: each class of one with each of the next.
   - A class is left out where it requires a key it leaves out, or where another class admits every object of it by what the keys ask (`{ a: [c], b: [c] }` is a class without `a` and `b`, and one with `c`).
 - The values of other kinds pass the keys. Where the schema has them too, it is a union of that `anyOf`, as one variant, and those values: `{ type: [object, string], dependentRequired: { a: [c] } }` is the classes or a `String`; without `type`, `{ dependentRequired: { a: [c] } }` is them, `List<Object?>`, `String`, `num`, `bool` or `null`. In an `allOf` member, those values are of the kinds the schema around it is.
-- These keys ask nothing: a key no object has; one whose keys every object has (required); a `dependentSchemas` key whose `S` admits every object or says only what no Dart type says (bounds, lengths, patterns).
+- These keys ask nothing: a key no object has; one whose keys every object has (required); a `dependentSchemas` key whose `S` admits every object or says only what no Dart type says (bounds, lengths, patterns). Where an object may have the key, a key `S` declares is a field of any value all the same, as one that an `if` / `then` / `else` not read declares ([below](#if--then--else)); so where the key makes more than 1000 cases.
 - Where `a` is required, every object is "with `c`" (as `S` says), so there is no class without `a`. The values of other kinds pass all the same: `{ type: [object, 'null'], required: [a], dependentSchemas: { a: { type: object, required: [c] } } }` is a class of `a` and `c`, or `null`. Where `S` is a union and another key is optional, the union with those values has a variant for each case of the keys (itself a union of what `S` leaves), not the `anyOf` as one.
 - Where `c` can be in no object (a closed object does not allow it, or something else rules it out) or `S` admits no object, `a` is absent, and so on for the keys that depend on `a`. Where `a` is required too, there is no object.
 - A key left out of the view (`readOnly` in a request) is not asked for.
@@ -483,7 +486,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 ### Keywords next to `$ref`
 
 - In 3.0 the keywords next to `$ref` are ignored, `description` among them, as OpenAPI 3.0 ignores a Reference Object's other fields. In 3.1 and 3.2 they meet the target.
-- A reference whose other keywords add nothing to the target's type, nor a note, is the target's declaration (`typedef Short = Items;`). Otherwise the schema is a declaration of its own.
+- A reference whose other keywords add nothing to the target's type, nor a note, is the target's declaration (`typedef Short = Items;`), also where they document or bound only what is inside a property. The schemas it is met with meet what no Dart type says there too: with `Short: { $ref: Code, maxLength: 3 }`, `{ allOf: [{ $ref: Short }], enum: [ab, abcd] }` lists `ab` alone. Otherwise the schema is a declaration of its own: so where they leave `null` out of a property's value, leave a list of `prefixItems` one length (`{ $ref: Pair, minItems: 2 }`), leave a list only its empty one (`maxItems: 0`) or none, leave the item that matches a `contains` one place, or keep other keys (`additionalProperties: true`).
 - Where they declare a property whose schema reaches the schema itself, which is not read yet then, the two are compared by Dart type, fields in order (its own properties first). `Folder: { allOf: [{ $ref: Item }], properties: { parent: { $ref: Folder } } }` is:
   - `typedef Folder = Item;` beside `Item: { properties: { parent: { $ref: Item } } }`;
   - a class of its own (`Folder? parent` before `String? name`) beside `Item: { properties: { name: { type: string }, parent: { $ref: Item } } }`.
@@ -514,7 +517,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
   - listed values;
   - property values (`not: { properties: { kind: { const: a } }, required: [kind] }`: `kind` is not `a`).
 - Of a schema that lists values, any `not` is decided on each, by all its keywords, and the values it admits are left out (`{ enum: [[1, 1], [1, 2]], not: { uniqueItems: true } }` is `[1, 1]`).
-- Otherwise it is ignored, with a warning: `not is ignored: Dart has no type for what it leaves out`. So it is also where a value is not decided, as by a `pattern` Dart cannot read.
+- Otherwise it is ignored, with a warning: `not is ignored: Dart has no type for what it leaves out`. So it is also where a value is not decided, as by a `pattern` Dart cannot read. Where it leaves out the integers of the numbers, which no Dart type says, they stay, with that warning, and the other kinds it rejects are left out: `{ type: [object, string, number], not: { type: [string, integer] } }` has no `String`.
 - A value `not` lists is left out of what lists values. Out of a kind that does not list it (`type: string`, `not: { const: "" }`), it cannot be. That value gets a warning where another value `not` lists is left out (`not is ignored for this value: Dart has no type that leaves it out`); else the `not` gets the warning above.
 - So it is where the `not` is in a schema read with the value: an `allOf` member, a `$ref` or `$dynamicRef` target, or a part of an `if` / `then` / `else` (for the values of that part).
   - This holds also of a kind that schema says nothing of but passes: with `X: { not: { const: a }, required: [x] }`, whose `required` asks only of objects, `{ $ref: X, type: string, enum: [a, b] }` is `b` alone.
@@ -528,16 +531,29 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 `if` / `then` / `else` is read where each side met with the rest is one Dart type:
 
 - Where one side admits no value: the value is the other side's.
-- Where `then` and `else` say only what no Dart type says (bounds, lengths of strings, patterns, of the value or of its properties; not counts of items, which can make a list `List<Never>` or a tuple's class), and so leave its kinds and the values it lists as they are: the rest is the type. Not where the rest met with `if` is a union, as with an `if` of `oneOf` or `anyOf`, whose members are not compared one by one.
+- Where `then` and `else` say only what no Dart type says (bounds, lengths of strings, patterns, annotations but those that say bytes, a `double`, `readOnly` or `writeOnly`, of the value or of its properties; not counts of items, which can make a list `List<Never>` or a tuple's class), and so leave its kinds and the values it lists as they are: the rest is the type. Not where the rest met with `if` is a union, as with an `if` of `oneOf` or `anyOf`, whose members are not compared one by one.
 - Where `if` asks only the value of one property (`properties: { v: { type: string } }`) and the sides are objects alike but for that property: one class, whose property has the values of either side, in their order, and is required where both sides require it.
 - Where the sides are lists that meet as one list.
-- Where the sides are objects otherwise (with `null` or not), or split by kind: a union of each side's type, `if` and `then`'s first. `{ type: object, properties: { a, b }, if: { required: [a] }, then: { required: [b] } }` is `XObject1`, with `a` and `b` required, and `XObject2`, without `a`. A kind that `then` and `else` by themselves both admit stays, as `if` tells which of them a value is of: `{ type: [string, object], if: { type: string }, then: { format: date }, else: { required: [start] } }` is a `String` or a class with `start`. It is a `oneOf` where a Dart type says the values `if` does not admit, and an `anyOf` where `else` is read for every value (below).
+- Where the sides are objects otherwise (with `null` or not), or split by kind: a union of each side's type, `if` and `then`'s first. `{ type: object, properties: { a, b }, if: { required: [a] }, then: { required: [b] } }` is `XObject1`, with `a` and `b` required, and `XObject2`, without `a`. A kind that `then` and `else` by themselves both admit stays, as `if` tells which of them a value is of: `{ type: [string, object], if: { type: string }, then: { format: date }, else: { required: [start] } }` is a `String` or a class with `start`. It is a `oneOf` where a Dart type says the values `if` does not admit, and an `anyOf` where `else` is read for every value (below), or where what is ignored of the `if` leaves some of those values to `then` too.
 - Where the schema lists values and `if` decides each (by its keywords and those of the schemas it reaches; a `pattern` Dart cannot read decides none): those it admits are met with `then` and the others with `else`. That is a `oneOf` of the two, or the values left, in their order, where both are values alone (`{ enum: [[1], [1, 2]], if: { maxItems: 1 }, then: false }` is `[1, 2]`).
 
-Otherwise it is ignored, with a warning (`if / then / else is ignored: Dart has no type for a value that depends on another`), and nothing in it is read.
+What `if`, `then` or `else` says that no Dart type says is ignored alone, with its own warning, and the rest of it is read: with `then: { required: [name], properties: { name: { type: string, not: { const: "" } } } }`, `name` is a required `String`, and the warning is at the `not`. An `if` in `then` or `else` is read with the values of that side.
+
+Otherwise it is ignored, with a warning (`if / then / else is ignored: Dart has no type for a value that depends on another`), and nothing in it is read but the keys it declares.
+
+A key that `if`, `then` or `else` declares (a property, or a key it requires) is a field of the class even where they are not read into the type: where they are ignored, and where they say only what no Dart type says. Its value may be any where they do not apply, so it is an `IgataOmittable<Object?>`: `{ type: object, properties: { country: { type: string } }, if: { properties: { country: { const: US } } }, then: { properties: { zip: { pattern: "^[0-9]{5}$" } } } }` is a class of `String? country` and `IgataOmittable<Object?> zip`.
+
+- So it is wherever they are (the schema's own, those of an `allOf` member or a `$ref` target) and however they declare it (in place, by a `$ref`, an `allOf`, or a member of a `oneOf` or `anyOf`). Beside a `$ref`, a key that the target's class would drop makes a class of its own.
+- Those of `allOf` members and `$ref` targets come first, then the schema's own.
+- Where another part declares the property, or the key is required, the field is as that says.
+- The class of `else` has the keys `if` declares, too, also where no object meets `if`.
+- `minProperties` and `maxProperties` make no case of such a key: each class has it, but one that `maxProperties` closes to its required keys.
+- It is documented by the title, description and `default` of the first that states each, and by no value constraint, which not every value meets.
+- There is none where the object holds the key already (a map, a class with `additionalProperties`), nor for a key no object has, one a closed object or `propertyNames` does not admit. One whose schema is `false` in `if`, `then` or `else` is a field: the objects that part does not apply to may have it.
+- The keys inside the value of a property (`address: { properties: { zip: … } }`) are not read so, nor those of an `if` without `then` and `else`.
 
 - Where the values `if` does not admit have no Dart type, `else` is read for every value, with a warning. Such values are the numbers but the integers, or values it lists beside other values of the kinds the schema and `else` have: `if: { not: { const: a }, required: [x] }` does not admit `"a"` and the objects without `x`. Without `else`, that is the schema, so the `if` / `then` is ignored, with the warning above (`if: { properties: { kind: { const: a } } }` of a `kind` of any string).
-- One that a part ignores alone (the schema's own, an `allOf` member's or a `$ref` or `$dynamicRef` target's) is read with what the schema admits as a whole, where that decides it: `{ properties: { flag: { type: boolean } }, allOf: [{ if: { properties: { flag: { const: true } } }, then: false }] }` is a required `flag` of `false`. The target's own type ignores it still, with the warning.
+- One that a part ignores alone, or reads only in part (the schema's own, an `allOf` member's or a `$ref` or `$dynamicRef` target's), is read with what the schema admits as a whole, where that decides it: `{ properties: { flag: { type: boolean } }, allOf: [{ if: { properties: { flag: { const: true } } }, then: false }] }` is a required `flag` of `false`. The target's own type ignores it still, with the warning.
 - Several, the schema's and its `allOf` members', are read in turn, each on what those before it make: each class of a later one is a union of the classes of the ones before.
 - `if` without `then` and `else` asks nothing, nor does a `then` or `else` without `if`, wherever they are, beside other keywords too. `not: { const: a, if: { minLength: 1 } }` leaves out `a`, `not: { if: false }` admits no value, and a `oneOf` member `{ required: [a], if: false }` only adds a required key. But an `if` beside an `unevaluatedProperties` or `unevaluatedItems` evaluates what it matches for it (see below).
 
@@ -545,8 +561,8 @@ Otherwise it is ignored, with a warning (`if / then / else is ignored: Dart has 
 
 - Without an applicator next to them, they are `additionalProperties` / `items`.
 - With one, they apply to what the schema's parts leave: `false` closes each class to the keys evaluated, and a schema is `Map<String, V> additionalProperties` for the rest.
-- One `if` / `then` / `else`, the schema's or an `allOf` member's, read part by part as above (a class each, one list, or the one part that holds), evaluates in each part: each class is closed to the keys its parts evaluate.
-- Where what is left depends on which `anyOf` member matches, on another `if` / `then` / `else` (one of several, one that is ignored, an `if` alone), or on `dependentSchemas`, they are ignored, with a warning (`unevaluatedProperties is ignored: which keys are left to it depends on …`).
+- One `if` / `then` / `else`, the schema's, its `$ref` target's or an `allOf` member's, read part by part as above (a class each, one list, or the one part that holds), evaluates in each part: each class is closed to the keys its parts evaluate.
+- Where what is left depends on which `anyOf` member matches, on another `if` / `then` / `else` (one of several, one that is ignored, an `if` alone), or on `dependentSchemas`, they are ignored, with a warning (`unevaluatedProperties is ignored: which keys are left to it depends on …`). One that is ignored evaluates every key or item all the same, so none is left to another around it (in a schema that refers to it, say): the type is as it is without that one. One that admits every value (`true`, `{}`) has the other keys read into `additionalProperties` all the same.
 
 ## Warnings and notes
 

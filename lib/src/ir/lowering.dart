@@ -672,7 +672,7 @@ final class Lowering {
   /// [info] lowered with a guard: reached again inside itself, it refers
   /// to the declaration made for it.
   DartType _guarded(Info info, View view, TypeName hint) {
-    final origin = _origin[info] ?? unionOfNullOut[info] ?? info;
+    final origin = _origin[info] ?? declaredAs[info] ?? info;
     final meets = origin.meets?.key;
     // A schema as it reads itself (not several met into one, nor one read
     // in another's place) has one type wherever it is reached: inline, or
@@ -799,6 +799,7 @@ final class Lowering {
     if (info.isNever) return const NeverType();
     final ref = _sameRef(info, view);
     if (ref != null) {
+      _items.warnMatched(info);
       final type = _viaTarget(ref, view, hint);
       return nullableAs(type, info.admitsNull);
     }
@@ -970,18 +971,27 @@ final class Lowering {
   /// in [view] is the one the parts of [info] say, but for `null`; their
   /// number where there is none. All are lowered apart ([Lowering._apart]),
   /// with what that says taken back. Where [info] is typed wider than it says
-  /// (a note at it: the rest of a list closed, its positions differ), there
-  /// is none: it is where the note is.
+  /// (a note at it: the rest of a list closed, its positions differ), it is
+  /// where the note is: of a target only where that has its note too, or is
+  /// a typedef of one that has.
   int _likeAt(Info info, View view) {
     final none = info.refs.length;
     final parts = info.copyWith(refs: const []);
     _memberOf[parts] = _memberOf[info];
     final apart = Lowering._apart(this);
-    return _diagnostics.undone(() {
+    return _diagnostics.undone(keepIf: (_) => false, () {
       final own = apart._inline(parts, view, _ownName);
-      if (_diagnostics.infos.any((d) => d.at == info.node.at)) return none;
+      bool noted(Node node) {
+        if (_diagnostics.infos.any((d) => d.at == node.at)) return true;
+        final named = analyzer.analyze(node);
+        final next = named.alias ?? apart._sameRef(named, view);
+        return next != null && noted(next);
+      }
+
+      final wider = _diagnostics.infos.any((d) => d.at == info.node.at);
       for (final (i, ref) in info.refs.indexed) {
         final target = apart._viaTarget(ref, view, _ownName);
+        if (wider && !noted(ref)) continue;
         if (sameType(own.nonNull, target.nonNull, {})) return i;
       }
       return none;
@@ -1095,8 +1105,20 @@ final class Lowering {
             !object.forbidden.contains(key))
           key,
     ];
-    // Which of the keys it has here its counts make required or leave out.
-    final counts = object.counted(keys, {
+    // Which of the keys it has here its counts make required or leave out:
+    // not those schemas that are not read declare, which it may have in any
+    // case.
+    final conditional = {
+      for (final key in object.conditionalKeys)
+        if (!object.properties.containsKey(key) &&
+            !object.required.contains(key))
+          key,
+    };
+    final own = [
+      for (final k in keys)
+        if (!conditional.contains(k)) k,
+    ];
+    final counts = object.counted(own, {
       for (final k in keys)
         if (object.required.contains(k)) k,
     });
@@ -1141,7 +1163,9 @@ final class Lowering {
     // An open object its counts fill with the keys it requires has no
     // other.
     if (counts.closes) {
-      info = info.copyWith(object: object.closedTo(keys.toSet()));
+      info = info.copyWith(
+        object: object.closedTo(keys.toSet().difference(conditional)),
+      );
       return _object(info, view, hint, slot);
     }
     // An open object with keys it lacks: a class of no field, which says
@@ -1293,13 +1317,21 @@ final class Lowering {
 
   /// The value [info]'s objects have at [key]: that of its property, also one
   /// a view leaves out, else the one additional properties or patterns give
-  /// it, or any (also where a pattern Dart cannot read may match it).
+  /// it, or any (also where a pattern Dart cannot read may match it),
+  /// documented by the schemas not read that declare it.
   Info _valueAt(Info info, String key) {
     final object = info.object ?? ObjectFacet();
-    return switch (object.properties[key]) {
-      final property? => analyzer.propertyInfo(property),
-      null => analyzer.meetNodes(info.node, othersAt(object, key) ?? const []),
-    };
+    if (object.properties[key] case final property?) {
+      return analyzer.propertyInfo(property);
+    }
+    final value = analyzer.meetNodes(
+      info.node,
+      othersAt(object, key) ?? const [],
+    );
+    if (!object.conditionalKeys.contains(key)) return value;
+    return value.copyWith(
+      doc: value.doc.orElse(analyzer.conditionalDoc(object, key)),
+    );
   }
 
   /// An object without properties: a map of the values its other keys have.

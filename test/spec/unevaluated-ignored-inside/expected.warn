@@ -1,0 +1,3 @@
+#/components/schemas/Address/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/Address/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on if / then / else
+#/components/schemas/Dependent/allOf/0/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on dependentSchemas

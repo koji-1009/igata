@@ -145,6 +145,7 @@ sealed class BranchOfOtherKind { // oneOf
 }
 
 class BranchOfOtherKindObject1 implements BranchOfOtherKind {
+  IgataOmittable<Object?> b;
   required Object? a;
 }
 

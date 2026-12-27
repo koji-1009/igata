@@ -145,20 +145,29 @@ final class Diagnostics {
     info(at, message);
   }
 
-  /// [body]'s result, with the diagnostics it adds and takes back undone:
-  /// what it reads is said where it is read again.
-  T undone<T>(T Function() body) {
+  /// [body]'s result, with the diagnostics it adds and takes back undone,
+  /// but where [keepIf] keeps them: what it reads is said where it is read
+  /// again.
+  T undone<T>(T Function() body, {required bool Function(T result) keepIf}) {
     final outer = _undo;
     final outerMade = made;
     final undo = _undo = [];
-    made = [];
+    final changes = made = [];
+    var keep = false;
     try {
-      return body();
+      final result = body();
+      keep = keepIf(result);
+      return result;
     } finally {
       _undo = outer;
       made = outerMade;
-      for (final u in undo.reversed) {
-        u();
+      if (keep) {
+        outer?.addAll(undo);
+        outerMade?.addAll(changes);
+      } else {
+        for (final u in undo.reversed) {
+          u();
+        }
       }
     }
   }

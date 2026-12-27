@@ -14,14 +14,8 @@ final class SchemaKeywords(
   OasVersion get version => document.version;
 
   /// Whether keyword [k] says something of the values a schema admits in
-  /// this version: not an annotation, an identifier, a view or what content
-  /// is, nor, in 3.0, a keyword a 3.0 Schema Object does not define
-  /// ([defines]), nor, in 3.1 and 3.2, 3.0's `nullable`.
-  bool says(String k) {
-    if (silentKeywords.contains(k) || k.startsWith('x-')) return false;
-    if (k == 'nullable') return !version.isJsonSchema;
-    return defines(version, k);
-  }
+  /// this version ([saysOfValues]).
+  bool says(String k) => saysOfValues(version, k);
 
   /// Whether keyword [k] of the schema [m] says something of the values it
   /// admits ([says]): an `if` without `then` and `else`, and a `then` or

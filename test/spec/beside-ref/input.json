@@ -1,0 +1,52 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Label": {
+        "type": "object",
+        "required": ["name", "archivedAt"],
+        "properties": { "name": { "type": "string" }, "archivedAt": { "type": ["string", "null"] } }
+      },
+      "Archived": {
+        "description": "A property that is no longer null.",
+        "allOf": [{ "$ref": "#/components/schemas/Label" }, { "properties": { "archivedAt": { "type": "string" } } }]
+      },
+      "User": { "type": "object", "properties": { "name": { "type": ["string", "null"] } } },
+      "Named": { "allOf": [{ "$ref": "#/components/schemas/User" }, { "properties": { "name": { "type": "string" } } }] },
+      "Users": { "type": "array", "items": { "$ref": "#/components/schemas/User" } },
+      "NamedUsers": {
+        "description": "So of the items of a list.",
+        "allOf": [{ "$ref": "#/components/schemas/Users" }, { "items": { "$ref": "#/components/schemas/Named" } }]
+      },
+      "Pair": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false },
+      "Full": { "description": "A tuple of one length.", "$ref": "#/components/schemas/Pair", "minItems": 2 },
+      "Row": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "minItems": 2 },
+      "Closed": { "description": "And one that maxItems ends.", "$ref": "#/components/schemas/Row", "maxItems": 2 },
+      "Tags": { "type": "array", "items": { "type": "string" } },
+      "NoTags": { "description": "The empty list alone.", "$ref": "#/components/schemas/Tags", "maxItems": 0 },
+      "SomeTags": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+      "None": { "description": "No list.", "allOf": [{ "$ref": "#/components/schemas/SomeTags" }, { "maxItems": 0 }] },
+      "Single": { "type": "array", "prefixItems": [{ "type": ["string", "integer"] }], "items": false },
+      "SingleString": {
+        "description": "The one item matches contains.",
+        "$ref": "#/components/schemas/Single",
+        "contains": { "type": "string" }
+      },
+      "Base": { "type": "object", "properties": { "id": { "type": "string" } } },
+      "Open": { "description": "Other keys, of any value.", "$ref": "#/components/schemas/Base", "additionalProperties": true },
+      "FewTags": { "description": "A length no type says adds nothing.", "$ref": "#/components/schemas/Tags", "maxItems": 3 },
+      "Admins": { "description": "Nor does a contains, which is ignored.", "$ref": "#/components/schemas/FewTags", "contains": { "const": "admin" } },
+      "NotNull": {
+        "description": "A not leaves null out too.",
+        "allOf": [{ "$ref": "#/components/schemas/Label" }, { "properties": { "archivedAt": { "not": { "type": "null" } } } }]
+      },
+      "Couple": { "$ref": "#/components/schemas/Pair", "contains": { "type": "string" } },
+      "Fewer": { "description": "A list whose positions still differ is the typedef it refers to.", "$ref": "#/components/schemas/Couple", "minItems": 1 },
+      "Codes": { "type": "array", "items": { "type": ["string", "integer"] }, "maxItems": 2, "contains": { "type": "string" } },
+      "OneCode": { "description": "The one item left matches the target's contains.", "$ref": "#/components/schemas/Codes", "maxItems": 1 },
+      "Ended": { "type": "array", "prefixItems": [{ "type": "string" }, false] },
+      "One": { "description": "A position that admits no value ends the tuple.", "$ref": "#/components/schemas/Ended", "minItems": 1 }
+    }
+  }
+}

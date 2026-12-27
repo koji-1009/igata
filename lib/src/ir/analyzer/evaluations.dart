@@ -130,7 +130,7 @@ final class Evaluations(
       return 'dependentSchemas';
     }
     final reached = <(Node, bool)>[
-      for (final target in document.targets(here)) (target.node, false),
+      for (final target in document.targets(here)) (target.node, perPart),
       for (final key in const ['allOf', 'oneOf', 'anyOf'])
         if (m[key] case final List<Object?> members)
           for (var i = 0; i < members.length; i++)
@@ -275,7 +275,7 @@ final class Evaluations(
       return 'if / then / else';
     }
     final reached = <(Node, bool)>[
-      for (final target in document.targets(here)) (target.node, false),
+      for (final target in document.targets(here)) (target.node, perPart),
       for (final key in const ['allOf', 'oneOf', 'anyOf'])
         if (m[key] case final List<Object?> members)
           for (var i = 0; i < members.length; i++)

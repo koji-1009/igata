@@ -164,13 +164,6 @@ Info addNull(Info info) {
   );
 }
 
-/// Whether [info] says the value is not `null`.
-bool rejectsNull(Info info) {
-  if (info.union != null) return !info.admitsNull;
-  if (!info.said) return false;
-  return !info.admitsNull;
-}
-
 /// [info] without `null` (the same schema otherwise: [Info.meets] kept).
 Info withoutNull(Info info) {
   final union = info.union;
@@ -195,34 +188,6 @@ Info withoutNull(Info info) {
     kinds: info.effectiveKinds & ~Kind.nul,
     said: true,
     literals: literals == null ? null : [for (final v in literals) ?v],
-    meets: info.meets,
-  );
-}
-
-/// [info], met with a schema whose array facet is [from] but adds
-/// nothing to it, with what [from] has for an `unevaluatedItems` around
-/// them and of the `contains` no Dart type says (the same schema
-/// otherwise: [Info.meets] kept).
-Info withHolders(Info info, ArrayFacet? from) {
-  if (from == null || !from.holds) return info;
-  final union = info.union;
-  if (union != null) {
-    return info.copyWith(
-      union: UnionFacet(
-        [
-          for (final v in union.variants)
-            v.admitting(withHolders(v.info, from)),
-        ],
-        exactlyOne: union.exactlyOne,
-        discriminator: union.discriminator,
-        passes: union.passes,
-      ),
-      meets: info.meets,
-    );
-  }
-  if (info.effectiveKinds & Kind.array == 0) return info;
-  return info.copyWith(
-    array: (info.array ?? ArrayFacet()).withHoldersOf(from),
     meets: info.meets,
   );
 }
@@ -305,7 +270,7 @@ List<Variant> alikeArrays(List<Variant> variants) {
     final o = out[i];
     out[i] = o.admitting(
       o.info.copyWith(
-        array: o.info.array!.withHoldersOf(v.info.array!, alternative: true),
+        array: o.info.array!.withHoldersOf(v.info.array!),
         meets: o.info.meets,
       ),
     );
@@ -409,7 +374,7 @@ bool evaluateApart(List<Variant> variants) {
   return (
     keys: object.properties.keys.toSet(),
     patterns: {for (final (p, _) in object.patterns) p},
-    all: object.evaluatesAll,
+    all: object.evaluatesAll || object.evaluatesRest,
   );
 }
 
@@ -436,10 +401,13 @@ bool objectsAlone(Info info) =>
 /// Whether [a] and [b], the parts of an `if` / `then` / `else`, are lists
 /// of one Dart list type: of the same kinds, lists alone (or `null`), one of
 /// the empty array alone, or the items one evaluates among those the other
-/// does ([itemsAmong]).
+/// does ([itemsAmong]). Of a union, as an `if` in a part makes, each member.
 bool listsMerge(Info a, Info b) {
+  if (a.union case final union?) {
+    return union.variants.every((v) => listsMerge(v.info, b));
+  }
+  if (b.union != null) return listsMerge(b, a);
   bool lists(Info i) =>
-      i.union == null &&
       i.literals == null &&
       i.array != null &&
       (i.effectiveKinds == Kind.array ||

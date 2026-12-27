@@ -6,9 +6,10 @@ import '../refutation.dart';
 import '../semantics_ir.dart';
 import 'infos.dart';
 
-/// Of a union [withoutShared] left `null` out of, the union as its schema
-/// reads it: `Lowering` gives both one declaration.
-final Expando<Info> unionOfNullOut = Expando();
+/// Of a schema met with what its Dart type does not say, or a union
+/// [withoutShared] left `null` out of, the schema as it reads itself:
+/// `Lowering` gives both one declaration.
+final Expando<Info> declaredAs = Expando();
 
 /// [members], those of a `oneOf`, without the values two of them
 /// admit. oneOf admits a value only one member admits, so a value a member
@@ -26,7 +27,7 @@ List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
       v.info.admitsNull && acceptance.acceptsAt(v.member, null) == true;
   Info nullOut(Info info) {
     final out = withoutNull(info);
-    if (info.union != null) unionOfNullOut[out] = info;
+    if (info.union != null) declaredAs[out] = declaredAs[info] ?? info;
     return out;
   }
 

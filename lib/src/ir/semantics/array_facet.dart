@@ -105,37 +105,33 @@ final class ArrayFacet({
   bool get evaluatesAll => items.isNotEmpty || closed || evaluatesRest;
 
   /// This facet with the [holders], [branchHolders], [unsaid] and [said] of
-  /// [other] too, which it is met with but adds nothing to; where
-  /// [alternative], [other] is another member of an `anyOf`, and an array
-  /// meets what is [asked] by one of the two.
-  ArrayFacet withHoldersOf(ArrayFacet other, {bool alternative = false}) =>
-      ArrayFacet(
-        items: items,
-        prefix: prefix,
-        closed: closed,
-        evaluatesRest: evaluatesRest,
-        unevaluated: unevaluated,
-        holders: joinNodes(holders, other.holders),
-        branchHolders: joinNodes(branchHolders, other.branchHolders),
-        unsaid: joinNodes(unsaid, other.unsaid),
-        asked: alternative
-            ? [
-                // What the schema around the members asks is asked by both.
-                ...asked.where(other.asked.contains),
-                for (final a in asked)
-                  if (!other.asked.contains(a))
-                    for (final b in other.asked)
-                      if (!asked.contains(b)) [...a, ...b],
-              ]
-            : [...asked, ...other.asked],
-        said: other.said.isEmpty ? said : {...said, ...other.said},
-        anyOf: anyOf,
-        minItems: minItems,
-        maxItems: maxItems,
-        contains: contains,
-        within: within,
-        matchless: matchless,
-      );
+  /// [other] too, another member of an `anyOf`: an array meets what is
+  /// [asked] by one of the two.
+  ArrayFacet withHoldersOf(ArrayFacet other) => ArrayFacet(
+    items: items,
+    prefix: prefix,
+    closed: closed,
+    evaluatesRest: evaluatesRest,
+    unevaluated: unevaluated,
+    holders: joinNodes(holders, other.holders),
+    branchHolders: joinNodes(branchHolders, other.branchHolders),
+    unsaid: joinNodes(unsaid, other.unsaid),
+    asked: [
+      // What the schema around the members asks is asked by both.
+      ...asked.where(other.asked.contains),
+      for (final a in asked)
+        if (!other.asked.contains(a))
+          for (final b in other.asked)
+            if (!asked.contains(b)) [...a, ...b],
+    ],
+    said: other.said.isEmpty ? said : {...said, ...other.said},
+    anyOf: anyOf,
+    minItems: minItems,
+    maxItems: maxItems,
+    contains: contains,
+    within: within,
+    matchless: matchless,
+  );
 
   /// This facet with [others] among its [branchHolders].
   ArrayFacet withBranchHolders(List<Node> others) => ArrayFacet(
@@ -156,15 +152,6 @@ final class ArrayFacet({
     within: within,
     matchless: matchless,
   );
-
-  /// Whether it has something for the `unevaluatedItems` of a schema it is
-  /// a part of, or for the lowering to warn of or not: [holders],
-  /// [branchHolders], [unsaid] or [said].
-  bool get holds =>
-      holders.isNotEmpty ||
-      branchHolders.isNotEmpty ||
-      unsaid.isNotEmpty ||
-      said.isNotEmpty;
 
   /// [a] and the nodes of [b] it does not have, by key.
   static List<Node> joinNodes(List<Node> a, List<Node> b) {
@@ -187,6 +174,35 @@ final class ArrayFacet({
     return matchless ||
         (max != null && max < min) ||
         (closed && min > prefix.length);
+  }
+
+  /// This facet with no item from the position [end] of its [prefix] on.
+  ArrayFacet endedAt(int end) => ArrayFacet(
+    prefix: prefix.sublist(0, end),
+    closed: true,
+    unsaid: unsaid,
+    minItems: minItems,
+    maxItems: maxItems,
+    contains: contains,
+  );
+
+  /// What its lengths, among those from [min] to [max] too, say of its Dart
+  /// type: how many of its [prefix] an array has at most, whether it has no
+  /// item past them, and whether each has them all; `null` where they admit
+  /// no array.
+  (int, bool, bool)? typedLengths([int? min, int? max]) {
+    final least = [minItems ?? 0, min ?? 0].reduce((x, y) => x > y ? x : y);
+    final most = [
+      ?maxItems,
+      ?max,
+      if (closed) prefix.length,
+    ].fold<int?>(null, (x, y) => x == null || y < x ? y : x);
+    if (most == null || most > prefix.length) {
+      return most != null && most < least
+          ? null
+          : (prefix.length, false, false);
+    }
+    return most < least ? null : (most, true, least == most);
   }
 
   /// Whether [value], one a schema lists, has as many items as it admits

@@ -40,14 +40,6 @@ bool asksOfRest(Object? schema) =>
     schema == false ||
     (schema is Map<String, Object?> && !isEmptySchema(schema));
 
-/// Whether keyword [k] says nothing of the values a schema admits.
-bool isAnnotation(String k) => _annotations.contains(k) || k.startsWith('x-');
-
-/// Whether keyword [k] is an annotation that neither identifies a schema
-/// nor chooses a view.
-bool isPlainAnnotation(String k) =>
-    _plainAnnotations.contains(k) || k.startsWith('x-');
-
 /// Whether a `propertyNames` asks anything of keys in [version]: every key
 /// is a string already.
 bool asksOfNames(Object? names, OasVersion version) {
@@ -163,18 +155,22 @@ Map<String, Object?> constraintsOf(Map<String, Object?> m, OasVersion version) {
 }
 
 /// The keys of the properties the schema [part] says something of, where
-/// it says only what no Dart type says ([untypedKeywords]) of the value and
-/// of its properties, and anything of keys no value has ([absent]) or of
-/// kinds no value is (values of [kinds] only), which asks nothing; `null`
-/// where it says more.
+/// it says only what no Dart type says (bounds, lengths, patterns and the
+/// annotations but [_typing]) of the value and of its properties, and
+/// anything of keys no
+/// value has ([absent]) or of kinds no value is (values of [kinds] only),
+/// which asks nothing; `null` where it says more.
 Set<String>? boundsOnly(Node part, int kinds, bool Function(String) absent) {
   if (part.value == true) return const {};
   final m = part.map;
   if (m == null) return null;
-  bool untyped(String k) => untypedKeywords.contains(k) || k.startsWith('x-');
+  bool untyped(MapEntry<String, Object?> e) =>
+      valueKeywords.contains(e.key) ||
+      (isAnnotation(e.key) && !_typing(e.key, e.value));
   final keys = <String>{};
-  for (final MapEntry(:key, :value) in m.entries) {
-    if (untyped(key) ||
+  for (final entry in m.entries) {
+    final MapEntry(:key, :value) = entry;
+    if (untyped(entry) ||
         (kinds & Kind.object == 0 && objectKeywords.contains(key)) ||
         (kinds & Kind.array == 0 && arrayKeywords.contains(key))) {
       continue;
@@ -182,7 +178,8 @@ Set<String>? boundsOnly(Node part, int kinds, bool Function(String) absent) {
     if (key != 'properties' || value is! Map<String, Object?>) return null;
     for (final MapEntry(key: k, value: s) in value.entries) {
       if (absent(k)) continue;
-      if (s != true && (s is! Map<String, Object?> || !s.keys.every(untyped))) {
+      if (s != true &&
+          (s is! Map<String, Object?> || !s.entries.every(untyped))) {
         return null;
       }
       keys.add(k);
@@ -191,22 +188,14 @@ Set<String>? boundsOnly(Node part, int kinds, bool Function(String) absent) {
   return keys;
 }
 
-const _plainAnnotations = {
-  'title',
-  'description',
-  r'$comment',
-  'default',
-  'example',
-  'examples',
-  'deprecated',
-  'externalDocs',
-  'xml',
-  'format',
+/// Whether the keyword [k] of [value], which asks nothing of the values
+/// ([isAnnotation]), says their Dart type (bytes, `double`) or the views
+/// that have them.
+bool _typing(String k, Object? value) => switch (k) {
+  'readOnly' || 'writeOnly' || 'contentEncoding' || 'contentMediaType' => true,
+  'format' => value == 'binary' || value == 'float' || value == 'double',
+  _ => false,
 };
-
-/// Keywords that say nothing of the values a schema admits, 3.0's
-/// `nullable` among them.
-const _annotations = {...silentKeywords, 'nullable'};
 
 /// The keywords of objects that the object facet reads, in a 3.0 Schema
 /// Object and in JSON Schema 2020-12 (3.1, 3.2).
@@ -243,13 +232,6 @@ const objectMemberKeywords = [
 
 /// The keywords that say a schema's kinds, or reach other schemas.
 const kindKeywords = {'type', r'$ref', r'$dynamicRef', 'nullable'};
-
-/// Keywords no Dart type says: bounds, lengths, patterns and annotations.
-const untypedKeywords = {
-  'minLength', 'maxLength', 'pattern', 'minimum', 'maximum', //
-  'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'title',
-  'description', r'$comment', 'examples', 'example', 'default', 'deprecated',
-};
 
 /// The keywords beside which `unevaluatedProperties` is not
 /// `additionalProperties`: they evaluate properties too.
