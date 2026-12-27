@@ -779,6 +779,37 @@ void _deepObject(
   }
 }
 
+/// The encoded pairs of the fields of [value], a form's object: one that
+/// [encoding] gives a style, explode and allowReserved as a query parameter
+/// of them, an object without them as its JSON, and an array as its items.
+/// Another value has none.
+List<(String, String)> igataFormPairs(
+  Object? value, [
+  Map<String, (String, bool, bool)> encoding = const {},
+]) {
+  final pairs = <(String, String)>[];
+  if (value is! Map<String, Object?>) return pairs;
+  for (final MapEntry(:key, value: field) in value.entries) {
+    if (encoding[key] case (final style, final explode, final allowReserved)) {
+      igataQueryParameter(
+        pairs,
+        key,
+        field,
+        style: style,
+        explode: explode,
+        allowReserved: allowReserved,
+      );
+    } else {
+      igataQueryParameter(
+        pairs,
+        key,
+        field is Map<String, Object?> ? igataScalar(field) : field,
+      );
+    }
+  }
+  return pairs;
+}
+
 /// The query string of encoded pairs, without `?`.
 String igataQueryString(List<(String, String)> query) =>
     [for (final (k, v) in query) '$k=$v'].join('&');

@@ -141,9 +141,7 @@ void writeQuery(CodeWriter w, Codec codec, OperationIR op) {
       final form = p.form;
       if (form != null && p.location == ParamIn.querystring) {
         // The query string is the form.
-        w.block('if ($value case final Map<String, Object?> fields) {', () {
-          _formFields(w, 'query', form);
-        });
+        w.line('query.addAll(${_formPairs(value, form)});');
         continue;
       }
       if (form != null) {
@@ -219,7 +217,6 @@ void writeToRawRequest(CodeWriter w, Codec codec, OperationIR op) {
         if (streams) 'bodyStream',
         if (body != null && body.required && body.variants.isEmpty)
           ...switch (body.groups.single.first.kind) {
-            MediaKind.form => const ['pairs'],
             MediaKind.multipart => const ['parts', 'content', 'type'],
             _ => const <String>[],
           },
@@ -377,13 +374,9 @@ void _encodeBody(
       w.line("headers['content-type'] = $contentType;");
       w.line('(body, bodyStream) = igataBinaryBody($value, headers);');
     case MediaKind.form:
-      w.line('final pairs = <(String, String)>[];');
-      final json = codec.encode(type, value);
-      w.block('if ($json case final Map<String, Object?> fields) {', () {
-        _formFields(w, 'pairs', media.encoding);
-      });
+      final pairs = _formPairs(codec.encode(type, value), media.encoding);
       w
-        ..line('body = igataFormBody(pairs);')
+        ..line('body = igataFormBody($pairs);')
         ..line("headers['content-type'] = $contentType;");
     case MediaKind.multipart when media.prefixTypes != null:
       String text(String? type) => type == null ? 'null' : dartString(type);
@@ -483,8 +476,8 @@ String _partHeaderText(Codec codec, HeaderIR h, String value, DartType type) {
 /// What `toRawRequest` declares where a body is encoded, which a field of
 /// the operation's name is read past.
 const _bodyLocals = {
-  'baseUrl', 'headers', 'cookies', 'body', 'bodyStream', 'pairs', 'parts', //
-  'content', 'type', 'value', 'fields', 'key', 'field', 'item', 'i',
+  'baseUrl', 'headers', 'cookies', 'body', 'bodyStream', 'parts', 'content', //
+  'type', 'value', 'fields', 'key', 'field', 'item', 'i',
 };
 
 /// An expression for the list of [headers] as the runtime's `IgataPartHeader`s:
@@ -543,36 +536,15 @@ String _partHeaderArguments(Codec codec, MediaIR media) {
   ].join();
 }
 
-/// Writes the loop that adds the members of `fields`, a form's object, to
-/// the pairs [into]: one [encoding] gives a style as a query parameter of
-/// it, an object without one as its JSON, and an array as its items.
-void _formFields(
-  CodeWriter w,
-  String into,
-  Map<String, FieldEncoding> encoding,
-) {
-  w.block('for (final MapEntry(:key, value: field) in fields.entries) {', () {
-    if (encoding.isNotEmpty) {
-      final styles = [
-        for (final MapEntry(:key, value: (style, explode, allowReserved))
-            in encoding.entries)
-          '${dartString(key)}: (${dartString(style)}, $explode, $allowReserved)',
-      ].join(', ');
-      w.block('if (const <String, (String, bool, bool)>{$styles}[key] '
-          'case (final style, final explode, final allowReserved)) {', () {
-        w
-          ..line(
-            'igataQueryParameter($into, key, field, style: style, '
-            'explode: explode, allowReserved: allowReserved);',
-          )
-          ..line('continue;');
-      });
-    }
-    w.line(
-      'igataQueryParameter($into, key, '
-      'field is Map<String, Object?> ? igataScalar(field) : field);',
-    );
-  });
+/// An expression for the pairs of [value], a form's object, its fields
+/// serialized by [encoding].
+String _formPairs(String value, Map<String, FieldEncoding> encoding) {
+  final styles = [
+    for (final MapEntry(:key, value: (style, explode, allowReserved))
+        in encoding.entries)
+      '${dartString(key)}: (${dartString(style)}, $explode, $allowReserved)',
+  ].join(', ');
+  return 'igataFormPairs($value${styles.isEmpty ? '' : ', const {$styles}'})';
 }
 
 /// Writes the statements that serialize [value], a parameter's object, as
@@ -585,8 +557,6 @@ void _formValue(
   void Function(String text) use,
 ) {
   w.block('if ($value case final Map<String, Object?> fields) {', () {
-    w.line('final form = <(String, String)>[];');
-    _formFields(w, 'form', encoding);
-    use('igataQueryString(form)');
+    use('igataQueryString(${_formPairs('fields', encoding)})');
   });
 }
