@@ -130,6 +130,23 @@ final class Resources(
     if (names) index(node);
   }
 
+  /// Whether an object of [file] not read as a schema so far has an `$id`: a
+  /// `$ref` may say that it is one.
+  bool hasUnread(SourceFile file) {
+    bool unread(Object? value, String pointer) => switch (value) {
+      final Map<String, Object?> map =>
+        map[r'$id'] is String && !_own.containsKey(Node.keyOf(file, pointer)) ||
+            map.entries.any(
+              (e) => unread(e.value, childPointer(pointer, e.key)),
+            ),
+      final List<Object?> list => list.indexed.any(
+        (e) => unread(e.$2, childPointer(pointer, '${e.$1}')),
+      ),
+      _ => false,
+    };
+    return unread(file.root, '#');
+  }
+
   /// The `$ref`s and `$dynamicRef`s in [root], as [index] reads it, each with
   /// the object that has it.
   List<(Node, String)> references(Node root) {

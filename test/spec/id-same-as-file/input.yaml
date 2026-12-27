@@ -2,6 +2,7 @@ openapi: 3.1.0
 paths: {}
 x-shapes:
   default: { $id: size.yaml, type: integer }
+  example: { $id: width.yaml, type: integer }
 components:
   schemas:
     First:
@@ -10,6 +11,12 @@ components:
       properties:
         size: { $ref: size.yaml }
     Later: { $ref: '#/x-shapes/default' }
+    Wide:
+      description: The $id that only another file leads to, one read later.
+      type: object
+      properties:
+        width: { $ref: width.yaml }
+        box: { $ref: box.yaml }
     Kept:
       description: No string, which another file of one $id says.
       type: [string, integer]

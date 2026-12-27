@@ -163,17 +163,13 @@ class PaymentCard implements Payment {
 }
 
 class MenuItemInput {
-  MenuInput? children;
+  List<MenuItemInput>? children;
 }
-
-typedef MenuInput = List<MenuItemInput>;
 
 class MenuItem {
   String? id;
-  Menu? children;
+  List<MenuItem>? children;
 }
-
-typedef Menu = List<MenuItem>;
 
 class AddTagsRequestItem {
   String? word;
@@ -248,14 +244,14 @@ mutation pay: PayOperation -> PayResult {
 
 // POST /menus
 mutation addMenu: AddMenuOperation -> AddMenuResult {
-  MenuInput? body; // application/json
+  List<MenuItemInput>? body; // application/json
   /// The menu
-  200 AddMenuResult200: Menu (application/json);
+  200 AddMenuResult200: List<MenuItem> (application/json);
   unexpected AddMenuResultUnexpected;
   other AddMenuResultOther;
   future AddMenuResultFuture;
-  dataOrThrow: Menu;
-  dataOrNull: Menu?;
+  dataOrThrow: List<MenuItem>;
+  dataOrNull: List<MenuItem>?;
 }
 
 // POST /tags

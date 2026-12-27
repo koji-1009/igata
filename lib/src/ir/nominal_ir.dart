@@ -385,6 +385,16 @@ final class const DecodeShape({
   /// Anything.
   static const any = DecodeShape();
 
+  /// This, of objects without [key].
+  DecodeShape without(String key) => DecodeShape(
+    kinds: kinds,
+    required: required,
+    allowed: allowed?.difference({key}),
+    fixed: fixed,
+    literals: literals,
+    forbidden: {...forbidden, key},
+  );
+
   /// Whether every value this decodes, [other] decodes too.
   bool within(DecodeShape other) {
     if (kinds & ~other.kinds != 0) return false;

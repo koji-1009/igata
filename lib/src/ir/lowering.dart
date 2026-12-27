@@ -123,8 +123,8 @@ final class _Boundary([
   final Node? union,
 ]) {
   /// Whether a typedef made outside it, of a schema that holds it, is referred
-  /// to inside it: a union is then declared where it is, not shared by its
-  /// members' types.
+  /// to inside it, with no class between: a union is then declared where it is,
+  /// not shared by its members' types.
   bool crossed = false;
 }
 
@@ -373,23 +373,32 @@ final class Lowering {
   }
 
   /// Makes each variant of [union] that holds a value of another union, which
-  /// was being lowered when the variant was made, that union itself, as it is
+  /// was being lowered when the variant was made, that union itself, or the
+  /// class, tuple's class or enum the one member it was left with is, as it is
   /// where that was lowered before. (That is no variant of itself: a schema that
   /// reaches itself with no list, map or object between is an error.)
   void _unwrap(UnionDecl union) {
     for (final (i, v) in union.variants.indexed) {
-      if (v case VariantDecl(
-        wrapper: _?,
-        type: RefType(
-          nullable: false,
-          decl: AliasDecl(instead: final UnionDecl other),
-        ),
-      )) {
-        other.unions.add(union);
+      final other = switch (v) {
+        VariantDecl(
+          wrapper: _?,
+          type: RefType(nullable: false, decl: AliasDecl(:final instead)),
+        ) =>
+          instead,
+        _ => null,
+      };
+      if (_unionsOf(other) case final unions?) {
+        unions.add(union);
         union.variants[i] = VariantDecl(
           wrapper: null,
-          type: RefType(other),
-          shape: commonShape([for (final w in other.variants) w.shape]),
+          type: RefType(other!),
+          shape: switch (other) {
+            UnionDecl(:final variants) => commonShape([
+              for (final w in variants) w.shape,
+            ]),
+            ClassDecl(:final shape) => shape,
+            _ => v.shape,
+          },
           at: v.at,
           discriminatorValues: v.discriminatorValues,
           discriminatorDefault: v.discriminatorDefault,
@@ -398,6 +407,15 @@ final class Lowering {
       }
     }
   }
+
+  /// The unions [decl] is a variant of, where it can be one itself.
+  static List<UnionDecl>? _unionsOf(Decl? decl) => switch (decl) {
+    ClassDecl(:final unions) ||
+    TupleDecl(:final unions) ||
+    EnumDecl(:final unions) ||
+    UnionDecl(:final unions) => unions,
+    AliasDecl() || HolderDecl() || null => null,
+  };
 
   /// A name for a declaration: what [hint] says, or that with a number where
   /// it is taken by one asked for before. It is given once all is lowered
@@ -646,9 +664,16 @@ final class Lowering {
     _placeDefined(slot, target, hint, same: v == view);
     _hinted = Set.identity();
     // What is inside one a JSON Pointer reaches is named after it where it is
-    // a declaration, else after where it is reached. A pointer inside it may
-    // be the first: asked for with the name.
-    bool own() => slot.decl != null && _pointedName(target) != null;
+    // a declaration, or a list or map that reaches itself, else after where it
+    // is reached. A pointer inside it may be the first: asked for with the
+    // name.
+    bool own() =>
+        _pointedName(target) != null &&
+        (switch (slot.decl) {
+              null || AliasDecl(inlined: true) => false,
+              _ => true,
+            } ||
+            analyzer.reachesItself(target));
     final inside = TypeName(
       () => (own() ? slot.name : reached).text,
       ofOperation: () => !own() && reached.ofOperation,
@@ -681,7 +706,15 @@ final class Lowering {
           when !alias.settled:
         final (slot, node) = _making[alias] ?? (null, null);
         final list = slot?.list;
-        if (list == null || analyzer.reaches(node!, union)) return type;
+        if (list == null) return type;
+        if (analyzer.reaches(node!, union)) {
+          if (slot!.named) return type;
+          // One with no name is no typedef, but a list or map of items or values
+          // not known yet: a member that admits any holds it.
+          return analyzer.analyze(node).effectiveKinds & Kind.array != 0
+              ? ListType(type.nonNull, nullable: nullable)
+              : MapType(type.nonNull, nullable: nullable);
+        }
         // One that is itself but for lists and maps is not read again.
         slot!.list = null;
         final listed = nullableAs(_listed(list(), union, apart), nullable);
@@ -854,12 +887,12 @@ final class Lowering {
     if (decl != null && decl is! AliasDecl) {
       return RefType(decl, nullable: known.nullable);
     }
-    for (var i = known.depth; i < _classes.length; i++) {
+    // The unions it is in with no class between, which have it as a member.
+    for (var i = _classes.length - 1; i >= known.depth; i--) {
+      final union = _classes[i].union;
+      if (union == null) break;
       // A JSON Pointer in a schema that does not hold the union led to that.
-      if (_classes[i] case _Boundary(:final union?) && final boundary
-          when analyzer.reaches(info.node, union)) {
-        boundary.crossed = true;
-      }
+      if (analyzer.reaches(info.node, union)) _classes[i].crossed = true;
     }
     if (decl != null) return RefType(decl);
     final alias = known.decl = AliasDecl(known.name, info.noted, at);
@@ -887,7 +920,7 @@ final class Lowering {
     } else if (decl is AliasDecl) {
       decl.target = type;
       _typedefOf[decl] = node;
-      if (slot.named || _pointedName(node) != null) {
+      if (slot.named) {
         if (!decls.contains(decl)) _declare(decl);
         slot.type = RefType(decl, nullable: type.nullable);
       } else {
@@ -1700,6 +1733,11 @@ final class Lowering {
           : bytes
           ? _lowerPart(p, view, propertyHint)
           : _inline(p, view, propertyHint);
+      // Only the types of a union's members may tell that it admits no value.
+      if (!isRequired && unaliased(type) == const NeverType()) {
+        decl.shape = decl.shape.without(key);
+        continue;
+      }
       final nullable = type.nullable;
       final Presence presence;
       if (isRequired) {
@@ -1725,7 +1763,7 @@ final class Lowering {
           info.node.at,
           parts: bytes,
         ) ??
-        (others ? const AnyType() : null);
+        (others || typed.isEmpty && !object.closed ? const AnyType() : null);
     // The field of the other keys keeps its name.
     if (decl.additional != null) members.allocate('additionalProperties');
     for (final (:key, :p, :presence, :constant, :type) in typed) {
@@ -2487,13 +2525,11 @@ final class Lowering {
       // A class, tuple's class, enum or union implements the union itself,
       // once.
       final implementing = switch (type) {
-        RefType(nullable: false, decl: ClassDecl(:final unions)) ||
-        RefType(nullable: false, decl: TupleDecl(:final unions)) ||
-        RefType(nullable: false, decl: EnumDecl(:final unions)) ||
-        RefType(
-          nullable: false,
-          decl: UnionDecl(:final unions),
-        ) when !unions.contains(decl) && type.decl != decl => unions,
+        RefType(nullable: false, decl: final d) when d != decl =>
+          switch (_unionsOf(d)) {
+            final unions? when !unions.contains(decl) => unions,
+            _ => null,
+          },
         _ => null,
       };
       final direct = implementing != null;

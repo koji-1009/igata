@@ -158,6 +158,47 @@ sealed class PageTreeItem { // anyOf
   PageTreeItemList(List<PageTreeItem>),
 }
 
+/// Its kids are lowered when Dog has them beside any list, which holds them.
+class Ant {
+  List<DogOrString>? kids;
+}
+
+sealed class DogOrString { // oneOf
+  Dog,
+  DogOrStringString(String),
+}
+
+class Dog implements DogOrString {
+  List<Object?>? list;
+}
+
+/// So are its homes, a map.
+class Town {
+  Map<String, Home>? homes;
+}
+
+class Home {
+  Map<String, Object?>? map;
+}
+
+/// One class, of both members: Other, which it is lowered in, has it as its variant.
+class Item implements Other {
+  Other? other;
+}
+
+sealed class Other { // anyOf
+  Item,
+  OtherString(String),
+}
+
+/// So is the class of a tuple.
+class Pair(String item1, Half item2) implements Half;
+
+sealed class Half { // anyOf
+  Pair,
+  HalfString(String),
+}
+
 /// Has the first member of its step before the union: that notes no length, as the other states none.
 class Path {
   PathStep? first;

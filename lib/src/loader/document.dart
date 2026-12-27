@@ -54,6 +54,9 @@ final class Document._(
   bool _followed = false;
   bool _mainFollowed = false;
 
+  /// The files whose every `$id` is known.
+  final Set<SourceFile> _allRead = {};
+
   /// The names [dynamicNames] found, by node.
   final Map<String, Set<String>> _dynamicNames = {};
 
@@ -352,14 +355,29 @@ final class Document._(
   }
 
   /// The schema of the `$id` [resource] in [file], or else in the document,
-  /// whose references are followed first: one may lead to it.
+  /// whose references are followed first: one may lead to it. So are those of
+  /// every file where one of the two has an `$id` that only they may lead to.
   Node? _idOf(SourceFile file, Uri resource) {
     Node? known() => _index.id(file, resource) ?? _index.id(main, resource);
-    final id = known();
-    if (id != null || _mainFollowed || !version.isJsonSchema) return id;
-    _mainFollowed = true;
-    _follow(main);
+    if (!version.isJsonSchema) return null;
+    if (known() case final id?) return id;
+    if (!_mainFollowed) {
+      _mainFollowed = true;
+      _follow(main);
+      if (known() case final id?) return id;
+    }
+    if (_followed || !{file, main}.any(_hasUnread)) return null;
+    _followed = true;
+    _follow();
     return known();
+  }
+
+  /// [Resources.hasUnread], read again only while it is so.
+  bool _hasUnread(SourceFile file) {
+    if (_allRead.contains(file)) return false;
+    final unread = _index.hasUnread(file);
+    if (!unread) _allRead.add(file);
+    return unread;
   }
 
   /// The root of the file [url], read once: an error where it is not yet and

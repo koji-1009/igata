@@ -221,6 +221,9 @@ final class Analyzer(
   /// Whether the schema at [from] reaches the one at [to] ([References]).
   bool reaches(Node from, Node to) => _references.reaches(from, to);
 
+  /// Whether the schema at [node] reaches itself ([References]).
+  bool reachesItself(Node node) => _references.reachesItself(node);
+
   /// [info], what the schemas at [nodes] admit met, without the values it
   /// lists that one of them rejects, where its keywords decide that
   /// ([Acceptance.acceptsAt]): what only some of its members list, or what
