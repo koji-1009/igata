@@ -1160,7 +1160,10 @@ final class Lowering {
         own.meets == null &&
         identical(analyzer.analyzed(own.node), own)) {
       final node = own.node;
-      final name = meets == null ? _names[node.key] : null;
+      // The name is that of the schema as read from the document.
+      final name = meets == null && !_document.rescoped(_document.enter(node))
+          ? _names[node.key]
+          : null;
       final type = name != null
           ? _viaTarget(node, view, name)
           : _own(own, info, view, hint, declaring: meets);

@@ -728,7 +728,7 @@ final class Analyzer(
       if (hash >= 0 && ref.startsWith('/', hash + 1)) {
         pointedAt.add(target.node.key);
       }
-      final refInfo = readWith(target.node, _reference(node, target));
+      final refInfo = readWith(target.node, _reference(target));
       if (!_version.isJsonSchema) {
         // 3.0: everything next to $ref is ignored (a Reference Object's
         // other fields SHALL be ignored).
@@ -743,7 +743,7 @@ final class Analyzer(
     final dynamicRef = m[r'$dynamicRef'];
     if (_version.isJsonSchema && dynamicRef is String) {
       final target = document.dynamicReach(node, dynamicRef);
-      parts.add(readWith(target.node, _reference(node, target)));
+      parts.add(readWith(target.node, _reference(target)));
     }
     parts.insert(0, _own(node, m));
     final allOf = m['allOf'];
@@ -945,15 +945,15 @@ final class Analyzer(
     ]);
   }
 
-  /// What the reference at [site] to [target] admits: the target, by name
-  /// (an alias), where it admits what it admits read from the document;
-  /// written out here where a `$dynamicRef` in it reaches another
-  /// `$dynamicAnchor` from here.
-  Info _reference(Node site, Located target) {
+  /// What a reference to [target] admits: the target, by name (an alias),
+  /// where it admits what it admits read from the document; written out here
+  /// where a `$dynamicRef` in it reaches another schema from here
+  /// ([Document.rescoped]).
+  Info _reference(Located target) {
     // What the target says of itself (its title, description, default)
     // documents its type, not what refers to it.
     final info = analyze(target.node).copyWith(doc: Doc.none);
-    if (document.rescoped(site, target)) return info;
+    if (document.rescoped(target.node)) return info;
     return info.copyWith(alias: target.node, constraint: true);
   }
 
@@ -3749,7 +3749,6 @@ final class Analyzer(
   /// is in neither of a `oneOf`, and is of one member of an `anyOf`, met with
   /// itself.
   bool _ofOthers(Variant a, Variant b) {
-    String scope(Node node) => cacheKey(node).substring(node.key.length);
     return a.members.any((m) {
       final place = memberPlace(m.$1);
       return place != null &&
@@ -3758,7 +3757,7 @@ final class Analyzer(
             return other != null &&
                 other.list == place.list &&
                 other.position != place.position &&
-                scope(m.$1) == scope(n.$1);
+                '${m.$1.scope}' == '${n.$1.scope}';
           });
     });
   }

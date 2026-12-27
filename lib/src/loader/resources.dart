@@ -66,9 +66,6 @@ final class Resources(
   /// Whether a `$dynamicRef` is in the files read.
   bool _dynamicRefs = false;
 
-  /// Whether there are `$dynamicAnchor`s.
-  bool get hasDynamicAnchors => _dynamicAnchors.isNotEmpty;
-
   /// Whether there are `$dynamicAnchor`s and `$dynamicRef`s.
   bool get readsScope => _dynamicAnchors.isNotEmpty && _dynamicRefs;
 

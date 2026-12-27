@@ -353,7 +353,7 @@ How `toRawRequest` builds the request an operation sends.
   - The body is encoded by the kind of the media type the document gives, whatever `contentType` names.
   - `toRawRequest` throws `ArgumentError` before anything is sent where `contentType` is none of the media types of the body (of its variant), is itself a range, or is left out where the range names none. Without a body, `contentType` is not read.
 - An optional body left out (`null`) sends no body and no `content-type`. One whose schema admits no value (`Never`, so the body is `Null`) is always left out.
-- A required parameter or body that admits no value is `Never`: no call makes that operation, nor the variant of a media type that admits none. `operations.igata.dart` then ignores `dead_code` and `receiver_of_type_never`, which the code that would read it has.
+- A required parameter or body that admits no value is `Never`: no call makes that operation, nor the variant of a media type that admits none, and a multipart stream with item headers whose items or required headers admit none has no items. `operations.igata.dart` then ignores `dead_code` and `receiver_of_type_never`, which the code that would read it has.
 - A request body on GET or HEAD is left out (a browser cannot send one, and OpenAPI 3.0 has consumers ignore it), with a warning where it is required.
 - One on any other method is kept, on DELETE in 3.0 too, although OpenAPI 3.0 has consumers ignore a body where HTTP/1.1 leaves its meaning open. Clients send it, 3.1 permits it, and APIs require one (GitHub's, in its 3.0 description as in its 3.1 one), whose calls could not be made without it.
 

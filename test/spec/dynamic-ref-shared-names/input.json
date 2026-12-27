@@ -1,0 +1,33 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Author": {
+        "$id": "https://example.com/author",
+        "$dynamicAnchor": "person",
+        "description": "Another schema has each $dynamicAnchor's name too, but none of these is reached through it: each is one type, whichever way it is reached.",
+        "type": "object",
+        "properties": { "mentor": { "$dynamicRef": "#person" }, "book": { "$ref": "book" } }
+      },
+      "Book": {
+        "$id": "https://example.com/book",
+        "$dynamicAnchor": "item",
+        "type": "object",
+        "properties": { "sequel": { "$dynamicRef": "#item" }, "author": { "$ref": "author" } }
+      },
+      "Editor": {
+        "$id": "https://example.com/editor",
+        "$dynamicAnchor": "person",
+        "type": "object",
+        "properties": { "name": { "type": "string" } }
+      },
+      "Magazine": {
+        "$id": "https://example.com/magazine",
+        "$dynamicAnchor": "item",
+        "type": "object",
+        "properties": { "issue": { "type": "integer" } }
+      }
+    }
+  }
+}

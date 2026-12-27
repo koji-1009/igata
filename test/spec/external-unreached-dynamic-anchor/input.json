@@ -1,0 +1,15 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Outer": {
+        "$id": "outer",
+        "description": "Its value is the outermost, so that of page.json, and what that refers to, is not read; nor is a then without if.",
+        "$defs": { "value": { "$dynamicAnchor": "value", "type": "integer" } },
+        "type": "object",
+        "properties": { "row": { "$ref": "page.json#/properties/row" } }
+      }
+    }
+  }
+}

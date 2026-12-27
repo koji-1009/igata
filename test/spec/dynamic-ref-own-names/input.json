@@ -1,0 +1,27 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Author": {
+        "$id": "https://example.com/author",
+        "$dynamicAnchor": "author",
+        "description": "Resources that refer to each other, each with a $dynamicAnchor of its own name: a $dynamicRef reaches the same schema through any of them.",
+        "type": "object",
+        "properties": { "mentor": { "$dynamicRef": "#author" }, "book": { "$ref": "book" }, "shop": { "$ref": "shop" } }
+      },
+      "Book": {
+        "$id": "https://example.com/book",
+        "$dynamicAnchor": "book",
+        "type": "object",
+        "properties": { "sequel": { "$dynamicRef": "#book" }, "author": { "$ref": "author" }, "shop": { "$ref": "shop" } }
+      },
+      "Shop": {
+        "$id": "https://example.com/shop",
+        "$dynamicAnchor": "shop",
+        "type": "object",
+        "properties": { "branch": { "$dynamicRef": "#shop" }, "author": { "$ref": "author" }, "book": { "$ref": "book" } }
+      }
+    }
+  }
+}

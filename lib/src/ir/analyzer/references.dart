@@ -147,7 +147,7 @@ final class References(
       if (!seen.add(document.scopedKey(here))) continue;
       if (declared(here)) {
         found.add(here);
-        if (!document.rescoped(here, Located(here, here.base, ''))) continue;
+        if (!document.rescoped(here)) continue;
       }
       pending
         ..addAll(_from(here))
