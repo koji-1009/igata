@@ -1,6 +1,23 @@
 {
   "openapi": "3.2.0",
   "paths": {
+    "/files": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Binary parts of any name, or their links.",
+            "content": {
+              "multipart/form-data": {
+                "schema": { "type": "object", "additionalProperties": { "type": "string", "contentEncoding": "binary" } }
+              },
+              "application/json": {
+                "schema": { "type": "object", "additionalProperties": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    },
     "/scan": {
       "get": {
         "responses": {

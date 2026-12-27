@@ -452,9 +452,10 @@ final class OperationReader(
     final media = _content(content, side, hint);
     // No representation: no body can be passed.
     if (media.isEmpty) return null;
+    // A typedef is the type it names.
     final byKind = <(MediaKind, DartType, String), List<MediaIR>>{};
     for (final m in media) {
-      (byKind[(m.kind, m.type, m.encodingKey)] ??= []).add(m);
+      (byKind[(m.kind, spelledOut(m.type), m.encodingKey)] ??= []).add(m);
     }
     final groups = byKind.values.toList();
     // The headers of the parts each body is sent with are the call's, but

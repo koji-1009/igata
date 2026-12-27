@@ -57,6 +57,20 @@
           }
         }
       }
+    },
+    "/export": {
+      "get": {
+        "operationId": "getExport",
+        "responses": {
+          "200": {
+            "description": "A thing, or a file of any type.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Thing" } },
+              "*/*": { "schema": { "type": "string", "contentEncoding": "binary" } }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

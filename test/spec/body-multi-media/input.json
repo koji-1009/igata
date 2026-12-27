@@ -13,6 +13,33 @@
         },
         "responses": { "201": { "description": "created" } }
       }
+    },
+    "/names": {
+      "post": {
+        "description": "A typedef is the type it names: one body.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Name" } },
+            "application/vnd.a+json": { "schema": { "type": "string" } }
+          }
+        },
+        "responses": { "201": { "description": "created" } }
+      }
+    },
+    "/texts": {
+      "post": {
+        "description": "JSON that admits no value.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "not": {} } },
+            "text/plain": { "schema": { "type": "string" } }
+          }
+        },
+        "responses": { "201": { "description": "created" } }
+      }
     }
-  }
+  },
+  "components": { "schemas": { "Name": { "type": "string" } } }
 }

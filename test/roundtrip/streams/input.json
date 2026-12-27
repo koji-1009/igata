@@ -72,6 +72,17 @@
         }
       }
     },
+    "/log": {
+      "get": {
+        "operationId": "getLog",
+        "responses": {
+          "200": {
+            "description": "Events, or a file of any type.",
+            "content": { "text/event-stream": {}, "*/*": { "schema": { "type": "string", "contentEncoding": "binary" } } }
+          }
+        }
+      }
+    },
     "/items": {
       "get": {
         "operationId": "listItems",

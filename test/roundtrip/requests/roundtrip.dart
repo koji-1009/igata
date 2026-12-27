@@ -1003,6 +1003,13 @@ void main() {
         ).toRawRequest(null),
         invalid('is not application/json'),
       );
+      expect(
+        () => const PutAnythingOperation(
+          body: Point(x: 1, y: 2),
+          contentType: '',
+        ).toRawRequest(null),
+        invalid('is not */*'),
+      );
     });
 
     test('is not checked without a body', () {

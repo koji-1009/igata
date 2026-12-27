@@ -3,6 +3,7 @@
 /// is read from, and whether content is read as a stream.
 library;
 
+import '../../ir/lowering/type_relations.dart';
 import '../../ir/nominal_ir.dart';
 import '../../ir/operations/operation_ir.dart';
 
@@ -15,9 +16,12 @@ bool usesModels(List<OperationIR> operations) {
     MapType(:final value) => declared(value),
     _ => false,
   };
+  // A media type's value is read and written as what a typedef names; only
+  // the type of the body or data names the typedef.
   bool media(List<MediaIR> media) => media.any(
     (m) =>
-        declared(m.type) || m.partHeaders.any((h) => declared(h.header.type)),
+        declared(spelledOut(m.type)) ||
+        m.partHeaders.any((h) => declared(h.header.type)),
   );
   bool body(BodyIR? body) =>
       body != null && (declared(body.type) || media(body.media));
@@ -35,12 +39,13 @@ bool usesModels(List<OperationIR> operations) {
 }
 
 /// Whether a parameter or body of [operations] is required and
-/// admits no value (`Never`).
+/// admits no value (`Never`), or a variant of a body admits none.
 bool unmakeable(List<OperationIR> operations) => [
   for (final op in operations) ...[
     for (final p in op.params)
       if (p.required) p.type,
     if (op.body case final body? when body.required) body.type,
+    for (final v in op.body?.variants ?? const <VariantDecl>[]) v.type,
     for (final h in op.body?.partHeaders ?? const <PartHeaderIR>[])
       if (h.required) h.fieldType,
   ],
