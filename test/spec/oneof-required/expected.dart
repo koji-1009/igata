@@ -91,11 +91,13 @@ sealed class Mixed { // oneOf
 class MixedObject1 implements Mixed {
   required Object? a;
   absent 'c';
+  absent 'e';
 }
 
 class MixedObject2 implements Mixed {
   required Object? c;
   absent 'a';
+  absent 'e';
   absent 'h';
 }
 
@@ -115,6 +117,8 @@ class MixedObject5 implements Mixed {
 
 class MixedObject6 implements Mixed {
   required Object? e;
+  absent 'a';
+  absent 'c';
 }
 
 /// Keywords next to a $ref apply too: it requires its target's keys and its own.
