@@ -28,6 +28,33 @@ enum Listed {
   none('none'),
 }
 
+sealed class Rows { // oneOf, or null
+  RowsObject1,
+  RowsStringList(List<String>),
+}
+
+class RowsObject1 implements Rows {
+  String? k;
+}
+
+/// Beside one $ref, its lists and null are of both members.
+sealed class OfRows { // oneOf
+  OfRowsObject1,
+  OfRowsObject2,
+}
+
+class OfRowsObject1 implements OfRows {
+  String? k;
+  required Object? a;
+  absent 'b';
+}
+
+class OfRowsObject2 implements OfRows {
+  String? k;
+  required Object? b;
+  absent 'a';
+}
+
 class Holder {
   required Email? email;
   required Neither neither;

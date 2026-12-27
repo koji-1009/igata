@@ -29,6 +29,11 @@
         "enum": ["none", { "phone": "1" }],
         "oneOf": [{ "required": ["phone"] }, { "type": "object" }]
       },
+      "Rows": { "type": ["object", "array", "null"], "items": { "type": "string" }, "properties": { "k": { "type": "string" } } },
+      "OfRows": {
+        "description": "Beside one $ref, its lists and null are of both members.",
+        "oneOf": [{ "$ref": "#/components/schemas/Rows", "required": ["a"] }, { "$ref": "#/components/schemas/Rows", "required": ["b"] }]
+      },
       "Holder": {
         "type": "object",
         "required": ["email", "neither"],

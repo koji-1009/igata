@@ -224,6 +224,15 @@ final class Listing(
               false => side('else'),
               null => side('then') == side('else') ? side('then') : null,
             });
+          case 'properties' when x is Map<String, Object?>:
+            final properties = here.child(k);
+            verdicts.add(
+              x.keys.every((key) => _admitsAll(properties.child(key), seen))
+                  ? true
+                  : null,
+            );
+          case 'items':
+            verdicts.add(_admitsAll(here.child(k), seen) ? true : null);
           default:
             verdicts.add(null);
         }
@@ -232,4 +241,19 @@ final class Listing(
     if (verdicts.contains(false)) return false;
     return verdicts.contains(null) ? null : true;
   }
+
+  /// Whether the schema at [node] admits every value, of each kind
+  /// ([_admitsOf]).
+  bool _admitsAll(Node node, Set<String> seen) =>
+      _kinds.every((kind) => _admitsOf(node, kind, seen) == true);
+
+  static const _kinds = [
+    Kind.nul,
+    Kind.object,
+    Kind.array,
+    Kind.string,
+    Kind.integer,
+    Kind.fraction,
+    Kind.boolean,
+  ];
 }

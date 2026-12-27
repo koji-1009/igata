@@ -48,6 +48,22 @@
         "description": "An if in an allOf that every object passes is then alone.",
         "type": "object",
         "allOf": [{ "if": { "minLength": 1 }, "then": { "required": ["a"] }, "else": { "required": ["b"] } }]
+      },
+      "AnyProperty": {
+        "description": "So is one whose properties admit any value.",
+        "type": "object",
+        "properties": { "x": { "type": "string" } },
+        "if": { "minLength": 1, "properties": { "z": {} } },
+        "then": { "required": ["x"] },
+        "else": { "required": ["y"] }
+      },
+      "AnyItems": {
+        "description": "Or whose items do.",
+        "type": "array",
+        "items": { "type": "string" },
+        "if": { "minLength": 1, "items": {} },
+        "then": { "minItems": 1 },
+        "else": { "maxItems": 0 }
       }
     }
   }

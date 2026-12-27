@@ -117,8 +117,10 @@ final class Variants(
       for (final v in variants)
         if (_apart(v.info, [
               for (final (m, asked) in v.members)
-                // Not of its values of other kinds, which it asks no key of.
-                if (asked == null ? null : asking[m.key] case final own?)
+                // Not of its values of other kinds, which it asks no key of,
+                // but where they are those of one reference.
+                if (asking[m.key] case final own?
+                    when asked != null || own.reference)
                   for (final MapEntry(:key, value: other) in asking.entries)
                     if (key != m.key && other.of == own.of)
                       (
