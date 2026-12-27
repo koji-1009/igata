@@ -101,14 +101,8 @@ Iterable<Decl> _reached(
 }
 
 /// [type], nullable as [nullable] says.
-DartType nullableAs(DartType type, bool nullable) {
-  if (nullable) return type.asNullable;
-  if (!type.nullable) return type;
-  if (type case RefType(decl: final AliasDecl alias) when alias.settled) {
-    return nullableAs(alias.target, false);
-  }
-  return type.nonNull;
-}
+DartType nullableAs(DartType type, bool nullable) =>
+    nullable ? type.asNullable : type.nonNull;
 
 /// The type of the one value [value] a property has.
 DartType constantType(Object? value) => switch (value) {
@@ -119,7 +113,8 @@ DartType constantType(Object? value) => switch (value) {
   _ => const AnyType(nullable: false),
 };
 
-/// Whether [a] and [b] are one Dart type: a typedef as the type it names,
+/// Whether [a] and [b] are one Dart type: a typedef as the type it names, a
+/// class that holds a list or map in place of one ([HolderDecl]) as that,
 /// declarations alike member for member and variant for variant (their
 /// names aside). [assumed] holds the declarations taken to be alike while
 /// they are compared: compared again inside themselves, they are. Those of
@@ -134,6 +129,10 @@ bool sameType(
   final y = unaliased(b, apart);
   if (x.nullable != y.nullable) return false;
   return switch ((x, y)) {
+    (RefType(decl: HolderDecl(:final value)), final other) ||
+    (final other, RefType(decl: HolderDecl(:final value)))
+        when other is ListType || other is MapType =>
+      sameType(value, other.nonNull, assumed, apart),
     (AnyType(), AnyType()) ||
     (NeverType(), NeverType()) ||
     (BytesType(), BytesType()) => true,
@@ -490,16 +489,20 @@ final Expando<List<(Variant, DartType)>> loweredSoFar = Expando();
 /// Whether [type], as the type of the typedef [own] (made for a union
 /// being lowered, if one is), makes a typedef refer to itself: it refers,
 /// but through a declaration, to [own] or to the typedef of a schema being
-/// lowered, whose type is not known yet. (The typedef of another union
-/// being lowered names its declaration, or its one type where that does
-/// not refer to the union.)
-bool cyclic(DartType type, AliasDecl? own) => switch (type) {
+/// lowered, whose type is not known yet, where no class or union is in
+/// between ([direct]). (The typedef of another union being lowered names its
+/// declaration, or its one type where that does not refer to the union.)
+bool cyclic(
+  DartType type,
+  AliasDecl? own,
+  bool Function(AliasDecl alias) direct,
+) => switch (type) {
   ListType(item: final inner) ||
-  MapType(value: final inner) => cyclic(inner, own),
+  MapType(value: final inner) => cyclic(inner, own, direct),
   RefType(decl: final AliasDecl alias) =>
     alias.settled
-        ? cyclic(alias.target, own)
-        : identical(alias, own) || loweredSoFar[alias] == null,
+        ? cyclic(alias.target, own, direct)
+        : identical(alias, own) || loweredSoFar[alias] == null && direct(alias),
   _ => false,
 };
 

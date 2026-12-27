@@ -191,6 +191,12 @@ final class Variants(
   /// in [view]: its kinds, the values it lists, and of an object the keys
   /// it requires, fixes, allows and lacks.
   DecodeShape shape(Info info, View view) {
+    if (info.union case final union?) {
+      return commonShape([
+        for (final v in union.variants)
+          if (v.info.effectiveKinds & ~Kind.nul != 0) shape(v.info, view),
+      ]);
+    }
     final kinds = info.effectiveKinds & ~Kind.nul;
     final object = info.object;
     final literals = info.literals;

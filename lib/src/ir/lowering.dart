@@ -67,6 +67,10 @@ final class _Slot(
   /// refers to it refers to, which names the union's declaration, or the
   /// one type the union is.
   AliasDecl Function()? union;
+
+  /// The list or map it is, where it is one: lowered in it, as its type is not
+  /// known yet ([Lowering._listed]).
+  DartType Function()? list;
 }
 
 /// A class (or union) whose members are being lowered.
@@ -240,6 +244,10 @@ final class Lowering {
 
   /// The schema each typedef is of, once its type is known.
   final Map<Decl, Node> _typedefOf = Map.identity();
+
+  /// What each typedef that a schema reached inside itself has is made for
+  /// ([_again]), and the schema.
+  final Map<AliasDecl, (_Slot, Node)> _making = Map.identity();
 
   /// What [_hinted] was for each union (its schema's key), once its members
   /// were lowered, in each view it was.
@@ -506,11 +514,11 @@ final class Lowering {
     final analyzed = analyzer.analyze(target);
     // A named schema that is another is lowered after that one, which may
     // refer to it: its type is known there then.
-    if (analyzed.alias case final alias?
-        when namedName != null &&
-            _names.containsKey(alias.key) &&
-            !_slots.containsKey(key)) {
-      _viaTarget(alias, v, hint);
+    if (namedName != null && !_slots.containsKey(key)) {
+      if (_isOther(analyzed) ?? _sameRef(analyzed, v) case final other?
+          when _names.containsKey(other.key)) {
+        _viaTarget(other, v, hint);
+      }
     }
     final known = _slots[key];
     final doc = _docs[target.key];
@@ -558,6 +566,44 @@ final class Lowering {
       slot,
     );
     return _settleTarget(slot, info, type, target, v);
+  }
+
+  /// [written], a member's of the union at [union], with typedefs as the types
+  /// they name ([spelledOut]), but those of [apart]. So are those of lists and
+  /// maps whose types are not known yet: a JSON Pointer in one may reach the
+  /// union first, which it does not hold. Those that hold it stay.
+  DartType _listed(DartType written, Node union, Set<AliasDecl> apart) {
+    final type = spelledOut(written, apart);
+    switch (type) {
+      case ListType(:final item, :final nullable):
+        return ListType(_listed(item, union, apart), nullable: nullable);
+      case MapType(:final value, :final nullable):
+        return MapType(_listed(value, union, apart), nullable: nullable);
+      case RefType(decl: final AliasDecl alias, :final nullable)
+          when !alias.settled:
+        final (slot, node) = _making[alias] ?? (null, null);
+        final list = slot?.list;
+        if (list == null || analyzer.reaches(node!, union)) return type;
+        // One that is itself but for lists and maps is not read again.
+        slot!.list = null;
+        final listed = nullableAs(_listed(list(), union, apart), nullable);
+        slot.list = list;
+        return listed;
+      default:
+        return type;
+    }
+  }
+
+  /// The schema that [info] is a reference to, but for `null`: itself, or
+  /// each member of its union is one.
+  Node? _isOther(Info info) {
+    if (info.alias case final alias?) return alias;
+    final others = {
+      for (final v in info.union?.variants ?? const <Variant>[])
+        if (v.info.effectiveKinds & ~Kind.nul != 0)
+          _isOther(v.info)?.key: _isOther(v.info),
+    };
+    return others.length == 1 ? others.values.single : null;
   }
 
   /// [_settle] for the schema [target], lowered in [view] since [slot] was
@@ -700,7 +746,10 @@ final class Lowering {
     for (var i = known.depth; i < _classes.length; i++) {
       _classes[i].crossed = true;
     }
-    return RefType(known.decl ??= AliasDecl(known.name, info.noted, at));
+    if (decl != null) return RefType(decl);
+    final alias = known.decl = AliasDecl(known.name, info.noted, at);
+    _making[alias] = (known, info.node);
+    return RefType(alias);
   }
 
   /// Records [type], what [info] lowered through [slot] is, as the slot's
@@ -941,6 +990,7 @@ final class Lowering {
       case Kind.boolean:
         type = const PrimType(Prim.boolean);
       case Kind.array:
+        slot?.list = () => _array(info, view, hint, null);
         type = _array(info, view, hint, slot);
       case Kind.object:
         type = _object(info, view, hint, slot);
@@ -1330,7 +1380,10 @@ final class Lowering {
     final lacking =
         !object.closed &&
         (_keys.forbiddenOf(info).isNotEmpty || absent.isNotEmpty);
-    if (keys.isEmpty && !lacking) return _map(info, view, hint);
+    if (keys.isEmpty && !lacking) {
+      slot?.list = () => _map(info, view, hint);
+      return _map(info, view, hint);
+    }
     final decl = ClassDecl(_declName(slot, hint), info.noted, info.node.at);
     if (slot != null && slot.decl == null) slot.decl = decl;
     _declare(decl);
@@ -1848,7 +1901,15 @@ final class Lowering {
     final apart = aliasesAround([
       for (final (_, t) in lowered) t,
     ], (alias) => analyzer.reaches(_typedefOf[alias]!, info.node));
-    final plain = [for (final (v, t) in lowered) (v, spelledOut(t, apart))];
+    final plain = [
+      for (final (v, t) in lowered)
+        (
+          v,
+          unaliased(t) is NeverType
+              ? const NeverType()
+              : _listed(t, info.node, apart),
+        ),
+    ];
     final referredTo = [
       for (final (_, t) in plain)
         if (t case RefType(:final decl) when !own(decl)) decl,
@@ -2030,7 +2091,9 @@ final class Lowering {
     }
     // The one type left is the union's, but one that would make a typedef
     // refer to itself.
-    if (kept.length == 1 && !cyclic(kept.single.$2, referred)) {
+    // A typedef reached through a class or union refers to itself through it.
+    bool direct(AliasDecl alias) => _making[alias]!.$1.depth >= _classes.length;
+    if (kept.length == 1 && !cyclic(kept.single.$2, referred, direct)) {
       final type = kept.single.$2;
       alone = kept.single.$1;
       // What is declared for the one member left (no typedef) is the

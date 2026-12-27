@@ -177,6 +177,13 @@ void main() {
       );
     });
 
+    test('by the keys each member requires where each may be null', () {
+      final json = {
+        'guest': {'name': 'a', 'size': 1},
+      };
+      expect(encode(decode(jsonEncode(json))), json);
+    });
+
     test('by the keys the union of a property of it allows', () {
       expect(
         decode('{"rule": {"target": {"name": "a", "size": 1}}}').rule,

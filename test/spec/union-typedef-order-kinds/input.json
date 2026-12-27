@@ -1,0 +1,119 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Tree": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/Node" } },
+      "Node": {
+        "anyOf": [
+          { "type": "string" },
+          { "$ref": "#/components/schemas/Tree" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Node" } }
+        ]
+      },
+      "Vertex": {
+        "anyOf": [
+          { "type": "string" },
+          { "$ref": "#/components/schemas/Wood" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Vertex" } }
+        ]
+      },
+      "Wood": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/Vertex" } },
+      "Boss": { "oneOf": [{ "$ref": "#/components/schemas/Person" }] },
+      "Person": {
+        "type": "object",
+        "properties": {
+          "head": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/Boss" },
+              { "$ref": "#/components/schemas/Person" },
+              { "type": "string" }
+            ]
+          }
+        }
+      },
+      "Twice": { "anyOf": [{ "$ref": "#/components/schemas/Leaf" }, { "$ref": "#/components/schemas/Leaf" }] },
+      "Leaf": {
+        "type": "object",
+        "properties": {
+          "up": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/Twice" },
+              { "$ref": "#/components/schemas/Leaf" },
+              { "type": "integer" }
+            ]
+          }
+        }
+      },
+      "Narrow": {
+        "allOf": [{ "$ref": "#/components/schemas/Item" }, { "properties": { "of": {} } }, { "propertyNames": { "maxLength": 5 } }]
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "of": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/Narrow" },
+              { "$ref": "#/components/schemas/Item" },
+              { "type": "boolean" }
+            ]
+          }
+        }
+      },
+      "Days": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Orders" } },
+      "Orders": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } },
+      "Order": {
+        "type": "object",
+        "properties": { "buyer": { "$ref": "#/components/schemas/Shop/properties/name" } }
+      },
+      "Shop": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "recent": { "anyOf": [{ "$ref": "#/components/schemas/Orders" }, { "type": "array" }, { "type": "string" }] },
+          "byDay": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/Days" },
+              { "type": "object" },
+              { "type": "string" }
+            ]
+          }
+        }
+      },
+      "Parts": { "type": "array", "items": { "$ref": "#/components/schemas/Part" } },
+      "Part": {
+        "type": "object",
+        "properties": {
+          "once": { "anyOf": [{ "$ref": "#/components/schemas/Parts" }, { "$ref": "#/components/schemas/Parts" }] }
+        }
+      },
+      "Legs": { "type": "array", "items": { "$ref": "#/components/schemas/Leg" } },
+      "Leg": {
+        "oneOf": [
+          { "type": "string" },
+          { "oneOf": [{ "$ref": "#/components/schemas/Legs" }, { "$ref": "#/components/schemas/Legs", "minItems": 1 }] }
+        ]
+      },
+      "Root": { "$ref": "#/components/schemas/Tags", "propertyNames": { "maxLength": 5 } },
+      "Tags": {
+        "type": "object",
+        "additionalProperties": { "$ref": "#/components/schemas/Root", "propertyNames": { "maxLength": 5 } }
+      },
+      "Void": {
+        "description": "No value but null: any other would be in both.",
+        "oneOf": [{ "$ref": "#/components/schemas/Link" }, { "$ref": "#/components/schemas/Link" }, { "type": "null" }]
+      },
+      "Link": {
+        "type": "object",
+        "properties": {
+          "to": { "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Void" }] }
+        }
+      },
+      "MaybeText": { "type": ["string", "null"] },
+      "Note": {
+        "type": "object",
+        "properties": { "a": { "oneOf": [{ "$ref": "#/components/schemas/MaybeText" }, { "type": "integer" }] } }
+      }
+    }
+  }
+}
