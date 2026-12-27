@@ -87,7 +87,7 @@ final class Evaluations(
     Set<String> visiting, {
     required bool top,
     Set<String> patterns = const {},
-    bool perPart = false,
+    required bool perPart,
   }) {
     final here = document.enter(node);
     final m = here.map;
@@ -253,7 +253,7 @@ final class Evaluations(
     Set<String> visiting, {
     required bool top,
     int length = 0,
-    bool perPart = false,
+    required bool perPart,
   }) {
     final here = document.enter(node);
     final m = here.map;

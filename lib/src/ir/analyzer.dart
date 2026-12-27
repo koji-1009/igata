@@ -44,7 +44,7 @@ final class Analyzer(
   required final bool looseNullable,
 
   /// In 3.1 and 3.2, read `format: binary` as bytes, as 3.0 does.
-  final bool binaryFormat = false,
+  required final bool binaryFormat,
 }) {
   /// What schemas do not admit, as their keywords say it.
   late final Refuter refuter = Refuter(document, looseNullable: looseNullable);
