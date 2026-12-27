@@ -121,7 +121,7 @@ A `$schema` or `jsonSchemaDialect` that names another dialect than JSON Schema 2
 ### `oneOf`
 
 - A value two `oneOf` members admit is in neither:
-  - one both list, also where only one lists it and the other's keywords admit it (`{ type: string, enum: [a, b], oneOf: [{ maxLength: 1 }, { pattern: "^a" }] }` is `b`; `oneOf: [{ enum: [[1], x] }, { enum: [[1], y], minItems: 1 }]` is `x` and `y`);
+  - one both list, also where only one lists it and the other's keywords admit it (`{ type: string, enum: [a, b], oneOf: [{ maxLength: 1 }, { pattern: "^a" }] }` is `b`; `oneOf: [{ enum: [[1], x] }, { enum: [[1], y], minItems: 1 }]` is `x` and `y`), or only the schema around the `oneOf` or another union beside it does;
   - `{}`, where it is the one object of two members (closed to every key, or `maxProperties: 0`).
 - A member that admits every value (`{}`, `true`, annotations alone, properties that admit any value) is in two with every value of another. So the `oneOf` admits what no other member admits, as `not` leaves it; of a member of `contains` alone, the arrays none of whose items it admits.
   - `{ type: object, properties: { a, b }, oneOf: [{ required: [a] }, {}] }` is a class without `a`.
@@ -142,14 +142,16 @@ A union's `fromJson` picks its variant this way:
    - in 3.1 and 3.2, unless `mapping` has that value, so `mapping: { Cat: Dog }` makes `Cat` select `Dog`;
    - in 3.0, where no value of `mapping` names `Cat`.
 
-   In 3.2 an object without the property, or with a value it does not list, is tried as the member `defaultMapping` names first. A value it does not list goes on to the next steps. So does one whose member does not decode it, as the `discriminator` does not change what the schema accepts. Where no other member decodes it either, the failure of the member it is tried as first is the union's.
+   Where the union is met with another (an `anyOf` beside it, an `allOf` of both), the value selects the variants made of that member: the first whose keys the object has (steps 3 and 4), or else the last. So it does where two members refer to one schema. Where both unions have a `discriminator`, that of the first is read.
+
+   In 3.2 an object without the property, or with a value it does not list, is tried as the member `defaultMapping` names first, chosen among the variants made of it as above. A value it does not list goes on to the next steps. So does one whose member does not decode it, as the `discriminator` does not change what the schema accepts. Where no other member decodes it either, the failure of the member it is tried as first is the union's.
 3. By a property every candidate fixes to its own value (`const`, an `enum` of one value).
 4. By the keys each candidate requires, and those it cannot have (absent keys, the keys a closed object does not allow). A candidate that is a union itself has those all its members have. Where one of them takes another kind, or a variant holds the union (of a `typedef` of one), it has none, so the next step tries it after those that have some.
 5. The candidates left are tried in turn, the most specific first (one whose values another holds before that one), then in document order. One that fails passes to the next, and the last one's failure is the union's, but where the `discriminator` named a member (step 2).
 
 Variants tried in turn that both hold the union (`Sum` and `Product`, each with `terms`, a list of `Expression`) do not decode the values inside again at every level, so the time does not double with each level a value is deep.
 
-Where two `oneOf` variants that take objects cannot be told apart by what decoding checks (kinds, required keys, the keys a closed object allows, absent keys, fixed values), the later one gets a warning: `decoded as ValueObject2 only where #/components/schemas/Value/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart`. There is none where both have a value of the `discriminator` (or one has and `defaultMapping` names the other), nor in `anyOf`, which takes the first match anyway, nor for variants of listed values, nor in a union that is not declared (of a member left out).
+Where two `oneOf` variants that take objects cannot be told apart by what decoding checks (kinds, required keys, the keys a closed object allows, absent keys, fixed values), the later one gets a warning: `decoded as ValueObject2 only where #/components/schemas/Value/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart`. There is none where each has values of the `discriminator` that the other does not (or one has and `defaultMapping` names the other), nor in `anyOf`, which takes the first match anyway, nor for variants of listed values, nor in a union that is not declared (of a member left out).
 
 ## Decoding
 
@@ -305,7 +307,8 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 - What a schema does not state of its title, description and default is, in this order:
   1. that of the first of its `allOf` members that does;
   2. that of the member of each `oneOf` / `anyOf` it meets (its own, or one an `allOf` member or a `$ref` target has) that alone admits a value but `null`; not where its type is the target's, with or without `null`, which the target documents (`{ $ref: Nick, type: string }` of `Nick: { anyOf: [{ type: string, description: … }, { type: "null" }] }`);
-  3. that of its `then` or `else` that alone does.
+  3. that of its `then` or `else` that alone does;
+  4. that of the first of its `dependentSchemas` whose key every object has, and which asks something of them, that does. Where the schema admits other values than objects and `null`, it is that of the class (or the union) of the objects.
 - Its value constraints are its own and those of all these, which its values meet.
   - Of a keyword several state, the one that admits fewest values is noted: the greatest `minimum`, `exclusiveMinimum`, `minLength`, `minItems` and `minProperties`, the least `maximum`, `exclusiveMaximum`, `maxLength`, `maxItems` and `maxProperties`.
   - Each different `pattern` and `multipleOf` is noted, in that order, on a line of its own: `{ type: string, minLength: 1, allOf: [{ minLength: 3, pattern: "^a" }, { pattern: "b$" }] }` notes `` Min length: `3` ``, `` Pattern: `^a` `` and `` Pattern: `b$` ``.
@@ -367,7 +370,7 @@ Many documents mean "this schema or null" instead. `--loose-nullable` (`loose_nu
 - `propertyNames` that lists the keys closes the object to them: by `enum`, `const`, or `anyOf` / `oneOf` members that list them (a key two `oneOf` members list is in none). They are its fields, of the types its properties, `patternProperties` or `additionalProperties` give them: `{ propertyNames: { enum: [a, b] }, additionalProperties: { type: string } }` has `String? a` and `String? b`.
 - So does `propertyNames` whose own `pattern` is fixed text anchored at both ends, as [Values](#values) reads it. It closes the object to the texts the pattern matches that its other keywords do not reject (`{ pattern: "^(a|bb)$", maxLength: 1 }` to `a`).
 - `propertyNames` that rules out keys by value (`not: { enum: [...] }`) makes those properties absent (`Never` where one is required).
-- Other `propertyNames` are ignored, as a Dart class or map is keyed by any string. They get a warning where they rule out keys the object admits otherwise.
+- Other `propertyNames` are ignored, as a Dart class or map is keyed by any string. They get a warning where they rule out keys the object admits otherwise, beside a `$ref` too. They get none where the schema is any value (`Object?`).
 
 ## Arrays
 
@@ -553,11 +556,12 @@ A key that `if`, `then` or `else` declares (a property, or a key it requires) is
 - `minProperties` and `maxProperties` make no case of such a key: each class has it, but one that `maxProperties` closes to its required keys.
 - It is documented by the title, description and `default` of the first that states each, and by no value constraint, which not every value meets.
 - There is none where the object holds the key already (a map, a class with `additionalProperties`), nor for a key no object has, one a closed object or `propertyNames` does not admit. One whose schema is `false` in `if`, `then` or `else` is a field: the objects that part does not apply to may have it.
-- The keys inside the value of a property (`address: { properties: { zip: … } }`) are not read so, nor those of an `if` without `then` and `else`.
+- So are the keys inside the value of a property, at any depth: with `then: { properties: { address: { properties: { zip: … } } } }`, the class of `address` has a `zip`. Where that is a `$ref` to a class that would drop the key, it is a class of its own, named after the property.
+- The keys inside the items of an array and the values of a map are not read so, nor those of an `if` without `then` and `else`.
 
 - Where the values `if` does not admit have no Dart type, `else` is read for every value, with a warning (also where only a key inside a property of it admits no value, and the class of `else` is left out for that). Such values are the numbers but the integers, or values it lists beside other values of the kinds the schema and `else` have: `if: { not: { const: a }, required: [x] }` does not admit `"a"` and the objects without `x`. Without `else`, that is the schema, so the `if` / `then` is ignored, with the warning above (`if: { properties: { kind: { const: a } } }` of a `kind` of any string).
 - One that a part ignores alone, or reads only in part (the schema's own, an `allOf` member's or a `$ref` or `$dynamicRef` target's), is read with what the schema admits as a whole, where that decides it: `{ properties: { flag: { type: boolean } }, allOf: [{ if: { properties: { flag: { const: true } } }, then: false }] }` is a required `flag` of `false`. The target's own type ignores it still, with the warning.
-- Several, the schema's and its `allOf` members', are read in turn, each on what those before it make: each class of a later one is a union of the classes of the ones before.
+- Several, the schema's and its `allOf` members', are read in turn, each on what those before it make: each class of a later one is a union of the classes of the ones before. In a union with one variant at most for each kind (that of a schema without `type`, or a `oneOf` of a class and a string), each is read in the variant whose kind it asks of; a member of several kinds is a variant for each then.
 - `if` without `then` and `else` asks nothing, nor does a `then` or `else` without `if`, wherever they are, beside other keywords too. `not: { const: a, if: { minLength: 1 } }` leaves out `a`, `not: { if: false }` admits no value, and a `oneOf` member `{ required: [a], if: false }` only adds a required key. But an `if` beside an `unevaluatedProperties` or `unevaluatedItems` evaluates what it matches for it (see below).
 
 ### `unevaluatedProperties` and `unevaluatedItems`

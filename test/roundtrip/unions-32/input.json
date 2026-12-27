@@ -16,6 +16,13 @@
           "defaultMapping": "OtherEvent"
         }
       },
+      "Signed": {
+        "$ref": "#/components/schemas/Event",
+        "anyOf": [
+          { "type": "object", "required": ["by"], "properties": { "by": { "type": "string" } } },
+          { "type": "object", "required": ["code"], "properties": { "code": { "type": "integer" } } }
+        ]
+      },
       "PushEvent": {
         "type": "object",
         "required": ["type", "commits"],

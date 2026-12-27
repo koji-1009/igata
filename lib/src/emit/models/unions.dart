@@ -258,18 +258,45 @@ void _decodeAmong(
   w
     ..line('var named = -1;')
     ..line('FormatException? failure;');
-  final fallback = candidates.indexWhere((v) => v.discriminatorDefault);
+  final fallback = [
+    for (final (i, v) in candidates.indexed)
+      if (v.discriminatorDefault) i,
+  ];
+  // The values, by the candidates each names: several, where one member is met
+  // with the members of another union.
+  final byNamed = <String, (List<int>, List<String>)>{};
+  for (final value in {for (final v in candidates) ...v.discriminatorValues}) {
+    final of = [
+      for (final (i, v) in candidates.indexed)
+        if (v.discriminatorValues.contains(value)) i,
+    ];
+    (byNamed['$of'] ??= (of, [])).$2.add(value);
+  }
   w.block('switch (json[${dartString(u.discriminator!)}]) {', () {
-    void first(String pattern, int i) => w
-      ..line('case $pattern:')
-      ..line('  named = $i;')
-      ..line('  ${attempt(_wrap(codec, candidates[i]), keep)}');
-
-    for (final (i, v) in candidates.indexed) {
-      final values = v.discriminatorValues;
-      if (values.isNotEmpty) first(values.map(dartString).join(' || '), i);
+    // The first of [of] whose checks the value passes, else the last.
+    void first(String pattern, List<int> of) {
+      w.line('case $pattern:');
+      final last = of.firstWhere(
+        (i) => checks[i].isEmpty,
+        orElse: () => of.last,
+      );
+      for (final i in of.takeWhile((i) => i != last)) {
+        w
+          ..line('  if (${checks[i].join(' && ')}) {')
+          ..line('    named = $i;')
+          ..line('    ${attempt(_wrap(codec, candidates[i]), keep)}')
+          ..line('    break;')
+          ..line('  }');
+      }
+      w
+        ..line('  named = $last;')
+        ..line('  ${attempt(_wrap(codec, candidates[last]), keep)}');
     }
-    if (fallback >= 0) first('_', fallback);
+
+    for (final (of, values) in byNamed.values) {
+      first(values.map(dartString).join(' || '), of);
+    }
+    if (fallback.isNotEmpty) first('_', fallback);
   });
   for (final (i, v) in candidates.indexed) {
     w.line(
@@ -277,12 +304,12 @@ void _decodeAmong(
         [if (named(v)) 'named != $i', ...checks[i]],
         attempt(
           kept(_wrap(codec, v)),
-          fallback >= 0 ? drop : '(e) { if (named < 0) failure = e; }',
+          fallback.isNotEmpty ? drop : '(e) { if (named < 0) failure = e; }',
         ),
       ),
     );
   }
-  throwFailure(always: fallback >= 0);
+  throwFailure(always: fallback.isNotEmpty);
 }
 
 /// [statement] where [conditions] hold.

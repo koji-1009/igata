@@ -704,13 +704,17 @@ final class Lowering {
     final meets = origin.meets?.key;
     // A schema as it reads itself (not several met into one, nor one read
     // in another's place) has one type wherever it is reached: inline, or
-    // by a `$ref` to it.
-    if (meets == null && identical(analyzer.analyzed(origin.node), origin)) {
-      final node = origin.node;
-      final name = _names[node.key];
+    // by a `$ref` to it. So has one that differs from it by the keys the same
+    // schemas declare inside it.
+    final own = meets == null ? origin : origin.meets!.declaring;
+    if (own != null &&
+        own.meets == null &&
+        identical(analyzer.analyzed(own.node), own)) {
+      final node = own.node;
+      final name = meets == null ? _names[node.key] : null;
       final type = name != null
           ? _viaTarget(node, view, name)
-          : _own(origin, info, view, hint);
+          : _own(own, info, view, hint, declaring: meets);
       return nullableAs(type, info.admitsNull);
     }
     final byMeets = '${view.name} $meets';
@@ -753,12 +757,19 @@ final class Lowering {
   /// `$ref` to it reaches too ([_viaTarget]), and named where it is (see
   /// [_lowerOwner]), else after [hint] ([_viewName]). One that is the same in
   /// both views is named after where the read view has it, if it has, but what
-  /// is an operation's own.
-  DartType _own(Info origin, Info info, View view, TypeName hint) {
+  /// is an operation's own. With the keys that schemas not read declare inside
+  /// it ([Meets.declaring]), it is known by [declaring].
+  DartType _own(
+    Info origin,
+    Info info,
+    View view,
+    TypeName hint, {
+    String? declaring,
+  }) {
     final node = origin.node;
     _views.see(node);
     final v = view == View.write && differs(node) ? View.write : View.read;
-    final cached = analyzer.cacheKey(_document.enter(node));
+    final cached = declaring ?? analyzer.cacheKey(_document.enter(node));
     final key = '$cached|${v.name}';
     if (!_apart && !_slots.containsKey(key)) {
       _lowerOwner(node, v);
@@ -832,6 +843,7 @@ final class Lowering {
     final ref = _sameRef(info, view);
     if (ref != null) {
       _items.warnMatched(info);
+      if (!_isAny(info, view)) _keys.warnNamesOf(info);
       final type = _viaTarget(ref, view, hint);
       return nullableAs(type, info.admitsNull);
     }
@@ -866,9 +878,7 @@ final class Lowering {
       case Kind.object:
         type = _object(info, view, hint, slot);
       default:
-        if (kinds == Kind.all & ~Kind.nul &&
-            !_saysOfObjects(info, view) &&
-            !_saysOfArrays(info, view)) {
+        if (_isAny(info, view)) {
           type = const AnyType(nullable: false);
         } else {
           type = _kindUnion(info, kinds, view, hint, slot);
@@ -876,6 +886,15 @@ final class Lowering {
     }
     return nullable ? type.asNullable : type;
   }
+
+  /// Whether the type of [info], which is no union, in [view] is any value: it
+  /// admits every kind, and says nothing of objects or arrays a Dart type
+  /// says.
+  bool _isAny(Info info, View view) =>
+      info.effectiveKinds | Kind.nul == Kind.all &&
+      info.union == null &&
+      !_saysOfObjects(info, view) &&
+      !_saysOfArrays(info, view);
 
   /// What a schema lowered apart is named after: the name is never read.
   static final TypeName _ownName = TypeName.of('Own');
@@ -1356,8 +1375,8 @@ final class Lowering {
   /// documented by the schemas not read that declare it.
   Info _valueAt(Info info, String key) {
     final object = info.object ?? ObjectFacet();
-    if (object.properties[key] case final property?) {
-      return analyzer.propertyInfo(property);
+    if (object.properties.containsKey(key)) {
+      return analyzer.valueAt(object, key);
     }
     final value = analyzer.meetNodes(
       info.node,
@@ -1503,7 +1522,11 @@ final class Lowering {
       if (part == 0) continue;
       // The union says what the schema says of itself.
       variants.add((
-        info.copyWith(kinds: part, said: true, doc: Doc.none),
+        info.copyWith(
+          kinds: part,
+          said: true,
+          doc: k == Kind.object ? info.objectsDoc : Doc.none,
+        ),
         info.node,
       ));
     }
@@ -2007,7 +2030,7 @@ final class Lowering {
               ..._variants.discriminatorValues(discriminator, m),
           }.toList(),
           discriminatorDefault: membersOf[i].any(
-            (m) => _variants.namesMember(discriminator?.defaultMapping, m),
+            (m) => _variants.isDefault(discriminator, m),
           ),
         ),
       );

@@ -1,0 +1,33 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Line": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } },
+      "Counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+      "Point": {
+        "type": "object",
+        "required": ["x"],
+        "properties": { "x": { "type": "number" } },
+        "additionalProperties": false
+      },
+      "Either": { "oneOf": [{ "$ref": "#/components/schemas/Counts" }, { "type": "string" }] },
+      "BesideRef": { "$ref": "#/components/schemas/Line", "propertyNames": { "pattern": "^[a-z]" } },
+      "InAllOf": {
+        "allOf": [{ "$ref": "#/components/schemas/Counts" }, { "propertyNames": { "pattern": "^[a-z]" } }]
+      },
+      "OfUnion": { "$ref": "#/components/schemas/Either", "propertyNames": { "pattern": "^[a-z]" } },
+      "OfClosed": { "$ref": "#/components/schemas/Point", "propertyNames": { "pattern": "^[a-z]" } },
+      "Named": {
+        "type": "object",
+        "propertyNames": { "enum": ["a", "b"] },
+        "additionalProperties": { "type": "string" }
+      },
+      "OfNamed": { "$ref": "#/components/schemas/Named", "propertyNames": { "pattern": "^[a-z]" } },
+      "Listed": { "enum": [{ "a": 1 }, { "b": 2 }] },
+      "OfListed": { "$ref": "#/components/schemas/Listed", "propertyNames": { "pattern": "^[a-z]" } },
+      "Anything": {},
+      "OfAnything": { "$ref": "#/components/schemas/Anything", "propertyNames": { "pattern": "^[a-z]" } }
+    }
+  }
+}

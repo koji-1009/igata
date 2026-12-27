@@ -1,0 +1,35 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Beside": {
+        "description": "a is of both members of the oneOf, so of neither, also beside another union.",
+        "enum": ["a", 1],
+        "oneOf": [{ "type": "string" }, { "type": ["string", "integer"] }],
+        "anyOf": [{ "maxLength": 5 }, { "minimum": 0 }]
+      },
+      "ByRef": {
+        "description": "And where a reference reaches the two.",
+        "enum": ["a", 1],
+        "$ref": "#/components/schemas/Both"
+      },
+      "Both": {
+        "description": "A string of more than three characters is of one member.",
+        "oneOf": [{ "type": "string" }, { "type": ["string", "integer"], "maxLength": 3 }],
+        "anyOf": [{ "maxLength": 5 }, { "minimum": 0 }]
+      },
+      "ListedByOther": {
+        "description": "The other union lists the values.",
+        "oneOf": [{ "type": "string" }, { "type": ["string", "integer"] }],
+        "anyOf": [{ "enum": ["a"] }, { "enum": [1, 2] }]
+      },
+      "Nulls": {
+        "description": "null is of both members.",
+        "enum": ["a", 1, null],
+        "oneOf": [{ "type": ["string", "null"] }, { "type": ["integer", "null"] }],
+        "anyOf": [{ "maxLength": 5 }, { "minimum": 0 }]
+      }
+    }
+  }
+}

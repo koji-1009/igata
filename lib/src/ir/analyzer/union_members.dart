@@ -207,6 +207,6 @@ final class UnionMembers(
       }
       defaultMapping = resolve(defaultNode, target);
     }
-    return Discriminator(name, mapping, at.at, defaultMapping);
+    return Discriminator(name, mapping, node, defaultMapping);
   }
 }
