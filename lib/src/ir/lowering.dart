@@ -63,6 +63,21 @@ final class _Slot(
   /// that has reached it.
   TypeName? inRead;
 
+  /// What a schema that has no name is named after at its place in the schema it
+  /// is written in, and the slot of that one, each time that has it there: a
+  /// JSON Pointer or an `allOf` may reach it before. In [homes], where the view
+  /// that has it is the one it is lowered in; else in [writeHomes].
+  final List<(TypeName, _Slot)> homes = [];
+  final List<(TypeName, _Slot)> writeHomes = [];
+
+  /// The first of [homes], or else, where no read view has it ([inRead]), of
+  /// [writeHomes], where the schemas it is in are at their places too, up to a
+  /// named one: else its name could be after one named after it.
+  late final TypeName? place = [
+    ...homes,
+    if (inRead == null) ...writeHomes,
+  ].where((home) => home.$2.named || home.$2.place != null).firstOrNull?.$1;
+
   /// While a union is lowered for it: makes the typedef a variant that
   /// refers to it refers to, which names the union's declaration, or the
   /// one type the union is.
@@ -528,12 +543,17 @@ final class Lowering {
     if (known != null) return _again(known, info, target.at);
     // A schema in another file that no component names is named too.
     final hoisted = namedName == null && target.file != _document.main;
-    final slot =
+    late final _Slot slot;
+    final reached = TypeName(
+      () => (slot.place ?? hint).text,
+      ofOperation: () => slot.place == null && hint.ofOperation,
+    );
+    slot =
         _Slot(
             () {
               if (namedName == null && !hoisted) {
                 return ask(
-                  _viewName(v, target.key, _pointedName(target) ?? hint),
+                  _viewName(v, target.key, _pointedName(target) ?? reached),
                 );
               }
               final name = namedName ?? _hoistedName(target);
@@ -555,9 +575,11 @@ final class Lowering {
     // be the first: asked for with the name.
     bool own() => slot.decl != null && _pointedName(target) != null;
     final inside = TypeName(
-      () => (own() ? slot.name : hint).text,
-      ofOperation: () => !own() && hint.ofOperation,
+      () => (own() ? slot.name : reached).text,
+      ofOperation: () => !own() && reached.ofOperation,
     );
+    final within = _within;
+    _within = (target.key, slot);
     // A schema that is another (a `$ref`, an `allOf` of one) is its type.
     final type = _lower(
       info.alias?.key == target.key ? info.copyWith(clearAlias: true) : info,
@@ -565,6 +587,7 @@ final class Lowering {
       slot.named ? slot.name : inside,
       slot,
     );
+    _within = within;
     return _settleTarget(slot, info, type, target, v);
   }
 
@@ -850,9 +873,16 @@ final class Lowering {
     } else {
       _openMeets[byMeets] = slot;
     }
+    final within = _within;
+    // Several met at a property, say, that the one around declares.
+    if (within != null && _isWrittenIn(info.node.key, within.$1, _heldIn)) {
+      _place(slot, info.node, hint, same: true);
+      _within = (info.node.key, slot);
+    }
     try {
       return _settle(slot, info, _lower(info, view, hint, slot), info.node);
     } finally {
+      _within = within;
       if (meets == null) {
         open.remove(origin);
       } else {
@@ -889,12 +919,17 @@ final class Lowering {
     final known = _slots[key];
     if (known != null) {
       if (view == View.read) known.inRead ??= hint;
+      _place(known, node, hint, same: v == view);
       return _again(known, info, node.at);
     }
     late final _Slot slot;
-    final name = v == view
-        ? hint
-        : TypeName(() => (hint.ofOperation ? hint : slot.inRead ?? hint).text);
+    final name = TypeName(
+      () =>
+          (slot.place ??
+                  (v == view || hint.ofOperation ? hint : slot.inRead ?? hint))
+              .text,
+      ofOperation: () => slot.place == null && v == view && hint.ofOperation,
+    );
     slot =
         _Slot(
             () => ask(_viewName(v, cached, name)),
@@ -904,8 +939,13 @@ final class Lowering {
           )
           ..depth = _classes.length
           ..position = decls.length;
+    if (view == View.read) slot.inRead = hint;
+    _place(slot, node, hint, same: v == view);
     _slots[key] = slot;
+    final within = _within;
+    _within = (node.key, slot);
     final type = _settle(slot, info, _lower(info, v, name, slot), node);
+    _within = within;
     if (slot.decl case final decl?) _madeFor[decl] = (node.key, v);
     return type;
   }
@@ -920,6 +960,40 @@ final class Lowering {
     final v = view == View.write && differs(owner) ? View.write : View.read;
     if (!_slots.containsKey('${owner.key}|${v.name}')) named(owner, v);
   }
+
+  /// The schema being lowered, the innermost, by its key and slot: of several
+  /// met, the first.
+  (String, _Slot)? _within;
+
+  /// Notes that [node], lowered through [slot], is where [hint] names it after,
+  /// where it is written in [_within]: [same] says whether the view that has it
+  /// there is the one it is lowered in. One that is the same in both views is
+  /// named after the read view's.
+  void _place(_Slot slot, Node node, TypeName hint, {required bool same}) {
+    if (_within case (final around, final outer)
+        when _isWrittenIn(node.key, around)) {
+      (same ? slot.homes : slot.writeHomes).add((hint, outer));
+    }
+  }
+
+  /// Whether the schema [key] keys is written in the one [around] keys with no
+  /// schema of another value between them: its property, say, or that of an
+  /// `allOf` member of it.
+  static bool _isWrittenIn(String key, String around, [RegExp? way]) =>
+      key.startsWith('$around/') &&
+      (way ?? _writtenIn).hasMatch(key.substring(around.length + 1));
+
+  static final _writtenIn = RegExp('^(?:$_beside/)*(?:$_beside|$_value)\$');
+
+  /// A schema of a value inside, not of the same one.
+  static final _heldIn = RegExp('^(?:$_beside/)*$_value\$');
+
+  static const _beside =
+      r'(?:(?:allOf|anyOf|oneOf)/\d+|then|else|dependentSchemas/[^/]*)';
+  static const _value =
+      r'(?:prefixItems/\d+|items|contains|additionalProperties|'
+      r'unevaluatedProperties|unevaluatedItems|'
+      r'(?:properties|patternProperties)/[^/]*)';
 
   /// The nearest named schema [node] is in, if any.
   Node? _ownerOf(Node node) {

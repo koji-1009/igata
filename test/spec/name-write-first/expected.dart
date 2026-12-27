@@ -151,6 +151,15 @@ class MenuItem {
 
 typedef Menu = List<MenuItem>;
 
+class AddTagsRequestItem {
+  String? word;
+}
+
+class AddTagsResponse200Item {
+  String? id;
+  String? word;
+}
+
 /// The body of an operation is named after it, whatever its read view is named.
 class AddNoteRequest {
   AddNoteRequestPlace? place;
@@ -223,6 +232,18 @@ mutation addMenu: AddMenuOperation -> AddMenuResult {
   future AddMenuResultFuture;
   dataOrThrow: Menu;
   dataOrNull: Menu?;
+}
+
+// POST /tags
+mutation addTags: AddTagsOperation -> AddTagsResult {
+  List<AddTagsRequestItem>? body; // application/json
+  /// The tags
+  200 AddTagsResult200: List<AddTagsResponse200Item> (application/json);
+  unexpected AddTagsResultUnexpected;
+  other AddTagsResultOther;
+  future AddTagsResultFuture;
+  dataOrThrow: List<AddTagsResponse200Item>;
+  dataOrNull: List<AddTagsResponse200Item>?;
 }
 
 // POST /notes

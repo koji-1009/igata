@@ -37,6 +37,15 @@
         }
       }
     },
+    "/tags": {
+      "post": {
+        "operationId": "addTags",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Tags" } } } },
+        "responses": {
+          "200": { "description": "The tags", "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Tags" } } } }
+        }
+      }
+    },
     "/notes": {
       "post": {
         "operationId": "addNote",
@@ -104,6 +113,11 @@
           },
           { "title": "Bank", "type": "object", "required": ["iban"], "properties": { "iban": { "type": "string" } } }
         ]
+      },
+      "Tags": {
+        "description": "No declaration: what is inside is named after where it is reached.",
+        "type": "array",
+        "items": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "word": { "type": "string" } } }
       },
       "Menu": {
         "type": "array",

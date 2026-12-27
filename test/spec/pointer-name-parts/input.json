@@ -1,0 +1,75 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Shop": {
+        "description": "Made in two cases, each with address: that is named after the first.",
+        "type": "object",
+        "properties": {
+          "last": { "$ref": "#/components/schemas/Order" },
+          "address": { "type": "object", "properties": { "x": { "type": "string" } } },
+          "a": { "type": "string" },
+          "b": { "type": "string" }
+        },
+        "oneOf": [{ "required": ["a"] }, { "required": ["b"] }]
+      },
+      "Order": {
+        "type": "object",
+        "properties": { "to": { "$ref": "#/components/schemas/Shop/properties/address" } }
+      },
+      "Depot": {
+        "description": "Its yard is of two schemas, its base has the keys of a member, and its rows an item.",
+        "type": "object",
+        "properties": {
+          "last": { "$ref": "#/components/schemas/Trip" },
+          "base": {
+            "allOf": [
+              {
+                "type": "object",
+                "properties": { "plan": { "type": "object", "properties": { "y": { "type": "string" } } } }
+              }
+            ],
+            "properties": { "n": { "type": "string" } }
+          },
+          "rows": {
+            "type": "array",
+            "contains": { "type": "object", "properties": { "z": { "type": "string" } } },
+            "unevaluatedItems": false
+          }
+        },
+        "allOf": [
+          {
+            "properties": {
+              "yard": {
+                "type": "object",
+                "properties": { "geo": { "type": "object", "properties": { "x": { "type": "string" } } } }
+              }
+            }
+          },
+          { "properties": { "yard": { "type": "object", "required": ["geo"] } } }
+        ]
+      },
+      "Trip": {
+        "type": "object",
+        "properties": {
+          "geo": { "$ref": "#/components/schemas/Depot/allOf/0/properties/yard/properties/geo" },
+          "from": { "$ref": "#/components/schemas/Depot/properties/base/allOf/0" },
+          "row": { "$ref": "#/components/schemas/Depot/properties/rows/contains" }
+        }
+      },
+      "Login": {
+        "description": "No read view has mode: it is named after its place in the write view.",
+        "type": "object",
+        "properties": { "mode": { "$ref": "#/components/schemas/Gate/properties/lock/properties/mode" } }
+      },
+      "Gate": {
+        "type": "object",
+        "properties": {
+          "back": { "$ref": "#/components/schemas/Login" },
+          "lock": { "writeOnly": true, "type": "object", "properties": { "mode": { "writeOnly": true, "enum": ["a", "b"] } } }
+        }
+      }
+    }
+  }
+}
