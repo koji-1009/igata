@@ -145,6 +145,7 @@ class UnionCollapsedObject2 implements UnionCollapsed {
 
 class Undeclared {
   UndeclaredKind? kind;
+  IgataOmittable<Object?> n;
 }
 
 enum UndeclaredKind {

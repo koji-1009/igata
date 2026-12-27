@@ -25,6 +25,7 @@ sealed class ContainsInMember { // oneOf
 /// Without else, what then names is evaluated only where if admits the value: the keys left depend on it, so unevaluatedProperties is ignored, with a warning.
 class ThenWithoutElse {
   String? kind;
+  IgataOmittable<Object?> x;
 }
 
 /// Without an applicator unevaluatedProperties is additionalProperties: a required key outside properties has its type.

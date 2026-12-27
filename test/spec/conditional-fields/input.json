@@ -1,0 +1,201 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Address": {
+        "description": "Only then and else declare postal_code, and say no type of it: a field of any value.",
+        "type": "object",
+        "properties": { "country": { "type": "string" } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "postal_code": { "title": "ZIP", "pattern": "^[0-9]{5}$" } } },
+        "else": { "properties": { "postal_code": { "description": "Of Canada.", "pattern": "^[A-Z]" } } }
+      },
+      "InAllOf": {
+        "description": "In an allOf member, a map alone, too; documented by the first that states something.",
+        "type": "object",
+        "properties": { "country": { "type": "string" } },
+        "if": { "properties": { "country": { "const": "MX" } } },
+        "then": { "properties": { "zip": { "title": "Postal", "minLength": 4 } } },
+        "allOf": [
+          { "if": { "properties": { "country": { "const": "US" } } }, "then": { "properties": { "zip": { "minLength": 5 } } } },
+          { "if": { "properties": { "country": { "const": "CA" } } }, "then": { "properties": { "code": { "minLength": 6 } } } }
+        ]
+      },
+      "Place": {
+        "type": "object",
+        "properties": { "country": { "type": "string" } }
+      },
+      "OnRef": {
+        "description": "Beside a reference: a class of its own, with the field.",
+        "$ref": "#/components/schemas/Place",
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "zip": { "minLength": 5 } } }
+      },
+      "BesideRef": {
+        "description": "So beside one in an allOf.",
+        "allOf": [
+          { "$ref": "#/components/schemas/Place" },
+          { "if": { "properties": { "country": { "const": "US" } } }, "then": { "properties": { "zip": { "minLength": 5 } } } }
+        ]
+      },
+      "SameAddress": {
+        "description": "A field its target has adds nothing.",
+        "$ref": "#/components/schemas/Address",
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "postal_code": { "minLength": 5 } } }
+      },
+      "ThenRef": {
+        "description": "So where it is ignored with a warning, whether its then is written in place, a reference or an allOf.",
+        "type": "object",
+        "properties": { "country": { "type": "string" } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "$ref": "#/components/schemas/Zip" }
+      },
+      "Zip": {
+        "type": "object",
+        "properties": { "zip": { "type": "string" } },
+        "required": ["zip", "plus"]
+      },
+      "ThenAllOf": {
+        "type": "object",
+        "properties": { "country": { "type": "string" } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "allOf": [{ "$ref": "#/components/schemas/Zip" }] }
+      },
+      "ThenOneOf": {
+        "description": "And the properties of each member of a oneOf, also one of false: the objects then does not apply to may have it.",
+        "type": "object",
+        "properties": { "country": { "type": "string" } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": {
+          "oneOf": [
+            { "properties": { "zip": { "type": "string" }, "none": false }, "required": ["zip"] },
+            { "properties": { "state": { "type": "string" } }, "required": ["state"] }
+          ]
+        }
+      },
+      "IfOnly": {
+        "description": "The property only if declares.",
+        "type": "object",
+        "properties": { "v": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "a" } }, "required": ["kind"] },
+        "then": { "properties": { "v": { "minLength": 1 } } }
+      },
+      "ElseHasIf": {
+        "description": "The class of else has the property of if, which its objects may have with any value.",
+        "type": "object",
+        "properties": { "v": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "required": ["v"] },
+        "else": { "properties": { "w": { "type": "string" } }, "required": ["w"] }
+      },
+      "Decided": {
+        "description": "Read here, where kind is known: a field of its type.",
+        "$ref": "#/components/schemas/Undecided",
+        "properties": { "kind": { "const": "a" } },
+        "required": ["kind"]
+      },
+      "Undecided": {
+        "type": "object",
+        "properties": { "kind": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "properties": { "size": { "type": "integer" } } }
+      },
+      "StillUndecided": {
+        "description": "The if of Undecided is read, whose then does not hold; size is a field by the if here.",
+        "allOf": [{ "$ref": "#/components/schemas/Undecided" }],
+        "properties": { "kind": { "const": "b" }, "flag": { "type": "boolean" } },
+        "required": ["kind"],
+        "if": { "properties": { "flag": { "const": true } }, "required": ["flag"] },
+        "then": { "properties": { "size": { "minLength": 5 } } }
+      },
+      "UndecidedTwice": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Undecided" },
+          { "if": { "properties": { "kind": { "const": "c" } } }, "then": { "properties": { "size": { "minLength": 5 } } } }
+        ]
+      },
+      "DecidedOnce": {
+        "description": "So where the two ifs are of the target.",
+        "allOf": [{ "$ref": "#/components/schemas/UndecidedTwice" }],
+        "properties": { "kind": { "enum": ["b", "c"] } },
+        "required": ["kind"]
+      },
+      "NeverIf": {
+        "description": "No object meets if: else is read, with the property of if.",
+        "type": "object",
+        "properties": { "kind": { "const": "b" } },
+        "required": ["kind"],
+        "if": { "properties": { "kind": { "const": "a" }, "foo": { "type": "string" } } },
+        "then": { "required": ["v"] },
+        "else": { "properties": { "w": { "type": "string" } }, "required": ["w"] }
+      },
+      "Typeless": {
+        "description": "A member of any value stays one.",
+        "anyOf": [
+          { "type": "string" },
+          { "if": { "properties": { "country": { "const": "US" } } }, "then": { "properties": { "zip": { "minLength": 5 } } } }
+        ]
+      },
+      "AtMostTwo": {
+        "description": "maxProperties makes no case of the field.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "maxProperties": 2,
+        "if": { "required": ["a"] },
+        "then": { "properties": { "c": { "minLength": 5 } } }
+      },
+      "OneAlone": {
+        "description": "Where the required keys are as many, there is no other.",
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "required": ["a"],
+        "maxProperties": 1,
+        "if": { "properties": { "a": { "const": "x" } } },
+        "then": { "properties": { "c": { "minLength": 5 } } }
+      },
+      "Typed": {
+        "description": "What another part says of the property is its type.",
+        "allOf": [
+          { "$ref": "#/components/schemas/Undecided" },
+          { "type": "object", "properties": { "size": { "type": "number" } } }
+        ]
+      },
+      "Variants": {
+        "description": "Each class of a union has it.",
+        "type": "object",
+        "oneOf": [
+          { "properties": { "a": { "type": "string" } }, "required": ["a"] },
+          { "properties": { "b": { "type": "string" } }, "required": ["b"] }
+        ],
+        "allOf": [
+          { "if": { "properties": { "country": { "const": "US" } } }, "then": { "properties": { "zip": { "type": "string" } } } }
+        ]
+      },
+      "Names": {
+        "description": "No key that propertyNames rejects.",
+        "type": "object",
+        "properties": { "country": { "type": "string" } },
+        "propertyNames": { "pattern": "^c" },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "zip": { "minLength": 5 }, "code": { "minLength": 5 } } }
+      },
+      "Others": {
+        "description": "A class with the other keys has it already.",
+        "type": "object",
+        "properties": { "country": { "type": "string" } },
+        "additionalProperties": true,
+        "patternProperties": { "^x-": { "type": "string" } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "zip": { "minLength": 5 } } }
+      },
+      "Dependent": {
+        "description": "The property only a dependentSchemas that asks nothing declares.",
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "dependentSchemas": { "a": { "properties": { "extra": { "description": "Of an a.", "minLength": 2 } } } }
+      }
+    }
+  }
+}

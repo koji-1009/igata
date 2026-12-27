@@ -98,6 +98,7 @@ typedef Nothing = Map<String, Object?>;
 /// An if on a property of any string is ignored, with a warning.
 class Open {
   String? kind;
+  IgataOmittable<Object?> x;
 }
 
 /// then without if asks nothing, with no warning.

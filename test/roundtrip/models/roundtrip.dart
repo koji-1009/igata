@@ -64,6 +64,8 @@ void main() {
           '"deprecated": true, "print": "p", "experimental": "e"}',
       r'{"id": 5, "name": null, "object": "item", "mark": {"a": 1}, '
           r'"marked": {"m": "say \"hi\""}}',
+      '{"id": 6, "name": null, "object": "item", '
+          '"address": {"country": "Canada", "postal_code": "K1M 1M4"}}',
     ]) {
       test(json, () => expect(encode(decode(json)), jsonDecode(json)));
     }
