@@ -34,3 +34,26 @@ sealed class TextOrNone { // oneOf
 class InMember {
   required Object? a;
 }
+
+/// So is one whose properties admit any value.
+class AnyProperty {
+  required String x;
+  IgataOmittable<Anything?> z;
+}
+
+sealed class Anything { // oneOf, or null
+  AnythingObject1,
+  AnythingList(List<Object?>),
+  AnythingString(String),
+  AnythingNum(num),
+  AnythingBool(bool),
+}
+
+class AnythingObject1 implements Anything {
+  IgataOmittable<Anything?> inner;
+}
+
+/// Or whose items do.
+///
+/// Min items: `1`
+typedef AnyItems = List<String>;

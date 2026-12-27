@@ -32,16 +32,22 @@ final class UnionMembers(
     if (keys != null) return MemberKeys(keys);
     final names = <String>{};
     final beside = <String>{};
-    return _keysBeside(node, names, beside) &&
+    final asks = <Node>[];
+    return _keysBeside(node, names, beside, asks) &&
             (beside.length == 1 || beside.isEmpty && names.isNotEmpty)
-        ? MemberKeys(names.toList(), beside: beside.firstOrNull)
+        ? MemberKeys(names.toList(), beside: beside.firstOrNull, asks: asks)
         : null;
   }
 
   /// Whether the schema at [node] asks only the keys added to [names] of the
   /// values of the schemas its references reach, added to [beside], in its
-  /// `allOf` members too.
-  bool _keysBeside(Node node, Set<String> names, Set<String> beside) {
+  /// `allOf` members too: those that ask keys alone are added to [asks].
+  bool _keysBeside(
+    Node node,
+    Set<String> names,
+    Set<String> beside,
+    List<Node> asks,
+  ) {
     final m = node.map;
     if (m == null) return false;
     final targets = references.targets(node);
@@ -57,7 +63,8 @@ final class UnionMembers(
             final keys = _keysOnly(member, const {});
             if (keys != null) {
               names.addAll(keys);
-            } else if (!_keysBeside(member, names, beside)) {
+              asks.add(member);
+            } else if (!_keysBeside(member, names, beside, asks)) {
               return false;
             }
           }

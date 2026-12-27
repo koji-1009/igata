@@ -225,11 +225,44 @@ final class Listing(
               null => side('then') == side('else') ? side('then') : null,
             });
           default:
-            verdicts.add(null);
+            verdicts.add(_anyInside(here, k, {}) ? true : null);
         }
       }
     }
     if (verdicts.contains(false)) return false;
     return verdicts.contains(null) ? null : true;
+  }
+
+  /// Whether keyword [k] of the schema at [node] is `properties` or `items`
+  /// whose schemas ask nothing of any value ([_asksNothing]).
+  bool _anyInside(Node node, String k, Set<String> seen) =>
+      switch ((k, node.map![k])) {
+        ('properties', final Map<String, Object?> properties) =>
+          properties.keys.every(
+            (key) => _asksNothing(node.child(k).child(key), seen),
+          ),
+        ('items', _) => _asksNothing(node.child(k), seen),
+        _ => false,
+      };
+
+  /// Whether no keyword of the schema at [node], nor of those it refers to or
+  /// has inside, asks anything of a value. One of [seen] is told where it was
+  /// reached first.
+  bool _asksNothing(Node node, Set<String> seen) {
+    final m = node.map;
+    if (m == null) return node.value == true;
+    final here = keywords.document.enter(node);
+    if (!seen.add(here.key)) return true;
+    return keywords.document
+            .targets(here)
+            .every((target) => _asksNothing(target.node, seen)) &&
+        (!keywords.readsSiblings(m) ||
+            m.keys.every(
+              (k) =>
+                  k == r'$ref' ||
+                  k == r'$dynamicRef' ||
+                  !keywords.saysIn(m, k) ||
+                  _anyInside(here, k, seen),
+            ));
   }
 }
