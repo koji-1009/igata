@@ -30,6 +30,29 @@
           { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
           { "$ref": "#/components/schemas/PairAlias" }
         ]
+      },
+      "Text": { "type": "string", "maxLength": 5 },
+      "TextOrWord": {
+        "description": "A typedef of a primitive type is compared as that type.",
+        "anyOf": [{ "$ref": "#/components/schemas/Text" }, { "enum": ["a", "b"] }]
+      },
+      "Ratio": { "type": "number" },
+      "RatioOrInt": { "anyOf": [{ "$ref": "#/components/schemas/Ratio" }, { "type": "integer" }] },
+      "Settings": { "type": "object", "properties": { "theme": { "type": "string" } } },
+      "Metadata": { "type": "object" },
+      "SettingsOrMetadata": { "anyOf": [{ "$ref": "#/components/schemas/Settings" }, { "$ref": "#/components/schemas/Metadata" }] },
+      "Texts": { "type": "array", "items": { "$ref": "#/components/schemas/Text" } },
+      "TextsOrStrings": {
+        "description": "So are those of the items of a list.",
+        "anyOf": [{ "$ref": "#/components/schemas/Texts" }, { "type": "array", "items": { "type": "string" } }]
+      },
+      "Signed": { "type": "object", "required": ["by"], "properties": { "by": { "$ref": "#/components/schemas/Text" } } },
+      "SignedOrAlike": {
+        "description": "And of the fields of a class.",
+        "anyOf": [
+          { "$ref": "#/components/schemas/Signed" },
+          { "type": "object", "required": ["by"], "properties": { "by": { "type": "string" } } }
+        ]
       }
     }
   }

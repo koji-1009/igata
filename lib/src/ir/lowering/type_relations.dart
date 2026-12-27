@@ -143,10 +143,18 @@ DartType unaliased(DartType type) {
   }
 }
 
-/// [type], a typedef of a declared type as that type.
-DartType declaredType(DartType type) => switch (unaliased(type)) {
-  final RefType declared => declared,
-  _ => type,
+/// [type], each typedef as the type it names, where that is known: also
+/// those of a list's items and a map's values.
+DartType spelledOut(DartType type) => switch (unaliased(type)) {
+  ListType(:final item, :final nullable) => ListType(
+    spelledOut(item),
+    nullable: nullable,
+  ),
+  MapType(:final value, :final nullable) => MapType(
+    spelledOut(value),
+    nullable: nullable,
+  ),
+  final other => other,
 };
 
 /// Whether [a] and [b] are alike, as [sameType] says.
@@ -212,9 +220,12 @@ bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
 }
 
 /// Whether classes [a] and [b], two, are the same but for their names: the
-/// same fields of the same types, other values, and keys decoding checks.
+/// same fields of the same types (typedefs as the types they name), other
+/// values, and keys decoding checks.
 bool sameClass(ClassDecl a, ClassDecl b) {
-  if (a.fields.length != b.fields.length || a.additional != b.additional) {
+  final (x, y) = (a.additional, b.additional);
+  if (a.fields.length != b.fields.length ||
+      (x == null || y == null ? x != y : spelledOut(x) != spelledOut(y))) {
     return false;
   }
   for (var i = 0; i < a.fields.length; i++) {
@@ -222,7 +233,7 @@ bool sameClass(ClassDecl a, ClassDecl b) {
     final g = b.fields[i];
     if (f.json != g.json ||
         f.name != g.name ||
-        f.type != g.type ||
+        spelledOut(f.type) != spelledOut(g.type) ||
         f.presence != g.presence ||
         f.hasConstant != g.hasConstant ||
         !jsonEquals(f.constant, g.constant)) {
@@ -407,7 +418,7 @@ bool reaches(DartType type, AliasDecl alias) => switch (type) {
 bool admitsAll(DartType a, DartType b) {
   if (a == b) return true;
   if (b.nullable && !a.nullable) return false;
-  final (x, y) = (unaliased(a).nonNull, unaliased(b).nonNull);
+  final (x, y) = (spelledOut(a).nonNull, spelledOut(b).nonNull);
   if (x == y) return true;
   return switch ((x, y)) {
     (AnyType(), _) || (_, NeverType()) => true,
