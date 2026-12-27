@@ -8,6 +8,7 @@ import 'emit/operation_emitter.dart';
 import 'ir/analyzer.dart';
 import 'ir/analyzer/keywords.dart';
 import 'ir/lowering.dart';
+import 'ir/lowering/type_relations.dart';
 import 'ir/name_allocator.dart';
 import 'ir/nominal_ir.dart';
 import 'ir/operations.dart';
@@ -265,7 +266,10 @@ ApiModel buildModel(
       ],
     ],
   ];
-  final decls = lowering.reached(used);
+  // All are named and warned of first, so that neither differs where only those
+  // the operations reach are declared.
+  final all = lowering.reached(used);
+  final decls = options.onlyUsed ? declsReached(const [], used, all) : all;
   diagnostics.order(document.placeOf);
   return ApiModel(
     decls,

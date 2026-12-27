@@ -1,6 +1,6 @@
 # Generated types
 
-- Every schema in `components.schemas` is a named declaration in `models.igata.dart`. An object is a class, a `oneOf` / `anyOf` a sealed class, a list of values an `enum`, and any other schema a `typedef` (`typedef Tags = List<String>;`). Where the `typedef` would refer to itself, it is a class that holds its value instead (see [`$ref`](#ref)).
+- Every schema in `components.schemas` is a named declaration in `models.igata.dart`. An object is a class, a `oneOf` / `anyOf` a sealed class, a list of values an `enum`, and any other schema a `typedef` (`typedef Tags = List<String>;`). Where the `typedef` would refer to itself, it is a class that holds its value instead (see [`$ref`](#ref)). With `--only-used`, those no operation reaches are not declared (see [`generate`](cli.md#generate)).
 - An operation's parameters, bodies and responses are typed by their schemas, with declarations of their own where they need one (see [Names](#names)).
 - Types follow what the schema accepts, as closely as Dart types say it, not another generator's output. The codec is written with them: decoding accepts every value the schema accepts that the Dart type holds. It rejects a value only where the Dart type has none for it, saying where (see [Decoding](#decoding)).
 - What Dart types cannot say is left out of the type, which then admits more than the schema:

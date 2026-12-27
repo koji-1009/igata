@@ -50,6 +50,11 @@ final class const GenerateOptions({
   /// is a string, as OpenAPI 3.1 says).
   final bool binaryFormat = false,
 
+  /// Declare only the types the operations reach (else every schema of
+  /// `components.schemas` is declared). Names, warnings and notes are the
+  /// same either way.
+  final bool onlyUsed = false,
+
   /// The version named in the first line of each file (default: this
   /// package's).
   final String? version,

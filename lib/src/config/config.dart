@@ -40,6 +40,9 @@ final class const Config({
 
   /// `binary_format`.
   final bool? binaryFormat,
+
+  /// `only_used`.
+  final bool? onlyUsed,
 }) {
   /// Reads the config file [label] (its name as reported) from [text].
   /// Throws [ConfigException].
@@ -127,6 +130,7 @@ final class const Config({
       client: string('client'),
       looseNullable: boolean('loose_nullable'),
       binaryFormat: boolean('binary_format'),
+      onlyUsed: boolean('only_used'),
     );
   }
 
@@ -139,5 +143,6 @@ final class const Config({
     'client',
     'loose_nullable',
     'binary_format',
+    'only_used',
   ];
 }
