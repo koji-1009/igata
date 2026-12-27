@@ -2992,11 +2992,12 @@ final class Analyzer(
       clearAlias: left | Kind.nul != kinds | Kind.nul,
     );
     if (other == null) return rest;
-    // Of other kinds too (a schema of booleans alone lists both).
+    // Of other kinds too (a schema of booleans alone lists both). The union
+    // says what the schema says of itself.
     return unionInfo(
       info.node,
       [
-        Variant(info.node, rest),
+        Variant(info.node, rest.copyWith(doc: Doc.none)),
         Variant(
           info.node,
           Info(
