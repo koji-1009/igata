@@ -1835,7 +1835,9 @@ final class Lowering {
           (structural
               ? ask(TypeName(() => sharedName(members)))
               : _declName(slot, hint)),
-      info.noted,
+      // What a schema says of its values is not so of those of the others
+      // that share the union.
+      structural ? Doc.none : info.noted,
       info.node.at,
       exactlyOne: exactlyOne,
     );
