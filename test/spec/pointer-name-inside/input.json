@@ -1,0 +1,60 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Till": {
+        "description": "Its write view has drawer before Sale is reached: size is named after the read view.",
+        "type": "object",
+        "properties": {
+          "log": { "readOnly": true, "$ref": "#/components/schemas/Sale" },
+          "drawer": {
+            "type": "object",
+            "properties": { "id": { "type": "string", "readOnly": true }, "size": { "enum": ["s", "m"] } }
+          }
+        }
+      },
+      "Sale": {
+        "type": "object",
+        "properties": { "from": { "$ref": "#/components/schemas/Till/properties/drawer" } }
+      },
+      "Shop": {
+        "type": "object",
+        "properties": {
+          "last": { "$ref": "#/components/schemas/Order" },
+          "address": {
+            "type": "object",
+            "properties": {
+              "city": { "type": "string" },
+              "geo": { "type": "object", "properties": { "x": { "type": "number" } } }
+            }
+          },
+          "size": { "enum": ["s", "m"] },
+          "old": {
+            "description": "Inherits geo, which is named after address, where it is written.",
+            "allOf": [{ "$ref": "#/components/schemas/Shop/properties/address" }],
+            "properties": { "until": { "type": "string" } }
+          },
+          "base": {
+            "type": "object",
+            "properties": { "plan": { "type": "object", "properties": { "y": { "type": "number" } } } }
+          }
+        }
+      },
+      "Order": {
+        "description": "Reaches into Shop while that is lowered: what it reaches is named after its place there.",
+        "type": "object",
+        "properties": {
+          "at": { "$ref": "#/components/schemas/Shop/properties/address/properties/geo" },
+          "to": { "$ref": "#/components/schemas/Shop/properties/address" },
+          "box": { "$ref": "#/components/schemas/Shop/properties/size" },
+          "own": {
+            "allOf": [{ "$ref": "#/components/schemas/Shop/properties/base" }],
+            "required": ["id"],
+            "properties": { "id": { "type": "string" } }
+          }
+        }
+      }
+    }
+  }
+}
