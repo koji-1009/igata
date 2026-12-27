@@ -29,6 +29,13 @@
         "responses": { "204": { "description": "Done." } }
       }
     },
+    "/files/{name}?as=raw#share": {
+      "put": {
+        "operationId": "shareFile",
+        "parameters": [{ "name": "name", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
     "/search?beta=true": {
       "get": {
         "operationId": "searchBeta",
