@@ -324,6 +324,15 @@ final class Lowering {
   /// Whether [node] is named.
   bool isNamed(Node node) => _names.containsKey(node.key);
 
+  /// The types, once all is lowered, of the named schemas that the one at
+  /// [node], which types nothing, is, refers to or holds: in [view] where
+  /// they differ by it.
+  List<DartType> typesIn(Node node, View view) => [
+    for (final n in analyzer.namedIn(node, isNamed))
+      ?(_slots['${n.key}|${view.name}'] ?? _slots['${n.key}|${View.read.name}'])
+          ?.type,
+  ];
+
   /// The [decls] that the named schemas' declarations and the types [used]
   /// reach, in order, once all is lowered: one made for a schema whose type
   /// was then left out (a tuple's item, where the list is `List<Object?>`; a

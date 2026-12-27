@@ -84,6 +84,11 @@ final class OperationReader(
 
   bool get _v32 => _document.version == OasVersion.v32;
 
+  /// The schemas read that type nothing, each in the view of who has the
+  /// value: those of what the operations take or give as text, bytes or a
+  /// stream of untyped items.
+  final List<(Node, View)> untyped = [];
+
   /// The operations of `paths`, in document order: their names claimed,
   /// their types not yet lowered.
   List<(OperationIR, Node, List<Node>)> collect() {
@@ -385,6 +390,7 @@ final class OperationReader(
       return (lowering.lower(read, view, hint), stylesOf(media));
     }
     // The call passes the serialized text.
+    if (s != null) untyped.add((s, view));
     return (const PrimType(Prim.string), null);
   }
 
@@ -595,6 +601,16 @@ final class OperationReader(
           essence(mediaType).contains('*') &&
           lowering.isBinary(read)) {
         kind = MediaKind.binary;
+      }
+      if (schema != null &&
+          switch (kind) {
+            MediaKind.jsonLines ||
+            MediaKind.jsonSeq ||
+            MediaKind.events => item == null,
+            MediaKind.text || MediaKind.binary => true,
+            MediaKind.json || MediaKind.form || MediaKind.multipart => false,
+          }) {
+        untyped.add((schema, view));
       }
       DartType type;
       var encoding = const <String, FieldEncoding>{};
@@ -925,6 +941,7 @@ final class OperationReader(
       // keywords it ignores are reported.
       final read = s == null ? null : analyzer.analyze(s);
       asJson = !sent && mediaKind(mediaType) == MediaKind.json;
+      if (!asJson && s != null) untyped.add((s, view));
       type = !asJson
           ? const PrimType(Prim.string)
           : read == null

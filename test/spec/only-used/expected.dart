@@ -22,6 +22,21 @@ enum Sort {
   desc('desc'),
 }
 
+/// What the data of an event is decoded with.
+class Chunk {
+  Delta? delta;
+}
+
+/// Used in Chunk alone.
+class Delta {
+  String? text;
+}
+
+/// What the text of a parameter is encoded with.
+class FilterInput {
+  String? room;
+}
+
 // GET /users
 query listUsers: ListUsersOperation -> ListUsersResult {
   Sort? sort; // query
@@ -54,4 +69,16 @@ mutation saveAccount: SaveAccountOperation -> SaveAccountResult {
   other SaveAccountResultOther;
   future SaveAccountResultFuture;
   dataOrThrow: void;
+}
+
+// GET /chat
+query watchChat: WatchChatOperation -> WatchChatResult {
+  String? filter; // query
+  /// Chunks, and the end
+  200 WatchChatResult200: Stream<IgataServerSentEvent> (text/event-stream);
+  unexpected WatchChatResultUnexpected;
+  other WatchChatResultOther;
+  future WatchChatResultFuture;
+  dataOrThrow: Stream<IgataServerSentEvent>;
+  dataOrNull: Stream<IgataServerSentEvent>?;
 }

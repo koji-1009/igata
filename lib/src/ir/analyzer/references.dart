@@ -134,6 +134,24 @@ final class References(
     return false;
   }
 
+  /// The schemas that are [named] which the one at [node] is, refers to or
+  /// holds, but not what those reach.
+  List<Node> namedIn(Node node, bool Function(Node node) named) {
+    final pending = [node];
+    final seen = <String>{};
+    final found = <Node>[];
+    while (pending.isNotEmpty) {
+      final here = document.enter(pending.removeLast());
+      if (!seen.add(here.key)) continue;
+      if (named(here)) {
+        found.add(here);
+      } else {
+        pending.addAll(_from(here));
+      }
+    }
+    return found;
+  }
+
   /// Throws [GenerateError] where the schema at [node] reaches itself
   /// without an object or array in between: through the schemas that apply
   /// to the value itself ([_inPlace]), whether or not a Dart type says
