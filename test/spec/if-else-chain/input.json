@@ -4,35 +4,51 @@
   "components": {
     "schemas": {
       "Address": {
-        "description": "Which keys are required depends on the country, which no Dart type says: seen in no more time for each country, however many the else of another has.",
+        "description": "Which keys are required depends on the country: the if in an else is read with the values of that else.",
         "type": "object",
         "properties": { "country": { "type": "string" }, "state": { "type": "string" }, "postcode": { "type": "string" } },
         "if": { "properties": { "country": { "const": "US" } } }, "then": { "required": ["state"] }, "else": {
-        "if": { "properties": { "country": { "const": "CA" } } }, "then": { "required": ["state"] }, "else": {
-        "if": { "properties": { "country": { "const": "AU" } } }, "then": { "required": ["state"] }, "else": {
-        "if": { "properties": { "country": { "const": "BR" } } }, "then": { "required": ["state"] }, "else": {
-        "if": { "properties": { "country": { "const": "IN" } } }, "then": { "required": ["state"] }, "else": {
-        "if": { "properties": { "country": { "const": "MX" } } }, "then": { "required": ["state"] }, "else": {
-        "if": { "properties": { "country": { "const": "MY" } } }, "then": { "required": ["state"] }, "else": {
-        "if": { "properties": { "country": { "const": "NG" } } }, "then": { "required": ["state"] }, "else": {
         "if": { "properties": { "country": { "const": "AT" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "BE" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "CH" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "DE" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "DK" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "ES" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "FI" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "FR" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "GB" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "IT" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "JP" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "NL" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "NO" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "PL" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "PT" } } }, "then": { "required": ["postcode"] }, "else": {
-        "if": { "properties": { "country": { "const": "SE" } } }, "then": { "required": ["postcode"] }, "else": {
           "allOf": [{ "$ref": "#/components/schemas/Stated" }, { "$ref": "#/components/schemas/Coded" }]
-        } } } } } } } } } } } } } } } } } } } } } } } }
+        } }
+      },
+      "Served": {
+        "description": "Seen in no more time for each country, however many the else of another has.",
+        "type": "object",
+        "required": ["country"],
+        "properties": {
+          "country": {
+            "enum": [
+              "US", "CA", "AU", "BR", "IN", "MX", "MY", "NG", "NZ", "AT", "BE", "CH", "DE",
+              "DK", "ES", "FI", "FR", "GB", "IT", "JP", "NL", "NO", "PL", "PT", "SE", "SG"
+            ]
+          }
+        },
+        "if": { "properties": { "country": { "const": "US" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "CA" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "AU" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "BR" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "IN" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "MX" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "MY" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "NG" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "AT" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "BE" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "CH" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "DE" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "DK" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "ES" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "FI" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "FR" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "GB" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "IT" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "JP" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "NL" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "NO" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "PL" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "PT" } } }, "then": false, "else": {
+        "if": { "properties": { "country": { "const": "SE" } } }, "then": false
+        } } } } } } } } } } } } } } } } } } } } } } }
       },
       "Located": { "type": "object", "required": ["country"], "properties": { "country": { "type": "string" } } },
       "Stated": { "allOf": [{ "$ref": "#/components/schemas/Located" }, { "required": ["state"], "properties": { "state": { "type": "string" } } }] },

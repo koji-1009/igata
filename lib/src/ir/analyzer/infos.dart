@@ -429,10 +429,13 @@ bool objectsAlone(Info info) =>
 /// Whether [a] and [b], the parts of an `if` / `then` / `else`, are lists
 /// of one Dart list type: of the same kinds, lists alone (or `null`), one of
 /// the empty array alone, or the items one evaluates among those the other
-/// does ([itemsAmong]).
+/// does ([itemsAmong]). Of a union, as an `if` in a part makes, each member.
 bool listsMerge(Info a, Info b) {
+  if (a.union case final union?) {
+    return union.variants.every((v) => listsMerge(v.info, b));
+  }
+  if (b.union != null) return listsMerge(b, a);
   bool lists(Info i) =>
-      i.union == null &&
       i.literals == null &&
       i.array != null &&
       (i.effectiveKinds == Kind.array ||

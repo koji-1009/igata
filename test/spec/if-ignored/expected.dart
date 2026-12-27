@@ -1,7 +1,17 @@
 typedef IfList = List<String>;
 
-class NotKindTyped {
+sealed class NotKindTyped { // anyOf
+  NotKindTypedObject1,
+  NotKindTypedObject2,
+}
+
+class NotKindTypedObject1 implements NotKindTyped {
   String? kind;
+  required int n;
+}
+
+class NotKindTypedObject2 implements NotKindTyped {
+  String get kind => 'x';
   int? n;
 }
 
