@@ -39,6 +39,20 @@
           "none": { "type": "array", "maxItems": 0 },
           "empty": { "oneOf": [{ "$ref": "#/components/schemas/Labels/properties/none" }, { "$ref": "#/components/schemas/Holder" }] }
         }
+      },
+      "Tree": {
+        "description": "Its union is one with that of a Dog's friend, made while Animal is lowered.",
+        "type": "array",
+        "items": { "anyOf": [{ "$ref": "#/components/schemas/Animal" }, { "type": "string" }] }
+      },
+      "Animal": { "oneOf": [{ "$ref": "#/components/schemas/Dog" }, { "type": "integer" }] },
+      "Dog": {
+        "description": "Its kids are named after their members, as Tree has them through this class.",
+        "type": "object",
+        "properties": {
+          "friend": { "anyOf": [{ "$ref": "#/components/schemas/Animal" }, { "type": "string" }] },
+          "kids": { "anyOf": [{ "$ref": "#/components/schemas/Tree" }, { "type": "integer" }] }
+        }
       }
     }
   }

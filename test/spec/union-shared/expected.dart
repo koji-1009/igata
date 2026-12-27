@@ -74,3 +74,27 @@ sealed class LabelsEmpty { // oneOf
   LabelsEmptyVariant1(List<Never>),
   Holder,
 }
+
+sealed class Animal implements AnimalOrString { // oneOf
+  Dog,
+  AnimalInt(int),
+}
+
+/// Its kids are named after their members, as Tree has them through this class.
+class Dog implements Animal {
+  AnimalOrString? friend;
+  TreeOrInt? kids;
+}
+
+sealed class AnimalOrString { // oneOf
+  Animal,
+  AnimalOrStringString(String),
+}
+
+sealed class TreeOrInt { // oneOf
+  TreeOrIntTree(Tree),
+  TreeOrIntInt(int),
+}
+
+/// Its union is one with that of a Dog's friend, made while Animal is lowered.
+typedef Tree = List<AnimalOrString>;

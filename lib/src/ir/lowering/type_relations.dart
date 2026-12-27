@@ -37,16 +37,18 @@ bool holdsOpen(Decl decl) => _reached(
 
 /// The typedefs of lists and maps that the values of [types] are of or hold
 /// and that [around] says are of the schemas a union is inside. (One of a
-/// declaration names that, whatever it holds.)
+/// declaration names that, whatever it holds.) [listed] gives a list or map
+/// whose type is not known yet as one.
 Set<AliasDecl> aliasesAround(
   Iterable<DartType> types,
+  DartType Function(DartType type) listed,
   bool Function(AliasDecl alias) around,
 ) => {
   for (final d in _reached(const [], types, implemented: false))
     if (d is AliasDecl &&
         d.settled &&
         !d.inlined &&
-        d.target is! RefType &&
+        listed(d.target) is! RefType &&
         around(d))
       d,
 };
@@ -517,16 +519,6 @@ bool cyclic(
     alias.settled
         ? cyclic(alias.target, own, direct)
         : identical(alias, own) || loweredSoFar[alias] == null && direct(alias),
-  _ => false,
-};
-
-/// Whether [type] refers to [alias] but through a class or union: through
-/// lists, maps and the typedefs it names alone.
-bool reaches(DartType type, AliasDecl alias) => switch (type) {
-  ListType(item: final inner) ||
-  MapType(value: final inner) => reaches(inner, alias),
-  RefType(decl: final AliasDecl a) =>
-    identical(a, alias) || a.settled && reaches(a.target, alias),
   _ => false,
 };
 

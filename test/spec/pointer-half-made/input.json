@@ -221,7 +221,7 @@
         "properties": { "map": { "anyOf": [{ "$ref": "#/components/schemas/Town/properties/homes" }, { "type": "object" }] } }
       },
       "Bee": {
-        "description": "Its eggs are one list where Hive has them twice, not a list of it.",
+        "description": "Its eggs are a list in Hive, not a list of it, beside Eggs, a typedef that holds Hive's union.",
         "type": "object",
         "properties": { "eggs": { "type": "array", "items": { "$ref": "#/components/schemas/Hive" } } }
       },

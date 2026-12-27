@@ -9,11 +9,11 @@ class Maybe(List<Maybe?>); // or null
 /// Min items: `2`
 class Cons(int item1, Cons? item2); // or null
 
-/// Of two that reach each other, the one reached first reaches itself through the other's typedef: it is the class.
+/// Two that reach each other both reach themselves: each is a class.
 class Even(List<Odd>);
 
-/// The other, made inside it, is a typedef.
-typedef Odd = List<Even>;
+/// This one too, made inside the other.
+class Odd(List<Even>);
 
 /// So is one reached from a typedef it reaches.
 ///

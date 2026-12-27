@@ -749,9 +749,16 @@ final class Lowering {
           when !alias.settled:
         final (slot, node) = _making[alias] ?? (null, null);
         final list = slot?.list;
-        if (list == null || analyzer.reaches(node!, union)) return type;
+        if (list == null) return type;
+        // One with no name that holds the union through a class alone is no
+        // typedef, and what is in it is known: that class.
+        final through =
+            !slot!.named &&
+            slot.depth < _classes.length &&
+            _classes[slot.depth].union == null;
+        if (!through && analyzer.reaches(node!, union)) return type;
         // One that is itself but for lists and maps is not read again.
-        slot!.list = null;
+        slot.list = null;
         final listed = nullableAs(_listed(list(), union, apart), nullable);
         slot.list = list;
         return listed;
@@ -935,12 +942,13 @@ final class Lowering {
     if (decl != null && decl is! AliasDecl) {
       return RefType(decl, nullable: known.nullable);
     }
-    // The unions it is in with no class between, which have it as a member.
-    for (var i = _classes.length - 1; i >= known.depth; i--) {
-      final union = _classes[i].union;
-      if (union == null) break;
-      // A JSON Pointer in a schema that does not hold the union led to that.
-      if (analyzer.reaches(info.node, union)) _classes[i].crossed = true;
+    // The unions in it with no class between, which have it as a member.
+    final inside = _classes.sublist(known.depth);
+    if (inside.every((c) => c.union != null)) {
+      for (final union in inside) {
+        // A JSON Pointer in a schema that does not hold the union led to that.
+        if (analyzer.reaches(info.node, union.union!)) union.crossed = true;
+      }
     }
     if (decl != null) return RefType(decl);
     final alias = known.decl = AliasDecl(known.name, info.noted, at);
@@ -954,14 +962,20 @@ final class Lowering {
   /// types made inside it. A typedef is of the schema at [node].
   DartType _settle(_Slot slot, Info info, DartType type, Node node) {
     final decl = slot.decl;
-    if (decl is AliasDecl && reaches(type, decl)) {
+    final around = decl == null || decl is AliasDecl ? _listedIn(type) : null;
+    if (around != null &&
+        (identical(around, slot) || slot.named || _pointedName(node) != null)) {
       final holder = HolderDecl(
-        decl.typeName,
-        decl.doc,
-        decl.at,
+        slot.name,
+        info.noted,
+        node.at,
         nullableAs(type, false),
       );
-      decl.giveWayTo(holder);
+      _around[holder] = around;
+      if (decl is AliasDecl) {
+        decl.giveWayTo(holder);
+        _reshare(decl, RefType(holder));
+      }
       slot.decl = holder;
       _declare(holder, slot.position);
       slot.type = RefType(holder, nullable: type.nullable);
@@ -974,23 +988,7 @@ final class Lowering {
       } else {
         decl.inlined = true;
         slot.type = type;
-        // The unions shared by it are by the type it is written as.
-        for (final MapEntry(key: shared, value: union)
-            in _shared.entries.toList()) {
-          if (shared.types.any((t) => t is RefType && t.decl == decl)) {
-            _shared[_Shared(
-                  [
-                    for (final t in shared.types)
-                      t is RefType && t.decl == decl
-                          ? nullableAs(type, t.nullable)
-                          : t,
-                  ],
-                  shared.view,
-                  exactlyOne: shared.exactlyOne,
-                )] =
-                union;
-          }
-        }
+        _reshare(decl, type);
       }
     } else if (decl != null) {
       slot.type = type;
@@ -1008,6 +1006,50 @@ final class Lowering {
       slot.type = type;
     }
     return slot.type!;
+  }
+
+  /// The schema being lowered that a value of [type], a list or map, holds
+  /// through lists, maps and typedefs alone, with no class or union between it
+  /// and the one whose type that is: both reach themselves so.
+  _Slot? _listedIn(DartType type) {
+    _Slot? inside(DartType type) => switch (type) {
+      ListType(item: final inner) ||
+      MapType(value: final inner) => inside(inner),
+      RefType(decl: final AliasDecl alias) when alias.settled => inside(
+        alias.target,
+      ),
+      RefType(:final decl) => _making[decl]?.$1 ?? _around[decl],
+      _ => null,
+    };
+    final slot = type is RefType ? null : inside(type);
+    return slot != null && slot.type == null && slot.depth == _classes.length
+        ? slot
+        : null;
+  }
+
+  /// The schema that the value of each class that holds one ([_listedIn]) did
+  /// when that was made.
+  final Map<Decl, _Slot> _around = Map.identity();
+
+  /// Has the unions shared by [alias], made while its schema was lowered, be
+  /// by [type], what that is.
+  void _reshare(AliasDecl alias, DartType type) {
+    for (final MapEntry(key: shared, value: union)
+        in _shared.entries.toList()) {
+      if (shared.types.any((t) => t is RefType && t.decl == alias)) {
+        _shared[_Shared(
+              [
+                for (final t in shared.types)
+                  t is RefType && t.decl == alias
+                      ? nullableAs(type, t.nullable)
+                      : t,
+              ],
+              shared.view,
+              exactlyOne: shared.exactlyOne,
+            )] =
+            union;
+      }
+    }
   }
 
   /// Unnamed schemas being lowered, in each view: by [Info.meets] where
@@ -2206,9 +2248,11 @@ final class Lowering {
     // of the schemas the union is inside: what they name is known or not by
     // which of the two is lowered first, so that their schemas tell which
     // those are.
-    final apart = aliasesAround([
-      for (final (_, t) in lowered) t,
-    ], (alias) => analyzer.reaches(_typedefOf[alias]!, info.node));
+    final apart = aliasesAround(
+      [for (final (_, t) in lowered) t],
+      _unnamedList,
+      (alias) => analyzer.reaches(_typedefOf[alias]!, info.node),
+    );
     final plain = [
       for (final (v, t) in lowered)
         (
@@ -2260,7 +2304,10 @@ final class Lowering {
         bool around(AliasDecl alias) =>
             analyzer.reaches(_whole._typedefOf[alias]!, info.node);
         return made
-            .map((d) => (d, aliasesAround([RefType(d)], around)))
+            .map(
+              (d) =>
+                  (d, aliasesAround([RefType(d)], _whole._unnamedList, around)),
+            )
             .firstOrNull;
       }),
     );
@@ -2485,7 +2532,10 @@ final class Lowering {
             holdsOthers ? decl.doc.withConstraints(const {}) : decl.doc,
           );
         slot.decl = decl;
-        referred?.giveWayTo(decl);
+        if (referred != null) {
+          referred.giveWayTo(decl);
+          _reshare(referred, type);
+        }
         _hinted.add(decl);
       }
       return oneType(nullable ? type.asNullable : type);
@@ -2548,7 +2598,10 @@ final class Lowering {
       info.node.at,
       exactlyOne: exactlyOne,
     );
-    referred?.giveWayTo(decl);
+    if (referred != null) {
+      referred.giveWayTo(decl);
+      _reshare(referred, RefType(decl));
+    }
     if (key != null) {
       _shared[key] = decl;
       decls.insert(position, decl);

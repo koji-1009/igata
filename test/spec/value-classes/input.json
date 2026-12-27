@@ -30,12 +30,12 @@
         "minItems": 2
       },
       "Even": {
-        "description": "Of two that reach each other, the one reached first reaches itself through the other's typedef: it is the class.",
+        "description": "Two that reach each other both reach themselves: each is a class.",
         "type": "array",
         "items": { "$ref": "#/components/schemas/Odd" }
       },
       "Odd": {
-        "description": "The other, made inside it, is a typedef.",
+        "description": "This one too, made inside the other.",
         "type": "array",
         "items": { "$ref": "#/components/schemas/Even" }
       },
