@@ -17,7 +17,7 @@
             }
           },
           "206": {
-            "description": "A stream beside a whole array is Object?.",
+            "description": "A stream beside a whole array is a variant of its own.",
             "content": {
               "application/json-seq": { "itemSchema": { "$ref": "#/components/schemas/Event" } },
               "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Event" } } }

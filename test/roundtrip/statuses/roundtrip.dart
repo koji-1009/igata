@@ -240,7 +240,7 @@ void main() {
       );
       expect(
         getReport.decodeResponse(response(200, 'id', 'text/csv')).dataOrNull,
-        'id',
+        const GetReportData200Text('id'),
       );
     });
 
@@ -446,57 +446,62 @@ void main() {
     });
   });
 
-  group(
-    'a status of several media types reads the one of its content-type',
-    () {
-      Object? data(IgataRawResponse raw) =>
-          getReport.decodeResponse(raw).dataOrThrow;
+  group('a status of several media types reads the one of its content-type, as '
+      'its variant', () {
+    GetReportData200 data(IgataRawResponse raw) =>
+        getReport.decodeResponse(raw).dataOrThrow;
 
-      test('JSON', () {
-        expect(
-          data(response(200, '{"id": 1}', 'application/json')),
-          const Thing(id: 1),
-        );
-        expect(
-          data(response(200, '{"id": 1}', 'Application/JSON; charset=utf-8')),
-          const Thing(id: 1),
-        );
-      });
+    test('JSON', () {
+      expect(
+        data(response(200, '{"id": 1}', 'application/json')),
+        const GetReportData200Json(Thing(id: 1)),
+      );
+      expect(
+        data(response(200, '{"id": 1}', 'Application/JSON; charset=utf-8')),
+        const GetReportData200Json(Thing(id: 1)),
+      );
+    });
 
-      test('text', () {
-        expect(
-          data(response(200, 'id\n1', 'text/csv; charset=utf-8')),
-          'id\n1',
-        );
-      });
+    test('text', () {
+      expect(
+        data(response(200, 'id\n1', 'text/csv; charset=utf-8')),
+        const GetReportData200Text('id\n1'),
+      );
+    });
 
-      test('a range', () {
-        expect(
-          data(response(200, 'PNG', 'image/png')),
-          isA<Uint8List>().having((b) => utf8.decode(b), 'text', 'PNG'),
-        );
-      });
+    test('a range', () {
+      expect(
+        data(response(200, 'PNG', 'image/png')),
+        isA<GetReportData200Bytes>().having(
+          (d) => utf8.decode(d.value),
+          'text',
+          'PNG',
+        ),
+      );
+    });
 
-      test('the first where none is of its content-type, or it has none', () {
-        expect(data(response(200, '{"id": 1}')), const Thing(id: 1));
-        expect(
-          data(response(200, '{"id": 1}', 'application/xml')),
-          const Thing(id: 1),
-        );
-        expect(
-          failure(getReport, response(200, '<id/>', 'application/xml')),
-          'body is not valid JSON',
-        );
-      });
+    test('the first where none is of its content-type, or it has none', () {
+      expect(
+        data(response(200, '{"id": 1}')),
+        const GetReportData200Json(Thing(id: 1)),
+      );
+      expect(
+        data(response(200, '{"id": 1}', 'application/xml')),
+        const GetReportData200Json(Thing(id: 1)),
+      );
+      expect(
+        failure(getReport, response(200, '<id/>', 'application/xml')),
+        'body is not valid JSON',
+      );
+    });
 
-      test('Unexpected for another status', () {
-        expect(
-          getReport.decodeResponse(response(404, 'gone', 'text/plain')),
-          isA<GetReportResultUnexpected>(),
-        );
-      });
-    },
-  );
+    test('Unexpected for another status', () {
+      expect(
+        getReport.decodeResponse(response(404, 'gone', 'text/plain')),
+        isA<GetReportResultUnexpected>(),
+      );
+    });
+  });
 
   group('a body its type does not admit throws IgataResponseBodyException', () {
     test('a value, with where it is', () {
@@ -813,7 +818,10 @@ void main() {
           const Problem(title: 'gone'),
         ),
       );
-      expect((await fake.getReport()).dataOrThrow, 'id');
+      expect(
+        (await fake.getReport()).dataOrThrow,
+        const GetReportData200Text('id'),
+      );
     });
 
     test('throws StateError for any other answer', () async {

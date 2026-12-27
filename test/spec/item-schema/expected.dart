@@ -13,14 +13,20 @@ class GetEventsResponse202Item {
   int? retry;
 }
 
+/// A stream beside a whole array is a variant of its own.
+sealed class GetEventsData206 { // oneOf
+  GetEventsData206JsonSeq(Stream<Event>),
+  GetEventsData206Json(List<Event>),
+}
+
 // GET /events
 query getEvents: GetEventsOperation -> GetEventsResult {
   /// Each line is an Event.
   200 GetEventsResult200: Stream<Event> (application/jsonl);
   /// Each event is read from its object as its itemSchema's type.
   202 GetEventsResult202: Stream<GetEventsResponse202Item> (text/event-stream);
-  /// A stream beside a whole array is Object?.
-  206 GetEventsResult206: Object? (application/json-seq, application/json);
+  /// A stream beside a whole array is a variant of its own.
+  206 GetEventsResult206: GetEventsData206 (application/json-seq, application/json);
   unexpected GetEventsResultUnexpected;
   other GetEventsResultOther;
   future GetEventsResultFuture;

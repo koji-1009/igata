@@ -16,6 +16,11 @@ class GetEventsResponse200Item {
   absent 'data';
 }
 
+sealed class GetEventsData200 { // oneOf
+  GetEventsData200Events(Stream<GetEventsResponse200Item>),
+  GetEventsData200JsonLines(Stream<Item>),
+}
+
 // POST /items
 mutation postItems: PostItemsOperation -> PostItemsResult {
   String? filter; // query
@@ -32,10 +37,10 @@ mutation postItems: PostItemsOperation -> PostItemsResult {
 
 // GET /events
 query getEvents: GetEventsOperation -> GetEventsResult {
-  200 GetEventsResult200: Object? (text/event-stream, application/jsonl);
+  200 GetEventsResult200: GetEventsData200 (text/event-stream, application/jsonl);
   unexpected GetEventsResultUnexpected;
   other GetEventsResultOther;
   future GetEventsResultFuture;
-  dataOrThrow: Object?;
-  dataOrNull: Object?;
+  dataOrThrow: GetEventsData200;
+  dataOrNull: GetEventsData200?;
 }
