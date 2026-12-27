@@ -44,7 +44,7 @@ final class Analyzer(
   required final bool looseNullable,
 
   /// In 3.1 and 3.2, read `format: binary` as bytes, as 3.0 does.
-  final bool binaryFormat = false,
+  required final bool binaryFormat,
 }) {
   /// What schemas do not admit, as their keywords say it.
   late final Refuter refuter = Refuter(document, looseNullable: looseNullable);
@@ -2201,7 +2201,7 @@ final class Analyzer(
     Node c,
     Info met,
     _Sides sides, {
-    bool apart = false,
+    required bool apart,
   }) {
     final kinds = met.effectiveKinds;
     apart =
@@ -2868,15 +2868,10 @@ final class Analyzer(
   /// list, Dart leaves out null, the booleans (`boolean` without `true` is
   /// `false`), the empty object or array where it is the one there is, and
   /// the empty string where its `maxLength: 0` leaves no other
-  /// alone, or that of the schema it is read [within]; the other values its
-  /// kinds admit stay: with a warning on each where one is left out, else
-  /// on the whole `not`. One no kind admits asks nothing.
-  Info _notValues(
-    Node node,
-    Info info,
-    List<(Object?, Node)> rejected, {
-    Node? within,
-  }) {
+  /// alone; the other values its kinds admit stay: with a warning on each
+  /// where one is left out, else on the whole `not`. One no kind admits asks
+  /// nothing.
+  Info _notValues(Node node, Info info, List<(Object?, Node)> rejected) {
     final staying = <int>{};
     final removed = <int>{};
     final values = [for (final (v, _) in rejected) v];
@@ -2885,7 +2880,7 @@ final class Analyzer(
       values,
       staying,
       removed,
-      emptyOnly: _emptyOnly(node) || (within != null && _emptyOnly(within)),
+      emptyOnly: _emptyOnly(node),
     );
     if (staying.isEmpty) return result;
     _notIgnored(node);
