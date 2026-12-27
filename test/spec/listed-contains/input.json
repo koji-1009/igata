@@ -73,6 +73,18 @@
         "description": "Members of anyOf that are one list type ask what one of the two does, and both what is beside them.",
         "allOf": [{ "enum": [["a", true], [1, true], [true], ["a"]] }, { "$ref": "#/components/schemas/Mixed" }]
       },
+      "Pairs": {
+        "type": "array",
+        "allOf": [
+          { "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }] },
+          { "anyOf": [{ "contains": { "type": "boolean" } }, { "contains": { "type": "integer" } }] }
+        ],
+        "unevaluatedItems": false
+      },
+      "ListedPairs": {
+        "description": "One of each anyOf: 1 is of both, and a string or a boolean of one alone.",
+        "allOf": [{ "enum": [["a", true], [1], ["a"], [true], ["a", 1]] }, { "$ref": "#/components/schemas/Pairs" }]
+      },
       "Either": {
         "description": "anyOf admits what one of the two contains does.",
         "enum": [["a"], [1], [true]],

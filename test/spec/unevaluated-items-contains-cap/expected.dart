@@ -4,6 +4,12 @@ typedef Plain = List<String>;
 /// Any set of the 17 members can match together: 131,072 cases, more than the 1000 read, so unevaluatedItems is not typed, with a note.
 typedef Many = List<Object?>;
 
+/// So can any set of the members of two anyOfs, five of each: 1024 cases, with the note.
+typedef Pairs = List<Object?>;
+
+/// Five and four make 512, which are read: every item matches one of the contains, a string. More than six of them say more than the kind, so which are met is not told, and each is warned of.
+typedef PairsRead = List<String>;
+
 sealed class StringOrInt { // oneOf
   StringOrIntString(String),
   StringOrIntInt(int),
