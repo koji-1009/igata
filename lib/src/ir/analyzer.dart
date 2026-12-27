@@ -1287,7 +1287,7 @@ final class Analyzer(
             left = _kept(
               left,
               ValueSet(
-                kinds: Kind.all & ~Kind.object,
+                kinds: Kind.all & ~Kind.object & ~passedByBoth(asked, own),
                 objects: names.isEmpty ? null : Keys(const {}, names),
               ),
             );
@@ -1342,6 +1342,17 @@ final class Analyzer(
         });
     return !left(v.info, 0);
   }
+
+  /// The kinds, but objects, of which two members that ask keys as [a] and
+  /// [b] say admit the same values: those of the one `$ref` beside which they
+  /// ask them, where neither asks anything of that kind.
+  int passedByBoth(MemberKeys a, MemberKeys b) =>
+      a.beside == null || a.beside != b.beside
+      ? 0
+      : [...a.asks, ...b.asks].fold(
+          Kind.all & ~Kind.object,
+          (kinds, asked) => kinds & refuter.wholeKinds(asked),
+        );
 
   /// Whether every object [info] admits has [key].
   bool requires(Info info, String key) =>

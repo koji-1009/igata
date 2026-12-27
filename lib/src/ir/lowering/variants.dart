@@ -26,7 +26,9 @@ final class Variants(
   /// every value of: oneOf admits a value only one member admits, so each is
   /// in neither (of `oneOf: [{required: [a]}, {required: [b]}]`, no string).
   /// A member admits every value of a kind where none of its keywords asks
-  /// anything of it (`Listing.admitsEveryOf`). The parts of an
+  /// anything of it (`Listing.admitsEveryOf`). The values of one `$ref`
+  /// beside which two members ask keys are in neither of those two, for the
+  /// kinds both pass (`passedByBoth`). The parts of an
   /// `if` / `then` / `else` are no such members: `if` tells which one a value
   /// is of, though `then` and `else` by themselves may both admit it. A
   /// `oneOf` met with other unions (an `anyOf`, an `if`) leaves them out all
@@ -36,14 +38,17 @@ final class Variants(
   List<Variant> wholeKindsOut(List<Variant> variants) {
     // The members of each oneOf, by their keys.
     final oneOfs = <String, Map<String, Node>>{};
+    // What those that ask only keys ask, by the same.
+    final asking = <String, MemberKeys>{};
     // The variants, each with the oneOfs it is of a member of.
     final of = <(Variant, List<String>)>[];
     for (final v in variants) {
       final lists = <String>[];
-      for (final (m, _) in v.members) {
+      for (final (m, asked) in v.members) {
         final list = memberPlace(m)?.list;
         if (list != null && list.endsWith('/oneOf')) {
           (oneOfs[list] ??= {})[m.key] = m;
+          if (asked != null) asking[m.key] = asked;
           lists.add(list);
         }
       }
@@ -54,10 +59,25 @@ final class Variants(
       for (final MapEntry(key: list, value: members) in oneOfs.entries)
         list: _wholeInTwo(members.values),
     };
+    // The kinds of which another member of the same oneOf admits what the
+    // one at [member] does.
+    int passed(Node member) {
+      final own = asking[member.key];
+      if (own == null) return 0;
+      final others = oneOfs[memberPlace(member)!.list]!.keys;
+      return [
+        for (final other in others)
+          if (other != member.key) ?asking[other],
+      ].fold(0, (kinds, other) => kinds | analyzer.passedByBoth(own, other));
+    }
+
     final left = <Variant>[];
     for (final (v, lists) in of) {
       final kinds = v.info.effectiveKinds;
       var out = lists.fold(0, (kinds, list) => kinds | shared[list]!);
+      for (final (m, _) in v.members) {
+        out |= passed(m);
+      }
       // No Dart type says the numbers without the integers.
       if (kinds & ~out & Kind.number == Kind.fraction) out &= ~Kind.integer;
       if (kinds & out == 0) {
@@ -100,15 +120,13 @@ final class Variants(
   List<Variant> exclusive(List<Variant> variants, View view) {
     // The members that ask only keys, by theirs: what they ask, of which
     // values, and the oneOf they are of.
-    final asking =
-        <String, ({String of, Iterable<String> names, bool reference})>{};
+    final asking = <String, ({String of, Iterable<String> names})>{};
     for (final v in variants) {
       for (final (m, asked) in v.members) {
         if (asked == null) continue;
         asking[m.key] ??= (
           of: '${memberPlace(m)!.list} ${asked.beside}',
           names: asked.names,
-          reference: asked.beside != null,
         );
       }
     }
@@ -117,16 +135,11 @@ final class Variants(
       for (final v in variants)
         if (_apart(v.info, [
               for (final (m, asked) in v.members)
-                // Not of its values of other kinds, which it asks no key of,
-                // but where they are those of one reference.
-                if (asking[m.key] case final own?
-                    when asked != null || own.reference)
+                // Not of its values of other kinds, which it asks no key of.
+                if (asked == null ? null : asking[m.key] case final own?)
                   for (final MapEntry(:key, value: other) in asking.entries)
                     if (key != m.key && other.of == own.of)
-                      (
-                        names: {...other.names}..removeAll(own.names),
-                        reference: own.reference,
-                      ),
+                      {...other.names}..removeAll(own.names),
             ], view)
             case final left when !left.isNever)
           v.admitting(left),
@@ -137,14 +150,9 @@ final class Variants(
   /// it that [view] has: of a union, each of its variants, as which key is
   /// left out of [view] is said by what each is of besides (3.1 and 3.2 leave
   /// out none that is required). What is no object passes the keys, so that
-  /// it is of both members where they ask them of the values of one
-  /// `reference` ([MemberKeys.beside]), and else where both admit it, which
-  /// [wholeKindsOut] and `withoutShared` say.
-  Info _apart(
-    Info info,
-    List<({Set<String> names, bool reference})> others,
-    View view,
-  ) {
+  /// it is of both members where both admit it, which [wholeKindsOut] and
+  /// `withoutShared` say.
+  Info _apart(Info info, List<Set<String>> others, View view) {
     if (info.union case final union?) {
       final apart = [
         for (final v in union.variants) (v, _apart(v.info, others, view)),
@@ -163,13 +171,11 @@ final class Variants(
         passes: union.passes,
       );
     }
-    if (info.effectiveKinds & Kind.object == 0) {
-      return others.any((o) => o.reference) ? never(info) : info;
-    }
+    if (info.effectiveKinds & Kind.object == 0) return info;
     final names = <String>{};
     for (final other in others) {
       final asked = [
-        for (final k in other.names)
+        for (final k in other)
           if (!analyzer.requires(info, k) &&
               (analyzer.document.version.isJsonSchema ||
                   !keys.leftOut(info, k, view)))

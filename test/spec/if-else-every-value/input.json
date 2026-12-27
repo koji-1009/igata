@@ -53,10 +53,11 @@
         "description": "So is one whose properties admit any value.",
         "type": "object",
         "properties": { "x": { "type": "string" } },
-        "if": { "minLength": 1, "properties": { "z": {} } },
+        "if": { "minLength": 1, "properties": { "z": { "$ref": "#/components/schemas/Anything" } } },
         "then": { "required": ["x"] },
         "else": { "required": ["y"] }
       },
+      "Anything": { "properties": { "inner": { "$ref": "#/components/schemas/Anything" } } },
       "AnyItems": {
         "description": "Or whose items do.",
         "type": "array",

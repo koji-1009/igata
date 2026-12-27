@@ -224,17 +224,8 @@ final class Listing(
               false => side('else'),
               null => side('then') == side('else') ? side('then') : null,
             });
-          case 'properties' when x is Map<String, Object?>:
-            final properties = here.child(k);
-            verdicts.add(
-              x.keys.every((key) => _admitsAll(properties.child(key), seen))
-                  ? true
-                  : null,
-            );
-          case 'items':
-            verdicts.add(_admitsAll(here.child(k), seen) ? true : null);
           default:
-            verdicts.add(null);
+            verdicts.add(_anyInside(here, k, {}) ? true : null);
         }
       }
     }
@@ -242,18 +233,36 @@ final class Listing(
     return verdicts.contains(null) ? null : true;
   }
 
-  /// Whether the schema at [node] admits every value, of each kind
-  /// ([_admitsOf]).
-  bool _admitsAll(Node node, Set<String> seen) =>
-      _kinds.every((kind) => _admitsOf(node, kind, seen) == true);
+  /// Whether keyword [k] of the schema at [node] is `properties` or `items`
+  /// whose schemas ask nothing of any value ([_asksNothing]).
+  bool _anyInside(Node node, String k, Set<String> seen) =>
+      switch ((k, node.map![k])) {
+        ('properties', final Map<String, Object?> properties) =>
+          properties.keys.every(
+            (key) => _asksNothing(node.child(k).child(key), seen),
+          ),
+        ('items', _) => _asksNothing(node.child(k), seen),
+        _ => false,
+      };
 
-  static const _kinds = [
-    Kind.nul,
-    Kind.object,
-    Kind.array,
-    Kind.string,
-    Kind.integer,
-    Kind.fraction,
-    Kind.boolean,
-  ];
+  /// Whether no keyword of the schema at [node], nor of those it refers to or
+  /// has inside, asks anything of a value. One of [seen] is told where it was
+  /// reached first.
+  bool _asksNothing(Node node, Set<String> seen) {
+    final m = node.map;
+    if (m == null) return node.value == true;
+    final here = keywords.document.enter(node);
+    if (!seen.add(here.key)) return true;
+    return keywords.document
+            .targets(here)
+            .every((target) => _asksNothing(target.node, seen)) &&
+        (!keywords.readsSiblings(m) ||
+            m.keys.every(
+              (k) =>
+                  k == r'$ref' ||
+                  k == r'$dynamicRef' ||
+                  !keywords.saysIn(m, k) ||
+                  _anyInside(here, k, seen),
+            ));
+  }
 }

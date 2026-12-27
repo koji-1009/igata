@@ -34,6 +34,18 @@
         "description": "Beside one $ref, its lists and null are of both members.",
         "oneOf": [{ "$ref": "#/components/schemas/Rows", "required": ["a"] }, { "$ref": "#/components/schemas/Rows", "required": ["b"] }]
       },
+      "RowsOfOne": {
+        "description": "The first member admits no list, and of the second alone they stay; null is of neither.",
+        "oneOf": [
+          { "allOf": [{ "$ref": "#/components/schemas/Rows" }, { "type": "object", "required": ["a"] }] },
+          { "allOf": [{ "$ref": "#/components/schemas/Rows" }, { "type": ["object", "array"], "required": ["b"] }] }
+        ]
+      },
+      "KeyedRows": { "type": ["object", "array"], "required": ["k"], "items": { "type": "string" }, "properties": { "k": { "type": "string" } } },
+      "OfKeyedRows": {
+        "description": "The lists are of both also where one member asks nothing the $ref does not.",
+        "oneOf": [{ "$ref": "#/components/schemas/KeyedRows", "required": ["id"] }, { "$ref": "#/components/schemas/KeyedRows", "required": ["k"] }]
+      },
       "Holder": {
         "type": "object",
         "required": ["email", "neither"],

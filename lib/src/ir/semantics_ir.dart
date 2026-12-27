@@ -113,6 +113,10 @@ final class const MemberKeys(
   /// beside them and nothing else: the key of the schema it reaches. `null`
   /// where it asks them of every value.
   final String? beside,
+
+  /// The schemas of its `allOf` it asks them by, beside that `$ref`: they may
+  /// ask something of values of other kinds.
+  final List<Node> asks = const [],
 });
 
 /// What several schemas met into one are known by ([Info.meets]).
