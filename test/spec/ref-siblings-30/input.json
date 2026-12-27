@@ -81,6 +81,12 @@
       "NotBase": {
         "description": "In a not, the keywords next to a $ref are ignored too, and their $refs not resolved: it leaves what the target leaves.",
         "not": { "$ref": "#/components/schemas/Base", "properties": { "id": { "$ref": "#/components/schemas/Missing" } } }
+      },
+      "TypeList": {
+        "description": "A list of types, an error in a 3.0 Schema Object, is ignored next to a $ref.",
+        "type": "object",
+        "properties": { "name": { "$ref": "#/components/schemas/Name", "type": ["string", "null"] } },
+        "not": { "$ref": "#/components/schemas/Name", "type": ["string", "null"] }
       }
     }
   }

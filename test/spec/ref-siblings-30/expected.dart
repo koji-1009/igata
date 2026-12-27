@@ -134,6 +134,11 @@ sealed class NotBaseObject1Id { // oneOf
   NotBaseObject1IdBool(bool),
 }
 
+/// A list of types, an error in a 3.0 Schema Object, is ignored next to a $ref.
+class TypeList {
+  Name? name;
+}
+
 // POST /holders
 mutation postHolders: PostHoldersOperation -> PostHoldersResult {
   HolderInput? body; // application/json
