@@ -14,6 +14,11 @@
       "Owner": { "description": "nullable next to $ref adds null, though 3.0 ignores the keywords there.", "$ref": "#/components/schemas/User", "nullable": true },
       "TypedOwner": { "type": "object", "allOf": [{ "$ref": "#/components/schemas/User" }], "nullable": true },
       "Value": { "description": "Read loosely, members with nullable admit null whatever else they say, so it is in neither.", "oneOf": [{ "enum": ["a"], "nullable": true }, { "type": "integer", "nullable": true }] },
+      "Id": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
+      "Listed": { "description": "The null that nullable adds to a union is met with an enum as any value is.", "enum": ["a", null], "allOf": [{ "$ref": "#/components/schemas/Id", "nullable": true }] },
+      "ListedInline": { "enum": ["a", null], "allOf": [{ "nullable": true, "oneOf": [{ "type": "string" }, { "type": "integer" }] }] },
+      "ListedBeside": { "enum": ["a", null], "nullable": true, "oneOf": [{ "type": "string" }, { "type": "integer" }] },
+      "Typed": { "type": "string", "nullable": true, "allOf": [{ "$ref": "#/components/schemas/Id", "nullable": true }] },
       "Tagged": {
         "type": "object",
         "required": ["kind"],
