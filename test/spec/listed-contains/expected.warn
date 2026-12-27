@@ -3,3 +3,7 @@
 #/components/schemas/Mixed/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/Mixed/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/Mixed/anyOf/1/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Pairs/allOf/0/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Pairs/allOf/0/anyOf/1/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Pairs/allOf/1/anyOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Pairs/allOf/1/anyOf/1/contains: contains is ignored: a Dart list does not say which items match

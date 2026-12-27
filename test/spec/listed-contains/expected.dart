@@ -78,6 +78,15 @@ enum ListedMixed {
   value2(<Object?>[1, true]),
 }
 
+typedef Pairs = List<BoolOrStringOrInt>;
+
+/// One of each anyOf: 1 is of both, and a string or a boolean of one alone.
+enum ListedPairs {
+  value1(<Object?>['a', true]),
+  value2(<Object?>[1]),
+  value3(<Object?>['a', 1]),
+}
+
 /// anyOf admits what one of the two contains does.
 enum Either {
   value1(<Object?>['a']),

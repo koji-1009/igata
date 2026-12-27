@@ -32,6 +32,16 @@ final class const ItemsAnyOf(
   final List<List<Node>> alternatives,
 );
 
+/// What the `contains` of a schema and its parts ask of an array.
+sealed class const Asked();
+
+/// A [contains], which an array meets.
+final class const AskedContains(final Node contains) extends Asked;
+
+/// What members of an `anyOf` ask: an array meets all that one of [members]
+/// at least does.
+final class const AskedAnyOf(final List<List<Asked>> members) extends Asked;
+
 /// What a schema says of arrays.
 final class ArrayFacet({
   /// Schemas every item past [prefix] meets.
@@ -69,10 +79,10 @@ final class ArrayFacet({
   /// those left.
   final List<Node> unsaid = const [],
 
-  /// The `contains` an array it admits meets, one of each list at least (of
-  /// several `anyOf` members alike), whether a Dart type says them or not:
-  /// they are asked of the arrays a schema lists (`Contains.rejects`).
-  final List<List<Node>> asked = const [],
+  /// What the `contains` ask that an array it admits meets, each of them,
+  /// whether a Dart type says them or not: they are asked of the arrays a
+  /// schema lists (`Contains.rejects`).
+  final List<Asked> asked = const [],
 
   /// Of the schema whose [unevaluated] it has: the `contains` and
   /// `maxContains` of its parts that no array its Dart type admits and it
@@ -136,14 +146,7 @@ final class ArrayFacet({
     holders: joinNodes(holders, other.holders),
     branchHolders: joinNodes(branchHolders, other.branchHolders),
     unsaid: joinNodes(unsaid, other.unsaid),
-    asked: [
-      // What the schema around the members asks is asked by both.
-      ...asked.where(other.asked.contains),
-      for (final a in asked)
-        if (!other.asked.contains(a))
-          for (final b in other.asked)
-            if (!asked.contains(b)) [...a, ...b],
-    ],
+    asked: _askedByOne(asked, other.asked),
     said: other.said.isEmpty ? said : {...said, ...other.said},
     anyOf: anyOf,
     minItems: minItems,
@@ -153,6 +156,31 @@ final class ArrayFacet({
     matchless: matchless,
     conditional: joinConditional(conditional, other.conditional),
   );
+
+  /// What an array that meets all of [a] or all of [b], what two members of
+  /// an `anyOf` ask, meets: what both ask, as the schema around them does,
+  /// and the rest of one of the two. Members joined one by one are kept side
+  /// by side in one [AskedAnyOf]: every choice of one `contains` from each
+  /// would double with each member.
+  static List<Asked> _askedByOne(List<Asked> a, List<Asked> b) {
+    final both = a.where(b.contains).toList();
+    final first = [
+      for (final x in a)
+        if (!both.contains(x)) x,
+    ];
+    final second = [
+      for (final x in b)
+        if (!both.contains(x)) x,
+    ];
+    if (first.isEmpty || second.isEmpty) return both;
+    return [
+      ...both,
+      AskedAnyOf([
+        if (first case [AskedAnyOf(:final members)]) ...members else first,
+        second,
+      ]),
+    ];
+  }
 
   /// This facet with [others] among its [branchHolders].
   ArrayFacet withBranchHolders(List<Node> others) =>

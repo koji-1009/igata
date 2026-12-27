@@ -91,9 +91,7 @@ final class Contains(
       // It evaluates the items that match it, where one can.
       holders: evaluations.matchesItems(node) ? [node] : const [],
       unsaid: unsaid,
-      asked: [
-        [containsNode],
-      ],
+      asked: [AskedContains(containsNode)],
       said: own.said,
       minItems: minItems,
       maxItems: maxItems,
@@ -119,10 +117,18 @@ final class Contains(
     return max == 0 ? contains : null;
   }
 
-  /// Whether [value], one a schema lists, meets none of the `contains` of one
-  /// of those [array] is asked of ([ArrayFacet.asked]).
+  /// Whether [value], one a schema lists, does not meet what the `contains`
+  /// of [array] ask ([ArrayFacet.asked]).
   bool rejects(ArrayFacet array, Object? value) =>
-      array.asked.any((any) => any.every((c) => admits(c, value) == false));
+      _rejectsOne(array.asked, value);
+
+  /// Whether [value] does not meet one of [asked].
+  bool _rejectsOne(List<Asked> asked, Object? value) => asked.any(
+    (a) => switch (a) {
+      AskedContains(:final contains) => admits(contains, value) == false,
+      AskedAnyOf(:final members) => members.every((m) => _rejectsOne(m, value)),
+    },
+  );
 
   /// Whether as many items of [value], one a schema lists, match [keyword], a
   /// `contains` or `maxContains`, as it asks; `null` where that is not decided.

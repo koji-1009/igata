@@ -51,6 +51,55 @@
         ],
         "unevaluatedItems": false
       },
+      "Pairs": {
+        "description": "So can any set of the members of two anyOfs, five of each: 1024 cases, with the note.",
+        "type": "array",
+        "allOf": [
+          {
+            "anyOf": [
+              { "contains": { "const": 0 } },
+              { "contains": { "const": 1 } },
+              { "contains": { "const": 2 } },
+              { "contains": { "const": 3 } },
+              { "contains": { "const": 4 } }
+            ]
+          },
+          {
+            "anyOf": [
+              { "contains": { "const": 5 } },
+              { "contains": { "const": 6 } },
+              { "contains": { "const": 7 } },
+              { "contains": { "const": 8 } },
+              { "contains": { "const": 9 } }
+            ]
+          }
+        ],
+        "unevaluatedItems": false
+      },
+      "PairsRead": {
+        "description": "Five and four make 512, which are read: every item matches one of the contains, a string. More than six of them say more than the kind, so which are met is not told, and each is warned of.",
+        "type": "array",
+        "allOf": [
+          {
+            "anyOf": [
+              { "contains": { "type": "string", "minLength": 1 } },
+              { "contains": { "type": "string", "minLength": 2 } },
+              { "contains": { "type": "string", "minLength": 3 } },
+              { "contains": { "type": "string", "minLength": 4 } },
+              { "contains": { "type": "string", "minLength": 5 } }
+            ]
+          },
+          {
+            "anyOf": [
+              { "contains": { "type": "string", "minLength": 6 } },
+              { "contains": { "type": "string", "minLength": 7 } },
+              { "contains": { "type": "string", "minLength": 8 } },
+              { "contains": { "type": "string", "minLength": 9 } }
+            ]
+          }
+        ],
+        "unevaluatedItems": false
+      },
       "Wide": {
         "description": "Every array has a string or an integer, so a member matches; with 31 items by position that is not told, and both contains are warned of.",
         "type": "array",
