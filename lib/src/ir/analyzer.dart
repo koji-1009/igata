@@ -1288,11 +1288,12 @@ final class Analyzer(
 
   /// Whether every value of [v] another of [variants] admits too, where a
   /// Dart type says what those others do not admit ([_excluded]); not of one
-  /// that asks only keys ([Variant.keys]), some of them those another of
-  /// the same values asks, which the type of the union leaves out by them.
+  /// that asks only keys ([Variant.keys]), where it requires, by them or by
+  /// the schemas they are met with, those another of the same values asks,
+  /// which the type of the union leaves out by them.
   bool _inOthers(Node node, Variant v, List<Variant> variants) {
-    // One that asks only keys, of which another of the same values asks
-    // some, is left out by them as the type of the union is made, which
+    // One that asks only keys, and requires those another of the same values
+    // asks, is left out by them as the type of the union is made, which
     // tells the others from it.
     final keys = v.keys;
     if (keys != null &&
@@ -1301,7 +1302,7 @@ final class Analyzer(
               w.member.key != v.member.key &&
               w.keys != null &&
               w.keys!.beside == keys.beside &&
-              w.keys!.names.every(keys.names.contains),
+              w.keys!.names.every((k) => _requires(v.info, k)),
         )) {
       return false;
     }
@@ -1322,6 +1323,12 @@ final class Analyzer(
         });
     return !left(v.info, 0);
   }
+
+  /// Whether every object [info] admits has [key].
+  bool _requires(Info info, String key) =>
+      info.union?.variants.every((v) => _requires(v.info, key)) ??
+      info.object?.required.contains(key) ??
+      false;
 
   /// The sets of values the `oneOf` member at [member] of the schema at
   /// [node] leaves, where one set does not say what it leaves: those that
@@ -2233,7 +2240,10 @@ final class Analyzer(
         ifNode,
       ]).copyWith(doc: met.doc);
     }
-    final refuted = refuter.refuted(ifNode, [c, node]);
+    // An if that asks nothing of the kinds [met] is admits every value.
+    final refuted = met.effectiveKinds & ~refuter.wholeKinds(ifNode) == 0
+        ? ValueSet()
+        : refuter.refuted(ifNode, [c, node]);
     final always =
         admitted == true ||
         (refuted != null &&

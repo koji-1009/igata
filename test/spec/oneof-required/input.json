@@ -50,6 +50,11 @@
           { "allOf": [{ "$ref": "#/components/schemas/ByC" }, { "required": ["a"] }] }
         ]
       },
+      "TargetRequires": {
+        "description": "A key the target requires already leaves the objects without the other member's.",
+        "oneOf": [{ "$ref": "#/components/schemas/Keyed", "required": ["id"] }, { "$ref": "#/components/schemas/Keyed", "required": ["k"] }]
+      },
+      "Keyed": { "type": "object", "properties": { "k": { "type": "string" }, "id": { "type": "string" } }, "required": ["k"] },
       "Alone": {
         "oneOf": [{ "required": [] }, { "required": ["a"] }]
       },

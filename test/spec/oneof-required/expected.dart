@@ -155,6 +155,17 @@ class AllOfRequiredObject2 implements AllOfRequired {
   absent 'h';
 }
 
+/// A key the target requires already leaves the objects without the other member's.
+class TargetRequires {
+  required String k;
+  absent 'id';
+}
+
+class Keyed {
+  required String k;
+  String? id;
+}
+
 class Alone {
   Map<String, Object?> additionalProperties;
   absent 'a';
