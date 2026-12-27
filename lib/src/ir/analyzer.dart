@@ -585,6 +585,30 @@ final class Analyzer(
     }
   }
 
+  /// The members of the union that [key] of the schema at [node], [m], lists.
+  List<Variant> _membersOf(Node node, Map<String, Object?> m, String key) {
+    final members = node.child(key);
+    final declared = m['properties'];
+    return [
+      for (var i = 0; i < (m[key]! as List<Object?>).length; i++)
+        Variant(
+          members.child('$i'),
+          analyze(members.child('$i')),
+          keys: key == 'oneOf'
+              ? _unionMembers.keys(
+                  members.child('$i'),
+                  declared is Map<String, Object?> ? declared : null,
+                )
+              : null,
+        ),
+    ];
+  }
+
+  /// The members of the `oneOf` of the schema at [node], without the listed
+  /// values that two of them admit.
+  List<Variant> oneOfMembers(Node node) =>
+      withoutShared(_acceptance, _membersOf(node, node.map!, 'oneOf'));
+
   /// What the schema at [node] admits; read part by part ([_perPart]),
   /// `null` where the `if` / `then` / `else` is not read so. Where [whole],
   /// the `if`s that the schemas it is read with read only in part are read
@@ -698,26 +722,8 @@ final class Analyzer(
     final beforeUnions = [...parts];
     final unions = <(List<Variant>, bool)>[];
     for (final (key, exactlyOne) in const [('oneOf', true), ('anyOf', false)]) {
-      final members = m[key];
-      if (members is! List<Object?>) continue;
-      final membersNode = node.child(key);
-      final declared = m['properties'];
-      unions.add((
-        [
-          for (var i = 0; i < members.length; i++)
-            Variant(
-              membersNode.child('$i'),
-              analyze(membersNode.child('$i')),
-              keys: exactlyOne
-                  ? _unionMembers.keys(
-                      membersNode.child('$i'),
-                      declared is Map<String, Object?> ? declared : null,
-                    )
-                  : null,
-            ),
-        ],
-        exactlyOne,
-      ));
+      if (m[key] is! List<Object?>) continue;
+      unions.add((_membersOf(node, m, key), exactlyOne));
     }
     for (final (variants, exactlyOne) in unions) {
       parts.add(

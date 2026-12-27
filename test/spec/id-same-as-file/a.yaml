@@ -1,0 +1,4 @@
+$id: same.yaml
+$ref: '#/$defs/s'
+$defs:
+  s: { $ref: b.yaml }

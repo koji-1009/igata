@@ -685,7 +685,8 @@ final class Lowering {
   /// name without its extension; but for a position of
   /// `prefixItems` or a member of a union, which is named as it is inside
   /// those. Not a member that is another schema there: met with what the
-  /// union says beside its members, or without its `null`. Nor one inside
+  /// union says beside its members, or without its `null` or what its `oneOf`
+  /// leaves out as another member admits it. Nor one inside
   /// another member without a title, whose kinds, which would name that, are
   /// not read for this.
   String _pointerWord(Node target) {
@@ -726,12 +727,24 @@ final class Lowering {
             : null;
       }
       final info = analyzer.analyze(target);
-      return info.admitsNull
+      return info.admitsNull ||
+              list == 'oneOf' && !_keptWhole(nodes[length - 2], target, info)
           ? null
           : '$around${variantHint(Variant(target, info), index)}';
     }
 
     return word(tokens.length) ?? pascalCase(tokens.last);
+  }
+
+  /// Whether the `oneOf` of the schema at [union] leaves its member at
+  /// [member] all that [info], what it admits, does, in each view.
+  bool _keptWhole(Node union, Node member, Info info) {
+    final members = _variants.wholeKindsOut(analyzer.oneOfMembers(union));
+    return View.values.every(
+      (view) => _variants
+          .exclusive(members, view)
+          .any((v) => v.member.key == member.key && identical(v.info, info)),
+    );
   }
 
   /// Names of schemas in other files that no component names, by node key.
@@ -2048,7 +2061,7 @@ final class Lowering {
     }
 
     bool admits(ClassDecl a, ClassDecl b) =>
-        [?comparable(a, b)].any((p) => classAdmitsAll(p.$1, p.$2, p.$3));
+        [?comparable(a, b)].any((p) => classAdmitsAll(p.$1, p.$2));
     bool sameClasses(ClassDecl a, ClassDecl b) =>
         [?comparable(a, b)].any((p) => sameClass(p.$1, p.$2, p.$3));
     // The tuple [b] as it is compared, where it is [a], item for item.

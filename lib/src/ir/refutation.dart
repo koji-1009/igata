@@ -82,8 +82,8 @@ final class Refuter(
     final terms = <ValueSet>[];
     for (final target in document.targets(here)) {
       // One reached again on the way to it is not said.
-      if (seen.contains(target.uri)) return null;
-      final t = refutedTerms(target.node, parents, {...seen, target.uri});
+      if (seen.contains(target.key)) return null;
+      final t = refutedTerms(target.node, parents, {...seen, target.key});
       if (t == null) return null;
       terms.addAll(t);
     }
@@ -294,7 +294,7 @@ final class Refuter(
         );
       }
       for (final target in document.targets(here)) {
-        if (seen.add(target.uri)) meet(_declared([target.node], key, seen));
+        if (seen.add(target.key)) meet(_declared([target.node], key, seen));
       }
     }
     return out;

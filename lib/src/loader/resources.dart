@@ -130,13 +130,16 @@ final class Resources(
     if (names) index(node);
   }
 
-  /// The objects in [root] with a `$ref`, as [index] reads it.
-  List<Node> referrers(Node root) {
-    final out = <Node>[];
+  /// The `$ref`s and `$dynamicRef`s in [root], as [index] reads it, each with
+  /// the object that has it.
+  List<(Node, String)> references(Node root) {
+    final out = <(Node, String)>[];
     _walk(root, (value, base, pointer) {
       final here = idUri(value[r'$id'], base) ?? base;
-      if (value[r'$ref'] is String) {
-        out.add(Node(root.file, pointer(), value, here));
+      for (final key in const [r'$ref', r'$dynamicRef']) {
+        if (value[key] case final String ref) {
+          out.add((Node(root.file, pointer(), value, here), ref));
+        }
       }
       return here;
     });
