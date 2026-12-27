@@ -125,7 +125,7 @@ only_used: false             # declare only the types the operations reach
   - An alias is the node it names, so a path item shared by an alias is one path item. An alias inside the node it names is an error.
   - The merge key `<<` is YAML 1.1, so it is an ordinary key, with a warning.
 - The `openapi` field must be a string `3.0.x`, `3.1.x` or `3.2.x`; a `swagger` field (Swagger 2.0) is an error.
-- A `$ref` to another file resolves against the base URI where it is (the file it is in, an `$id` around it, or the `$self` of the document or of the file it is in; see [types](types.md#ref)), and the file is read from disk once. A URL of another scheme (`https:`) is an error, as nothing is fetched. Each file is JSON or YAML by its own text.
+- A `$ref` to another file resolves against the base URI where it is (the file it is in, an `$id` around it, or the `$self` of the document or of the file it is in; see [typing rules](type-rules.md#ref)), and the file is read from disk once. A URL of another scheme (`https:`) is an error, as nothing is fetched. Each file is JSON or YAML by its own text.
 
 ## Library API
 
