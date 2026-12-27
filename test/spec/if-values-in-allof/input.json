@@ -1,0 +1,22 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Direct": {
+        "description": "The one value the if leaves.",
+        "if": { "not": { "const": "a" } },
+        "then": false
+      },
+      "InAllOf": {
+        "description": "It is the same in an allOf member.",
+        "allOf": [{ "if": { "not": { "const": "a" } }, "then": false }]
+      },
+      "Typed": {
+        "description": "And beside a type.",
+        "type": "string",
+        "allOf": [{ "if": { "not": { "enum": ["a", "b"] } }, "then": false }]
+      }
+    }
+  }
+}

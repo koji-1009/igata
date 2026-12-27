@@ -4011,6 +4011,7 @@ final class Analyzer(
         kinds: scope & k,
         said: true,
         literals: values,
+        constraint: true,
         clearAlias: true,
       );
     }
