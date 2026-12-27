@@ -55,13 +55,18 @@ jobs:
 
   real-specs:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
       - run: dart pub get
       # Public documents at pinned commits: each generates, its YAML form as its JSON form, and the output has no diagnostics.
-      - run: dart run tool/real_specs.dart
+      # Each job checks one of four parts of them.
+      - run: dart run tool/real_specs.dart ${{ matrix.part }} 4
 
   publish-dry-run:
     runs-on: ubuntu-latest

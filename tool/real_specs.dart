@@ -7,7 +7,8 @@
 // The JSON forms are generated one by one, so that nothing else runs while
 // they are timed; the rest runs several at a time.
 //
-//   dart run tool/real_specs.dart
+//   dart run tool/real_specs.dart        # every document
+//   dart run tool/real_specs.dart 0 4    # the first of four parts, as CI does
 //
 // Run from the package's root. The documents are downloaded into
 // .real-specs/specs once; the package is .real-specs/out. Exits with 1 when
@@ -93,12 +94,25 @@ analyzer:
     strict-raw-types: true
 ''';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
+  final (part, parts) = args.isEmpty
+      ? (0, 1)
+      : (int.parse(args[0]), int.parse(args[1]));
+  // Each part has every so many of the documents, a YAML form with its JSON
+  // form: in the order they are listed, the largest are in different ones.
+  final forms = _documents.keys.where((f) => f.endsWith('.json')).toList();
+  final files = [
+    for (final (i, json) in forms.indexed)
+      if (i % parts == part)
+        for (final file in [json, p.setExtension(json, '.yaml')])
+          if (_documents.containsKey(file)) file,
+  ]..sort();
+
   _write(p.join(_out, 'pubspec.yaml'), _pubspec);
   _write(p.join(_out, 'analysis_options.yaml'), _analysisOptions);
   final cli = p.join('bin', 'igata.dart');
   final (_, compiled, resolved) = await (
-    _fetch(),
+    _fetch(files),
     _dart(['compile', 'exe', cli, '-o', _binary], '.'),
     _dart(['pub', 'get', '--offline'], _out),
   ).wait;
@@ -114,7 +128,6 @@ Future<void> main() async {
   }
 
   var failed = false;
-  final files = _documents.keys.toList()..sort();
   for (final file in files.where((f) => f.endsWith('.json'))) {
     if (!await _generate(file, _dirOf(file))) failed = true;
   }
@@ -157,8 +170,8 @@ Future<void> main() async {
       }
     }
   }
-  // Each document's directory, and the runtime, in a process of its own, the
-  // largest first.
+  // Each document's directory, and each other file, in a process of its own,
+  // the largest first.
   final lib = Directory(p.join(_out, 'lib'));
   final sizes = {
     for (final entity in lib.existsSync() ? lib.listSync() : <File>[])
@@ -166,7 +179,9 @@ Future<void> main() async {
   };
   final paths = sizes.keys.toList()
     ..sort((a, b) => sizes[b]!.compareTo(sizes[a]!));
-  await _each(paths, (path) async {
+  await _each([...paths, 'pubspec.yaml', 'analysis_options.yaml'], (
+    path,
+  ) async {
     if (!await _dart(['analyze', '--fatal-infos', path], _out)) {
       failed = true;
     } else {
@@ -198,13 +213,13 @@ int _size(FileSystemEntity entity) => switch (entity) {
   _ => 0,
 };
 
-/// Downloads the documents not yet in [_specs].
-Future<void> _fetch() async {
+/// Downloads those of the documents [files] not yet in [_specs].
+Future<void> _fetch(List<String> files) async {
   Directory(_specs).createSync(recursive: true);
   final client = HttpClient();
   try {
-    await _each(_documents.entries, (document) async {
-      final MapEntry(key: file, value: url) = document;
+    await _each(files, (file) async {
+      final url = _documents[file]!;
       final target = File(p.join(_specs, file));
       if (target.existsSync() && target.lengthSync() > 0) return;
       stdout.writeln('fetch $file');
