@@ -16,6 +16,13 @@
               }
             }
           },
+          "203": {
+            "description": "Streams of a typedef and of the type it names are of one type.",
+            "content": {
+              "application/jsonl": { "itemSchema": { "$ref": "#/components/schemas/Count" } },
+              "application/x-ndjson": { "itemSchema": { "type": "integer" } }
+            }
+          },
           "206": {
             "description": "A stream beside a whole array is a variant of its own.",
             "content": {
@@ -42,7 +49,8 @@
   },
   "components": {
     "schemas": {
-      "Event": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" } } }
+      "Event": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "name": { "type": "string" } } },
+      "Count": { "type": "integer" }
     }
   }
 }

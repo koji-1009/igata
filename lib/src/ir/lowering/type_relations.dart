@@ -144,7 +144,7 @@ DartType unaliased(DartType type) {
 }
 
 /// [type], each typedef as the type it names, where that is known: also
-/// those of a list's items and a map's values.
+/// those of a list's or stream's items and a map's values.
 DartType spelledOut(DartType type) => switch (unaliased(type)) {
   ListType(:final item, :final nullable) => ListType(
     spelledOut(item),
@@ -153,6 +153,11 @@ DartType spelledOut(DartType type) => switch (unaliased(type)) {
   MapType(:final value, :final nullable) => MapType(
     spelledOut(value),
     nullable: nullable,
+  ),
+  StreamType(item: final item?, :final nullable, :final headers) => StreamType(
+    spelledOut(item),
+    nullable: nullable,
+    headers: headers,
   ),
   final other => other,
 };

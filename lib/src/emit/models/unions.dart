@@ -109,6 +109,8 @@ void _wrapper(
           writeProps(w, ['value']);
           return;
         }
+        // No value is made of a variant that holds none.
+        if (v.type.isNever) return;
         w
           ..line()
           ..line('@override')

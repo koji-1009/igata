@@ -14,7 +14,7 @@
   },
   "components": {
     "responses": {
-      "Bad": { "description": "bad", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } }, "text/plain": {} } },
+      "Bad": { "description": "bad", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } }, "text/plain": {}, "multipart/form-data": { "schema": { "type": "object", "properties": { "file": { "type": "string", "format": "binary" } } } } } },
       "NotFound": { "description": "missing", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } } } },
       "Gone": { "$ref": "#/components/responses/NotFound" }
     },

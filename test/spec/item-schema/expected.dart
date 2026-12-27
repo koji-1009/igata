@@ -7,6 +7,8 @@ class EventInput {
   String? name;
 }
 
+typedef Count = int;
+
 class GetEventsResponse202Item {
   required String data;
   String? event;
@@ -25,6 +27,8 @@ query getEvents: GetEventsOperation -> GetEventsResult {
   200 GetEventsResult200: Stream<Event> (application/jsonl);
   /// Each event is read from its object as its itemSchema's type.
   202 GetEventsResult202: Stream<GetEventsResponse202Item> (text/event-stream);
+  /// Streams of a typedef and of the type it names are of one type.
+  203 GetEventsResult203: Stream<Count> (application/jsonl, application/x-ndjson);
   /// A stream beside a whole array is a variant of its own.
   206 GetEventsResult206: GetEventsData206 (application/json-seq, application/json);
   unexpected GetEventsResultUnexpected;

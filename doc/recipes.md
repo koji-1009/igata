@@ -314,4 +314,4 @@ ApiClient cached(ApiClient api, {Duration ttl = const Duration(seconds: 30)}) {
 ```
 
 - The operation holds its own parameters, headers and cookies among them, its body (a `QUERY` operation's search) and its server. It does not hold the client's: not the host, the base URL, the headers of `withHeaders` or of the `IgataHttpFetch`. Use one cache per client, and none for queries whose answer depends on such a header (the user of `authorization`).
-- A result whose `data` is a `Stream` (`text/event-stream`, JSON Lines) can be listened to once: leave those operations out.
+- A result whose `data` is a `Stream` (`text/event-stream`, JSON Lines), or can be a variant that holds one, can be listened to once: leave those operations out.
