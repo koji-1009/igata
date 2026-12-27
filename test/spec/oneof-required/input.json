@@ -54,6 +54,32 @@
         "description": "A key the target requires already leaves the objects without the other member's.",
         "oneOf": [{ "$ref": "#/components/schemas/Keyed", "required": ["id"] }, { "$ref": "#/components/schemas/Keyed", "required": ["k"] }]
       },
+      "ThirdAdmits": {
+        "description": "Where a third admits every value of both, it is the type.",
+        "oneOf": [
+          { "$ref": "#/components/schemas/Keyed", "required": ["id"] },
+          { "$ref": "#/components/schemas/Keyed", "required": ["k"] },
+          { "type": "object", "required": ["k"] }
+        ]
+      },
+      "AskedAgain": {
+        "description": "A key the target requires, asked again beside another, leaves the other to tell them apart.",
+        "oneOf": [{ "$ref": "#/components/schemas/Keyed", "required": ["id"] }, { "$ref": "#/components/schemas/Keyed", "required": ["z", "k"] }]
+      },
+      "UnionRequires": {
+        "description": "So where each member of a union requires the key: the third admits the first's values, so the second's have no id.",
+        "oneOf": [
+          { "$ref": "#/components/schemas/Shape", "required": ["id", "kind"] },
+          { "$ref": "#/components/schemas/Shape", "required": ["side"] },
+          { "type": "object", "required": ["id"] }
+        ]
+      },
+      "Shape": {
+        "oneOf": [
+          { "type": "object", "properties": { "kind": { "const": "circle" }, "r": { "type": "number" } }, "required": ["kind"] },
+          { "type": "object", "properties": { "kind": { "const": "square" }, "side": { "type": "number" } }, "required": ["kind"] }
+        ]
+      },
       "Keyed": { "type": "object", "properties": { "k": { "type": "string" }, "id": { "type": "string" } }, "required": ["k"] },
       "Alone": {
         "oneOf": [{ "required": [] }, { "required": ["a"] }]

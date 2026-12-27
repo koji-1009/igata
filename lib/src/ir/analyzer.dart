@@ -1273,6 +1273,26 @@ final class Analyzer(
             : refuter.refuted(d.member, [node]) ??
                   ValueSet(kinds: Kind.all & ~_listing.wholeKinds(d.member));
         left = _kept(left, set);
+        // Of two that ask only keys of the same values, the objects with
+        // every key [d] asks are of both: those without the one that is not
+        // required are left, and none where each is.
+        final asked = d.keys;
+        final own = v.keys;
+        if (asked != null && own != null && asked.beside == own.beside) {
+          final names = {
+            for (final k in asked.names)
+              if (!requires(left, k)) k,
+          };
+          if (names.length < 2) {
+            left = _kept(
+              left,
+              ValueSet(
+                kinds: Kind.all & ~Kind.object,
+                objects: names.isEmpty ? null : Keys(const {}, names),
+              ),
+            );
+          }
+        }
       }
       if (!left.isNever) kept.add(v.admitting(left));
     }
@@ -1288,12 +1308,11 @@ final class Analyzer(
 
   /// Whether every value of [v] another of [variants] admits too, where a
   /// Dart type says what those others do not admit ([_excluded]); not of one
-  /// that asks only keys ([Variant.keys]), where it requires, by them or by
-  /// the schemas they are met with, those another of the same values asks,
-  /// which the type of the union leaves out by them.
+  /// that asks only keys ([Variant.keys]), some of them those another of
+  /// the same values asks, which the type of the union leaves out by them.
   bool _inOthers(Node node, Variant v, List<Variant> variants) {
-    // One that asks only keys, and requires those another of the same values
-    // asks, is left out by them as the type of the union is made, which
+    // One that asks only keys, of which another of the same values asks
+    // some, is left out by them as the type of the union is made, which
     // tells the others from it.
     final keys = v.keys;
     if (keys != null &&
@@ -1302,7 +1321,7 @@ final class Analyzer(
               w.member.key != v.member.key &&
               w.keys != null &&
               w.keys!.beside == keys.beside &&
-              w.keys!.names.every((k) => _requires(v.info, k)),
+              w.keys!.names.every(keys.names.contains),
         )) {
       return false;
     }
@@ -1325,8 +1344,8 @@ final class Analyzer(
   }
 
   /// Whether every object [info] admits has [key].
-  bool _requires(Info info, String key) =>
-      info.union?.variants.every((v) => _requires(v.info, key)) ??
+  bool requires(Info info, String key) =>
+      info.union?.variants.every((v) => requires(v.info, key)) ??
       info.object?.required.contains(key) ??
       false;
 

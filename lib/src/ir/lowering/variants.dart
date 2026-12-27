@@ -168,8 +168,9 @@ final class Variants(
     for (final other in others) {
       final asked = [
         for (final k in other.names)
-          if (analyzer.document.version.isJsonSchema ||
-              !keys.leftOut(info, k, view))
+          if (!analyzer.requires(info, k) &&
+              (analyzer.document.version.isJsonSchema ||
+                  !keys.leftOut(info, k, view)))
             k,
       ];
       if (asked.isEmpty) return never(info);
