@@ -40,17 +40,12 @@ class ShopAddress {
 }
 
 sealed class ShopRecent { // anyOf
-  Visit,
+  ShopRecentObject2,
   ShopRecentObject3,
-  ShopRecentObject4,
+  Visit,
 }
 
-/// Holds Shop, and so its unions: no other member admits its values, and it stays, whichever is first.
-class Visit implements ShopRecent {
-  Shop? shop;
-}
-
-class ShopRecentObject3 implements ShopRecent {
+class ShopRecentObject2 implements ShopRecent {
   String? buyer;
   ShopAddress? to;
   String? code;
@@ -62,7 +57,12 @@ typedef Tags = List<String>;
 /// Does not hold an Order: its constraints stay.
 ///
 /// Min properties: `2`
-class ShopRecentObject4 implements ShopRecent {
+class ShopRecentObject3 implements ShopRecent {
   /// Min length: `3`
   IgataOmittable<Object?> x;
+}
+
+/// Holds Shop, and so its unions: no other member admits its values, and it stays, whichever is first.
+class Visit implements ShopRecent {
+  Shop? shop;
 }

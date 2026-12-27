@@ -2056,6 +2056,33 @@ final class Lowering {
       (final x, final y, final apart) when sameDecl(x, y, {}, apart) => y,
       _ => null,
     };
+    // Whether decoding tries the class [a] before [b], as [bySpecificity]
+    // orders them.
+    bool triedBefore(ClassDecl a, ClassDecl b) {
+      bool narrower(ClassDecl a, ClassDecl b) => [?comparable(a, b)].any(
+        (p) => p.$1.shape.within(p.$2.shape) && !p.$2.shape.within(p.$1.shape),
+      );
+      int position(ClassDecl d) => plain.indexWhere((p) => p.$2 == RefType(d));
+      return narrower(a, b) || position(a) < position(b) && !narrower(b, a);
+    }
+
+    // Whether the objects of [b], left out for [a], which holds them, are
+    // decoded as [a]: no other member's class that drops a key of theirs is
+    // tried between the two. A discriminator selects [a] for them.
+    bool reached(ClassDecl a, ClassDecl b) => !plain.any(
+      (o) => switch (o.$2) {
+        RefType(decl: final ClassDecl c) =>
+          discriminator == null &&
+              c != a &&
+              c != b &&
+              [?comparable(c, b)].any(
+                (p) => !p.$1.shape.apart(p.$2.shape) && !keepsKeys(p.$1, p.$2),
+              ) &&
+              triedBefore(b, c) &&
+              triedBefore(c, a),
+        _ => false,
+      },
+    );
     // Values of a kind another member admits whole are that member's.
     final kept = <(Variant, DartType)>[];
     // The members left out as another's class holds their values, each with
@@ -2097,7 +2124,10 @@ final class Lowering {
       // values.)
       if (t case RefType(decl: final ClassDecl c)
           when !exactlyOne &&
-              repeats(c, (o) => o is ClassDecl && sameClasses(c, o))) {
+              repeats(
+                c,
+                (o) => o is ClassDecl && sameClasses(c, o) && reached(o, c),
+              )) {
         left.add((v, c));
         continue;
       }
@@ -2122,7 +2152,7 @@ final class Lowering {
               plain.any(
                 (o) => switch (o.$2) {
                   RefType(decl: final ClassDecl d) =>
-                    d != c && admits(d, c) && !admits(c, d),
+                    d != c && admits(d, c) && !admits(c, d) && reached(d, c),
                   _ => false,
                 },
               )) {

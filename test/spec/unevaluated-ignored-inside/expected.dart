@@ -1,5 +1,5 @@
 /// Its unevaluatedProperties is ignored, but evaluates every key all the same.
-class Address {
+class Address implements AddressOrBill {
   String? country;
   IgataOmittable<Object?> zip;
 }
@@ -34,4 +34,14 @@ class DependentObject1 implements Dependent {
 class DependentObject2 implements Dependent {
   String? id;
   String? y;
+}
+
+class Bill implements AddressOrBill {
+  required String iban;
+}
+
+/// What is left to one around an anyOf depends on whether Address matches: Bill is not closed, as an Address has no iban.
+sealed class AddressOrBill { // anyOf
+  Address,
+  Bill,
 }

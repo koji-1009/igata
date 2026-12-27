@@ -50,7 +50,6 @@
           "recent": {
             "anyOf": [
               { "$ref": "#/components/schemas/Order" },
-              { "$ref": "#/components/schemas/Visit" },
               {
                 "type": "object",
                 "properties": {
@@ -65,7 +64,8 @@
                 "type": "object",
                 "minProperties": 2,
                 "properties": { "x": { "minLength": 3 } }
-              }
+              },
+              { "$ref": "#/components/schemas/Visit" }
             ]
           },
           "last": {

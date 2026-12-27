@@ -370,18 +370,15 @@ bool subsumes(DartType a, DartType b) => switch ((a, b)) {
 
 /// Whether every object the class [b] decodes, the class [a] decodes too,
 /// field for field: the keys [a] requires, fixes, admits and leaves out
-/// are so in [b] ([DecodeShape.within]), [a] has a field for each of
-/// [b]'s, and each key [b] admits has a value [a] admits there
+/// are so in [b] ([DecodeShape.within]), [a] keeps each key [b] does
+/// ([keepsKeys]), and each key [b] admits has a value [a] admits there
 /// ([admitsAll], with [apart]). Neither is [Decl.open].
 bool classAdmitsAll(
   ClassDecl a,
   ClassDecl b, [
   Set<AliasDecl> apart = const {},
 ]) {
-  if (!b.shape.within(a.shape)) return false;
-  if (!b.fields.every((g) => a.fields.any((f) => f.json == g.json))) {
-    return false;
-  }
+  if (!b.shape.within(a.shape) || !keepsKeys(a, b)) return false;
   final bAllowed = b.shape.allowed;
   // The values of the keys [b] has no field for, where it admits them.
   final bOthers = bAllowed == null ? b.additional ?? const AnyType() : null;
@@ -398,6 +395,13 @@ bool classAdmitsAll(
   return bOthers == null ||
       admitsAll(a.additional ?? const AnyType(), bOthers, apart);
 }
+
+/// Whether [a] keeps every key of an object that [b] does: it has a field for
+/// each of [b]'s, and the other keys where [b] has them. Neither is
+/// [Decl.open].
+bool keepsKeys(ClassDecl a, ClassDecl b) =>
+    (b.additional == null || a.additional != null) &&
+    b.fields.every((g) => a.fields.any((f) => f.json == g.json));
 
 /// Has [a], the class made for a union's member, and its fields note only
 /// the constraints that the values of [b], the class of a member left out,
