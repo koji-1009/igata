@@ -1,1 +1,11 @@
-{ "openapi": "3.1.0", "paths": {}, "components": { "schemas": { "Mixed": { "enum": ["a", 1, -0, 1.50, 1e10, true, "a"] } } } }
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Mixed": { "enum": ["a", 1, -0, 1.50, 1e10, true, "a"] },
+      "Exponents": { "type": "number", "enum": [0.1, 0.0000001, -2.5e-9, 1.5e300, -0.0] },
+      "Ratio": { "type": "number", "oneOf": [{ "title": "半", "const": 0.5 }, { "title": "Full", "const": 1.5 }] }
+    }
+  }
+}
