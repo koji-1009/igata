@@ -1,0 +1,143 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Only used", "version": "1" },
+  "paths": {
+    "/users": {
+      "get": {
+        "operationId": "listUsers",
+        "parameters": [{ "name": "sort", "in": "query", "schema": { "$ref": "#/components/schemas/Sort" } }],
+        "responses": {
+          "200": {
+            "description": "The users",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/User" } } } }
+          }
+        }
+      }
+    },
+    "/dog": {
+      "get": {
+        "operationId": "getDog",
+        "responses": {
+          "200": {
+            "description": "The dog",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Dog" } } }
+          }
+        }
+      }
+    },
+    "/account": {
+      "put": {
+        "operationId": "saveAccount",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Account" } } }
+        },
+        "responses": { "204": { "description": "Saved" } }
+      }
+    },
+    "/chat": {
+      "get": {
+        "operationId": "watchChat",
+        "parameters": [
+          { "name": "filter", "in": "query", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Filter" } } } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chunks, and the end",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "anyOf": [
+                    { "$ref": "#/components/schemas/Chunk" },
+                    { "type": "array", "items": { "$ref": "#/components/schemas/Chunk" } },
+                    { "const": "[DONE]" }
+                  ]
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Lines of a schema inside one not used",
+            "content": {
+              "application/jsonl": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Log/properties/entry" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "user": {
+        "description": "Not used, but named before User.",
+        "type": "object",
+        "properties": { "login": { "type": "string" } }
+      },
+      "User": {
+        "description": "Keeps the number it has beside user.",
+        "type": "object",
+        "properties": { "address": { "$ref": "#/components/schemas/Address" } }
+      },
+      "Address": {
+        "description": "Used in User alone.",
+        "type": "object",
+        "properties": { "city": { "type": "string" } }
+      },
+      "Animal": {
+        "description": "Not used, though Dog is.",
+        "oneOf": [{ "$ref": "#/components/schemas/Dog" }, { "$ref": "#/components/schemas/Cat" }]
+      },
+      "Dog": {
+        "type": "object",
+        "required": ["bark"],
+        "properties": { "bark": { "type": "string" } }
+      },
+      "Cat": {
+        "type": "object",
+        "required": ["meow"],
+        "properties": { "meow": { "type": "string" } }
+      },
+      "Account": {
+        "description": "Sent, never received.",
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "readOnly": true },
+          "name": { "type": "string" }
+        }
+      },
+      "Sort": { "type": "string", "enum": ["asc", "desc"] },
+      "Name": {
+        "description": "Not used, and warned of.",
+        "type": "string",
+        "not": { "const": "" }
+      },
+      "Chunk": {
+        "description": "What the data of an event is decoded with.",
+        "type": "object",
+        "properties": { "delta": { "$ref": "#/components/schemas/Delta" } }
+      },
+      "Delta": {
+        "description": "Used in Chunk alone.",
+        "type": "object",
+        "properties": { "text": { "type": "string" } }
+      },
+      "Log": {
+        "description": "Not used, though its entry is.",
+        "type": "object",
+        "properties": {
+          "entry": { "type": "object", "properties": { "line": { "type": "integer" } } }
+        }
+      },
+      "Filter": {
+        "description": "What the text of a parameter is encoded with.",
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "readOnly": true },
+          "room": { "type": "string" }
+        }
+      }
+    }
+  }
+}

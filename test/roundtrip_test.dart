@@ -101,6 +101,7 @@ void main() {
                 client: '../../client.dart',
                 looseNullable: options.looseNullable,
                 binaryFormat: options.binaryFormat,
+                onlyUsed: options.onlyUsed,
                 version: options.version,
               ),
             );

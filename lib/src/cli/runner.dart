@@ -151,6 +151,12 @@ final class _GenerateCommand(final _Runner app) extends Command<int> {
             'OpenAPI 3.1 makes it a string.',
       )
       ..addFlag(
+        'only-used',
+        help:
+            'Declare only the types the operations reach, not every schema of '
+            'components.schemas.',
+      )
+      ..addFlag(
         'check',
         negatable: false,
         help:
@@ -259,6 +265,7 @@ final class _GenerateCommand(final _Runner app) extends Command<int> {
       client: pick('client', (s) => s, config.client, 'client.dart'),
       looseNullable: flag('loose-nullable', config.looseNullable, false),
       binaryFormat: flag('binary-format', config.binaryFormat, false),
+      onlyUsed: flag('only-used', config.onlyUsed, false),
       version: packageVersion,
     );
     if (!isTypeName(options.name)) {

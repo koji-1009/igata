@@ -245,6 +245,12 @@ final class Analyzer(
   /// Whether the schema at [node] reaches itself ([References]).
   bool reachesItself(Node node) => _references.reachesItself(node);
 
+  /// The schemas that are [declared] which the one at [node] is, refers to
+  /// or holds ([References.declaredIn]). Reads none of them, so that nothing
+  /// is warned of.
+  List<Node> declaredIn(Node node, bool Function(Node node) declared) =>
+      _references.declaredIn(node, declared);
+
   /// [info], what the schemas at [nodes] admit met, without the values it
   /// lists that one of them rejects, where its keywords decide that
   /// ([Acceptance.acceptsAt]): what only some of its members list, or what

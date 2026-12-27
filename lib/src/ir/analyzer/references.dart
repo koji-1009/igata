@@ -134,6 +134,28 @@ final class References(
     return false;
   }
 
+  /// The schemas that are [declared] which the one at [node] is, refers to
+  /// or holds, but not what those reach, which their types tell, unless a
+  /// `$dynamicRef` reaches another schema from here than from where they are
+  /// ([Document.rescoped]).
+  List<Node> declaredIn(Node node, bool Function(Node node) declared) {
+    final pending = [node];
+    final seen = <String>{};
+    final found = <Node>[];
+    while (pending.isNotEmpty) {
+      final here = document.enter(pending.removeLast());
+      if (!seen.add(document.scopedKey(here))) continue;
+      if (declared(here)) {
+        found.add(here);
+        if (!document.rescoped(here, Located(here, here.base, ''))) continue;
+      }
+      pending
+        ..addAll(_from(here))
+        ..addAll(targets(here));
+    }
+    return found;
+  }
+
   /// Throws [GenerateError] where the schema at [node] reaches itself
   /// without an object or array in between: through the schemas that apply
   /// to the value itself ([_inPlace]), whether or not a Dart type says
