@@ -1273,6 +1273,26 @@ final class Analyzer(
             : refuter.refuted(d.member, [node]) ??
                   ValueSet(kinds: Kind.all & ~_listing.wholeKinds(d.member));
         left = _kept(left, set);
+        // Of two that ask only keys of the same values, the objects with
+        // every key [d] asks are of both: those without the one that is not
+        // required are left, and none where each is.
+        final asked = d.keys;
+        final own = v.keys;
+        if (asked != null && own != null && asked.beside == own.beside) {
+          final names = {
+            for (final k in asked.names)
+              if (!requires(left, k)) k,
+          };
+          if (names.length < 2) {
+            left = _kept(
+              left,
+              ValueSet(
+                kinds: Kind.all & ~Kind.object,
+                objects: names.isEmpty ? null : Keys(const {}, names),
+              ),
+            );
+          }
+        }
       }
       if (!left.isNever) kept.add(v.admitting(left));
     }
@@ -1322,6 +1342,12 @@ final class Analyzer(
         });
     return !left(v.info, 0);
   }
+
+  /// Whether every object [info] admits has [key].
+  bool requires(Info info, String key) =>
+      info.union?.variants.every((v) => requires(v.info, key)) ??
+      info.object?.required.contains(key) ??
+      false;
 
   /// The sets of values the `oneOf` member at [member] of the schema at
   /// [node] leaves, where one set does not say what it leaves: those that
@@ -2233,7 +2259,10 @@ final class Analyzer(
         ifNode,
       ]).copyWith(doc: met.doc);
     }
-    final refuted = refuter.refuted(ifNode, [c, node]);
+    // An if that asks nothing of the kinds [met] is admits every value.
+    final refuted = met.effectiveKinds & ~refuter.wholeKinds(ifNode) == 0
+        ? ValueSet()
+        : refuter.refuted(ifNode, [c, node]);
     final always =
         admitted == true ||
         (refuted != null &&

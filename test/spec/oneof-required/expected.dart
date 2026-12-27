@@ -155,6 +155,83 @@ class AllOfRequiredObject2 implements AllOfRequired {
   absent 'h';
 }
 
+/// A key the target requires already leaves the objects without the other member's.
+class TargetRequires {
+  required String k;
+  absent 'id';
+}
+
+/// Where a third admits every value of both, it is the type.
+class ThirdAdmits {
+  required Object? k;
+}
+
+/// A key the target requires, asked again beside another, leaves the other to tell them apart.
+sealed class AskedAgain { // oneOf
+  AskedAgainObject1,
+  AskedAgainObject2,
+}
+
+class AskedAgainObject1 implements AskedAgain {
+  required String k;
+  required String id;
+  absent 'z';
+}
+
+class AskedAgainObject2 implements AskedAgain {
+  required String k;
+  required Object? z;
+  absent 'id';
+}
+
+/// So where each member of a union requires the key: the third admits the first's values, so the second's have no id.
+sealed class UnionRequires { // oneOf
+  UnionRequiresObject2,
+  UnionRequiresObject3,
+}
+
+sealed class UnionRequiresObject2 implements UnionRequires { // oneOf
+  UnionRequiresObject2Object1,
+  UnionRequiresObject2Object2,
+}
+
+class UnionRequiresObject2Object1 implements UnionRequiresObject2 {
+  String get kind => 'circle';
+  num? r;
+  required Object? side;
+  absent 'id';
+}
+
+class UnionRequiresObject2Object2 implements UnionRequiresObject2 {
+  String get kind => 'square';
+  required num side;
+  absent 'id';
+}
+
+class UnionRequiresObject3 implements UnionRequires {
+  required Object? id;
+}
+
+sealed class Shape { // oneOf
+  ShapeObject1,
+  ShapeObject2,
+}
+
+class ShapeObject1 implements Shape {
+  String get kind => 'circle';
+  num? r;
+}
+
+class ShapeObject2 implements Shape {
+  String get kind => 'square';
+  num? side;
+}
+
+class Keyed {
+  required String k;
+  String? id;
+}
+
 class Alone {
   Map<String, Object?> additionalProperties;
   absent 'a';

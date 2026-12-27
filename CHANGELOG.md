@@ -150,7 +150,8 @@
 - **Breaking**: in `anyOf`, a tuple's class whose items another tuple's or a list's hold is left out, as a list and a class are: `anyOf` of `[String]` and `List<String>` is `List<String>`.
 - **Breaking**: with `maxContains: 0`, a position of `prefixItems` whose every value `contains` admits ends the list before it also where a member has more positions, or without an `unevaluatedItems`: `{ type: array, prefixItems: [{ type: number }, { const: abc }], contains: { type: string, minLength: 3 }, minContains: 0, maxContains: 0 }` is `List<num>`.
 - A `not` that lists an object two members of the schema's `oneOf` admit is no warning, as `oneOf` rejects that already.
-- An `if` that every value of the schema's kinds passes (`{ type: array, if: { minLength: 1 }, then: { minItems: 1 }, else: { maxItems: 0 } }`) is read: its `else` was read for every value, with a warning.
+- An `if` that every value of the schema's kinds passes (`{ type: array, if: { minLength: 1 }, then: { minItems: 1 }, else: { maxItems: 0 } }`) is read, also in an `allOf` or where a `$ref` leads: its `else` was read for every value, with a warning.
+- **Breaking**: `oneOf` members that ask keys beside one `$ref` leave out each other's also where its schema requires one of them already: `oneOf: [{ $ref: R, required: [id] }, { $ref: R, required: [k] }]` of an `R` that requires `k` is a class without `id`, where it was `R`.
 - A `contains` with `maxContains: 0` that is ignored is warned of once, as `contains is ignored: Dart has no type for the items it does not admit`: some were warned of twice, as a `contains` and a `maxContains`.
 - The class a multipart body with bytes is, where that is one of several `oneOf` or `anyOf` members left, is documented by the body's schema.
 - The class of the objects of a schema without `type` that has `not: { const: true }`, or `false`, has no doc comment, as those of other schemas have none: it repeated the union's.
