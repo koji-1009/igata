@@ -92,9 +92,8 @@ final class ViewDifferences(
       }
       final object = info.object;
       if (object != null) {
-        for (final MapEntry(:key, value: property)
-            in object.properties.entries) {
-          final p = analyzer.propertyInfo(property);
+        for (final key in object.properties.keys) {
+          final p = analyzer.valueAt(object, key);
           if (keys.omits(object, key, p, View.read) ||
               keys.omits(object, key, p, View.write)) {
             direct = true;

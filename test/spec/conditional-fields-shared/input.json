@@ -1,0 +1,102 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/receipts": {
+      "post": {
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Receipt" } } } },
+        "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Receipt" } } } } }
+      }
+    },
+    "/invoices": {
+      "post": {
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Invoice" } } } },
+        "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Invoice" } } } } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Order": {
+        "type": "object",
+        "properties": {
+          "country": { "type": "string" },
+          "address": { "type": "object", "properties": { "city": { "type": "string" } } },
+          "place": { "$ref": "#/components/schemas/Place" }
+        },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": {
+          "properties": {
+            "address": { "properties": { "zip": { "minLength": 5 } } },
+            "place": { "properties": { "zip": { "minLength": 5 } } }
+          }
+        }
+      },
+      "Place": { "type": "object", "properties": { "city": { "type": "string" } } },
+      "Paid": {
+        "description": "What is inherited has the classes of Order.",
+        "allOf": [{ "$ref": "#/components/schemas/Order" }],
+        "properties": { "paid": { "type": "boolean" } }
+      },
+      "Receipt": {
+        "description": "The address is the same in both views.",
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "readOnly": true },
+          "country": { "type": "string" },
+          "address": { "type": "object", "properties": { "city": { "type": "string" } } }
+        },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "address": { "properties": { "zip": { "minLength": 5 } } } } }
+      },
+      "Invoice": {
+        "description": "The address differs.",
+        "type": "object",
+        "properties": {
+          "country": { "type": "string" },
+          "address": {
+            "type": "object",
+            "properties": { "id": { "type": "string", "readOnly": true }, "city": { "type": "string" } }
+          }
+        },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "address": { "properties": { "zip": { "minLength": 5 } } } } }
+      },
+      "Category": {
+        "description": "Each level declares the fields of the next.",
+        "type": "object",
+        "properties": { "kind": { "type": "string" }, "child": { "$ref": "#/components/schemas/Category" } },
+        "if": { "properties": { "kind": { "const": "leaf" } } },
+        "then": { "properties": { "child": { "$ref": "#/components/schemas/Leaf" } } }
+      },
+      "Leaf": {
+        "type": "object",
+        "properties": { "more": { "type": "string" }, "child": { "$ref": "#/components/schemas/Category" } }
+      },
+      "Parcel": {
+        "description": "Both ends are one schema that declares the fields of one other.",
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string" },
+          "from": { "$ref": "#/components/schemas/Place" },
+          "to": { "$ref": "#/components/schemas/Place" }
+        },
+        "if": { "properties": { "kind": { "const": "abroad" } } },
+        "then": {
+          "properties": {
+            "from": { "$ref": "#/components/schemas/Abroad" },
+            "to": { "$ref": "#/components/schemas/Abroad" }
+          }
+        }
+      },
+      "Abroad": { "type": "object", "properties": { "country": { "type": "string" } } },
+      "Closed": {
+        "description": "Closed to its keys, not to those of its place.",
+        "type": "object",
+        "properties": { "country": { "type": "string" }, "place": { "$ref": "#/components/schemas/Place" } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "place": { "properties": { "zip": { "minLength": 5 } } } } },
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}

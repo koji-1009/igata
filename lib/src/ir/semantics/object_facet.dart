@@ -134,15 +134,6 @@ final class ObjectFacet({
     for (final s in conditional) ...s.keys.keys,
   };
 
-  /// Those of [schemas] that [conditional] does not have and that declare a
-  /// key no property does.
-  List<ConditionalKeys> adding(List<ConditionalKeys> schemas) => [
-    for (final s in schemas)
-      if (!conditional.any((t) => t.at.key == s.at.key) &&
-          !s.keys.keys.every(properties.containsKey))
-        s,
-  ];
-
   /// This facet, with the [keys] no object has.
   ObjectFacet forbidding(Set<String> keys) => keyed(forbidden: keys);
 
@@ -263,6 +254,7 @@ final class ObjectFacet({
       maxProperties: maxProperties,
       maxPropertiesAt: maxPropertiesAt,
       names: names,
+      conditional: conditional,
     );
   }
 
@@ -355,7 +347,8 @@ final class ObjectFacet({
           [items[i], ...rest],
   ];
 
-  /// This facet closed to the keys in [allowed].
+  /// This facet closed to the keys in [allowed]; its [conditional] still say
+  /// what the values of those hold.
   ObjectFacet closedTo(Set<String> allowed) => ObjectFacet(
     properties: properties,
     required: required,
@@ -373,6 +366,7 @@ final class ObjectFacet({
     maxProperties: maxProperties,
     maxPropertiesAt: maxPropertiesAt,
     names: names,
+    conditional: conditional,
   );
 
   /// Whether the schema says anything of objects beyond their kind, but for

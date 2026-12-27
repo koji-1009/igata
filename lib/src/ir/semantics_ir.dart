@@ -114,8 +114,12 @@ final class const Meets(
 
   /// The same for those met in one order alone, which is that of the fields,
   /// the members and the references they have.
-  final String inOrder,
-);
+  final String inOrder, {
+
+  /// The one schema this is, but for the keys that schemas not read declare
+  /// inside it (`Analyzer.valueAt`).
+  final Info? declaring,
+});
 
 /// The normalized reading of a schema.
 final class Info({

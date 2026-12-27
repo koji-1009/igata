@@ -1,0 +1,109 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Order": {
+        "description": "Only then declares the zip of the address, at any depth: a field of its class.",
+        "type": "object",
+        "properties": {
+          "country": { "type": "string" },
+          "address": {
+            "type": "object",
+            "properties": {
+              "city": { "type": "string" },
+              "geo": { "type": "object", "properties": { "lat": { "type": "number" } } }
+            }
+          }
+        },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": {
+          "properties": {
+            "address": {
+              "properties": {
+                "zip": { "description": "Five digits.", "minLength": 5 },
+                "geo": { "properties": { "lng": { "minimum": 0 } } }
+              }
+            }
+          }
+        }
+      },
+      "Place": {
+        "type": "object",
+        "properties": { "city": { "type": "string" } }
+      },
+      "OfRef": {
+        "description": "The property is a reference: a class of its own, with the field.",
+        "type": "object",
+        "properties": { "country": { "type": "string" }, "place": { "$ref": "#/components/schemas/Place" } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "place": { "properties": { "zip": { "minLength": 5 } } } } }
+      },
+      "Contact": {
+        "description": "Its inline members are its own.",
+        "oneOf": [
+          { "type": "object", "title": "Mail", "properties": { "mail": { "type": "string" } }, "required": ["mail"] },
+          { "type": "object", "title": "Phone", "properties": { "phone": { "type": "string" } }, "required": ["phone"] }
+        ]
+      },
+      "OfUnion": {
+        "description": "Each class of a union has the field.",
+        "type": "object",
+        "properties": { "country": { "type": "string" }, "contact": { "$ref": "#/components/schemas/Contact" } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "contact": { "properties": { "zip": { "minLength": 5 } } } } }
+      },
+      "SameOfRef": {
+        "description": "A field its target has adds nothing.",
+        "$ref": "#/components/schemas/OfRef",
+        "if": { "properties": { "country": { "const": "CA" } } },
+        "then": { "properties": { "place": { "properties": { "zip": { "minLength": 6 } } } } }
+      },
+      "Known": {
+        "description": "Keys the property's schema has add nothing.",
+        "type": "object",
+        "properties": { "country": { "type": "string" }, "place": { "$ref": "#/components/schemas/Place" } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "place": { "required": ["city"] } } }
+      },
+      "Trip": {
+        "type": "object",
+        "properties": { "country": { "type": "string" }, "place": { "$ref": "#/components/schemas/Place" } }
+      },
+      "BesideRef": {
+        "description": "Beside a reference whose property's class drops the key.",
+        "$ref": "#/components/schemas/Trip",
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "place": { "properties": { "zip": { "minLength": 5 } } } } }
+      },
+      "KnownBesideRef": {
+        "description": "Beside one whose property's class has it.",
+        "$ref": "#/components/schemas/Trip",
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "place": { "properties": { "city": { "minLength": 5 } } } } }
+      },
+      "Closed": {
+        "description": "A closed class, whose place is open.",
+        "type": "object",
+        "properties": { "country": { "type": "string" }, "place": { "$ref": "#/components/schemas/Place" } },
+        "propertyNames": { "enum": ["country", "place"] },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "place": { "properties": { "zip": { "minLength": 5 } } } } }
+      },
+      "Held": {
+        "description": "A map holds the key.",
+        "type": "object",
+        "properties": { "country": { "type": "string" }, "labels": { "type": "object", "additionalProperties": { "type": "string" } } },
+        "if": { "properties": { "country": { "const": "US" } } },
+        "then": { "properties": { "labels": { "properties": { "zip": { "minLength": 5 } } } } }
+      },
+      "Tree": {
+        "description": "A schema that reaches itself.",
+        "type": "object",
+        "properties": { "kind": { "type": "string" }, "child": { "$ref": "#/components/schemas/Tree" } },
+        "if": { "properties": { "kind": { "const": "leaf" } } },
+        "then": { "properties": { "child": { "$ref": "#/components/schemas/Tree" } } }
+      }
+    }
+  }
+}

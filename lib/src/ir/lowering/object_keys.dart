@@ -136,6 +136,7 @@ final class ObjectKeys(
         minPropertiesAt: object.minPropertiesAt,
         maxProperties: object.maxProperties,
         maxPropertiesAt: object.maxPropertiesAt,
+        conditional: object.conditional,
       ),
       listed: [
         for (final k in only)

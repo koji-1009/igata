@@ -108,6 +108,10 @@ final class Analyzer(
   /// The pairs [_adds] is comparing.
   final Set<String> _comparing = {};
 
+  /// The pairs the outermost [_addsInside] under way has compared, or is
+  /// comparing.
+  Set<String>? _compared;
+
   /// What [_meetNowhere] is meeting.
   final Set<String> _meeting = {};
 
@@ -766,7 +770,7 @@ final class Analyzer(
   /// or [_valueAt]): `null` where it cannot be read yet, as it reaches that
   /// schema (`next` of `Node: { properties: { next: { $ref: Node } } }`), or
   /// meets an error, which is reported where it is read again.
-  Info? _readNow(Info Function() read) {
+  T? _readNow<T extends Object>(T Function() read) {
     try {
       return read();
     } on GenerateError {
@@ -1451,9 +1455,131 @@ final class Analyzer(
       () => [for (final p in parts) (at: p, keys: _declaredIn(analyze(p)))],
     );
     return _conditionally(info, (o) {
-      final added = o.adding(declared);
+      final added = _adding(o, declared);
       return added.isEmpty ? o.conditional : [...o.conditional, ...added];
     });
+  }
+
+  /// Those of [schemas] that [object] does not have and that declare a key
+  /// no property of it does, or one inside the value of its property
+  /// ([_insideOf]); where [dropped], a key that a class of it drops, as a map
+  /// and a class with the other keys do not.
+  List<ConditionalKeys> _adding(
+    ObjectFacet object,
+    List<ConditionalKeys> schemas, {
+    bool dropped = false,
+  }) {
+    final others =
+        !dropped ||
+        !object.saysOthers &&
+            (object.properties.isNotEmpty || object.required.isNotEmpty);
+    return [
+      for (final s in schemas)
+        if (!object.conditional.any((t) => t.at.key == s.at.key) &&
+            s.keys.entries.any(
+              (e) => object.properties.containsKey(e.key)
+                  ? _addsInside(object, e.key, e.value, dropped: dropped)
+                  : others,
+            ))
+          s,
+    ];
+  }
+
+  /// Whether what [facets] say of the property [key] of [object] declares a
+  /// key its value does not ([_adding]). One that cannot be read yet
+  /// ([_readNow]) may.
+  bool _addsInside(
+    ObjectFacet object,
+    String key,
+    List<PropertyFacet> facets, {
+    required bool dropped,
+  }) {
+    // What is read here compares apart.
+    final outer = _compared;
+    _compared = null;
+    final inside = _readNow(() => _insideOf(facets));
+    final value = _readNow(() => propertyInfo(object.properties[key]!));
+    _compared = outer;
+    if (inside == null || value == null) return true;
+    if (inside.isEmpty) return false;
+    // Compared again inside itself (recursive schemas), it adds nothing the
+    // comparison under way does not find; nor beside it, as one that adds a
+    // key ends the whole comparison.
+    final pair = '${_declaringKey(inside)} → ${identity(value)}';
+    final compared = _compared ??= {};
+    if (!compared.add(pair) || !_comparing.add(pair)) {
+      _compared = outer;
+      return false;
+    }
+    bool adds(Info info) => switch (info.union) {
+      final union? => union.variants.any((v) => adds(v.info)),
+      _ =>
+        info.effectiveKinds & Kind.object != 0 &&
+            _adding(
+              info.object ?? ObjectFacet(),
+              inside,
+              dropped: dropped,
+            ).isNotEmpty,
+    };
+    try {
+      return adds(value);
+    } finally {
+      _comparing.remove(pair);
+      _compared = outer;
+    }
+  }
+
+  /// The keys that [facets], what schemas not read say of one property,
+  /// declare inside its value, by where each is: once, though a recursive
+  /// schema reaches it again at each level.
+  List<ConditionalKeys> _insideOf(Iterable<PropertyFacet> facets) {
+    final inside = <String, ConditionalKeys>{};
+    for (final f in facets) {
+      final info = propertyInfo(f);
+      final keys = _declaredIn(info);
+      if (keys.isEmpty) continue;
+      // A `$ref` declares what its schema does, wherever it is.
+      final at = info.alias ?? _facetNode(f);
+      final known = inside[cacheKey(at)] ??= (at: at, keys: {});
+      keys.forEach((key, facets) {
+        final all = known.keys[key] ??= [];
+        all.addAll(facets.where((f) => !all.contains(f)));
+      });
+    }
+    return [...inside.values];
+  }
+
+  /// What [schemas] are known by, in whatever order they are.
+  String _declaringKey(Iterable<ConditionalKeys> schemas) =>
+      ([for (final s in schemas) cacheKey(s.at)]..sort()).join(' & ');
+
+  /// The value of the property [key] of [object] ([propertyInfo]), with the
+  /// keys that its schemas not read ([ObjectFacet.conditional]) declare
+  /// inside it, where its class would drop them.
+  Info valueAt(ObjectFacet object, String key) {
+    final value = propertyInfo(object.properties[key]!);
+    final inside = speculate(
+      () => _insideOf([for (final s in object.conditional) ...?s.keys[key]]),
+    );
+    if (inside.isEmpty) return value;
+    // Those that add a key to an object of the value.
+    final adding = <String, ConditionalKeys>{};
+    final declared = _conditionally(value, (o) {
+      final added = _adding(o, inside, dropped: true);
+      for (final s in added) {
+        adding[cacheKey(s.at)] = s;
+      }
+      return added.isEmpty ? o.conditional : [...o.conditional, ...added];
+    });
+    if (identical(declared, value)) return value;
+    final by = _declaringKey(adding.values);
+    return declared.copyWith(
+      meets: Meets(
+        '${identity(value)} declaring $by',
+        '${identity(value, inOrder: true)} declaring $by',
+        declaring: value,
+      ),
+    );
   }
 
   /// [info] without the schemas at [parts] among those it declares keys of
@@ -3170,11 +3296,7 @@ final class Analyzer(
       return true;
     }
     // Keys schemas not read declare, that a class of the target drops.
-    if (!to.saysOthers &&
-        (to.properties.isNotEmpty || to.required.isNotEmpty) &&
-        to.adding(bo.conditional).isNotEmpty) {
-      return true;
-    }
+    if (_adding(to, bo.conditional, dropped: true).isNotEmpty) return true;
     // An unevaluatedProperties types the keys the target does not evaluate,
     // where it does not evaluate every key: `false` closes the class.
     final bu = bo.unevaluated;
