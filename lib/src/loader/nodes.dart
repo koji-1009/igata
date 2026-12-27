@@ -58,8 +58,8 @@ typedef Resource = (String file, Uri uri);
 
 /// The dynamic scope a schema is read in, as far as a `$dynamicRef` can tell:
 /// the outermost resource that has a `$dynamicAnchor` of each name, sorted by
-/// name. A name the document's own resource has, or one resource alone, is
-/// left out: a `$dynamicRef` reaches the same schema whatever the scope is.
+/// name. A name the document's own resource has is left out: a `$dynamicRef`
+/// reaches that one whatever the scope is.
 typedef DynamicScope = List<(String name, Resource resource)>;
 
 /// A value of the document at a location.

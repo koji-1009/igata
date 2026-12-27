@@ -1,0 +1,40 @@
+{
+  "openapi": "3.2.0",
+  "$self": "https://example.com/api",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Holder": {
+        "$id": "https://example.com/holder",
+        "description": "Reaches Two through One, whose value it is read with: from Two, whose value is outermost there, it is another type.",
+        "type": "object",
+        "properties": { "one": { "$ref": "one" } }
+      },
+      "One": {
+        "$id": "https://example.com/one",
+        "$defs": { "v": { "$dynamicAnchor": "value", "type": "string" } },
+        "type": "object",
+        "properties": { "two": { "$ref": "two" } }
+      },
+      "Two": {
+        "$id": "https://example.com/two",
+        "$defs": { "v": { "$dynamicAnchor": "value", "type": "integer" } },
+        "type": "object",
+        "properties": { "v": { "$dynamicRef": "#value" }, "holder": { "$ref": "holder" } }
+      },
+      "Named": {
+        "$id": "https://example.com/named",
+        "description": "So it is where a JSON Pointer reaches the resource.",
+        "$defs": { "v": { "$dynamicAnchor": "size", "type": "string" } },
+        "type": "object",
+        "properties": { "base": { "$ref": "base" } }
+      },
+      "Base": {
+        "$id": "https://example.com/base",
+        "$defs": { "v": { "$dynamicAnchor": "size", "type": "integer" } },
+        "type": "object",
+        "properties": { "v": { "$dynamicRef": "#size" }, "named": { "$ref": "api#/components/schemas/Named" } }
+      }
+    }
+  }
+}

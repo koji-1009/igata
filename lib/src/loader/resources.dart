@@ -63,14 +63,8 @@ final class Resources(
   /// The names of the `$dynamicAnchor`s of the resources that have some.
   final Map<Resource, Set<String>> _dynamicNames = {};
 
-  /// The resources that have a `$dynamicAnchor` of each name.
-  final Map<String, Set<Resource>> _dynamicOwners = {};
-
   /// Whether a `$dynamicRef` is in the files read.
   bool _dynamicRefs = false;
-
-  /// Whether there are `$dynamicAnchor`s.
-  bool get hasDynamicAnchors => _dynamicAnchors.isNotEmpty;
 
   /// Whether there are `$dynamicAnchor`s and `$dynamicRef`s.
   bool get readsScope => _dynamicAnchors.isNotEmpty && _dynamicRefs;
@@ -88,9 +82,6 @@ final class Resources(
   /// The names of the `$dynamicAnchor`s of [resource].
   Set<String> dynamicNamesOf(Resource resource) =>
       _dynamicNames[resource] ?? const {};
-
-  /// Whether several resources have a `$dynamicAnchor` named [name].
-  bool isShared(String name) => _dynamicOwners[name]!.length > 1;
 
   /// The resource the schema at [node] is, by its `$id` (3.1, 3.2): resolved
   /// against the schemas around it.
@@ -125,7 +116,6 @@ final class Resources(
       if (dynamic is String) {
         _dynamicAnchors.putIfAbsent((file.id, '$here#$dynamic'), node);
         (_dynamicNames[(file.id, here)] ??= {}).add(dynamic);
-        (_dynamicOwners[dynamic] ??= {}).add((file.id, here));
       }
       if (value.containsKey(r'$dynamicRef')) _dynamicRefs = true;
       return here;

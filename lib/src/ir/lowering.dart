@@ -1225,7 +1225,10 @@ final class Lowering {
     final node = origin.node;
     _views.see(node);
     final v = view == View.write && differs(node) ? View.write : View.read;
-    final cached = declaring ?? analyzer.cacheKey(_document.enter(node));
+    final here = _document.enter(node);
+    final cached =
+        declaring ??
+        (_document.rescoped(here) ? analyzer.cacheKey(here) : here.key);
     final key = '$cached|${v.name}';
     if (!_apart && !_slots.containsKey(key)) {
       _lowerOwner(node, v);

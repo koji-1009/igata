@@ -1,0 +1,19 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Tree": {
+        "$id": "https://example.com/tree",
+        "$dynamicAnchor": "node",
+        "description": "A schema with a $dynamicRef is one type inline and by a $ref to it, also where another resource has a $dynamicAnchor of that name.",
+        "type": "object",
+        "properties": {
+          "pair": { "type": "object", "properties": { "of": { "$dynamicRef": "#node" } } },
+          "other": { "$ref": "#/properties/pair" }
+        }
+      },
+      "Size": { "$id": "https://example.com/size", "$dynamicAnchor": "node", "type": "string" }
+    }
+  }
+}
