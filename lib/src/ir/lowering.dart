@@ -257,6 +257,19 @@ final class Lowering {
   /// Whether [node] is named.
   bool isNamed(Node node) => _names.containsKey(node.key);
 
+  /// The types, once all is lowered, of the schemas lowered by themselves
+  /// (named, in another file, or that a JSON Pointer reaches) that the one at
+  /// [node], which types nothing, is, refers to or holds: in [view] where
+  /// they differ by it.
+  List<DartType> typesIn(Node node, View view) {
+    _Slot? slot(Node n) =>
+        _slots['${n.key}|${view.name}'] ?? _slots['${n.key}|${View.read.name}'];
+    return [
+      for (final n in analyzer.declaredIn(node, (n) => slot(n) != null))
+        ?slot(n)!.type,
+    ];
+  }
+
   /// The [decls] that the named schemas' declarations and the types [used]
   /// reach, in order, once all is lowered: one made for a schema whose type
   /// was then left out (a tuple's item, where the list is `List<Object?>`; a
@@ -1878,13 +1891,11 @@ final class Lowering {
       // A class, tuple's class, enum or union implements the union itself,
       // once.
       final implementing = switch (type) {
-        RefType(nullable: false, decl: ClassDecl(:final unions)) ||
-        RefType(nullable: false, decl: TupleDecl(:final unions)) ||
-        RefType(nullable: false, decl: EnumDecl(:final unions)) ||
-        RefType(
-          nullable: false,
-          decl: UnionDecl(:final unions),
-        ) when !unions.contains(decl) && type.decl != decl => unions,
+        RefType(nullable: false, decl: final d) when d != decl =>
+          switch (unionsOf(d)) {
+            final unions? when !unions.contains(decl) => unions,
+            _ => null,
+          },
         _ => null,
       };
       final direct = implementing != null;

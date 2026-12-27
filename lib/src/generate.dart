@@ -269,7 +269,13 @@ ApiModel buildModel(
   // All are named and warned of first, so that neither differs where only those
   // the operations reach are declared.
   final all = lowering.reached(used);
-  final decls = options.onlyUsed ? declsReached(const [], used, all) : all;
+  final decls = options.onlyUsed
+      ? declsReached(const [], [
+          ...used,
+          for (final (schema, view) in reader.untyped)
+            ...lowering.typesIn(schema, view),
+        ], all)
+      : all;
   diagnostics.order(document.placeOf);
   return ApiModel(
     decls,

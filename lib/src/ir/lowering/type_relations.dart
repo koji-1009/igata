@@ -7,32 +7,39 @@ import '../nominal_ir.dart';
 import '../semantics_ir.dart';
 
 /// The declarations of [decls] that [roots] and the types [used] reach, in
-/// the order of [decls].
+/// the order of [decls]: each a variant of those of its unions that are
+/// reached too.
 List<Decl> declsReached(
   Iterable<Decl> roots,
   Iterable<DartType> used,
   List<Decl> decls,
 ) {
-  final reached = Set<Decl>.identity()
-    ..addAll(_reached(roots, used, implemented: true));
+  final reached = Set<Decl>.identity()..addAll(_reached(roots, used));
+  for (final d in reached) {
+    unionsOf(d)?.retainWhere(reached.contains);
+  }
   return [
     for (final d in decls)
       if (reached.contains(d)) d,
   ];
 }
 
+/// The unions [decl] is a variant of, where it can be one itself.
+List<UnionDecl>? unionsOf(Decl? decl) => switch (decl) {
+  ClassDecl(:final unions) ||
+  TupleDecl(:final unions) ||
+  EnumDecl(:final unions) ||
+  UnionDecl(:final unions) => unions,
+  AliasDecl() || HolderDecl() || null => null,
+};
+
 /// Whether a value of [type] may hold one of [union], or be one.
 bool holds(DartType type, UnionDecl union) =>
-    _reached(const [], [type], implemented: false).contains(union);
+    _reached(const [], [type]).contains(union);
 
 /// The declarations [roots] and the types [used] reach, as they are found:
-/// what their values hold and, where [implemented], the unions they are
-/// variants of.
-Iterable<Decl> _reached(
-  Iterable<Decl> roots,
-  Iterable<DartType> used, {
-  required bool implemented,
-}) sync* {
+/// what their values hold.
+Iterable<Decl> _reached(Iterable<Decl> roots, Iterable<DartType> used) sync* {
   final seen = Set<Decl>.identity();
   final queue = [...roots];
   void visit(DartType type) {
@@ -61,13 +68,10 @@ Iterable<Decl> _reached(
           visit(f.type);
         }
         if (decl.additional case final additional?) visit(additional);
-        // The unions it is a variant of are what it implements.
-        if (implemented) queue.addAll(decl.unions);
       case UnionDecl():
         for (final v in decl.variants) {
           visit(v.type);
         }
-        if (implemented) queue.addAll(decl.unions);
       case AliasDecl():
         visit(decl.target);
       case HolderDecl():
@@ -75,7 +79,7 @@ Iterable<Decl> _reached(
       case TupleDecl():
         decl.items.forEach(visit);
       case EnumDecl():
-        if (implemented) queue.addAll(decl.unions);
+        break;
     }
   }
 }

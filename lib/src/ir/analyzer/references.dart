@@ -71,48 +71,67 @@ final class References(
       final key = here.key;
       if (_checked.contains(key) || !seen.add(key)) continue;
       read.add(here);
-      final m = here.map;
-      if (m == null) continue;
-      final found = <Node>[];
-      final ref = m[r'$ref'];
-      if (ref is String) found.add(document.resolve(here, ref));
-      // 3.0: everything next to $ref is ignored.
-      if (_version.isJsonSchema || ref == null) {
-        final dynamicRef = m[r'$dynamicRef'];
-        if (_version.isJsonSchema && dynamicRef is String) {
-          found.add(document.resolve(here, dynamicRef));
-        }
-        final applicators = _version.isJsonSchema
-            ? _applicators31
-            : _applicators30;
-        for (final MapEntry(key: keyword, value: byName)
-            in applicators.entries) {
-          final value = m[keyword];
-          if (value is! Map<String, Object?> && value is! List<Object?>) {
-            continue;
-          }
-          if ((keyword == 'then' || keyword == 'else') &&
-              !m.containsKey('if')) {
-            continue;
-          }
-          final holder = here.child(keyword);
-          if (byName && value is Map<String, Object?>) {
-            for (final name in value.keys) {
-              found.add(holder.child(name));
-            }
-          } else if (value is List<Object?>) {
-            for (var i = 0; i < value.length; i++) {
-              found.add(holder.child('$i'));
-            }
-          } else if (!byName && value is Map<String, Object?>) {
-            found.add(holder);
-          }
-        }
-      }
       // In the order they are in.
-      pending.addAll(found.reversed);
+      pending.addAll(_from(here).reversed);
     }
     return read;
+  }
+
+  /// The schemas the one at [here] refers to and its keywords hold, as
+  /// [_checkReferences] reads them.
+  List<Node> _from(Node here) {
+    final m = here.map;
+    if (m == null) return const [];
+    final found = <Node>[];
+    final ref = m[r'$ref'];
+    if (ref is String) found.add(document.resolve(here, ref));
+    // 3.0: everything next to $ref is ignored.
+    if (!_version.isJsonSchema && ref != null) return found;
+    final dynamicRef = m[r'$dynamicRef'];
+    if (_version.isJsonSchema && dynamicRef is String) {
+      found.add(document.resolve(here, dynamicRef));
+    }
+    final applicators = _version.isJsonSchema ? _applicators31 : _applicators30;
+    for (final MapEntry(key: keyword, value: byName) in applicators.entries) {
+      final value = m[keyword];
+      if (value is! Map<String, Object?> && value is! List<Object?>) {
+        continue;
+      }
+      if ((keyword == 'then' || keyword == 'else') && !m.containsKey('if')) {
+        continue;
+      }
+      final holder = here.child(keyword);
+      if (byName && value is Map<String, Object?>) {
+        for (final name in value.keys) {
+          found.add(holder.child(name));
+        }
+      } else if (value is List<Object?>) {
+        for (var i = 0; i < value.length; i++) {
+          found.add(holder.child('$i'));
+        }
+      } else if (!byName && value is Map<String, Object?>) {
+        found.add(holder);
+      }
+    }
+    return found;
+  }
+
+  /// The schemas that are [declared] which the one at [node] is, refers to
+  /// or holds, but not what those reach, which their types tell.
+  List<Node> declaredIn(Node node, bool Function(Node node) declared) {
+    final pending = [node];
+    final seen = <String>{};
+    final found = <Node>[];
+    while (pending.isNotEmpty) {
+      final here = document.enter(pending.removeLast());
+      if (!seen.add(here.key)) continue;
+      if (declared(here)) {
+        found.add(here);
+      } else {
+        pending.addAll(_from(here));
+      }
+    }
+    return found;
   }
 
   /// Throws [GenerateError] where the schema at [node] reaches itself

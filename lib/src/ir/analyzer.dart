@@ -199,6 +199,12 @@ final class Analyzer(
     }
   }
 
+  /// The schemas that are [declared] which the one at [node] is, refers to
+  /// or holds ([References.declaredIn]). Reads none of them, so that nothing
+  /// is warned of.
+  List<Node> declaredIn(Node node, bool Function(Node node) declared) =>
+      _references.declaredIn(node, declared);
+
   /// Where a schema is read: the schemas being read, which it cannot read, and
   /// what is being compared and met. What was read before it can matter too,
   /// where schemas refer to each other; that is not told apart.

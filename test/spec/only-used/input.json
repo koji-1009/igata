@@ -34,6 +34,30 @@
         },
         "responses": { "204": { "description": "Saved" } }
       }
+    },
+    "/chat": {
+      "get": {
+        "operationId": "watchChat",
+        "parameters": [
+          { "name": "filter", "in": "query", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Filter" } } } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chunks, and the end",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "anyOf": [
+                    { "$ref": "#/components/schemas/Chunk" },
+                    { "type": "array", "items": { "$ref": "#/components/schemas/Chunk" } },
+                    { "const": "[DONE]" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -80,6 +104,24 @@
         "description": "Not used, and warned of.",
         "type": "string",
         "not": { "const": "" }
+      },
+      "Chunk": {
+        "description": "What the data of an event is decoded with.",
+        "type": "object",
+        "properties": { "delta": { "$ref": "#/components/schemas/Delta" } }
+      },
+      "Delta": {
+        "description": "Used in Chunk alone.",
+        "type": "object",
+        "properties": { "text": { "type": "string" } }
+      },
+      "Filter": {
+        "description": "What the text of a parameter is encoded with.",
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "readOnly": true },
+          "room": { "type": "string" }
+        }
       }
     }
   }
