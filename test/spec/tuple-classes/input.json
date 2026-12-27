@@ -18,10 +18,14 @@
       "Pair": { "description": "A tuple is a class of its items, whatever the serializer.", "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
       "Holder": {
         "type": "object",
-        "required": ["pair"],
+        "required": ["pair", "first"],
         "properties": {
           "pair": { "type": "array", "prefixItems": [{ "type": "array", "items": { "type": "string" } }, { "type": "object", "properties": { "k": { "type": "string" } } }], "items": false, "minItems": 2 },
-          "pairs": { "type": "array", "items": { "$ref": "#/components/schemas/Pair" } }
+          "pairs": { "type": "array", "items": { "$ref": "#/components/schemas/Pair" } },
+          "first": { "$ref": "#/components/schemas/Pair" },
+          "last": { "$ref": "#/components/schemas/Pair" },
+          "byKey": { "type": "object", "additionalProperties": { "type": "array", "items": { "$ref": "#/components/schemas/Pair" } } },
+          "orNull": { "type": ["array", "null"], "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 }
         }
       },
       "Marked": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "null" }], "items": false, "minItems": 2 },
@@ -31,7 +35,8 @@
           { "type": "string" },
           { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 }
         ]
-      }
+      },
+      "PairOrText": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Pair" }] }
     }
   }
 }

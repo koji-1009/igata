@@ -12,6 +12,7 @@
       },
       "Choice": { "type": ["string", "null"], "enum": ["a", "b", null] },
       "NotNull": { "type": ["string"] },
+      "IntOrNum": { "description": "An integer is a number: of both, num.", "type": ["integer", "number"] },
       "Legacy": { "description": "3.1 has no nullable keyword: it constrains nothing.", "type": "string", "nullable": true }
     }
   }

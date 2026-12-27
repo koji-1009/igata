@@ -1,0 +1,43 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Bounded": { "description": "A list does not say which items match contains: it is ignored, with a warning.", "type": "array", "items": { "type": ["string", "number"] }, "maxItems": 2, "contains": { "type": "string" } },
+      "Open": { "description": "So without maxItems.", "type": "array", "items": { "type": "string" }, "contains": { "const": "x" } },
+      "AtMostTwo": { "description": "So is a maxContains.", "type": "array", "contains": { "type": "string" }, "maxContains": 2 },
+      "AskedNone": { "description": "minContains 0 asks for no item.", "type": "array", "items": { "type": "string" }, "contains": { "const": "x" }, "minContains": 0 },
+      "OnePlace": { "description": "Where contains can match only one place, that place is of its type and the length is fixed: a tuple's class.", "type": "array", "prefixItems": [{ "type": "number" }, { "type": ["string", "number"] }], "items": false, "contains": { "type": "string" } },
+      "OneOfTwo": {
+        "description": "So where maxItems leaves one such place.",
+        "type": "array",
+        "prefixItems": [{ "type": "integer" }, { "type": "string" }, { "type": "string" }],
+        "items": false,
+        "maxItems": 2,
+        "contains": { "type": "string" }
+      },
+      "NoPlace": { "description": "Where it can match none, no array is admitted.", "type": "array", "prefixItems": [{ "type": "integer" }], "items": false, "contains": { "type": "string" } },
+      "EmptyTuple": { "type": "array", "items": false, "contains": { "type": "string" } },
+      "TooShort": { "description": "An item is more than maxItems 0 admits.", "type": "array", "contains": {}, "maxItems": 0 },
+      "TooMany": { "description": "minContains above maxContains admits no array.", "type": "array", "contains": { "type": "string" }, "minContains": 3, "maxContains": 2 },
+      "NoneAsked": { "description": "So does maxContains 0 beside the minContains of 1 that contains has alone.", "type": "array", "items": { "type": "string" }, "contains": { "const": "x" }, "maxContains": 0 },
+      "EveryItem": { "description": "Every item matches contains: maxContains bounds the length.", "type": "array", "items": { "type": "string" }, "contains": {}, "maxContains": 2 },
+      "Single": { "description": "The one item maxItems admits is of its type.", "type": "array", "maxItems": 1, "contains": { "type": "string" } },
+      "InMember": {
+        "description": "So where an allOf member has the maxItems: the array is [\"a\"].",
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "a" },
+        "allOf": [{ "maxItems": 1 }]
+      },
+      "InTarget": {
+        "description": "Or the schema a $ref reaches.",
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "a" },
+        "$ref": "#/components/schemas/One"
+      },
+      "One": { "type": "array", "maxItems": 1 }
+    }
+  }
+}

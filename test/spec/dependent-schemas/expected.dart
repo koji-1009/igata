@@ -30,6 +30,23 @@ class TypedObject2 implements Typed {
   required String billing;
 }
 
+/// A title of the key's schema names the class with the key.
+sealed class Titled { // anyOf
+  TitledObject1,
+  TitledNumbered,
+}
+
+class TitledObject1 implements Titled {
+  IgataOmittable<Object?> expiry;
+  absent 'number';
+}
+
+/// Numbered
+class TitledNumbered implements Titled {
+  String? number;
+  required String expiry;
+}
+
 /// A schema no object with the key matches leaves the key out.
 class Closed {
   Map<String, Object?> additionalProperties;

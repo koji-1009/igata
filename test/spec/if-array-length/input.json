@@ -1,0 +1,11 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Either": { "description": "An if on the length whose parts are lists of different items is ignored, with a warning.", "type": "array", "if": { "maxItems": 5 }, "then": { "items": { "type": "string" } }, "else": { "items": { "type": "number" } } },
+      "ThenAlone": { "description": "So without else, where the arrays if leaves out are any list.", "type": "array", "if": { "maxItems": 5 }, "then": { "items": { "type": "string" } } },
+      "Referred": { "description": "So is one that reaches its maxItems by a reference.", "type": "array", "$defs": { "short": { "maxItems": 5 } }, "if": { "$ref": "#/components/schemas/Referred/$defs/short" }, "then": { "items": { "type": "string" } }, "else": { "items": { "type": "number" } } }
+    }
+  }
+}

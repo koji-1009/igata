@@ -85,6 +85,39 @@
         "type": "object",
         "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
         "not": { "anyOf": [{ "$ref": "#/components/schemas/HasA" }, { "required": ["b"] }] }
+      },
+      "Named": { "type": "object", "required": ["kind"], "properties": { "kind": { "const": true } } },
+      "NamedA": { "description": "A.", "allOf": [{ "$ref": "#/components/schemas/Named" }] },
+      "NamedB": { "description": "B.", "allOf": [{ "$ref": "#/components/schemas/Named" }] },
+      "Identified": { "type": "object", "required": ["id"] },
+      "IdentifiedA": { "description": "A.", "allOf": [{ "$ref": "#/components/schemas/Identified" }] },
+      "IdentifiedB": { "description": "B.", "allOf": [{ "$ref": "#/components/schemas/Identified" }] },
+      "NotIdentified": {
+        "description": "allOf members that reach one schema leave what it does.",
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+        "not": { "allOf": [{ "$ref": "#/components/schemas/IdentifiedA" }, { "$ref": "#/components/schemas/IdentifiedB" }] }
+      },
+      "NotNamed": {
+        "description": "So by the values of a key.",
+        "type": "object",
+        "properties": { "kind": { "type": "boolean" } },
+        "not": { "allOf": [{ "$ref": "#/components/schemas/NamedA" }, { "$ref": "#/components/schemas/NamedB" }] }
+      },
+      "Placed": { "type": "object", "required": ["at"], "properties": { "at": { "type": "object", "required": ["id"] } } },
+      "PlacedA": { "description": "A.", "allOf": [{ "$ref": "#/components/schemas/Placed" }] },
+      "PlacedB": { "description": "B.", "allOf": [{ "$ref": "#/components/schemas/Placed" }] },
+      "NotPlaced": {
+        "description": "Objects without id among them.",
+        "type": "object",
+        "properties": { "at": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" } } } },
+        "not": { "allOf": [{ "$ref": "#/components/schemas/PlacedA" }, { "$ref": "#/components/schemas/PlacedB" }] }
+      },
+      "NotEither": {
+        "description": "One that leaves more leaves what the other does.",
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+        "not": { "allOf": [{ "anyOf": [{ "required": ["id"] }, { "required": ["name"] }] }, { "required": ["id"] }] }
       }
     }
   }

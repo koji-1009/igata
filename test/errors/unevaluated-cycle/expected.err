@@ -1,1 +1,0 @@
-#/components/schemas/Tree: the schema reaches itself without an object or array in between, which no Dart type says: Tree → Tree

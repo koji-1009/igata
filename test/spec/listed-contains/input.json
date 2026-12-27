@@ -15,10 +15,18 @@
         "minContains": 2,
         "maxContains": 2
       },
-      "Named": {
-        "description": "propertyNames rejects the object with the key b.",
-        "enum": [{ "a": 1 }, { "b": 1 }],
-        "propertyNames": { "maxLength": 1, "pattern": "a" }
+      "CountedAll": {
+        "description": "contains: true counts every item.",
+        "enum": [[1], [1, 2]],
+        "contains": true,
+        "minContains": 2
+      },
+      "CountedAlone": {
+        "description": "Where no other item is allowed, the item contains matches is the only one.",
+        "enum": [[1], [1, 2]],
+        "contains": { "const": 1 },
+        "maxContains": 1,
+        "unevaluatedItems": false
       },
       "Undecided": {
         "description": "A pattern Dart cannot read decides neither: contains is ignored.",
@@ -32,11 +40,6 @@
         "minContains": 2
       },
       "Lists": { "enum": [["a"], [1]] },
-      "Longer": { "type": "array", "minItems": 1, "enum": [["a"], ["a", "b"]] },
-      "NotLong": {
-        "description": "The length a not leaves is asked of the values of a $ref too.",
-        "allOf": [{ "$ref": "#/components/schemas/Longer" }, { "not": { "type": "array", "minItems": 2 } }]
-      },
       "EitherAndBoth": {
         "description": "What the schema asks beside anyOf is asked of each: no true, no array.",
         "enum": [["a", true], [1], [true]],
@@ -51,6 +54,15 @@
         "description": "One an allOf member's contains rejects.",
         "allOf": [{ "$ref": "#/components/schemas/Lists" }, { "contains": { "type": "string" } }]
       },
+      "Sizes": { "enum": [[1], [1, 2]] },
+      "TwoOrMore": {
+        "description": "The counts beside the reference leave values out, too.",
+        "allOf": [{ "$ref": "#/components/schemas/Sizes" }],
+        "contains": true,
+        "minContains": 2
+      },
+      "OneAtMost": { "allOf": [{ "$ref": "#/components/schemas/Sizes" }], "contains": {}, "maxContains": 1 },
+      "NonEmpty": { "allOf": [{ "$ref": "#/components/schemas/Sizes" }], "contains": {} },
       "Mixed": {
         "type": "array",
         "contains": { "type": "boolean" },

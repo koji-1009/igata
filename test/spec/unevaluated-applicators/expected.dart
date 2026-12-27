@@ -231,7 +231,7 @@ class BranchPatternObject2 implements BranchPattern {
 /// A member's own keyword sees only what the member evaluates, in the view it is in, not the id its parent declares; a oneOf member matches alone only where the other's property is not a string, which it does not evaluate: no value is admitted.
 typedef Account = Never;
 
-/// Without an applicator they are additionalProperties and items, which say the value is an object or an array.
+/// Without an applicator they are additionalProperties and items, each of which values of other kinds pass: oneOf leaves the lists and objects that one of them rejects.
 sealed class Alone { // oneOf
   AloneList(List<Object?>),
   AloneMap(Map<String, Object?>),

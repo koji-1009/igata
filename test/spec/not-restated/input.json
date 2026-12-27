@@ -152,6 +152,30 @@
           { "$ref": "#/components/schemas/Base" },
           { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "color": { "enum": ["red", "black"] } } }
         ]
+      },
+      "NotA": {
+        "description": "Of oneOf members that list the values, with null.",
+        "oneOf": [{ "const": "a" }, { "const": "bb" }, { "type": "null" }],
+        "not": { "type": "string", "pattern": "^a" }
+      },
+      "ColorOrObj": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/Color" },
+          { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } }
+        ]
+      },
+      "OtherKinds": {
+        "description": "Of a union with values that the not asks nothing of.",
+        "type": "object",
+        "properties": {
+          "a": { "$ref": "#/components/schemas/ColorOrObj", "not": { "type": "string", "pattern": "^r" } },
+          "b": { "$ref": "#/components/schemas/ColorOrObj" }
+        }
+      },
+      "OfThose": {
+        "description": "And stated again.",
+        "$ref": "#/components/schemas/OtherKinds",
+        "properties": { "b": { "not": { "type": "string", "pattern": "^r" } } }
       }
     }
   }

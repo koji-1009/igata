@@ -63,108 +63,18 @@ class ContentObject2 implements Content {
   absent 'a';
 }
 
-/// Both members admit every number: a not of strings asks nothing of them.
-sealed class NotOther { // oneOf, or null
-  NotOtherString(String),
-  NotOtherObject2,
-  NotOtherList(List<Object?>),
-  NotOtherBool(bool),
+/// Nor does a format, of a property either.
+sealed class Format { // oneOf
+  FormatObject1,
+  FormatObject2,
 }
 
-class NotOtherObject2 implements NotOther {
+class FormatObject1 implements Format {
   required Object? a;
+  absent 'b';
 }
 
-/// Both admit every string, which the if of an object leaves as it is.
-typedef IfMember = List<Object?>;
-
-/// And whether the if admits it or not, where then and else both admit every one.
-typedef IfLong = List<Object?>;
-
-/// Not where a not leaves some of them out.
-sealed class NotLong { // oneOf
-  NotLongString(String),
-  NotLongList(List<Object?>),
-}
-
-/// And the oneOf that one member of admits.
-typedef OneInOne = List<Object?>;
-
-/// Not one that two members of admit.
-typedef TwoInOne = String;
-
-/// Both admit every integer, as they would every number.
-sealed class Counts { // oneOf
-  CountsBool(bool),
-  CountsList(List<Object?>),
-}
-
-/// No Dart type says the numbers without the integers.
-sealed class Fractions { // oneOf
-  FractionsBool(bool),
-  FractionsString(String),
-  FractionsNum(num),
-}
-
-/// A then that says which view has a property is read.
-sealed class Note { // oneOf
-  NoteObject1,
-  NoteObject2,
-}
-
-class NoteObject1 implements Note {
-  String get kind => 'draft';
-  String? sentAt;
-}
-
-class NoteObject2 implements Note {
-  String get kind => 'sent';
-  String? sentAt;
-}
-
-/// A then that says which view has a property is read.
-sealed class NoteInput { // oneOf
-  NoteInputObject1,
-  NoteInputObject2,
-}
-
-class NoteInputObject1 implements NoteInput {
-  String get kind => 'draft';
-}
-
-class NoteInputObject2 implements NoteInput {
-  String get kind => 'sent';
-  String? sentAt;
-}
-
-/// A then that says only a format is not read.
-class Contact {
-  required ContactKind kind;
-  String? to;
-}
-
-enum ContactKind {
-  mail('mail'),
-  sms('sms'),
-}
-
-/// One that says a double is.
-sealed class Price { // oneOf
-  PriceObject1,
-  PriceObject2,
-}
-
-class PriceObject1 implements Price {
-  String get unit => 'kilo';
-  required double amount;
-}
-
-class PriceObject2 implements Price {
-  String get unit => 'each';
-  required num amount;
-}
-
-/// A keyword of strings asks nothing of the integers both members admit.
-class LongName {
-  required Object? a;
+class FormatObject2 implements Format {
+  required Object? b;
+  absent 'a';
 }

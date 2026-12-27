@@ -1,0 +1,67 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Str": { "type": "string" },
+      "Referred": {
+        "description": "unevaluatedItems false leaves past prefixItems the items that match contains: they are of its type.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "contains": { "$ref": "#/components/schemas/Str" },
+        "unevaluatedItems": false
+      },
+      "Either": {
+        "description": "So is a union, which holds the first item too.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "contains": { "anyOf": [{ "type": "string" }, { "type": "integer" }] },
+        "unevaluatedItems": false
+      },
+      "Kinds": {
+        "description": "And the kinds it names, with what its keywords say of each.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "contains": { "type": ["string", "object", "array", "number"], "properties": { "a": {} }, "items": {}, "minimum": 1 },
+        "unevaluatedItems": false
+      },
+      "FirstPlace": {
+        "description": "Where prefixItems says every item there can be, contains, which the first always matches, asks nothing.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "type": "integer" }],
+        "maxItems": 2,
+        "contains": { "type": "string" },
+        "unevaluatedItems": false
+      },
+      "ThenAlone": {
+        "description": "A then without if says nothing of an item: each matches contains, by its kind.",
+        "type": "array",
+        "prefixItems": [{ "type": "string", "then": { "minLength": 1 } }],
+        "contains": { "type": "string" },
+        "unevaluatedItems": false
+      },
+      "Constant": {
+        "description": "A string may be x or not: which items match no type says.",
+        "type": "array",
+        "prefixItems": [{ "type": "string", "minLength": 1 }, { "type": "string" }],
+        "contains": { "const": "x" },
+        "unevaluatedItems": false
+      },
+      "SevenLengths": {
+        "description": "Seven item schemas that say more than a kind are too many to read: contains is ignored, with a warning.",
+        "type": "array",
+        "prefixItems": [
+          { "type": "string", "minLength": 1 },
+          { "type": "string", "minLength": 2 },
+          { "type": "string", "minLength": 3 },
+          { "type": "string", "minLength": 4 },
+          { "type": "string", "minLength": 5 },
+          { "type": "string", "minLength": 6 },
+          { "type": "string", "minLength": 7 }
+        ],
+        "contains": { "const": "x" },
+        "unevaluatedItems": false
+      }
+    }
+  }
+}

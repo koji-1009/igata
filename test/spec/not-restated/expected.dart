@@ -1,4 +1,4 @@
-enum Color {
+enum Color implements ColorOrObj {
   red('red'),
   green('green'),
   blue('blue'),
@@ -260,4 +260,50 @@ class EachObject2 implements Each {
 
 enum EachObject2Color {
   black('black'),
+}
+
+/// Of oneOf members that list the values, with null.
+enum NotA { // or null
+  bb('bb'),
+}
+
+sealed class ColorOrObj { // oneOf
+  Color,
+  ColorOrObjObject2,
+}
+
+class ColorOrObjObject2 implements ColorOrObj, OtherKindsA, OfThoseB {
+  required String id;
+}
+
+/// Of a union with values that the not asks nothing of.
+class OtherKinds {
+  OtherKindsA? a;
+  ColorOrObj? b;
+}
+
+sealed class OtherKindsA { // oneOf
+  OtherKindsAString,
+  ColorOrObjObject2,
+}
+
+enum OtherKindsAString implements OtherKindsA {
+  green('green'),
+  blue('blue'),
+}
+
+/// And stated again.
+class OfThose {
+  OfThoseB? b;
+  OtherKindsA? a;
+}
+
+sealed class OfThoseB { // oneOf
+  OfThoseBString,
+  ColorOrObjObject2,
+}
+
+enum OfThoseBString implements OfThoseB {
+  green('green'),
+  blue('blue'),
 }

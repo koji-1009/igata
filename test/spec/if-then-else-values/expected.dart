@@ -92,7 +92,7 @@ enum ListedObject2One {
   a('a'),
 }
 
-/// So where if names values by bounds, patterns, types, arrays and objects.
+/// An if of the values of several keys, by bounds, patterns, types and arrays, is ignored, with a warning: Dart has no type for the objects it does not admit.
 class Values {
   ValuesCode? code;
   ValuesName? name;

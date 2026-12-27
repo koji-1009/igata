@@ -11,11 +11,68 @@
         "required": ["id", "name"],
         "unevaluatedProperties": false
       },
+      "OwnKeyword": {
+        "description": "So does its own unevaluatedProperties.",
+        "type": "object",
+        "required": ["a"],
+        "allOf": [{ "unevaluatedProperties": { "type": "string" } }],
+        "unevaluatedProperties": false
+      },
+      "OwnInBranch": {
+        "description": "That of an anyOf member where the member matches.",
+        "type": "object",
+        "required": ["a"],
+        "anyOf": [{ "unevaluatedProperties": { "type": "string" } }, { "properties": { "b": { "type": "string" } } }],
+        "unevaluatedProperties": false
+      },
+      "OwnItems": {
+        "description": "A member's own unevaluatedItems evaluates every item.",
+        "type": "array",
+        "allOf": [{ "unevaluatedItems": { "type": "string" } }],
+        "unevaluatedItems": false
+      },
       "First": {
         "description": "A boolean member evaluates no item.",
         "type": "array",
         "prefixItems": [{ "type": "string" }],
         "anyOf": [true],
+        "unevaluatedItems": false
+      },
+      "NoKey": {
+        "description": "Nor a key.",
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "anyOf": [true, { "properties": { "b": { "type": "string" } } }],
+        "unevaluatedProperties": false
+      },
+      "RequiredAlone": {
+        "description": "required evaluates no key, so none of these is admitted.",
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "anyOf": [{ "required": ["b"] }, { "required": ["c"] }],
+        "unevaluatedProperties": false
+      },
+      "DependentKeys": {
+        "description": "Nor does dependentRequired.",
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "dependentRequired": { "c": ["b"] },
+        "allOf": [{ "properties": { "d": { "type": "string" } } }],
+        "unevaluatedProperties": false
+      },
+      "Contained": {
+        "description": "contains in a member evaluates the items it matches where that member matches: all strings, or a number at most.",
+        "type": "array",
+        "oneOf": [{ "contains": { "type": "string" } }, { "prefixItems": [{ "type": "number" }] }],
+        "unevaluatedItems": false
+      },
+      "NoneContained": {
+        "description": "contains evaluates no item where maxContains is 0.",
+        "type": "array",
+        "prefixItems": [{ "type": "number" }],
+        "contains": { "type": "string" },
+        "minContains": 0,
+        "maxContains": 0,
         "unevaluatedItems": false
       },
       "Unsaid": {

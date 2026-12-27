@@ -1,3 +1,36 @@
+/// minProperties 1 on a closed object with one property requires it.
+///
+/// Min properties: `1`
+class One {
+  required OnePrScan prScan; // 'pr_scan'
+  closed;
+}
+
+enum OnePrScan {
+  enabled('enabled'),
+  disabled('disabled'),
+}
+
+/// With two, a class requiring each.
+///
+/// Min properties: `1`
+sealed class Either { // anyOf
+  EitherObject1,
+  EitherObject2,
+}
+
+class EitherObject1 implements Either {
+  required String a;
+  String? b;
+  closed;
+}
+
+class EitherObject2 implements Either {
+  String? a;
+  required String b;
+  closed;
+}
+
 /// minProperties 2 of three properties is a class for each two of them, which it requires.
 ///
 /// Min properties: `2`
@@ -28,6 +61,48 @@ class TwoOfThreeObject3 implements TwoOfThree {
   closed;
 }
 
+/// Required properties count: b, c or both must be there too, a class requiring each.
+///
+/// Min properties: `2`
+sealed class PastRequired { // anyOf
+  PastRequiredObject1,
+  PastRequiredObject2,
+}
+
+class PastRequiredObject1 implements PastRequired {
+  required String a;
+  required String b;
+  String? c;
+  closed;
+}
+
+class PastRequiredObject2 implements PastRequired {
+  required String a;
+  String? b;
+  required String c;
+  closed;
+}
+
+/// maxProperties 1 of two is a class with each alone, optional.
+///
+/// Max properties: `1`
+sealed class AtMostOne { // anyOf
+  AtMostOneObject1,
+  AtMostOneObject2,
+}
+
+class AtMostOneObject1 implements AtMostOne {
+  String? a;
+  absent 'b';
+  closed;
+}
+
+class AtMostOneObject2 implements AtMostOne {
+  String? b;
+  absent 'a';
+  closed;
+}
+
 /// maxProperties 2 beside one required property leaves room for one optional property: a class for each, the other absent.
 ///
 /// Max properties: `2`
@@ -50,52 +125,61 @@ class RequiredAtMostObject2 implements RequiredAtMost {
   closed;
 }
 
-/// A minProperties the required properties already meet asks nothing more: the classes are those of maxProperties.
+/// Both bounds together: exactly one of them is there, a class requiring each alone.
 ///
 /// Min properties: `1`
-/// Max properties: `2`
-sealed class RequiredBetween { // anyOf
-  RequiredBetweenObject1,
-  RequiredBetweenObject2,
+/// Max properties: `1`
+sealed class Exactly { // anyOf
+  ExactlyObject1,
+  ExactlyObject2,
 }
 
-class RequiredBetweenObject1 implements RequiredBetween {
+class ExactlyObject1 implements Exactly {
   required String a;
-  String? b;
-  absent 'c';
-  closed;
-}
-
-class RequiredBetweenObject2 implements RequiredBetween {
-  required String a;
-  String? c;
   absent 'b';
   closed;
 }
 
-/// A maxProperties as many as the properties asks nothing; minProperties 1 of two is a class requiring each.
+class ExactlyObject2 implements Exactly {
+  required String b;
+  absent 'a';
+  closed;
+}
+
+/// minProperties past the properties admits nothing.
+typedef TooMany = Never;
+
+/// maxProperties below the required ones admits nothing.
+typedef TooFew = Never;
+
+/// Nor does minProperties above maxProperties.
+typedef Contradictory = Never;
+
+/// Nor minProperties past the names propertyNames lists.
+typedef NamesTooFew = Never;
+
+/// Such a member adds nothing to a union.
+typedef TooFewOrText = String;
+
+typedef TooFewEither = Never;
+
+/// Bounds the required properties meet change nothing.
 ///
 /// Min properties: `1`
 /// Max properties: `2`
-sealed class AtLeastOne { // anyOf
-  AtLeastOneObject1,
-  AtLeastOneObject2,
-}
-
-class AtLeastOneObject1 implements AtLeastOne {
+class Loose {
   required String a;
   String? b;
   closed;
 }
 
-class AtLeastOneObject2 implements AtLeastOne {
+/// An open object can have any other key: a maxProperties as many as its properties leaves room for all of them, and minProperties says nothing.
+///
+/// Min properties: `1`
+/// Max properties: `1`
+class Open {
   String? a;
-  required String b;
-  closed;
 }
-
-/// minProperties above maxProperties admits nothing.
-typedef Contradictory = Never;
 
 /// maxProperties 6 of thirteen properties would make more than 1000 classes: it is not read, with a note.
 ///
@@ -136,9 +220,3 @@ class ManyAsked {
   String? m;
   closed;
 }
-
-typedef NamesTooFew = Never;
-
-typedef TooFewOrText = String;
-
-typedef TooFewEither = Never;

@@ -38,21 +38,9 @@ typedef Lookahead = String;
 /// Pattern: `^(a|b)$`
 typedef Untyped = Object?;
 
-enum Listed {
-  a('a'),
-}
-
-enum Between {
-  $5(5),
-}
-
 enum Tens {
   $10(10),
 }
-
-/// Minimum: `1`
-/// Maximum: `2`
-typedef Two = int;
 
 class Card {
   String get kind => 'card';

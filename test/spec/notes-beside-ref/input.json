@@ -5,11 +5,31 @@
     "schemas": {
       "Tuple": { "type": "array" },
       "Pair": {
+        "description": "Items that differ by position are noted where the keywords beside a $ref say them.",
         "allOf": [{ "$ref": "#/components/schemas/Tuple" }],
         "oneOf": [
           { "prefixItems": [{ "type": "number" }, { "type": "number" }], "items": { "type": "string" } },
           { "prefixItems": [{ "type": "string" }], "items": { "type": "number" } }
         ]
+      },
+      "Coordinates": {
+        "oneOf": [
+          { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "items": { "type": "string" } },
+          { "type": "array", "prefixItems": [{ "type": "string" }], "items": { "type": "number" } }
+        ]
+      },
+      "Located": { "description": "Not where the $ref's schema does.", "allOf": [{ "$ref": "#/components/schemas/Coordinates" }] },
+      "Bounded": { "allOf": [{ "$ref": "#/components/schemas/Coordinates" }], "minItems": 1 },
+      "Row": {
+        "oneOf": [
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "minItems": 2 },
+          { "type": "string" }
+        ]
+      },
+      "RowToo": {
+        "description": "Its other items are integers, which its type does not say.",
+        "$ref": "#/components/schemas/Row",
+        "unevaluatedItems": { "type": "integer" }
       }
     }
   }

@@ -8,9 +8,6 @@ enum Untyped { // or null
   a('a'),
 }
 
-/// A 3.0 Schema Object has no const: it says nothing.
-typedef Fixed = String?;
-
 enum Choice { // or null
   a('a'),
 }

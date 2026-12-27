@@ -19,6 +19,18 @@ enum Decimals {
   $100(100),
 }
 
+/// Integers past those a double holds exactly keep their value.
+enum Unsafe {
+  $9007199254740993(9007199254740993),
+  $9007199254740994(9007199254740994),
+}
+
+/// -0 is the integer 0.
+enum NegativeZero {
+  $0(0),
+  $1(1),
+}
+
 /// A count that is not an integer is ignored.
 typedef TinyMax = List<Object?>;
 

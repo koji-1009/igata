@@ -66,25 +66,18 @@ enum Later {
   $3(3),
 }
 
-/// A not so, with null.
-enum NotA { // or null
-  bb('bb'),
-}
-
 sealed class ColorOrObj { // oneOf
   Color,
   ColorOrObjObject2,
 }
 
-class ColorOrObjObject2 implements ColorOrObj, OtherKindsA, OtherKindsB, OfThoseC {
+class ColorOrObjObject2 implements ColorOrObj, OtherKindsA {
   required String id;
 }
 
-/// Of a union with values that the not and the if ask nothing of.
+/// Of a union with values that the if asks nothing of.
 class OtherKinds {
   OtherKindsA? a;
-  OtherKindsB? b;
-  ColorOrObj? c;
 }
 
 sealed class OtherKindsA { // oneOf
@@ -93,33 +86,6 @@ sealed class OtherKindsA { // oneOf
 }
 
 enum OtherKindsAString implements OtherKindsA {
-  green('green'),
-  blue('blue'),
-}
-
-sealed class OtherKindsB { // oneOf
-  OtherKindsBString,
-  ColorOrObjObject2,
-}
-
-enum OtherKindsBString implements OtherKindsB {
-  green('green'),
-  blue('blue'),
-}
-
-/// And stated again.
-class OfThose {
-  OfThoseC? c;
-  OtherKindsA? a;
-  OtherKindsB? b;
-}
-
-sealed class OfThoseC { // oneOf
-  OfThoseCString,
-  ColorOrObjObject2,
-}
-
-enum OfThoseCString implements OfThoseC {
   green('green'),
   blue('blue'),
 }

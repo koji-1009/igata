@@ -1,52 +1,3 @@
-class Circle implements Shape, CircleOrPair {
-  String get kind => 'circle';
-  required num radius;
-}
-
-class Square implements Shape, Flat {
-  String get kind => 'square';
-  required num side;
-}
-
-class Triangle implements Shape, Flat {
-  String get kind => 'triangle';
-  required num base;
-}
-
-sealed class Shape { // oneOf
-  Circle,
-  Square,
-  Triangle,
-}
-
-/// A member is left out where a key it requires has no value.
-typedef Round = Circle;
-
-sealed class Flat { // oneOf
-  Square,
-  Triangle,
-}
-
-typedef Line = Never;
-
-sealed class Envelope { // oneOf
-  EnvelopeObject1,
-  EnvelopeObject2,
-}
-
-class EnvelopeObject1 implements Envelope {
-  required Circle data;
-}
-
-class EnvelopeObject2 implements Envelope {
-  required Square data;
-}
-
-/// So where the key is further inside.
-class RoundEnvelope {
-  required Circle data;
-}
-
 sealed class Payment implements PaidOrFree, PaidOrGiven { // oneOf
   PaymentObject1,
   PaymentObject2,
@@ -106,6 +57,42 @@ class BookingObject2 implements Booking {
   required String date;
   required String iban;
   String? note;
+}
+
+class Card implements Means {
+  String? number;
+  String? note;
+}
+
+class Bank implements Means {
+  String? iban;
+  String? note;
+}
+
+sealed class Means { // anyOf
+  Card,
+  Bank,
+}
+
+/// Min properties: `1`
+typedef Filled = Means;
+
+/// So is one anyOf.
+///
+/// Max properties: `5`
+sealed class NotedMeans { // anyOf
+  NotedMeansObject1,
+  NotedMeansObject2,
+}
+
+class NotedMeansObject1 implements NotedMeans {
+  String? number;
+  required String note;
+}
+
+class NotedMeansObject2 implements NotedMeans {
+  String? iban;
+  required String note;
 }
 
 sealed class Delivery { // oneOf
@@ -247,6 +234,16 @@ class DatedPaidOrFreeObject4 implements DatedPaidOrFree {
   required String iban;
 }
 
+class Circle {
+  String get kind => 'circle';
+  required num radius;
+}
+
+class Square {
+  String get kind => 'square';
+  required num side;
+}
+
 /// And so where a member of the anyOf is a union.
 sealed class Figure { // anyOf
   FigureObject1,
@@ -320,82 +317,4 @@ class PaidOrGivenObject1 implements PaidOrGiven {
 class PaidOrGivenObject2 implements PaidOrGiven {
   required Object? gift;
   absent 'coupon';
-}
-
-/// A pair.
-///
-/// Min items: `2`
-class Pair(String item1, int item2) implements CircleOrPair;
-
-sealed class CircleOrPair { // oneOf
-  Circle,
-  Pair,
-}
-
-/// A pair is of both members, as neither asks anything of it.
-sealed class FindPair { // oneOf
-  FindPairObject1,
-  FindPairObject2,
-}
-
-class FindPairObject1 implements FindPair {
-  String get kind => 'circle';
-  required num radius;
-  required Object? id;
-  absent 'name';
-}
-
-class FindPairObject2 implements FindPair {
-  String get kind => 'circle';
-  required num radius;
-  required Object? name;
-  absent 'id';
-}
-
-sealed class Job { // oneOf
-  JobObject1,
-  JobObject2,
-}
-
-class JobObject1 implements Job {
-  String get type => 'build';
-  required Step step;
-  required String target;
-}
-
-class Step {
-  required Action action;
-}
-
-/// The then adds nothing, also where this is read from the Job it refers to.
-class Action {
-  required ActionName name;
-  Job? job;
-}
-
-enum ActionName {
-  run('run'),
-  wait('wait'),
-}
-
-class JobObject2 implements Job {
-  String get type => 'deploy';
-  required Step step;
-  required String host;
-}
-
-/// The side of an if that another if leaves no value is none.
-sealed class Transfer { // oneOf
-  TransferObject1,
-  TransferObject2,
-}
-
-class TransferObject1 implements Transfer {
-  String get type => 'bank';
-  required String iban;
-}
-
-class TransferObject2 implements Transfer {
-  String get type => 'card';
-  required String number;
 }

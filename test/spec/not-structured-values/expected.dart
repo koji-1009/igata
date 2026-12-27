@@ -117,3 +117,29 @@ enum NotLongListed {
 enum NotListedKind {
   value1(<String, Object?>{'a': 'y'}),
 }
+
+/// Its one object is {}, so no object is left.
+typedef OnlyEmptyObject = String;
+
+/// Its one array is [], so no array is left.
+typedef OnlyEmptyArray = String;
+
+sealed class Closed { // oneOf
+  ClosedVariant1(Map<String, Never>),
+  ClosedString(String),
+}
+
+/// So it is of a reference's, whose type it is not.
+typedef ClosedReferred = String;
+
+/// Its one object is {}, as a is no key of any.
+typedef ClosedToNone = String;
+
+/// So it is where no key has a name.
+typedef NamedNone = String;
+
+/// Its one array is [], as no first item has a value.
+typedef FirstNone = String;
+
+/// [] stays where it is one of many arrays: not is ignored, with a warning.
+typedef AnyArray = List<Object?>;

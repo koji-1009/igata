@@ -37,20 +37,6 @@
         "allOf": [{ "$ref": "#/components/schemas/AtLeastTwo" }],
         "properties": { "name": { "type": "string" } },
         "unevaluatedProperties": false
-      },
-      "Card": { "type": "object", "properties": { "number": { "type": "string" }, "note": { "type": "string" } } },
-      "Bank": { "type": "object", "properties": { "iban": { "type": "string" }, "note": { "type": "string" } } },
-      "Payment": { "anyOf": [{ "$ref": "#/components/schemas/Card" }, { "$ref": "#/components/schemas/Bank" }] },
-      "Filled": { "$ref": "#/components/schemas/Payment", "minProperties": 1 },
-      "Noted": {
-        "description": "A union met with itself has its members, not each with the others.",
-        "allOf": [{ "$ref": "#/components/schemas/Filled" }, { "$ref": "#/components/schemas/Payment", "maxProperties": 5 }],
-        "required": ["note"]
-      },
-      "Nick": { "anyOf": [{ "type": "string", "description": "The nickname.", "maxLength": 9 }, { "type": "null" }] },
-      "Profile": {
-        "type": "object",
-        "properties": { "nick": { "$ref": "#/components/schemas/Nick", "minLength": 2 } }
       }
     }
   }

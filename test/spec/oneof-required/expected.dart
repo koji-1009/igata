@@ -230,19 +230,37 @@ class RestatedObject2 implements Restated {
   absent 'a';
 }
 
-sealed class RestatedType { // oneOf
-  RestatedTypeObject1,
-  RestatedTypeObject2,
+/// Nor do empty properties.
+sealed class EmptyProperties { // oneOf
+  EmptyPropertiesObject1,
+  EmptyPropertiesObject2,
 }
 
-class RestatedTypeObject1 implements RestatedType {
+class EmptyPropertiesObject1 implements EmptyProperties {
   required String a;
   absent 'b';
 }
 
-class RestatedTypeObject2 implements RestatedType {
+class EmptyPropertiesObject2 implements EmptyProperties {
   required String b;
   absent 'a';
+}
+
+/// A property that admits only some values asks more than keys, so the members keep their overlap.
+sealed class OtherNarrower { // oneOf
+  OtherNarrowerObject1,
+  OtherNarrowerObject2,
+}
+
+class OtherNarrowerObject1 implements OtherNarrower {
+  required String a;
+  /// Min length: `1`
+  String? b;
+}
+
+class OtherNarrowerObject2 implements OtherNarrower {
+  String? a;
+  required String b;
 }
 
 /// One that asks more is not counted: an object with a and b may match both.
@@ -289,23 +307,6 @@ class Superset {
   absent 'b';
 }
 
-sealed class Either { // anyOf, or null
-  EitherObject1,
-  EitherList(List<Object?>),
-  EitherString(String),
-  EitherNum(num),
-  EitherBool(bool),
-  EitherObject2,
-}
-
-class EitherObject1 implements Either {
-  required Object? a;
-}
-
-class EitherObject2 implements Either {
-  required Object? b;
-}
-
 sealed class Run { // oneOf
   RunObject1,
   RunObject2,
@@ -319,25 +320,4 @@ class RunObject1 implements Run {
 class RunObject2 implements Run {
   String get status => 'queued';
   String? conclusion;
-}
-
-sealed class PatternUpdate { // anyOf, or null
-  PatternUpdateObject1,
-  PatternUpdateList(List<Object?>),
-  PatternUpdateString(String),
-  PatternUpdateNum(num),
-  PatternUpdateBool(bool),
-  PatternUpdateObject2,
-}
-
-class PatternUpdateObject1 implements PatternUpdate {
-  required String pattern;
-  String? delimiter;
-  required int version;
-}
-
-class PatternUpdateObject2 implements PatternUpdate {
-  String? pattern;
-  required String delimiter;
-  required int version;
 }
