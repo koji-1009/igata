@@ -1586,6 +1586,7 @@ final class Analyzer(
         },
         additional: x.additional,
         unevaluated: x.unevaluated,
+        evaluatesRest: x.evaluatesRest,
         closed: x.closed,
         allowed: x.allowed,
         patterns: x.patterns,
@@ -2449,9 +2450,10 @@ final class Analyzer(
         readOnly: readOnly,
         writeOnly: writeOnly,
       );
-      // What the others have for an unevaluatedItems around them stays.
+      // What the others have for an unevaluatedItems or
+      // unevaluatedProperties around them stays.
       for (final q in constraining) {
-        if (!identical(q, p)) result = withHolders(result, q.array);
+        if (!identical(q, p)) result = withHolders(result, q);
       }
       if (p.admitsNull && constraining.any((c) => !c.admitsNull)) {
         return withoutNull(result);
@@ -2497,8 +2499,8 @@ final class Analyzer(
         : _meetPlain(node, plain, Doc.none, false, false);
     // Of a value several members of an anyOf admit, the keys they evaluate
     // together are not left to unevaluatedProperties: where they evaluate
-    // different keys, one that asks something of them is ignored, as if it
-    // were not there (one that admits every value asks nothing).
+    // different keys, one that asks something of them is ignored (one that
+    // admits every value asks nothing).
     final unevaluated = base?.object?.unevaluated;
     final asking = [
       for (final s in unevaluated ?? const <Node>[])
@@ -2516,7 +2518,7 @@ final class Analyzer(
         );
       }
       base = base!.copyWith(
-        object: base.object!.withUnevaluated(null),
+        object: base.object!.ignoringUnevaluated(),
         meets: base.meets,
       );
     }
@@ -2551,7 +2553,7 @@ final class Analyzer(
     final met = <Variant>[];
     for (final v in variants) {
       var info = base == null || !_adds(base, v.info)
-          ? withHolders(v.info, base?.array)
+          ? withHolders(v.info, base)
           : meet(v.member, first ? [v.info, base] : [base, v.info]);
       if (base != null && info.admitsNull && !base.admitsNull) {
         info = withoutNull(info);
@@ -2720,7 +2722,7 @@ final class Analyzer(
     // An unevaluatedProperties types the keys the target does not evaluate,
     // where it does not evaluate every key: `false` closes the class.
     final bu = bo.unevaluated;
-    if (bu != null && bu.isNotEmpty && !to.evaluatesAll) return true;
+    if (bu != null && bu.isNotEmpty && !to.leavesNone(bu)) return true;
     // Compared again inside itself (recursive schemas), it adds nothing
     // the comparison under way does not find.
     final pair = '${identity(base)} → ${identity(target)}';
@@ -3157,6 +3159,7 @@ final class Analyzer(
       required: object.required,
       additional: object.additional,
       unevaluated: object.unevaluated,
+      evaluatesRest: object.evaluatesRest,
       closed: object.closed,
       allowed: object.allowed,
       patterns: object.patterns,

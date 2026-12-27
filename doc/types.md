@@ -559,7 +559,7 @@ A key that `if`, `then` or `else` declares (a property, or a key it requires) is
 - Without an applicator next to them, they are `additionalProperties` / `items`.
 - With one, they apply to what the schema's parts leave: `false` closes each class to the keys evaluated, and a schema is `Map<String, V> additionalProperties` for the rest.
 - One `if` / `then` / `else`, the schema's or an `allOf` member's, read part by part as above (a class each, one list, or the one part that holds), evaluates in each part: each class is closed to the keys its parts evaluate.
-- Where what is left depends on which `anyOf` member matches, on another `if` / `then` / `else` (one of several, one that is ignored, an `if` alone), or on `dependentSchemas`, they are ignored, with a warning (`unevaluatedProperties is ignored: which keys are left to it depends on …`).
+- Where what is left depends on which `anyOf` member matches, on another `if` / `then` / `else` (one of several, one that is ignored, an `if` alone), or on `dependentSchemas`, they are ignored, with a warning (`unevaluatedProperties is ignored: which keys are left to it depends on …`). One that is ignored evaluates every key or item all the same, so none is left to another around it (in a schema that refers to it, say): the type is as it is without that one. One that admits every value (`true`, `{}`) has the other keys read into `additionalProperties` all the same.
 
 ## Warnings and notes
 

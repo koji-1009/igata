@@ -192,19 +192,52 @@ Info withoutNull(Info info) {
   );
 }
 
-/// [info], met with a schema whose array facet is [from] but adds
-/// nothing to it, with what [from] has for an `unevaluatedItems` around
-/// them and of the `contains` no Dart type says (the same schema
+/// [info], met with [from], a schema that adds nothing to it, with what
+/// [from] has for an `unevaluatedItems` around them and of the `contains`
+/// no Dart type says, and, where [from] evaluates every key by an
+/// `unevaluatedProperties` that is ignored, that (the same schema
 /// otherwise: [Info.meets] kept).
-Info withHolders(Info info, ArrayFacet? from) {
-  if (from == null || !from.holds) return info;
+Info withHolders(Info info, Info? from) {
+  if (from == null) return info;
+  if (from.array case final array? when array.holds) {
+    info = _withItemHolders(info, array);
+  }
+  return from.object?.evaluatesRest ?? false ? _evaluatingRest(info) : info;
+}
+
+/// [info] with [ObjectFacet.evaluatesRest], in each of its variants that
+/// admit objects.
+Info _evaluatingRest(Info info) {
+  final union = info.union;
+  if (union != null) {
+    return info.copyWith(
+      union: UnionFacet(
+        [for (final v in union.variants) v.admitting(_evaluatingRest(v.info))],
+        exactlyOne: union.exactlyOne,
+        discriminator: union.discriminator,
+        passes: union.passes,
+      ),
+      meets: info.meets,
+    );
+  }
+  if (info.effectiveKinds & Kind.object == 0) return info;
+  return info.copyWith(
+    object: mergeObjects(
+      info.object ?? ObjectFacet(),
+      ObjectFacet(evaluatesRest: true),
+    ),
+    meets: info.meets,
+  );
+}
+
+Info _withItemHolders(Info info, ArrayFacet from) {
   final union = info.union;
   if (union != null) {
     return info.copyWith(
       union: UnionFacet(
         [
           for (final v in union.variants)
-            v.admitting(withHolders(v.info, from)),
+            v.admitting(_withItemHolders(v.info, from)),
         ],
         exactlyOne: union.exactlyOne,
         discriminator: union.discriminator,
@@ -402,7 +435,7 @@ bool evaluateApart(List<Variant> variants) {
   return (
     keys: object.properties.keys.toSet(),
     patterns: {for (final (p, _) in object.patterns) p},
-    all: object.evaluatesAll,
+    all: object.evaluatesAll || object.evaluatesRest,
   );
 }
 

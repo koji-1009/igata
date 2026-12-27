@@ -1,0 +1,44 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Address": {
+        "description": "Its unevaluatedProperties is ignored, but evaluates every key all the same.",
+        "type": "object",
+        "properties": { "country": { "type": "string" } },
+        "if": { "properties": { "country": { "const": "US" } }, "required": ["country"] },
+        "then": { "properties": { "zip": { "type": "string" } } },
+        "unevaluatedProperties": { "type": "string" }
+      },
+      "Closed": {
+        "description": "So no key is left to one around it.",
+        "$ref": "#/components/schemas/Address",
+        "unevaluatedProperties": false
+      },
+      "Named": {
+        "description": "Nor beside properties.",
+        "allOf": [{ "$ref": "#/components/schemas/Address" }],
+        "properties": { "name": { "type": "string" } },
+        "unevaluatedProperties": { "type": "integer" }
+      },
+      "Kept": {
+        "description": "One that admits every value keeps the keys.",
+        "$ref": "#/components/schemas/Address",
+        "unevaluatedProperties": true
+      },
+      "Dependent": {
+        "description": "So where the one inside has no type, and depends on dependentSchemas.",
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "allOf": [
+          {
+            "dependentSchemas": { "x": { "properties": { "y": { "type": "string" } } } },
+            "unevaluatedProperties": { "type": "string" }
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}
