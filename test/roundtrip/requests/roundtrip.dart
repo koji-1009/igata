@@ -305,6 +305,16 @@ void main() {
       );
       expect('$share', 'ShareFileOperation(PUT /files/a?as=raw)');
     });
+
+    test('goes on past the # and ? of a parameter\'s name', () {
+      expect(
+        const PutMarkOperation(
+          id: 'a',
+          at: 'b',
+        ).toRawRequest(base).url.toString(),
+        'https://api.example.com/base/marks/a/b',
+      );
+    });
   });
 
   group('the base URL', () {

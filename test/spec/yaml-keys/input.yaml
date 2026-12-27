@@ -14,6 +14,11 @@ components:
       properties:
         &code 404: { type: string }
         !!int "409": { type: string }
+        !!int "300 ": { type: string }
+        ? !!int |-
+          3004
+        : { type: string }
+        rate: { enum: [!!float "1.5 ", 2.5] }
         &kind kind: { type: string }
         type: { const: *kind }
         [a, b]: { type: string, description: A sequence is the text it is written as. }

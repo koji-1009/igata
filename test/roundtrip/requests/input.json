@@ -29,6 +29,16 @@
         "responses": { "204": { "description": "Done." } }
       }
     },
+    "/marks/{id#}/{at?}": {
+      "put": {
+        "operationId": "putMark",
+        "parameters": [
+          { "name": "id#", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "at?", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
     "/files/{name}?as=raw#share": {
       "put": {
         "operationId": "shareFile",

@@ -30,6 +30,18 @@ const _operationMembers = {
 /// A template expression in a path (`{id}`).
 final _template = RegExp(r'\{([^}]*)\}');
 
+/// [path] up to the first [mark] outside its `{…}`, and what follows that,
+/// where it has one.
+(String, String?) _cutAt(String mark, String path) {
+  final marks = RegExp('${_template.pattern}|${RegExp.escape(mark)}');
+  for (final match in marks.allMatches(path)) {
+    if (match[0] == mark) {
+      return (path.substring(0, match.start), path.substring(match.end));
+    }
+  }
+  return (path, null);
+}
+
 /// A body: who sends it, and who reads it.
 enum _Side(
   /// The view its schemas are read in.
@@ -190,12 +202,11 @@ final class OperationReader(
     );
     // The path's parts. Appended to the server's URL, as OpenAPI says, the
     // path's `?` starts the query, and its `#` the fragment, which HTTP does
-    // not send.
-    final sent = ir.path.split('#').first;
-    final question = sent.indexOf('?');
-    final path = question < 0 ? sent : sent.substring(0, question);
-    if (question >= 0) {
-      for (final pair in sent.substring(question + 1).split('&')) {
+    // not send; but not those of a parameter's name.
+    final (sent, _) = _cutAt('#', ir.path);
+    final (path, query) = _cutAt('?', sent);
+    if (query != null) {
+      for (final pair in query.split('&')) {
         final parts = pair.split('=');
         ir.pathQuery.add((parts.first, parts.skip(1).join('=')));
       }
