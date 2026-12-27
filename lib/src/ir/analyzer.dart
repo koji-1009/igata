@@ -412,10 +412,21 @@ final class Analyzer(
     key([for (final i in infos) identity(i, inOrder: true)]),
   );
 
+  /// [item], the item at [index] of [array], [at]'s, or one past its prefix
+  /// where that is `null`, matching one at least of each of the
+  /// [ArrayFacet.anyOf] that bound it.
+  Info anyOfItem(Node at, ArrayFacet array, Info item, int? index) {
+    for (final any in array.anyOf) {
+      if (index != null && index < any.from) continue;
+      item = _anyOf(at, item, any.alternatives);
+    }
+    return item;
+  }
+
   /// An item of [item], [at]'s, that matches one of [alternatives] (each
   /// the schemas it meets) at least (see [ItemsAnyOf]). Known by what it
   /// meets ([Info.meets]), the same wherever it is.
-  Info anyOfItem(Node at, Info item, List<List<Node>> alternatives) {
+  Info _anyOf(Node at, Info item, List<List<Node>> alternatives) {
     String key(List<Node> schemas) =>
         schemas.map((n) => cacheKey(document.enter(n))).join(' & ');
     // There are two at least: the `contains` of several schemas, or one
@@ -1626,53 +1637,123 @@ final class Analyzer(
   Info _declaring(Info info, List<Node> parts) {
     // Nothing they say but the keys is read: nor warned of.
     final declared = speculate(
-      () => [for (final p in parts) (at: p, keys: _declaredIn(analyze(p)))],
+      () => [for (final p in parts) _declaredIn(p, analyze(p))],
     );
-    return _conditionally(info, (o) {
-      final added = _adding(o, declared);
-      return added.isEmpty ? o.conditional : [...o.conditional, ...added];
-    });
+    return _withDeclared(info, declared, dropped: false);
+  }
+
+  /// [info] with those of [schemas] that declare a key its objects
+  /// ([_adding]) and arrays ([_addingItems]) do not have, which are put in
+  /// [adding] by where each is.
+  Info _withDeclared(
+    Info info,
+    List<ConditionalKeys> schemas, {
+    required bool dropped,
+    Map<String, ConditionalKeys>? adding,
+  }) {
+    List<ConditionalKeys> joined(
+      List<ConditionalKeys> has,
+      List<ConditionalKeys> added,
+    ) {
+      for (final s in added) {
+        adding?[cacheKey(s.at)] = s;
+      }
+      return added.isEmpty ? has : [...has, ...added];
+    }
+
+    return _conditionally(
+      info,
+      (o) => joined(o.conditional, _adding(o, schemas, dropped: dropped)),
+      (a) => joined(a.conditional, _addingItems(a, schemas, dropped: dropped)),
+    );
   }
 
   /// Those of [schemas] that [object] does not have and that declare a key
-  /// no property of it does, or one inside the value of its property
+  /// no property of it does, or one inside the value of a key of it
   /// ([_insideOf]); where [dropped], a key that a class of it drops, as a map
   /// and a class with the other keys do not.
   List<ConditionalKeys> _adding(
     ObjectFacet object,
     List<ConditionalKeys> schemas, {
-    bool dropped = false,
+    required bool dropped,
   }) {
+    final properties = object.properties;
     final others =
         !dropped ||
         !object.saysOthers &&
-            (object.properties.isNotEmpty || object.required.isNotEmpty);
+            (properties.isNotEmpty || object.required.isNotEmpty);
+    bool adds(ConditionalKeys s) =>
+        others && s.keys.keys.any((key) => !properties.containsKey(key)) ||
+        properties.entries.any(
+          (e) => _addsInside(
+            () => propertyInfo(e.value),
+            saidOfKey([s], e.key),
+            dropped: dropped,
+          ),
+        ) ||
+        object.required.any(
+          (key) =>
+              !properties.containsKey(key) &&
+              _addsInside(
+                () => meetNodes(s.at, othersAt(object, key) ?? const []),
+                saidOfKey([s], key),
+                dropped: dropped,
+              ),
+        ) ||
+        [
+          ?object.additional,
+          for (final (_, schema) in object.patterns) [schema],
+        ].any(
+          (schemas) => _addsInside(
+            () => meetNodes(s.at, schemas),
+            saidOfOthers([s], object),
+            dropped: dropped,
+          ),
+        );
     return [
       for (final s in schemas)
-        if (!object.conditional.any((t) => t.at.key == s.at.key) &&
-            s.keys.entries.any(
-              (e) => object.properties.containsKey(e.key)
-                  ? _addsInside(object, e.key, e.value, dropped: dropped)
-                  : others,
-            ))
-          s,
+        if (!object.conditional.any((t) => t.at.key == s.at.key) && adds(s)) s,
     ];
   }
 
-  /// Whether what [facets] say of the property [key] of [object] declares a
-  /// key its value does not ([_adding]). One that cannot be read yet
-  /// ([_readNow]) may.
+  /// Those of [schemas] that [array] does not have and that declare a key
+  /// inside its items, as [_adding] says of objects.
+  List<ConditionalKeys> _addingItems(
+    ArrayFacet array,
+    List<ConditionalKeys> schemas, {
+    required bool dropped,
+  }) {
+    bool adds(ConditionalKeys s) =>
+        [
+          for (final (i, schemas) in array.prefix.indexed) (schemas, i),
+          if (!array.closed) (array.items, null),
+        ].any(
+          (item) => _addsInside(
+            () => anyOfItem(s.at, array, meetNodes(s.at, item.$1), item.$2),
+            saidOfItem([s], array, item.$2),
+            dropped: dropped,
+          ),
+        );
+
+    return [
+      for (final s in schemas)
+        if (!array.conditional.any((t) => t.at.key == s.at.key) && adds(s)) s,
+    ];
+  }
+
+  /// Whether what [facets] say of the value [of] gives declares a key it does
+  /// not ([_adding]). One that cannot be read yet ([_readNow]) may.
   bool _addsInside(
-    ObjectFacet object,
-    String key,
+    Info Function() of,
     List<PropertyFacet> facets, {
     required bool dropped,
   }) {
+    if (facets.isEmpty) return false;
     // What is read here compares apart.
     final outer = _compared;
     _compared = null;
     final inside = _readNow(() => _insideOf(facets));
-    final value = _readNow(() => propertyInfo(object.properties[key]!));
+    final value = _readNow(of);
     _compared = outer;
     if (inside == null || value == null) return true;
     if (inside.isEmpty) return false;
@@ -1689,11 +1770,17 @@ final class Analyzer(
       final union? => union.variants.any((v) => adds(v.info)),
       _ =>
         info.effectiveKinds & Kind.object != 0 &&
-            _adding(
-              info.object ?? ObjectFacet(),
-              inside,
-              dropped: dropped,
-            ).isNotEmpty,
+                _adding(
+                  info.object ?? ObjectFacet(),
+                  inside,
+                  dropped: dropped,
+                ).isNotEmpty ||
+            info.effectiveKinds & Kind.array != 0 &&
+                _addingItems(
+                  info.array ?? ArrayFacet(),
+                  inside,
+                  dropped: dropped,
+                ).isNotEmpty,
     };
     try {
       return adds(value);
@@ -1703,24 +1790,38 @@ final class Analyzer(
     }
   }
 
-  /// The keys that [facets], what schemas not read say of one property,
-  /// declare inside its value, by where each is: once, though a recursive
-  /// schema reaches it again at each level.
+  /// The keys that [facets], what schemas not read say of one value, declare
+  /// inside it, by where each is: once, though a recursive schema reaches it
+  /// again at each level.
   List<ConditionalKeys> _insideOf(Iterable<PropertyFacet> facets) {
     final inside = <String, ConditionalKeys>{};
     for (final f in facets) {
       final info = propertyInfo(f);
-      final keys = _declaredIn(info);
-      if (keys.isEmpty) continue;
       // A `$ref` declares what its schema does, wherever it is.
       final at = info.alias ?? _facetNode(f);
-      final known = inside[cacheKey(at)] ??= (at: at, keys: {});
-      keys.forEach((key, facets) {
-        final all = known.keys[key] ??= [];
-        all.addAll(facets.where((f) => !all.contains(f)));
-      });
+      final declared = _declaredIn(at, info);
+      if (declared.keys.isEmpty &&
+          declared.others.isEmpty &&
+          declared.arrays.isEmpty) {
+        continue;
+      }
+      final known = inside[cacheKey(at)];
+      if (known == null) {
+        inside[cacheKey(at)] = declared;
+      } else {
+        _join(known, declared);
+      }
     }
     return [...inside.values];
+  }
+
+  /// Adds what [other] declares to [declared], each once.
+  static void _join(ConditionalKeys declared, ConditionalKeys other) {
+    void add<T>(List<T> all, List<T> more) =>
+        all.addAll([...more.where((x) => !all.contains(x))]);
+    other.keys.forEach((key, facets) => add(declared.keys[key] ??= [], facets));
+    add(declared.others, other.others);
+    add(declared.arrays, other.arrays);
   }
 
   /// What [schemas] are known by, in whatever order they are.
@@ -1730,21 +1831,24 @@ final class Analyzer(
   /// The value of the property [key] of [object] ([propertyInfo]), with the
   /// keys that its schemas not read ([ObjectFacet.conditional]) declare
   /// inside it, where its class would drop them.
-  Info valueAt(ObjectFacet object, String key) {
-    final value = propertyInfo(object.properties[key]!);
-    final inside = speculate(
-      () => _insideOf([for (final s in object.conditional) ...?s.keys[key]]),
-    );
-    if (inside.isEmpty) return value;
+  Info valueAt(ObjectFacet object, String key) => declaringInside(
+    propertyInfo(object.properties[key]!),
+    saidOfKey(object.conditional, key),
+  );
+
+  /// [value], of a key or an item, with the keys that [facets], what schemas
+  /// not read say of it, declare inside it, where its class would drop them.
+  Info declaringInside(Info value, List<PropertyFacet> facets) {
+    if (facets.isEmpty) return value;
+    final inside = speculate(() => _insideOf(facets));
     // Those that add a key to an object of the value.
     final adding = <String, ConditionalKeys>{};
-    final declared = _conditionally(value, (o) {
-      final added = _adding(o, inside, dropped: true);
-      for (final s in added) {
-        adding[cacheKey(s.at)] = s;
-      }
-      return added.isEmpty ? o.conditional : [...o.conditional, ...added];
-    });
+    final declared = _withDeclared(
+      value,
+      inside,
+      dropped: true,
+      adding: adding,
+    );
     if (identical(declared, value)) return value;
     final by = _declaringKey(adding.values);
     return declared.copyWith(
@@ -1758,27 +1862,37 @@ final class Analyzer(
 
   /// [info] without the schemas at [parts] among those it declares keys of
   /// ([_declaring]).
-  Info _undeclaring(Info info, List<Node> parts) => _conditionally(
-    info,
-    (o) => o.conditional.any((s) => parts.any((p) => p.key == s.at.key))
-        ? [
-            for (final s in o.conditional)
-              if (!parts.any((p) => p.key == s.at.key)) s,
-          ]
-        : o.conditional,
-  );
+  Info _undeclaring(Info info, List<Node> parts) {
+    List<ConditionalKeys> left(List<ConditionalKeys> schemas) {
+      final others = [
+        for (final s in schemas)
+          if (!parts.any((p) => p.key == s.at.key)) s,
+      ];
+      return others.length == schemas.length ? schemas : others;
+    }
 
-  /// [info] with what [of] makes of the [ObjectFacet.conditional] of its
-  /// objects, in each of its variants; [info] itself where that changes none.
+    return _conditionally(
+      info,
+      (o) => left(o.conditional),
+      (a) => left(a.conditional),
+    );
+  }
+
+  /// [info] with what [ofObject] and [ofArray] make of the
+  /// [ObjectFacet.conditional] of its objects and the
+  /// [ArrayFacet.conditional] of its arrays, in each of its variants; [info]
+  /// itself where that changes none.
   Info _conditionally(
     Info info,
-    List<ConditionalKeys> Function(ObjectFacet object) of,
+    List<ConditionalKeys> Function(ObjectFacet object) ofObject,
+    List<ConditionalKeys> Function(ArrayFacet array) ofArray,
   ) {
     final union = info.union;
     final Info changed;
     if (union != null) {
       final variants = [
-        for (final v in union.variants) v.admitting(_conditionally(v.info, of)),
+        for (final v in union.variants)
+          v.admitting(_conditionally(v.info, ofObject, ofArray)),
       ];
       if (variants.indexed.every(
         (v) => identical(v.$2.info, union.variants[v.$1].info),
@@ -1794,16 +1908,25 @@ final class Analyzer(
         ),
       );
     } else {
-      if (info.literals != null || info.effectiveKinds & Kind.object == 0) {
-        return info;
+      if (info.literals != null) return info;
+      ObjectFacet? object;
+      if (info.effectiveKinds & Kind.object != 0) {
+        final of = info.object ?? ObjectFacet();
+        final schemas = ofObject(of);
+        if (!identical(schemas, of.conditional)) {
+          object = of.withConditional(schemas);
+        }
       }
-      final object = info.object ?? ObjectFacet();
-      final schemas = of(object);
-      if (identical(schemas, object.conditional)) return info;
-      changed = info.copyWith(
-        object: object.withConditional(schemas),
-        constraint: true,
-      );
+      ArrayFacet? array;
+      if (info.effectiveKinds & Kind.array != 0) {
+        final of = info.array ?? ArrayFacet();
+        final schemas = ofArray(of);
+        if (!identical(schemas, of.conditional)) {
+          array = of.withConditional(schemas);
+        }
+      }
+      if (object == null && array == null) return info;
+      changed = info.copyWith(object: object, array: array, constraint: true);
     }
     return changed.copyWith(
       clearAlias: true,
@@ -1814,31 +1937,48 @@ final class Analyzer(
   /// The keys of the objects of [info] that it names, as a property (with
   /// what it says of it: `false` too, as the objects it does not apply to
   /// may have the key), or a key it requires, in each of its variants, with
-  /// those it declares so itself.
-  Map<String, List<PropertyFacet>> _declaredIn(Info info) {
-    final declared = <String, List<PropertyFacet>>{};
-    void add(String key, Iterable<PropertyFacet> facets) {
-      final all = declared[key] ??= [];
-      for (final f in facets) {
-        if (!all.contains(f)) all.add(f);
+  /// those it declares so itself; and what it says of the values of its
+  /// other keys and of its items, where more may be declared. The schema is
+  /// that at [at].
+  ConditionalKeys _declaredIn(Node at, Info info) {
+    final declared = (
+      at: at,
+      keys: <String, List<PropertyFacet>>{},
+      others: <ObjectFacet>[],
+      arrays: <ArrayFacet>[],
+    );
+    for (final v in info.union?.variants ?? const <Variant>[]) {
+      _join(declared, _declaredIn(at, v.info));
+    }
+    if (info.object case final object?
+        when info.effectiveKinds & Kind.object != 0) {
+      _join(declared, (
+        at: at,
+        keys: {
+          for (final MapEntry(:key, :value) in object.properties.entries)
+            key: [value],
+          for (final key in object.required)
+            if (!object.properties.containsKey(key)) key: const [],
+        },
+        others: [
+          if ((object.additional?.isNotEmpty ?? false) ||
+              object.patterns.isNotEmpty)
+            object,
+        ],
+        arrays: const [],
+      ));
+      for (final s in object.conditional) {
+        _join(declared, s);
       }
     }
-
-    for (final v in info.union?.variants ?? const <Variant>[]) {
-      _declaredIn(v.info).forEach(add);
-    }
-    final object = info.object;
-    if (object == null || info.effectiveKinds & Kind.object == 0) {
-      return declared;
-    }
-    for (final MapEntry(:key, :value) in object.properties.entries) {
-      add(key, [value]);
-    }
-    for (final key in object.required) {
-      add(key, const []);
-    }
-    for (final s in object.conditional) {
-      s.keys.forEach(add);
+    if (info.array case final array?
+        when info.effectiveKinds & Kind.array != 0) {
+      if (array.items.isNotEmpty || array.prefix.isNotEmpty) {
+        declared.arrays.add(array);
+      }
+      for (final s in array.conditional) {
+        _join(declared, s);
+      }
     }
     return declared;
   }
@@ -3467,9 +3607,9 @@ final class Analyzer(
         return true;
       }
     } else if (ba != null && kinds & Kind.array != 0) {
-      if (target.array == null) return true;
+      if (target.array == null && !ba.isEmpty) return true;
       if (ba.prefix.isNotEmpty || ba.closed) return true;
-      final ta = endedArray(target.node, target.array!);
+      final ta = endedArray(target.node, target.array ?? ArrayFacet());
       // Lengths that make the target's contains said ([_mergeArrays]), or may
       // leave the item that matches it one place.
       if (ba.maxItems != null && ta.unsaid.any(contains.once)) return true;
@@ -3497,6 +3637,10 @@ final class Analyzer(
       }
       if (ba.items.isNotEmpty &&
           !ba.items.every((s) => ta.items.any((t) => t.key == s.key))) {
+        return true;
+      }
+      // Keys schemas not read declare inside items, whose classes drop them.
+      if (_addingItems(ta, ba.conditional, dropped: true).isNotEmpty) {
         return true;
       }
     }
@@ -3771,6 +3915,7 @@ final class Analyzer(
       contains: matched,
       within: [...a.within, ...b.within],
       matchless: matchless,
+      conditional: joinConditional(a.conditional, b.conditional),
     );
   }
 
@@ -3898,6 +4043,7 @@ final class Analyzer(
         contains: a.contains,
         within: a.within,
         matchless: a.matchless,
+        conditional: a.conditional,
       );
       kinds |= Kind.array;
     }

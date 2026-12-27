@@ -1441,14 +1441,16 @@ final class Lowering {
     if (object.properties.containsKey(key)) {
       return analyzer.valueAt(object, key);
     }
-    final value = analyzer.meetNodes(
+    var value = analyzer.meetNodes(
       info.node,
       othersAt(object, key) ?? const [],
     );
-    if (!object.conditionalKeys.contains(key)) return value;
-    return value.copyWith(
-      doc: value.doc.orElse(analyzer.conditionalDoc(object, key)),
-    );
+    if (object.conditionalKeys.contains(key)) {
+      value = value.copyWith(
+        doc: value.doc.orElse(analyzer.conditionalDoc(object, key)),
+      );
+    }
+    return analyzer.declaringInside(value, saidOfKey(object.conditional, key));
   }
 
   /// An object without properties: a map of the values its other keys have.
@@ -1487,7 +1489,10 @@ final class Lowering {
     }
     DartType value(List<Node> schemas) {
       if (schemas.isEmpty) return const AnyType();
-      final info = analyzer.meetNodes(schemas.first, schemas);
+      final info = analyzer.declaringInside(
+        analyzer.meetNodes(schemas.first, schemas),
+        saidOfOthers(object.conditional, object),
+      );
       return parts ? _lowerPart(info, view, hint) : _inline(info, view, hint);
     }
 

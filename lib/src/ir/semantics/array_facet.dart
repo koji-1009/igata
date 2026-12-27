@@ -5,6 +5,7 @@ library;
 
 import '../../loader/document.dart';
 import '../value_sets.dart';
+import 'object_facet.dart';
 
 /// The items of an array from [from] on, each one of [values]: those
 /// `maxContains: 0` leaves, where what its `contains` admits is said.
@@ -98,7 +99,26 @@ final class ArrayFacet({
   /// Whether no array has as many items matching its `contains` as it asks
   /// (`minContains` past `maxContains`).
   final bool matchless = false,
+
+  /// The schemas that apply to some of the arrays and that no type here says,
+  /// as [ObjectFacet.conditional], with the keys they declare inside items:
+  /// their classes have them as fields of any value.
+  final List<ConditionalKeys> conditional = const [],
 }) {
+  /// Whether it says nothing of arrays but its [conditional].
+  bool get isEmpty =>
+      items.isEmpty &&
+      prefix.isEmpty &&
+      !closed &&
+      !evaluatesRest &&
+      unevaluated == null &&
+      asked.isEmpty &&
+      anyOf.isEmpty &&
+      minItems == null &&
+      maxItems == null &&
+      within.isEmpty &&
+      !matchless;
+
   /// Whether it evaluates every item, so that an `unevaluatedItems` met
   /// with it types none: `items` types those past [prefix], or there are
   /// none.
@@ -131,17 +151,28 @@ final class ArrayFacet({
     contains: contains,
     within: within,
     matchless: matchless,
+    conditional: joinConditional(conditional, other.conditional),
   );
 
   /// This facet with [others] among its [branchHolders].
-  ArrayFacet withBranchHolders(List<Node> others) => ArrayFacet(
+  ArrayFacet withBranchHolders(List<Node> others) =>
+      _with(joinNodes(branchHolders, others), conditional);
+
+  /// This facet with [schemas] as its [conditional].
+  ArrayFacet withConditional(List<ConditionalKeys> schemas) =>
+      _with(branchHolders, schemas);
+
+  ArrayFacet _with(
+    List<Node> branchHolders,
+    List<ConditionalKeys> conditional,
+  ) => ArrayFacet(
     items: items,
     prefix: prefix,
     closed: closed,
     evaluatesRest: evaluatesRest,
     unevaluated: unevaluated,
     holders: holders,
-    branchHolders: joinNodes(branchHolders, others),
+    branchHolders: branchHolders,
     unsaid: unsaid,
     asked: asked,
     said: said,
@@ -151,6 +182,7 @@ final class ArrayFacet({
     contains: contains,
     within: within,
     matchless: matchless,
+    conditional: conditional,
   );
 
   /// [a] and the nodes of [b] it does not have, by key.
@@ -184,6 +216,7 @@ final class ArrayFacet({
     minItems: minItems,
     maxItems: maxItems,
     contains: contains,
+    conditional: conditional,
   );
 
   /// What its lengths, among those from [min] to [max] too, say of its Dart

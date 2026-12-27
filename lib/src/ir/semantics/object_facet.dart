@@ -9,6 +9,7 @@ import '../../loader/document.dart';
 import '../analyzer/keywords.dart';
 import '../value_sets.dart';
 import '../values.dart';
+import 'array_facet.dart';
 
 /// The schemas of one property, met.
 final class PropertyFacet(
@@ -57,9 +58,65 @@ final class PropertyFacet(
       PropertyFacet(schemas, within: [...within, (set, at)], parts: parts);
 }
 
-/// Where a schema is, and the keys it declares ([ObjectFacet.conditional]),
-/// each with what is said of its value: nothing of one it only requires.
-typedef ConditionalKeys = ({Node at, Map<String, List<PropertyFacet>> keys});
+/// Where a schema is, and the keys it declares ([ObjectFacet.conditional],
+/// [ArrayFacet.conditional]), each with what is said of its value: nothing of
+/// one it only requires. Those inside the values of other keys and inside
+/// items are what its `others` say of objects and its `arrays` of arrays.
+typedef ConditionalKeys = ({
+  Node at,
+  Map<String, List<PropertyFacet>> keys,
+  List<ObjectFacet> others,
+  List<ArrayFacet> arrays,
+});
+
+/// What the schemas [conditional] say of the value of the property [key].
+List<PropertyFacet> saidOfKey(List<ConditionalKeys> conditional, String key) =>
+    [
+      for (final s in conditional) ...[
+        ...?s.keys[key],
+        for (final o in s.others)
+          if (!o.properties.containsKey(key))
+            if (othersAt(o, key) case final schemas? when schemas.isNotEmpty)
+              PropertyFacet(schemas),
+      ],
+    ];
+
+/// What the schemas [conditional] say of the values of the keys that
+/// [object] neither declares nor requires, whichever of them each says it of.
+List<PropertyFacet> saidOfOthers(
+  List<ConditionalKeys> conditional,
+  ObjectFacet object,
+) => [
+  for (final s in conditional) ...[
+    for (final MapEntry(:key, :value) in s.keys.entries)
+      if (!object.properties.containsKey(key) && !object.required.contains(key))
+        ...value,
+    for (final o in s.others) ...[
+      if (o.additional case final schemas? when schemas.isNotEmpty)
+        PropertyFacet(schemas),
+      for (final (_, schema) in o.patterns) PropertyFacet([schema]),
+    ],
+  ],
+];
+
+/// What the schemas [conditional] say of the item at [index] of the arrays of
+/// [array], or of those past its prefix where that is `null`.
+List<PropertyFacet> saidOfItem(
+  List<ConditionalKeys> conditional,
+  ArrayFacet array,
+  int? index,
+) => [
+  for (final s in conditional)
+    for (final a in s.arrays)
+      for (final schemas in [
+        if (index == null) ...a.prefix.skip(array.prefix.length),
+        if (index != null && index < a.prefix.length)
+          a.prefix[index]
+        else
+          a.items,
+      ])
+        if (schemas.isNotEmpty) PropertyFacet(schemas),
+];
 
 /// What a schema says of objects.
 final class ObjectFacet({
