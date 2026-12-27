@@ -40,15 +40,15 @@ typedef Outer = List<Inner>;
 /// Not without one: there it is a class that holds its value.
 class Nested(List<Nested>);
 
-/// A union inside it that has it as a member holds it.
-sealed class RichText { // oneOf, or null
+/// It is a variant of the union inside it that has it as a member.
+sealed class RichText implements LinkOrRichText { // oneOf, or null
   RichTextString(String),
   RichTextLinkOrRichTextList(List<LinkOrRichText?>),
 }
 
 sealed class LinkOrRichText { // oneOf
   Link,
-  LinkOrRichTextRichText(RichText),
+  RichText,
 }
 
 class Link implements LinkOrRichText {
@@ -63,3 +63,14 @@ sealed class LinesItem { // anyOf
 
 /// A union inside it that has this typedef as a member holds what is not null of it.
 typedef Lines = List<LinesItem?>?;
+
+/// Reaches the union that has it as a member before it is whole.
+sealed class Many implements Value { // oneOf
+  ManyValueList(List<Value>),
+  ManyInt(int),
+}
+
+sealed class Value { // oneOf
+  ValueString(String),
+  Many,
+}

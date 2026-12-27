@@ -375,7 +375,7 @@ bool evaluateApart(List<Variant> variants) {
   return (
     keys: object.properties.keys.toSet(),
     patterns: {for (final (p, _) in object.patterns) p},
-    all: object.evaluatesAll || object.evaluatesRest,
+    all: object.evaluatesAll,
   );
 }
 

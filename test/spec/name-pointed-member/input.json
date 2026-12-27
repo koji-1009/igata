@@ -25,7 +25,9 @@
           "beside": { "$ref": "#/components/x-parts/Plan/oneOf/1" },
           "plan": { "$ref": "#/components/x-parts/Plan" },
           "orNull": { "$ref": "#/components/x-parts/Turn/oneOf/2" },
-          "inside": { "$ref": "#/components/x-parts/Broken/oneOf/1/anyOf/3" }
+          "inside": { "$ref": "#/components/x-parts/Broken/oneOf/1/anyOf/3" },
+          "shared": { "$ref": "#/components/x-parts/Code/oneOf/0" },
+          "code": { "$ref": "#/components/x-parts/Code" }
         }
       }
     },
@@ -36,6 +38,13 @@
         "oneOf": [
           { "type": "object", "required": ["c"], "properties": { "c": { "type": "string" } } },
           { "type": "object", "required": ["d"], "properties": { "d": { "type": "string" } } }
+        ]
+      },
+      "Code": {
+        "oneOf": [
+          { "enum": ["a", "b"] },
+          { "type": "object", "properties": { "f": { "type": "string" } } },
+          { "enum": ["b"] }
         ]
       },
       "Turn": {

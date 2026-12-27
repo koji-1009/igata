@@ -7,7 +7,8 @@ import '../nominal_ir.dart';
 import '../semantics_ir.dart';
 
 /// The declarations of [decls] that [roots] and the types [used] reach, in
-/// the order of [decls].
+/// the order of [decls], but the typedefs that are not declared
+/// ([AliasDecl.inlined]).
 List<Decl> declsReached(
   Iterable<Decl> roots,
   Iterable<DartType> used,
@@ -17,7 +18,7 @@ List<Decl> declsReached(
     ..addAll(_reached(roots, used, implemented: true));
   return [
     for (final d in decls)
-      if (reached.contains(d)) d,
+      if (reached.contains(d) && !(d is AliasDecl && d.inlined)) d,
   ];
 }
 
@@ -42,7 +43,12 @@ Set<AliasDecl> aliasesAround(
   bool Function(AliasDecl alias) around,
 ) => {
   for (final d in _reached(const [], types, implemented: false))
-    if (d is AliasDecl && d.settled && d.target is! RefType && around(d)) d,
+    if (d is AliasDecl &&
+        d.settled &&
+        !d.inlined &&
+        d.target is! RefType &&
+        around(d))
+      d,
 };
 
 /// The declarations [roots] and the types [used] reach, as they are found:
@@ -370,34 +376,34 @@ bool subsumes(DartType a, DartType b) => switch ((a, b)) {
 
 /// Whether every object the class [b] decodes, the class [a] decodes too,
 /// field for field: the keys [a] requires, fixes, admits and leaves out
-/// are so in [b] ([DecodeShape.within]), [a] has a field for each of
-/// [b]'s, and each key [b] admits has a value [a] admits there
-/// ([admitsAll], with [apart]). Neither is [Decl.open].
-bool classAdmitsAll(
-  ClassDecl a,
-  ClassDecl b, [
-  Set<AliasDecl> apart = const {},
-]) {
-  if (!b.shape.within(a.shape)) return false;
-  if (!b.fields.every((g) => a.fields.any((f) => f.json == g.json))) {
-    return false;
-  }
+/// are so in [b] ([DecodeShape.within]), [a] keeps each key [b] does
+/// ([keepsKeys]), and each key [b] admits has a value [a] admits there
+/// ([admitsAll]). Neither is [Decl.open].
+bool classAdmitsAll(ClassDecl a, ClassDecl b) {
+  if (!b.shape.within(a.shape) || !keepsKeys(a, b)) return false;
   final bAllowed = b.shape.allowed;
   // The values of the keys [b] has no field for, where it admits them.
   final bOthers = bAllowed == null ? b.additional ?? const AnyType() : null;
   for (final f in a.fields) {
     final g = b.fields.where((g) => g.json == f.json).firstOrNull;
     if (g != null) {
-      if (!admitsAll(f.type, g.type, apart)) return false;
+      if (!admitsAll(f.type, g.type)) return false;
     } else if (!b.shape.forbidden.contains(f.json) &&
         (bAllowed == null || bAllowed.contains(f.json)) &&
-        (bOthers == null || !admitsAll(f.type, bOthers, apart))) {
+        (bOthers == null || !admitsAll(f.type, bOthers))) {
       return false;
     }
   }
-  return bOthers == null ||
-      admitsAll(a.additional ?? const AnyType(), bOthers, apart);
+  return bOthers == null || admitsAll(a.additional ?? const AnyType(), bOthers);
 }
+
+/// Whether [a] keeps every key of an object that [b] does: it has a field for
+/// each of [b]'s, and the other keys where [b] has them. Neither is
+/// [Decl.open].
+bool keepsKeys(ClassDecl a, ClassDecl b) =>
+    (b.additional == null || a.additional != null) &&
+    a.fields.length >= b.fields.length &&
+    b.fields.every((g) => a.fields.any((f) => f.json == g.json));
 
 /// Has [a], the class made for a union's member, and its fields note only
 /// the constraints that the values of [b], the class of a member left out,

@@ -56,6 +56,8 @@ class Others {
   Plan? plan;
   IgataOmittable<$2?> orNull;
   $3? inside;
+  $0? shared;
+  Code? code;
 }
 
 class $1 {
@@ -83,4 +85,22 @@ class $2 {
 
 class $3 {
   num? e;
+}
+
+enum $0 {
+  a('a'),
+  b('b'),
+}
+
+sealed class Code { // oneOf
+  CodeString,
+  CodeObject2,
+}
+
+enum CodeString implements Code {
+  a('a'),
+}
+
+class CodeObject2 implements Code {
+  String? f;
 }

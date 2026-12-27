@@ -29,6 +29,15 @@ class BoxObject2 implements Box {
   List<Box>? in$; // 'in'
 }
 
+class Full {
+  List<Item>? children;
+  IgataOmittable<Object?> data;
+}
+
+typedef Item = Full;
+
+typedef Items = List<Item>;
+
 class Order {
   String? buyer;
 }

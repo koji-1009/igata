@@ -38,6 +38,7 @@ class Shop {
   /// Inherits geo, which is named after address, where it is written.
   ShopOld? old;
   ShopBase? base;
+  ShopHome? home;
 }
 
 /// Reaches into Shop while that is lowered: what it reaches is named after its place there.
@@ -46,6 +47,7 @@ class Order {
   ShopAddress? to;
   ShopSize? box;
   OrderOwn? own;
+  ShopHome? from;
 }
 
 class ShopAddressGeo {
@@ -69,6 +71,10 @@ class OrderOwn {
 
 class ShopBasePlan {
   num? y;
+}
+
+class ShopHome {
+  String? no;
 }
 
 /// Inherits geo, which is named after address, where it is written.

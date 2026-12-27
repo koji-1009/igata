@@ -29,6 +29,20 @@
         ]
       },
       "Boxes": { "type": "array", "items": { "$ref": "#/components/schemas/Box" } },
+      "Items": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+      "Item": {
+        "anyOf": [
+          { "type": "object", "properties": { "children": { "$ref": "#/components/schemas/Items" } } },
+          { "$ref": "#/components/schemas/Full" }
+        ]
+      },
+      "Full": {
+        "type": "object",
+        "properties": {
+          "children": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+          "data": {}
+        }
+      },
       "Order": {
         "type": "object",
         "properties": { "buyer": { "$ref": "#/components/schemas/Shop/properties/name" } }

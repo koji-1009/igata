@@ -159,9 +159,9 @@ final class Listing(
     bool? at(Node n) => _admitsOf(n, kind, seen);
     final verdicts = <bool?>[
       for (final target in keywords.document.targets(here))
-        seen.contains(target.uri)
+        seen.contains(target.key)
             ? null
-            : _admitsOf(target.node, kind, {...seen, target.uri}),
+            : _admitsOf(target.node, kind, {...seen, target.key}),
     ];
     if (keywords.readsSiblings(m)) {
       for (final MapEntry(key: k, value: x) in m.entries) {

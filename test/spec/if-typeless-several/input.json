@@ -67,6 +67,14 @@
         "if": { "required": ["end"] },
         "then": { "required": ["reason"], "properties": { "reason": { "type": "string" } } },
         "unevaluatedProperties": false
+      },
+      "Way": {
+        "description": "Also where else is read for every value.",
+        "properties": { "k": { "type": "string" } },
+        "if": { "properties": { "k": { "const": "a" } }, "required": ["k"] },
+        "then": { "properties": { "c": { "type": "string" } } },
+        "else": { "properties": { "d": { "type": "string" } } },
+        "unevaluatedProperties": false
       }
     }
   }

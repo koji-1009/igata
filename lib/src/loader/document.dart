@@ -49,8 +49,10 @@ final class Document._(
   /// known in every file, another file's inside that file alone.
   final Resources _index = Resources(version);
 
-  /// Whether every `$ref` was followed ([_followAll]).
+  /// Whether every reference was followed, and those of the document
+  /// ([_follow]).
   bool _followed = false;
+  bool _mainFollowed = false;
 
   /// The names [dynamicNames] found, by node.
   final Map<String, Set<String>> _dynamicNames = {};
@@ -116,23 +118,28 @@ final class Document._(
       return _target(at, ref);
     } on GenerateError {
       if (_followed || !version.isJsonSchema) rethrow;
-      _followAll();
+      _followed = true;
+      _follow();
       return _target(at, ref);
     }
   }
 
-  /// Follows every `$ref` in the document and in what they reach, so that
-  /// all schemas they lead to are indexed; again while that finds more, which
-  /// others may name. One that reaches nothing is an error where it is read,
-  /// not here.
-  void _followAll() {
-    _followed = true;
+  /// Follows every reference in [file], or in all files where it is `null`,
+  /// and in what they reach, so that all schemas they lead to are indexed;
+  /// again while that finds more, which others may name. One that reaches
+  /// nothing is an error where it is read, not here. Those of one [file] read
+  /// no other: what they alone need may not be needed.
+  void _follow([SourceFile? file]) {
     var known = 0;
     while (known < _index.roots.length) {
       known = _index.roots.length;
-      for (final at in [..._index.roots].expand(_index.referrers)) {
+      final roots = [
+        for (final root in _index.roots)
+          if (file == null || root.file == file) root,
+      ];
+      for (final (at, ref) in roots.expand(_index.references)) {
         try {
-          _target(at, at.map![r'$ref']! as String);
+          _target(at, ref, reading: file == null);
         } on GenerateError {
           continue;
         }
@@ -142,8 +149,8 @@ final class Document._(
 
   /// What [ref] (at [at]) reaches against the base URI of [at]: the node, its
   /// base URI, the resource [ref] names and its fragment. Throws
-  /// [GenerateError].
-  (Node, Uri, Uri, String) _target(Node at, String ref) {
+  /// [GenerateError], also for a file not read yet unless [reading].
+  (Node, Uri, Uri, String) _target(Node at, String ref, {bool reading = true}) {
     final refUri = uriReference(ref, at.at, r'$ref');
     final target = at.base.resolveUri(refUri);
     final named = target.removeFragment();
@@ -156,9 +163,7 @@ final class Document._(
         ? root
         : resource == at.file.base
         ? _rootOf(at.file)
-        : _index.id(at.file, resource) ??
-              _index.id(main, resource) ??
-              _fileRoot(resource, at);
+        : _idOf(at.file, resource) ?? _fileRoot(resource, at, reading: reading);
     if (fragment.isEmpty) return (doc, doc.base, resource, '');
     final tokens = pointerTokens(fragment);
     if (tokens == null) {
@@ -346,8 +351,25 @@ final class Document._(
     return names;
   }
 
-  /// The root of the file [url], read once.
-  Node _fileRoot(Uri url, Node at) => _rootOf(_files[url] ?? _load(url, at));
+  /// The schema of the `$id` [resource] in [file], or else in the document,
+  /// whose references are followed first: one may lead to it.
+  Node? _idOf(SourceFile file, Uri resource) {
+    Node? known() => _index.id(file, resource) ?? _index.id(main, resource);
+    final id = known();
+    if (id != null || _mainFollowed || !version.isJsonSchema) return id;
+    _mainFollowed = true;
+    _follow(main);
+    return known();
+  }
+
+  /// The root of the file [url], read once: an error where it is not yet and
+  /// is not to be ([reading]).
+  Node _fileRoot(Uri url, Node at, {required bool reading}) {
+    final file = _files[url];
+    if (file != null) return _rootOf(file);
+    if (!reading) throw GenerateError(at.at, 'not read');
+    return _rootOf(_load(url, at));
+  }
 
   Node _rootOf(SourceFile file) => Node(file, '#', file.root, file.base);
 
@@ -380,6 +402,7 @@ final class Document._(
     // and so is its `$self`: it is known by where it is read, not found by
     // its `$self`, which may not be a file.
     _index.index(_rootOf(file));
+    if (version.isJsonSchema) _follow(file);
     return file;
   }
 }

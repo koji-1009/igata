@@ -50,7 +50,6 @@
           "recent": {
             "anyOf": [
               { "$ref": "#/components/schemas/Order" },
-              { "$ref": "#/components/schemas/Visit" },
               {
                 "type": "object",
                 "properties": {
@@ -65,7 +64,8 @@
                 "type": "object",
                 "minProperties": 2,
                 "properties": { "x": { "minLength": 3 } }
-              }
+              },
+              { "$ref": "#/components/schemas/Visit" }
             ]
           },
           "last": {
@@ -80,6 +80,152 @@
                   "code": { "type": "string" },
                   "tags": { "$ref": "#/components/schemas/Tags" }
                 }
+              }
+            ]
+          }
+        }
+      },
+      "Slips": {
+        "description": "Reaches into Desk through a Slip: the members with it are compared once it is known.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Slip" }
+      },
+      "Slip": {
+        "type": "object",
+        "properties": { "no": { "$ref": "#/components/schemas/Desk/properties/name" } }
+      },
+      "Desk": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "last": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "slips": { "$ref": "#/components/schemas/Slips" }, "desk": { "$ref": "#/components/schemas/Desk" } }
+              },
+              {
+                "type": "object",
+                "required": ["slips"],
+                "properties": {
+                  "slips": { "type": "array", "items": { "$ref": "#/components/schemas/Slip" } },
+                  "desk": { "$ref": "#/components/schemas/Desk" }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "Codes": {
+        "description": "Reaches into Filter, which it is: Filter does not refer to itself through it.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Filter/$defs/Code" }
+      },
+      "Filter": {
+        "anyOf": [{ "$ref": "#/components/schemas/Codes" }, { "type": "array", "items": { "enum": ["a", "b"] } }],
+        "$defs": { "Code": { "type": "string" } }
+      },
+      "Jobs": {
+        "description": "Reaches into Crew, whose union has it: that has one variant for both lists, and is named after its members.",
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Job" }
+      },
+      "Job": {
+        "type": "object",
+        "properties": { "by": { "$ref": "#/components/schemas/Crew/properties/name" } }
+      },
+      "Crew": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "work": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/Jobs" },
+              { "type": "array", "items": { "$ref": "#/components/schemas/Job" } },
+              { "type": "string" }
+            ]
+          }
+        }
+      },
+      "Trip": {
+        "description": "Its stops, reached again from Tour while they are lowered, are written out.",
+        "type": "object",
+        "properties": {
+          "stops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tour": { "$ref": "#/components/schemas/Tour" },
+                "more": { "anyOf": [{ "$ref": "#/components/schemas/Trip/properties/stops" }, { "type": "string" }] }
+              }
+            }
+          }
+        }
+      },
+      "Tour": {
+        "type": "object",
+        "properties": { "stops": { "$ref": "#/components/schemas/Trip/properties/stops" } }
+      },
+      "Log": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": { "type": "object", "properties": { "by": { "$ref": "#/components/schemas/Ship/properties/name" } } }
+          }
+        }
+      },
+      "Ship": {
+        "description": "Has its union while the lines of Log are lowered: it is one with that of Port.",
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "log": { "anyOf": [{ "$ref": "#/components/schemas/Log/properties/lines" }, { "type": "string" }] }
+        }
+      },
+      "Port": {
+        "type": "object",
+        "properties": {
+          "log": { "anyOf": [{ "$ref": "#/components/schemas/Log/properties/lines" }, { "type": "string" }] }
+        }
+      },
+      "Page": {
+        "description": "The variant of its tree is named by the list, which starts with the name of the union.",
+        "type": "object",
+        "properties": {
+          "tree": {
+            "type": "array",
+            "items": { "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Page/properties/tree" }] }
+          }
+        }
+      },
+      "Path": {
+        "description": "Has the first member of its step before the union: that notes no length, as the other states none.",
+        "type": "object",
+        "properties": {
+          "first": { "$ref": "#/components/schemas/Path/$defs/Step/anyOf/0" },
+          "step": { "$ref": "#/components/schemas/Path/$defs/Step" }
+        },
+        "$defs": {
+          "Step": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": { "type": "string", "minLength": 3 },
+                  "next": { "$ref": "#/components/schemas/Path/$defs/Step" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "next": { "$ref": "#/components/schemas/Path/$defs/Step" }
+                },
+                "additionalProperties": false
               }
             ]
           }

@@ -507,7 +507,14 @@ final class AliasDecl(super.typeName, super.doc, super.at) extends Decl {
   /// reached again inside itself, while that schema is lowered.
   bool get settled => _target != null;
 
+  /// Whether it is not declared: made for a schema that has no name, only as
+  /// that was reached again while it was lowered, it is written as [target].
+  bool inlined = false;
+
   Decl? _instead;
+
+  /// What is declared instead ([giveWayTo]), if anything is.
+  Decl? get instead => _instead;
 
   /// Has [decl], which its schema is, declared instead: what refers to it
   /// refers to that, by the name that has.

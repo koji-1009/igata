@@ -86,6 +86,21 @@ void main() {
       expect(await sent(request), 'event: e\ndata: {"n":1}\n\nid: 2\n\n');
     });
 
+    test('lets go of the events once cancelled, though none comes', () async {
+      var cancelled = false;
+      final events = StreamController<IgataServerSentEvent>(
+        onCancel: () => cancelled = true,
+      );
+      final request = SendEventsOperation(body: events.stream)
+          .toRawRequest(null);
+      final first = Completer<void>();
+      final sending = request.bodyStream!.listen((_) => first.complete());
+      events.add(const IgataServerSentEvent('a'));
+      await first.future;
+      await sending.cancel().timeout(const Duration(seconds: 5));
+      expect(cancelled, isTrue);
+    });
+
     test('ends with an error at an event or id with a line break', () {
       for (final (event, name) in const [
         (IgataServerSentEvent('', event: 'a\ndata: b'), 'event'),

@@ -145,7 +145,7 @@ bool sameNodes(List<Node>? x, List<Node>? y) {
 }
 
 /// What a reference reaches: the node, read where it is (its base URI, and
-/// the dynamic scope with the resource it is in), and its URI.
+/// the dynamic scope with the resource it is in), and what names it.
 final class const Located(
   /// The node.
   final Node node,
@@ -156,6 +156,7 @@ final class const Located(
   /// The fragment the reference has: a JSON Pointer, a plain name, or `''`.
   final String fragment,
 ) {
-  /// Its absolute URI: `https://example.com/tree#node`.
-  String get uri => '$resource#$fragment';
+  /// What tells it from others: its file, as two may declare one URI, and its
+  /// absolute URI (`https://example.com/tree#node`).
+  String get key => '${node.file.id} $resource#$fragment';
 }

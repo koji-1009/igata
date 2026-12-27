@@ -140,19 +140,22 @@ String _keyText(YamlNode key) => switch (key) {
 };
 
 /// The text of [scalar], a number, `true`, `false` or `null`, without the
-/// anchor and tag its span begins with, nor the quotes a tagged one may have
-/// (`!!int "200"`).
+/// anchor and tag its span begins with, nor what a tagged one may be written
+/// in: quotes (`!!int "200"`) or the lines of a block (`!!int |`).
 String _written(YamlScalar scalar) {
-  final text = scalar.span.text;
-  final word = text.substring(text.lastIndexOf(_space) + 1);
-  return scalar.style == ScalarStyle.PLAIN
-      ? word
-      : word.substring(1, word.length - 1);
+  final text = scalar.span.text.replaceFirst(_properties, '').trim();
+  return switch (scalar.style) {
+    ScalarStyle.PLAIN => text,
+    ScalarStyle.LITERAL ||
+    ScalarStyle.FOLDED => text.substring(text.indexOf('\n')).trim(),
+    _ => text.substring(1, text.length - 1).trim(),
+  };
 }
 
 String _firstLine(String message) => message.split('\n').first;
 
-final _space = RegExp(r'\s');
+/// The anchor and tag a node begins with, and a comment after them.
+final _properties = RegExp(r'^(?:(?:[&!]\S*|#.*)(?:\s+|$))+');
 
 /// A line that says nothing: white space, or a comment.
 final _blank = RegExp(r'^\s*(#.*)?$');

@@ -64,7 +64,7 @@ How each schema becomes a type, names and warnings: [doc/types.md](doc/types.md)
 - Runtime validation: `pattern`, lengths, ranges and `format` are not checked; doc comments note all but `format`.
 - `security` and `securitySchemes`: add credentials in your `IgataHttpFetch` ([recipes](doc/recipes.md)).
 - Webhooks, callbacks and `links`; `$ref`s fetched over the network; Swagger 2.0.
-- Pathological inputs: looping `$ref`s outside schemas, nesting thousands of levels deep, or exponential expansion may crash or not finish.
+- Pathological inputs: looping `$ref`s outside schemas, schemas nested or referring one to the next hundreds of levels deep, or exponential expansion may crash or not finish.
 
 ## License
 

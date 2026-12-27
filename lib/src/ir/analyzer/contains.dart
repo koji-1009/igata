@@ -175,6 +175,7 @@ final class Contains(
     if (contains.value == false) return false;
     final same = schemas.any(
       (s) =>
+          s.file == contains.file &&
           s.base == contains.base &&
           (!document.readsScope || jsonEquals(s.scope, contains.scope)) &&
           jsonEquals(s.value, contains.value),
