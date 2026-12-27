@@ -40,6 +40,14 @@
         ],
         "not": { "type": "number", "maximum": 0 }
       },
+      "NullLeft": {
+        "description": "1 is of both members, and null is left.",
+        "oneOf": [{ "enum": [1, null] }, { "const": 1 }]
+      },
+      "OtherLeft": {
+        "description": "And of the integers, those of the second.",
+        "allOf": [{ "enum": [2, null] }, { "oneOf": [{ "enum": [1, null] }, { "type": "integer" }] }]
+      },
       "Nulls": {
         "description": "null is of both members.",
         "enum": ["a", 1, null],

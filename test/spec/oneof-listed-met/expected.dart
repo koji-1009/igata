@@ -60,6 +60,14 @@ enum NestedInt implements Nested {
   $1(1),
 }
 
+/// 1 is of both members, and null is left.
+typedef NullLeft = Null;
+
+/// And of the integers, those of the second.
+enum OtherLeft { // or null
+  $2(2),
+}
+
 /// null is of both members.
 enum Nulls {
   a('a'),

@@ -115,7 +115,13 @@ Info leaving(Info info, bool Function(Object? value) dropped) {
   ];
   if (left.length == literals.length) return info;
   if (left.isEmpty) return never(info);
-  return info.copyWith(literals: left, clearAlias: true);
+  // Of the kinds they are: null alone is no enum.
+  final kinds = left.fold(0, (k, v) => k | Kind.of(v));
+  return info.copyWith(
+    kinds: info.effectiveKinds & kinds,
+    literals: left,
+    clearAlias: true,
+  );
 }
 
 /// Whether [info] says its kinds: `type`, `const` / `enum` in it, or a
