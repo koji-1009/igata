@@ -100,6 +100,54 @@
         "type": "object",
         "properties": { "size": { "enum": ["s", "l"] } },
         "allOf": [{ "not": { "properties": { "size": { "const": "l" } } } }]
+      },
+      "NotA": {
+        "description": "Its member's not is applied here, and wherever else it is referred to.",
+        "enum": ["a", "b"],
+        "allOf": [{ "type": "string", "not": { "const": "a" } }]
+      },
+      "InProperty": {
+        "type": "object",
+        "properties": { "p": { "$ref": "#/components/schemas/NotA/allOf/0" } },
+        "allOf": [{ "properties": { "p": { "enum": ["a", "c"] } } }]
+      },
+      "InMember": {
+        "enum": ["a", "c", 1],
+        "anyOf": [{ "$ref": "#/components/schemas/NotA/allOf/0" }, { "type": "integer" }]
+      },
+      "InNames": {
+        "type": "object",
+        "propertyNames": { "$ref": "#/components/schemas/NotA/allOf/0" },
+        "properties": { "a": { "type": "string" }, "c": { "type": "string" } },
+        "additionalProperties": false
+      },
+      "Template": {
+        "description": "The size is any string from the document, so the not is ignored.",
+        "$id": "https://example.com/template",
+        "type": "object",
+        "properties": { "size": { "$dynamicRef": "#size", "allOf": [{ "not": { "const": "s" } }] } },
+        "$defs": { "size": { "$dynamicAnchor": "size", "type": "string" } }
+      },
+      "Sized": {
+        "description": "The size is s or m here, so the not is applied.",
+        "$id": "https://example.com/sized",
+        "$ref": "template",
+        "$defs": { "size": { "$dynamicAnchor": "size", "enum": ["s", "m"] } }
+      },
+      "Open": {
+        "description": "Which keys are left depends on the if.",
+        "$id": "https://example.com/open",
+        "$dynamicRef": "#any",
+        "properties": { "a": { "type": "string" } },
+        "if": { "properties": { "b": { "const": "x" } } },
+        "unevaluatedProperties": false,
+        "$defs": { "any": { "$dynamicAnchor": "any", "type": "object" } }
+      },
+      "Listed": {
+        "description": "It is decided for each value listed.",
+        "$id": "https://example.com/listed",
+        "$ref": "open",
+        "$defs": { "any": { "$dynamicAnchor": "any", "enum": [{ "a": "x" }, { "c": "x" }] } }
       }
     }
   }

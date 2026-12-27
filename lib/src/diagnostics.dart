@@ -1,3 +1,5 @@
+import 'loader/nodes.dart';
+
 /// A warning or note about the document, at a location.
 final class const Diagnostic(
   /// Where: `#/components/schemas/User`, `schemas/User.yaml#/properties/id`
@@ -41,9 +43,10 @@ final class Diagnostics {
 
   final Set<Diagnostic> _seen = {};
 
-  /// The schemas whose type each of [warnings] is so of, by key: one is
-  /// taken back where it is so of none ([retract]).
-  final Map<Diagnostic, Set<String>> _by = {};
+  /// The schemas whose type each of [warnings] is so of, by
+  /// [Node.scopedKey]: one is taken back where it is so of none ([retract]).
+  /// `null` is of no schema's type: it stays.
+  final Map<Diagnostic, Map<String, Node?>> _by = {};
 
   /// While [undone] runs: how to take back each change, in order.
   List<void Function()>? _undo;
@@ -83,34 +86,41 @@ final class Diagnostics {
 
   /// Adds a warning once, which is so of the type of the schema [by], where
   /// that may be taken back ([retract]).
-  void warn(String at, String message, {String by = ''}) {
+  void warn(String at, String message, {Node? by}) {
     made?.add(() => warn(at, message, by: by));
     final d = Diagnostic(at, message);
     final all = _by[d] ??= {};
-    if (!all.add(by)) return;
+    final key = by?.scopedKey ?? '';
+    if (all.containsKey(key)) return;
+    all[key] = by;
     if (all.length == 1) warnings.add(d);
-    _undo?.add(() => _notSo(d, {by}));
+    _undo?.add(() => _notSo(d, [key]));
   }
 
   /// Takes back a warning added before of the schemas that [of] tells, where
   /// what it said is not so of them after all: the schema around the part it
   /// is of says it. It stays where it is so of another.
-  void retract(String at, String message, bool Function(String by) of) {
+  void retract(String at, String message, bool Function(Node by) of) {
     made?.add(() => retract(at, message, of));
     final d = Diagnostic(at, message);
-    final not = {...?_by[d]?.where(of)};
+    final all = _by[d];
+    if (all == null) return;
+    final not = {
+      for (final MapEntry(:key, value: by) in all.entries)
+        if (by != null && of(by)) key: by,
+    };
     if (not.isEmpty) return;
-    _notSo(d, not);
+    _notSo(d, not.keys);
     _undo?.add(() {
-      final all = _by[d] ??= {};
       if (all.isEmpty) warnings.add(d);
       all.addAll(not);
     });
   }
 
-  /// Takes [d] back of the schemas [not].
-  void _notSo(Diagnostic d, Set<String> not) {
-    final all = _by[d]!..removeAll(not);
+  /// Takes [d] back of the schemas by the keys [not].
+  void _notSo(Diagnostic d, Iterable<String> not) {
+    final all = _by[d]!;
+    not.forEach(all.remove);
     if (all.isEmpty) warnings.remove(d);
   }
 

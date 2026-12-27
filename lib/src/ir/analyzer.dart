@@ -175,8 +175,12 @@ final class Analyzer(
     try {
       final info = _listsAdmitted(_read(entered), [entered]);
       for (final MapEntry(key: ignored, value: c) in {
-        for (final c in _ignoredBy(entered).nots) 'not ${c.key}': c,
-        ..._ifsIgnoredBy(entered),
+        if (listedBy(info).isNotEmpty)
+          ..._ignoredWith(entered)
+        else ...{
+          for (final c in _ignoredBy(entered).nots) 'not ${c.key}': c,
+          ..._ifsIgnoredBy(entered),
+        },
       }.entries) {
         if (_decidesEach(ignored, c, info)) _unwarn(ignored, c, [entered]);
       }
@@ -196,23 +200,42 @@ final class Analyzer(
   }
 
   /// Takes back the warnings of the `unevaluatedProperties` and
-  /// `unevaluatedItems` of the schema at [node], which admits [info], where it
-  /// lists values and what they leave of each is decided
-  /// ([Acceptance.acceptsAt]).
+  /// `unevaluatedItems` that the type of the schema at [node], which admits
+  /// [info], ignores, where it lists values and what they leave of each is
+  /// decided ([Acceptance.acceptsAt]).
   void _unwarnUnevaluated(Node node, Info info) {
     bool decided(Info info) =>
         info.union?.variants.every((v) => decided(v.info)) ??
         info.literals?.every((v) => _acceptance.acceptsAt(node, v) != null) ??
         false;
-    for (final key in const ['unevaluatedProperties', 'unevaluatedItems']) {
-      if (node.member(key) == null || !decided(info)) continue;
-      final at = childAt(node, key);
-      for (final d in [..._diagnostics.warnings]) {
-        if (d.at == at && d.message.startsWith('$key is ignored')) {
-          _diagnostics.retract(at, d.message, (_) => true);
-        }
-      }
+    final ignored = [
+      for (final d in _diagnostics.warnings)
+        if (d.message.startsWith('unevaluated')) d,
+    ];
+    if (ignored.isEmpty || !decided(info)) return;
+    for (final d in ignored) {
+      _diagnostics.retract(
+        d.at,
+        d.message,
+        (by) => by.scopedKey == node.scopedKey,
+      );
     }
+  }
+
+  /// The nots and `if`s the schema at [node], which is read and lists its
+  /// values, and those it is read with and the members of their unions
+  /// ignore, by their keys ([Ignored]).
+  Map<String, Node> _ignoredWith(Node node) {
+    final m = node.map ?? const <String, Object?>{};
+    return {
+      for (final c in _ignoredBy(node).nots) 'not ${c.key}': c,
+      ..._ifsIgnoredBy(node),
+      for (final part in _readWith(node)) ..._ignoredWith(document.enter(part)),
+      for (final key in const ['oneOf', 'anyOf'])
+        if (m[key] case final List<Object?> members)
+          for (var i = 0; i < members.length; i++)
+            ..._ignoredWith(document.enter(node.child(key).child('$i'))),
+    };
   }
 
   /// Whether the schema at [from] reaches the one at [to] ([References]).
@@ -400,18 +423,30 @@ final class Analyzer(
       return;
     }
     final entered = [for (final s in schemas) document.enter(s)];
-    // Not one that a reference among them reaches.
-    bool stated(Node c) => entered.any((s) => _within(c, s));
     final met = meet(node, parts);
     _withIgnored(schemas, met, (c, applied) {
-      if (stated(c)) {
-        _settleIgnored('not ${c.key}', c, entered, applied: applied);
-      }
+      _settleIgnored('not ${c.key}', c, entered, applied: applied);
     });
     for (final MapEntry(:key, value: c) in partly.entries) {
-      if (stated(c)) {
-        _settleIgnored(key, c, entered, applied: _decidesEach(key, c, met));
-      }
+      _settleIgnored(key, c, entered, applied: _decidesEach(key, c, met));
+    }
+  }
+
+  /// Settles the warnings of what the `propertyNames` at [names], of objects
+  /// that have no key but [keys] (any, where that is `null`), ignores: it is
+  /// no type, and applied where each key is decided.
+  void settleNames(Node names, Iterable<String>? keys) {
+    analyze(names);
+    final node = document.enter(names);
+    for (final MapEntry(:key, value: c) in _ignoredWith(node).entries) {
+      _settleIgnored(
+        key,
+        c,
+        [node],
+        applied:
+            keys != null &&
+            keys.every((k) => _acceptance.acceptsAt(c, k) != null),
+      );
     }
   }
 
@@ -555,7 +590,7 @@ final class Analyzer(
   /// the schema at [c], known by [key] ([Ignored]), wherever that is.
   void _stillIgnored(String key, Node c, Node node) {
     for (final d in _warnings(key, c)) {
-      _diagnostics.warn(d.at, d.message, by: node.key);
+      _diagnostics.warn(d.at, d.message, by: node);
     }
   }
 
@@ -565,12 +600,20 @@ final class Analyzer(
   /// one that refers to it, has a type of its own.
   void _unwarn(String key, Node c, List<Node> nodes) {
     for (final d in _warnings(key, c)) {
-      _diagnostics.retract(d.at, d.message, (by) => _isIn(by, nodes));
+      _diagnostics.retract(
+        d.at,
+        d.message,
+        (by) => nodes.any((n) => _readIn(by, n)),
+      );
     }
   }
 
-  static bool _isIn(String key, List<Node> nodes) =>
-      nodes.any((n) => key == n.key || key.startsWith('${n.key}/'));
+  /// Whether the schema at [c] is the schema at [node] or in it, as read in
+  /// the dynamic scope [node] is: in another it has a type of its own.
+  bool _readIn(Node c, Node node) =>
+      _within(c, node) &&
+      cacheKey(Node(c.file, c.pointer, c.value, c.base, node.scope)) ==
+          cacheKey(c);
 
   /// The schemas the one at [node] is read with: the target of its `$ref`,
   /// and its `allOf` members.
@@ -1220,6 +1263,7 @@ final class Analyzer(
           childAt(node, 'unevaluatedItems'),
           'unevaluatedItems is ignored: which items are left to it depends '
           'on $unread',
+          by: node,
         );
       }
       // The cases of what evaluates the items are read, past those of
@@ -2800,7 +2844,7 @@ final class Analyzer(
     }
     _ignoredKept.add(key);
     for (final d in _takenBack[key] ?? const <Diagnostic>[]) {
-      _diagnostics.warn(d.at, d.message, by: c.key);
+      _diagnostics.warn(d.at, d.message, by: c);
     }
   }
 
@@ -3643,6 +3687,7 @@ final class Analyzer(
           s.at,
           'unevaluatedProperties is ignored: which keys are left to it '
           'depends on which anyOf members match',
+          by: node,
         );
       }
       base = base!.copyWith(

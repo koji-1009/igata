@@ -94,13 +94,13 @@ final class Conditionals(
       document.diagnostics.warn(
         node.child('if').at,
         conditionalIgnored,
-        by: node.key,
+        by: node,
       );
     } else if (read.everyValue) {
       document.diagnostics.warn(
         node.child('if').at,
         elseForEveryValue,
-        by: node.key,
+        by: node,
       );
     }
   }

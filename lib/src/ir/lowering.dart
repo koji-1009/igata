@@ -2087,6 +2087,7 @@ final class Lowering {
     ]) {
       analyzer.settleIgnored(node, schemas);
     }
+    if (object != null) _keys.settleNames(object);
   }
 
   DartType _literals(

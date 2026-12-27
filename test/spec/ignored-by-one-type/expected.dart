@@ -79,3 +79,51 @@ class ReadByBoth {
 class ReadByTwo {
   String get size => 's';
 }
+
+/// Its member's not is applied here, and wherever else it is referred to.
+enum NotA {
+  b('b'),
+}
+
+class InProperty {
+  InPropertyP? p;
+}
+
+enum InPropertyP {
+  c('c'),
+}
+
+enum InMember {
+  c('c'),
+  $1(1),
+}
+
+class InNames {
+  String? c;
+  absent 'a';
+  closed;
+}
+
+/// The size is any string from the document, so the not is ignored.
+class Template {
+  String? size;
+}
+
+/// The size is s or m here, so the not is applied.
+class Sized {
+  SizedSize? size;
+}
+
+enum SizedSize {
+  m('m'),
+}
+
+/// Which keys are left depends on the if.
+class Open {
+  String? a;
+}
+
+/// It is decided for each value listed.
+enum Listed {
+  value1(<String, Object?>{'a': 'x'}),
+}
