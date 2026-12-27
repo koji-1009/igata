@@ -77,6 +77,36 @@
         "required": ["id"],
         "properties": { "id": { "type": "string" }, "parent": { "$ref": "#/components/schemas/Item" }, "data": {} }
       },
+      "Crate": {
+        "description": "And where it is in a union of the fields too.",
+        "anyOf": [
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": { "id": { "type": "string" }, "holder":{ "anyOf": [{ "$ref": "#/components/schemas/Crate" }, { "type": "string" }] } }
+          },
+          { "$ref": "#/components/schemas/Load" }
+        ]
+      },
+      "Load": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "string" }, "holder":{ "anyOf": [{ "$ref": "#/components/schemas/Crate" }, { "type": "string" }] }, "data": {} }
+      },
+      "Part": {
+        "description": "Of two classes that are the same field for field, one stays.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": { "parts": { "type": "array", "items": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Part" } } } }
+          },
+          { "$ref": "#/components/schemas/Kit" }
+        ]
+      },
+      "Kit": {
+        "type": "object",
+        "properties": { "parts": { "type": "array", "items": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Part" } } } }
+      },
       "Line": {
         "description": "A tuple is compared by all its items: Link has one of one item, and both stay.",
         "type": "array",

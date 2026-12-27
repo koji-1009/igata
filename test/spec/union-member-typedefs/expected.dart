@@ -54,6 +54,27 @@ class Full {
 /// So it is where the union comes first: what Full alone has is kept.
 typedef Item = Full;
 
+sealed class CrateOrString { // anyOf
+  CrateOrStringCrate(Crate),
+  CrateOrStringString(String),
+}
+
+class Load {
+  required String id;
+  CrateOrString? holder;
+  IgataOmittable<Object?> data;
+}
+
+/// And where it is in a union of the fields too.
+typedef Crate = Load;
+
+class Kit {
+  List<Map<String, Part>>? parts;
+}
+
+/// Of two classes that are the same field for field, one stays.
+typedef Part = Kit;
+
 /// A tuple is compared by all its items: Link has one of one item, and both stay.
 ///
 /// Min items: `2`

@@ -226,7 +226,9 @@ bool sameDecl(Decl a, Decl b, Set<(Decl, Decl)> assumed) {
 /// same fields of the same types, other values, and keys decoding checks.
 /// Neither is [Decl.open].
 bool sameClass(ClassDecl a, ClassDecl b) {
-  if (a.fields.length != b.fields.length || a.additional != b.additional) {
+  final (x, y) = (a.additional, b.additional);
+  if (a.fields.length != b.fields.length ||
+      (x == null || y == null ? x != y : !_sameNamed(x, y))) {
     return false;
   }
   for (var i = 0; i < a.fields.length; i++) {
@@ -234,7 +236,7 @@ bool sameClass(ClassDecl a, ClassDecl b) {
     final g = b.fields[i];
     if (f.json != g.json ||
         f.name != g.name ||
-        f.type != g.type ||
+        !_sameNamed(f.type, g.type) ||
         f.presence != g.presence ||
         f.hasConstant != g.hasConstant ||
         !jsonEquals(f.constant, g.constant)) {
@@ -243,6 +245,9 @@ bool sameClass(ClassDecl a, ClassDecl b) {
   }
   return _sameShape(a.shape, b.shape);
 }
+
+/// Whether [a] and [b] are one type, a typedef as the type it names.
+bool _sameNamed(DartType a, DartType b) => unaliased(a) == unaliased(b);
 
 /// Whether decoding checks the same of a value by [s] and by [t].
 bool _sameShape(DecodeShape s, DecodeShape t) {

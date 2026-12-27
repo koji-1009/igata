@@ -1625,6 +1625,9 @@ final class Lowering {
       decl,
       () => analyzer.speculate(() {
         final (v, _) = plain.firstWhere((p) => p.$2 == RefType(decl));
+        // The union first: reached from inside the member's class, it would
+        // be typed while that is half made there.
+        _whole._inline(info, view, hint);
         final type = unaliased(_whole._inline(v.info, view, hint));
         return [
           if (type case RefType(:final decl)) decl,
@@ -1644,14 +1647,10 @@ final class Lowering {
           .firstOrNull;
     }
 
-    bool admits(ClassDecl a, ClassDecl b) => switch (comparable(a, b)) {
-      (final x, final y) => classAdmitsAll(x, y),
-      null => false,
-    };
-    bool sameClasses(ClassDecl a, ClassDecl b) => switch (comparable(a, b)) {
-      (final x, final y) => sameClass(x, y),
-      null => false,
-    };
+    bool admits(ClassDecl a, ClassDecl b) =>
+        [?comparable(a, b)].any((p) => classAdmitsAll(p.$1, p.$2));
+    bool sameClasses(ClassDecl a, ClassDecl b) =>
+        [?comparable(a, b)].any((p) => sameClass(p.$1, p.$2));
     // The tuple [b] as it is compared, where it is [a], item for item.
     TupleDecl? alike(TupleDecl a, TupleDecl b) => switch (comparable(a, b)) {
       (final x, final y) when sameDecl(x, y, {}) => y,
