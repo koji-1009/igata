@@ -1,0 +1,14 @@
+openapi: 3.1.0
+info: { title: The $ids and $anchors of a file are its own, version: "1" }
+paths: {}
+components:
+  schemas:
+    Order:
+      description: bundle.yaml has a schema of the $id sizes.yaml, whose size is a string.
+      $ref: "bundle.yaml#/$defs/order"
+    Paper:
+      description: The size of the file sizes.yaml, read after it, is a number.
+      $ref: "sizes.yaml#/$defs/paper"
+    Tree:
+      description: A $dynamicRef reaches the $dynamicAnchor of a file with an $id of its own.
+      $ref: node.yaml

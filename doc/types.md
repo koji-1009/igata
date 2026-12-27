@@ -461,7 +461,9 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 ### Resolution
 
 - `$ref` is resolved as JSON Schema 2020-12 does: JSON Pointers, `$anchor`s and `$dynamicAnchor`s, and the `$id`s the document declares, relative to the nearest `$id` (3.1 and 3.2).
-- Those inside `default`, `example`, `examples`, `const` and `enum` are data and name nothing. A property, component, response or other entry named so is not data (`responses: { default: … }`).
+- Those inside `default`, `example`, `examples`, `const` and `enum` are data and name nothing. A property, component, response or other entry named so is not data (`responses: { default: … }`), nor is what a `$ref` leads into by a JSON Pointer (`#/x-shapes/default`), wherever that `$ref` is in the document or in the files it reaches.
+- A YAML alias is a schema of its own wherever it is: the `$ref`s in it resolve against the `$id` around that place.
+- The `$id`s, and the anchors, that another file declares are known in that file alone; two files may declare the same. The document's `$id`s are known in every file that does not declare the same.
 - `$dynamicRef` reaches the `$dynamicAnchor` of its name in the outermost schema resource the value was reached through, where it first resolves, as a `$ref` would, to a `$dynamicAnchor`. Where it first resolves to anything else (a JSON Pointer, an `$anchor`), it is that `$ref`, as JSON Schema 2020-12 says.
 - A `$ref` is an error at the `$ref` where it is not a string, is not a URI reference, has a malformed percent-encoding, or its target is not found.
   - This holds wherever it is in a schema that is read, also in a part no Dart type says: a `not`, a `contains`, an `if` / `then` / `else` ignored with a warning, and the schemas such a part reaches.

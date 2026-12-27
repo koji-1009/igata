@@ -1,0 +1,9 @@
+# Two files declare one $id with a $dynamicAnchor: each $dynamicRef reaches its
+# own file's.
+openapi: 3.1.0
+paths: {}
+components:
+  schemas:
+    A: { $ref: 'a.yaml#/$defs/tree' }
+    B: { $ref: 'b.yaml#/$defs/tree' }
+    C: { $ref: 'c.yaml#/$defs/tree' }

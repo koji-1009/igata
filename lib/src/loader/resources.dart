@@ -33,21 +33,32 @@ const nameKeywords = {
 };
 
 /// The resources and anchors of the files read (3.1, 3.2: a 3.0 Schema
-/// Object has none of them).
+/// Object has none of them). Those of a file are its own: two files may
+/// declare one URI.
 final class Resources(
   /// The document's version.
   final OasVersion version,
 ) {
-  /// `$anchor`s and `$dynamicAnchor`s (both plain-name fragments), by
-  /// `resource#name`.
-  final Map<String, Node> _anchors = {};
+  /// The schemas with an `$id`, by the file's id and their URI.
+  final Map<(String, Uri), Node> _ids = {};
 
-  /// The `$dynamicAnchor`s, by `resource#name`.
-  final Set<String> _dynamicAnchors = {};
+  /// `$anchor`s and `$dynamicAnchor`s (both plain-name fragments), by the
+  /// file's id and `resource#name`.
+  final Map<(String, String), Node> _anchors = {};
 
-  /// The resource each schema with an `$id` is, by the schema's identity
-  /// (a YAML alias is the schema it names, wherever it is).
-  final Map<Object, Uri> _own = Map.identity();
+  /// The `$dynamicAnchor`s, by the file's id and `resource#name`.
+  final Map<(String, String), Node> _dynamicAnchors = {};
+
+  /// The resource each schema with an `$id` is, by its place ([Node.key]): a
+  /// YAML alias is a schema of its own wherever it is.
+  final Map<String, Uri> _own = {};
+
+  /// The values read as schemas, or objects that hold some: the files' roots
+  /// and what [reach] added.
+  final List<Node> roots = [];
+
+  /// The places of [roots].
+  final Set<String> _rootKeys = {};
 
   /// Whether a `$dynamicRef` is in the files read.
   bool _dynamicRefs = false;
@@ -58,26 +69,91 @@ final class Resources(
   /// Whether there are `$dynamicAnchor`s and `$dynamicRef`s.
   bool get readsScope => _dynamicAnchors.isNotEmpty && _dynamicRefs;
 
-  /// The anchor `resource#name`, or `null`.
-  Node? anchor(String uri) => _anchors[uri];
+  /// The schema of the `$id` [uri] in [file], or `null`.
+  Node? id(SourceFile file, Uri uri) => _ids[(file.id, uri)];
 
-  /// Whether [uri] names a `$dynamicAnchor`.
-  bool isDynamicAnchor(String uri) => _dynamicAnchors.contains(uri);
+  /// The anchor `resource#name` in [file], or `null`.
+  Node? anchor(SourceFile file, String uri) => _anchors[(file.id, uri)];
 
-  /// The resource the schema [value] is, by its `$id` (3.1, 3.2): resolved
-  /// against the schemas around it, wherever it is reached from.
-  Uri? ownOf(Object? value) => value == null ? null : _own[value];
+  /// The `$dynamicAnchor` named [name] of [resource], or `null`.
+  Node? dynamicAnchor(Resource resource, String name) =>
+      _dynamicAnchors[(resource.$1, '${resource.$2}#$name')];
 
-  /// Adds the schema resources (`$id`) in [file] to [ids] and its anchors
-  /// to the index, by absolute URI. Values of `default`, `example`,
+  /// The resource the schema at [node] is, by its `$id` (3.1, 3.2): resolved
+  /// against the schemas around it.
+  Uri? ownOf(Node node) => _own.isEmpty ? null : _own[node.key];
+
+  /// Adds the resources and anchors in [root], read as a schema or an object
+  /// that holds some, against its base URI. Values of `default`, `example`,
   /// `examples`, `const` and `enum` are data, not schemas, unless the key
   /// names a property (in `properties`, `$defs`, …).
-  void index(SourceFile file, Map<Uri, Node> ids) {
-    if (!version.isJsonSchema) return;
+  void index(Node root) {
+    if (!version.isJsonSchema || !_rootKeys.add(root.key)) return;
+    roots.add(root);
+    final file = root.file;
+    _walk(root, (value, base, pointer) {
+      var here = base;
+      Node node() => Node(file, pointer(), value, here);
+      // An `$id` that is not a URI reference cannot be referred to.
+      final id = idUri(value[r'$id'], base);
+      if (id != null) {
+        here = id;
+        _ids.putIfAbsent((file.id, here), node);
+        _own.putIfAbsent(Node.keyOf(file, pointer()), () => here);
+      }
+      // A `$dynamicAnchor` is a plain-name fragment too.
+      for (final key in const [r'$anchor', r'$dynamicAnchor']) {
+        final anchor = value[key];
+        if (anchor is String) {
+          _anchors.putIfAbsent((file.id, '$here#$anchor'), node);
+        }
+      }
+      final dynamic = value[r'$dynamicAnchor'];
+      if (dynamic is String) {
+        _dynamicAnchors.putIfAbsent((file.id, '$here#$dynamic'), node);
+      }
+      if (value.containsKey(r'$dynamicRef')) _dynamicRefs = true;
+      return here;
+    });
+  }
+
+  /// [index]es [node], which a `$ref` leads to: it is a schema, or an object
+  /// that holds some, also where its key says that it is data (`default`) or
+  /// that its own keys are names (a schema named `headers`).
+  void reach(Node node) {
+    var names = false;
+    for (final raw in node.pointer.split('/').skip(1)) {
+      final token = unescapeToken(raw);
+      if (!names && dataKeywords.contains(token)) return index(node);
+      names = !names && nameKeywords.contains(token);
+    }
+    if (names) index(node);
+  }
+
+  /// The objects in [root] with a `$ref`, as [index] reads it.
+  List<Node> referrers(Node root) {
+    final out = <Node>[];
+    _walk(root, (value, base, pointer) {
+      final here = idUri(value[r'$id'], base) ?? base;
+      if (value[r'$ref'] is String) {
+        out.add(Node(root.file, pointer(), value, here));
+      }
+      return here;
+    });
+    return out;
+  }
+
+  /// Calls [visit] for each object in [root] that is no data, with the base
+  /// URI around it and what gives its pointer; it returns its own base URI.
+  void _walk(
+    Node root,
+    Uri Function(Map<String, Object?> value, Uri base, String Function() at)
+    visit,
+  ) {
     // The keys and indexes from the root to the value walked.
     final path = <Object>[];
     String pointer() =>
-        path.fold('#', (at, token) => childPointer(at, '$token'));
+        path.fold(root.pointer, (at, token) => childPointer(at, '$token'));
     void walk(Object? value, Uri base, bool names) {
       if (value is List<Object?>) {
         for (var i = 0; i < value.length; i++) {
@@ -88,27 +164,7 @@ final class Resources(
         return;
       }
       if (value is! Map<String, Object?>) return;
-      var here = base;
-      // An `$id` that is not a URI reference cannot be referred to.
-      final id = idUri(value[r'$id'], base);
-      if (id != null) {
-        here = id;
-        ids.putIfAbsent(here, () => Node(file, pointer(), value, here));
-        _own.putIfAbsent(value, () => here);
-      }
-      // A `$dynamicAnchor` is a plain-name fragment too.
-      for (final key in const [r'$anchor', r'$dynamicAnchor']) {
-        final anchor = value[key];
-        if (anchor is String) {
-          _anchors.putIfAbsent(
-            '$here#$anchor',
-            () => Node(file, pointer(), value, here),
-          );
-        }
-      }
-      final dynamic = value[r'$dynamicAnchor'];
-      if (dynamic is String) _dynamicAnchors.add('$here#$dynamic');
-      if (value.containsKey(r'$dynamicRef')) _dynamicRefs = true;
+      final here = visit(value, base, pointer);
       for (final entry in value.entries) {
         final key = entry.key;
         if (!names && dataKeywords.contains(key)) continue;
@@ -118,6 +174,6 @@ final class Resources(
       }
     }
 
-    walk(file.root, file.base, false);
+    walk(root.value, root.base, false);
   }
 }

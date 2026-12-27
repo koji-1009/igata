@@ -10,3 +10,13 @@ class Holder {
 class HolderInner {
   Leaf? leaf;
 }
+
+/// So is one a pointer leads into, and that of a schema on the way, against it.
+class Order {
+  Lines? lines;
+  Parts? parts;
+}
+
+typedef Lines = List<Leaf>;
+
+typedef Parts = List<Leaf>;

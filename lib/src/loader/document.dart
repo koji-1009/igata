@@ -39,22 +39,18 @@ final class Document._(
     final document = Document._(version, main, source, diagnostics);
     document._files[url] = main;
     document._files[base] = main;
-    document._index.index(main, document._resources);
+    document._index.index(document.root);
     return document;
   }
 
   final Map<Uri, SourceFile> _files = {};
 
-  /// The resources and anchors of the files read.
+  /// The resources and anchors of the files read. The document's `$id`s are
+  /// known in every file, another file's inside that file alone.
   final Resources _index = Resources(version);
 
-  /// The document's schema resources (`$id`), by URI; another file's are
-  /// known inside that file alone ([_idsIn]).
-  final Map<Uri, Node> _resources = {};
-
-  /// The schema resources of the file each base URI in another file is in:
-  /// its URL, or a resource it declares.
-  final Map<Uri, Map<Uri, Node>> _idsIn = {};
+  /// Whether every `$ref` was followed ([_followAll]).
+  bool _followed = false;
 
   /// The names [dynamicNames] found, by node.
   final Map<String, Set<String>> _dynamicNames = {};
@@ -106,19 +102,50 @@ final class Document._(
   Located locate(Node at, String ref) {
     final from = enter(at);
     final (node, base, resource, fragment) =
-        (_targets[from.base] ??= {})[ref] ??= _target(from.base, at, ref);
+        (_targets[(from.file.id, from.base)] ??= {})[ref] ??= _found(from, ref);
     return _reached(from, node, base, resource, fragment);
   }
 
-  /// What each `ref` reaches against each base URI ([_target]).
-  final Map<Uri, Map<String, (Node, Uri, Uri, String)>> _targets = {};
+  /// What each `ref` reaches in each file against each base URI ([_target]).
+  final Map<(String, Uri), Map<String, (Node, Uri, Uri, String)>> _targets = {};
 
-  /// What [ref] (at [at]) reaches against the base URI [from]: the node, its
+  /// [_target], also where the `$id` or anchor [ref] names is in what only
+  /// another `$ref` says is a schema (`#/x-shapes/default`).
+  (Node, Uri, Uri, String) _found(Node at, String ref) {
+    try {
+      return _target(at, ref);
+    } on GenerateError {
+      if (_followed || !version.isJsonSchema) rethrow;
+      _followAll();
+      return _target(at, ref);
+    }
+  }
+
+  /// Follows every `$ref` in the document and in what they reach, so that
+  /// all schemas they lead to are indexed; again while that finds more, which
+  /// others may name. One that reaches nothing is an error where it is read,
+  /// not here.
+  void _followAll() {
+    _followed = true;
+    var known = 0;
+    while (known < _index.roots.length) {
+      known = _index.roots.length;
+      for (final at in [..._index.roots].expand(_index.referrers)) {
+        try {
+          _target(at, at.map![r'$ref']! as String);
+        } on GenerateError {
+          continue;
+        }
+      }
+    }
+  }
+
+  /// What [ref] (at [at]) reaches against the base URI of [at]: the node, its
   /// base URI, the resource [ref] names and its fragment. Throws
   /// [GenerateError].
-  (Node, Uri, Uri, String) _target(Uri from, Node at, String ref) {
+  (Node, Uri, Uri, String) _target(Node at, String ref) {
     final refUri = uriReference(ref, at.at, r'$ref');
-    final target = from.resolveUri(refUri);
+    final target = at.base.resolveUri(refUri);
     final named = target.removeFragment();
     // A reference by the URL the document was read from means the document.
     final resource = named == main.url ? documentBase : named;
@@ -127,20 +154,18 @@ final class Document._(
     // does, or it is a file.
     final doc = resource == documentBase
         ? root
-        : _idsIn[from]?[resource] ??
-              _resources[resource] ??
+        : resource == at.file.base
+        ? _rootOf(at.file)
+        : _index.id(at.file, resource) ??
+              _index.id(main, resource) ??
               _fileRoot(resource, at);
     if (fragment.isEmpty) return (doc, doc.base, resource, '');
     final tokens = pointerTokens(fragment);
     if (tokens == null) {
       // A plain name is an anchor in the resource: a file whose root has an
       // `$id` is that resource.
-      final scope = version.isJsonSchema
-          ? (_index.ownOf(doc.value) ?? doc.base)
-          : doc.base;
-      final anchor = version.isJsonSchema
-          ? _index.anchor('$scope#$fragment')
-          : null;
+      final scope = _index.ownOf(doc) ?? doc.base;
+      final anchor = _index.anchor(doc.file, '$scope#$fragment');
       if (anchor == null) {
         throw GenerateError(at.at, '\$ref target not found: $ref');
       }
@@ -149,9 +174,13 @@ final class Document._(
     var node = doc;
     var base = doc.base;
     for (final token in tokens) {
-      // The nearest `$id` on the way is the base of the target.
-      if (version.isJsonSchema) base = idUri(node.map?[r'$id'], base) ?? base;
       final map = node.map;
+      // The nearest `$id` on the way is the base of the target, resolved once,
+      // where the schema is indexed.
+      if (map?[r'$id'] is String) {
+        _index.reach(Node(node.file, node.pointer, map, base));
+        base = _index.ownOf(node) ?? base;
+      }
       final list = node.list;
       if (map != null && map.containsKey(token)) {
         node = node.child(token);
@@ -163,6 +192,8 @@ final class Document._(
         throw GenerateError(at.at, '\$ref target not found: $ref');
       }
     }
+    node = Node(node.file, node.pointer, node.value, base);
+    _index.reach(node);
     return (node, base, resource, fragment);
   }
 
@@ -175,8 +206,8 @@ final class Document._(
     Uri resource,
     String fragment,
   ) {
-    final last = from.scope.isEmpty ? documentBase : from.scope.last;
-    final scope = last == base ? from.scope : [...from.scope, base];
+    final own = (node.file.id, base);
+    final scope = _last(from) == own ? from.scope : [...from.scope, own];
     return Located(
       Node(node.file, node.pointer, node.value, base, scope),
       resource,
@@ -189,18 +220,25 @@ final class Document._(
   /// scope. Any other node is itself.
   Node enter(Node node) {
     if (!version.isJsonSchema) return node;
-    final own = _index.ownOf(node.value);
+    final own = _index.ownOf(node);
     if (own == null) return node;
-    final last = node.scope.isEmpty ? documentBase : node.scope.last;
-    if (last == own && node.base == own) return node;
+    final resource = (node.file.id, own);
+    final last = _last(node);
+    if (last == resource && node.base == own) return node;
     return Node(
       node.file,
       node.pointer,
       node.value,
       own,
-      last == own ? node.scope : [...node.scope, own],
+      last == resource ? node.scope : [...node.scope, resource],
     );
   }
+
+  /// The document as a resource: the first of each dynamic scope.
+  Resource get _document => (main.id, documentBase);
+
+  /// The innermost resource of the dynamic scope [node] is read in.
+  Resource _last(Node node) => node.scope.isEmpty ? _document : node.scope.last;
 
   /// The key a schema's reading is kept by: the location of [node], and the
   /// dynamic scope it is read in where a `$dynamicRef` can read that.
@@ -225,24 +263,31 @@ final class Document._(
   /// `$ref` would, but where that is a `$dynamicAnchor`, the one of that
   /// name in the outermost resource the value is reached through.
   Located dynamicReach(Node node, String ref) {
-    var found = locate(node, ref);
-    if (isDynamicAnchor(found.uri)) {
-      final outer = dynamicTarget(found.fragment, node.scope);
-      if (outer != null) found = locate(node, outer);
-    }
-    return found;
+    final found = locate(node, ref);
+    if (!isDynamicAnchor(found)) return found;
+    final name = found.fragment;
+    final outer = dynamicTarget(name, node.scope);
+    // By its place, as its URI may be another file's alone.
+    return outer == null
+        ? found
+        : _reached(enter(node), outer, outer.base, outer.base, name);
   }
 
-  /// Whether [uri] names a `$dynamicAnchor`.
-  bool isDynamicAnchor(String uri) => _index.isDynamicAnchor(uri);
+  /// Whether [found] was reached by the name of a `$dynamicAnchor`.
+  bool isDynamicAnchor(Located found) =>
+      _index.dynamicAnchor((
+        found.node.file.id,
+        found.resource,
+      ), found.fragment) !=
+      null;
 
-  /// The `$dynamicAnchor` named [name] a `$dynamicRef` reaches in [scope]:
-  /// the outermost resource's, the document's first; `null` where none has
-  /// one.
-  String? dynamicTarget(String name, List<Uri> scope) {
-    for (final resource in [documentBase, ...scope]) {
-      final uri = '$resource#$name';
-      if (_index.isDynamicAnchor(uri)) return uri;
+  /// The schema of the `$dynamicAnchor` named [name] a `$dynamicRef` reaches
+  /// in [scope]: the outermost resource's, the document's first; `null` where
+  /// none has one.
+  Node? dynamicTarget(String name, List<Resource> scope) {
+    for (final resource in [_document, ...scope]) {
+      final found = _index.dynamicAnchor(resource, name);
+      if (found != null) return found;
     }
     return null;
   }
@@ -252,14 +297,14 @@ final class Document._(
   /// read from the document: then it is written out where it is used.
   bool rescoped(Node site, Located target) {
     if (!_index.hasDynamicAnchors || site.scope.isEmpty) return false;
-    final base = target.node.base;
+    final base = (target.node.file.id, target.node.base);
     final names = _dynamicNames.putIfAbsent(
       target.node.key,
       () => dynamicNames(target.node),
     );
     for (final name in names) {
-      if (dynamicTarget(name, [...site.scope, base]) !=
-          dynamicTarget(name, [base])) {
+      if (dynamicTarget(name, [...site.scope, base])?.key !=
+          dynamicTarget(name, [base])?.key) {
         return true;
       }
     }
@@ -286,10 +331,10 @@ final class Document._(
         final ref = value[key];
         if (ref is! String) continue;
         final found = locate(here, ref);
-        if (key == r'$dynamicRef' && isDynamicAnchor(found.uri)) {
+        if (key == r'$dynamicRef' && isDynamicAnchor(found)) {
           names.add(found.fragment);
         }
-        if (seen.add(found.uri)) walk(found.node);
+        if (seen.add(found.node.key)) walk(found.node);
       }
       for (final key in value.keys) {
         if (!named && dataKeywords.contains(key)) continue;
@@ -302,10 +347,9 @@ final class Document._(
   }
 
   /// The root of the file [url], read once.
-  Node _fileRoot(Uri url, Node at) {
-    final file = _files[url] ?? _load(url, at);
-    return Node(file, '#', file.root, file.base);
-  }
+  Node _fileRoot(Uri url, Node at) => _rootOf(_files[url] ?? _load(url, at));
+
+  Node _rootOf(SourceFile file) => Node(file, '#', file.root, file.base);
 
   SourceFile _load(Uri url, Node at) {
     final read = _source.read;
@@ -335,12 +379,7 @@ final class Document._(
     // Its `$id`s are known inside it alone, whatever files were read before,
     // and so is its `$self`: it is known by where it is read, not found by
     // its `$self`, which may not be a file.
-    final ids = <Uri, Node>{};
-    _index.index(file, ids);
-    ids.putIfAbsent(base, () => Node(file, '#', root, base));
-    for (final uri in [url, ...ids.keys]) {
-      _idsIn.putIfAbsent(uri, () => ids);
-    }
+    _index.index(_rootOf(file));
     return file;
   }
 }
