@@ -379,16 +379,17 @@ List<Variant> ofEachKind(Variant v) {
 
 /// Whether [union], what the member [v] of a union admits, is of its own
 /// kinds: its objects, which `dependentRequired` or `dependentSchemas` in it
-/// reads apart, and its values of the others.
+/// reads apart, or the one boolean left of it, and its values of the others.
 bool _splitByKind(Variant v, UnionFacet union) {
   if (v.info.alias != null || !union.exactlyOne) return false;
+  final own = {v.member.key, v.info.node.key};
   var seen = 0;
   for (final p in union.variants) {
     final key = p.member.key;
     final kinds = p.info.effectiveKinds & ~Kind.nul;
     if (seen & kinds != 0 ||
-        key != v.member.key &&
-            !key.startsWith('${v.member.key}/dependentSchemas/')) {
+        !own.contains(key) &&
+            !own.any((o) => key.startsWith('$o/dependentSchemas/'))) {
       return false;
     }
     seen |= kinds;

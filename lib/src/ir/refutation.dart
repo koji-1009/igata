@@ -46,7 +46,9 @@ final class Refuter(
   /// for `minItems` and the longer for `maxItems`, what X admits for
   /// `not: X`, `null` and the booleans `const` / `enum` does not list (where
   /// it lists no other value), the objects with a property for `properties`
-  /// whose schema admits none of its values, what one member leaves for
+  /// whose schema admits none of its values, none for an
+  /// `additionalProperties`, `propertyNames` or `items` whose schema admits
+  /// every value, what one member leaves for
   /// `allOf`, what every member leaves for `anyOf`, and for `oneOf` that or
   /// what two members admit; what the schemas a `$ref` or `$dynamicRef`
   /// reaches leave. [parents] are the schemas that read the same value
@@ -114,7 +116,11 @@ final class Refuter(
   }
 
   /// Whether the schema at [node] admits every value, as [refuted] says.
-  bool admitsEvery(Node node) => refuted(node, const [])?.isEmpty ?? false;
+  bool admitsEvery(Node node) => _everyValue(node, const {});
+
+  /// [admitsEvery], with [seen] as [refuted] has them.
+  bool _everyValue(Node node, Set<String> seen) =>
+      refuted(node, const [], seen)?.isEmpty ?? false;
 
   /// What one keyword of a schema leaves (see [refuted]).
   ValueSet? _leaves(
@@ -137,6 +143,10 @@ final class Refuter(
         return n != null && n > 0
             ? ValueSet(arrays: Lengths(0, n - 1))
             : ValueSet.none;
+      case 'additionalProperties' || 'propertyNames' || 'items'
+          when _everyValue(here.child(k), seen):
+        // It asks nothing of them.
+        return ValueSet.none;
       case 'not':
         return admitted(here.child('not'), parents, seen);
       case 'const':
@@ -188,7 +198,8 @@ final class Refuter(
   /// value for one without keywords, none for `false`, and the values each
   /// of `type`, `required`, `enum`, `const`, `properties` (each of whose
   /// schemas says them so) and `not` (as [refuted] reads it, with [seen])
-  /// admits. `null` for any other keyword.
+  /// admits, and every value for an `additionalProperties`, `propertyNames`
+  /// or `items` whose schema does. `null` for any other keyword.
   ValueSet? admitted(
     Node node,
     List<Node> parents, [
@@ -231,6 +242,9 @@ final class Refuter(
           t = ValueSet(values: [x]);
         case 'not':
           t = refuted(document.enter(node).child('not'), parents, seen);
+        case 'additionalProperties' || 'propertyNames' || 'items'
+            when _everyValue(document.enter(node).child(k), seen):
+          t = ValueSet.all;
         default:
           t = null;
       }

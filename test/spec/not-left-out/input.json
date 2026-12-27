@@ -1,0 +1,53 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "EmptyObject": {
+        "description": "Its one object is {}, so no object is left.",
+        "type": ["object", "string"],
+        "maxProperties": 0,
+        "not": { "const": {} }
+      },
+      "EmptyList": {
+        "description": "Its one array is [], so no array is left.",
+        "type": ["array", "string"],
+        "maxItems": 0,
+        "not": { "const": [] }
+      },
+      "Closed": { "type": ["object", "string"], "additionalProperties": false },
+      "ClosedReferred": {
+        "description": "So it is of a reference's, whose type it is not.",
+        "$ref": "#/components/schemas/Closed",
+        "not": { "const": {} }
+      },
+      "Named": { "type": "object", "required": ["kind"], "properties": { "kind": { "const": true } } },
+      "NamedA": { "description": "A.", "allOf": [{ "$ref": "#/components/schemas/Named" }] },
+      "NamedB": { "description": "B.", "allOf": [{ "$ref": "#/components/schemas/Named" }] },
+      "Identified": { "type": "object", "required": ["id"] },
+      "IdentifiedA": { "description": "A.", "allOf": [{ "$ref": "#/components/schemas/Identified" }] },
+      "IdentifiedB": { "description": "B.", "allOf": [{ "$ref": "#/components/schemas/Identified" }] },
+      "Neither": {
+        "description": "Two that reach one schema leave what it does.",
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+        "not": { "allOf": [{ "$ref": "#/components/schemas/IdentifiedA" }, { "$ref": "#/components/schemas/IdentifiedB" }] }
+      },
+      "NeitherNamed": {
+        "description": "So by the values of a key.",
+        "type": "object",
+        "properties": { "kind": { "type": "boolean" } },
+        "not": { "allOf": [{ "$ref": "#/components/schemas/NamedA" }, { "$ref": "#/components/schemas/NamedB" }] }
+      },
+      "Bounded": {
+        "description": "not: { not: X } is X, whatever it asks.",
+        "not": { "not": { "description": "Not said of it.", "type": "string", "minLength": 3 } }
+      },
+      "BoundedReferred": {
+        "description": "So it is of a reference.",
+        "not": { "not": { "$ref": "#/components/schemas/Detail" } }
+      },
+      "Detail": { "type": "object", "properties": { "code": { "type": "string", "pattern": "^a" } }, "minProperties": 1 }
+    }
+  }
+}
