@@ -221,3 +221,49 @@ class OfAllOfObject1Object2 implements OfAllOfObject1 {
   String? a;
   required String b;
 }
+
+/// And where the member and the schema it refers to ask of two keys.
+sealed class OfRef { // oneOf
+  OfRefObject1,
+  OfRefString(String),
+  OfRefInt(int),
+}
+
+sealed class OfRefObject1 implements OfRef { // anyOf
+  OfRefObject1Object1,
+  OfRefObject1Object2,
+}
+
+sealed class OfRefObject1Object1 implements OfRefObject1 { // anyOf
+  OfRefObject1Object1Object1,
+  OfRefObject1Object1Object2,
+}
+
+class OfRefObject1Object1Object1 implements OfRefObject1Object1 {
+  String? b;
+  absent 'a';
+  absent 'c';
+}
+
+class OfRefObject1Object1Object2 implements OfRefObject1Object1 {
+  String? a;
+  required String b;
+  absent 'c';
+}
+
+sealed class OfRefObject1Object2 implements OfRefObject1 { // anyOf
+  OfRefObject1Object2Object1,
+  OfRefObject1Object2Object2,
+}
+
+class OfRefObject1Object2Object1 implements OfRefObject1Object2 {
+  String? b;
+  required Object? d;
+  absent 'a';
+}
+
+class OfRefObject1Object2Object2 implements OfRefObject1Object2 {
+  String? a;
+  required String b;
+  required Object? d;
+}

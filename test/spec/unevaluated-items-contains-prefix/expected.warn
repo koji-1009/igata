@@ -2,3 +2,4 @@
 #/components/schemas/Undecided/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/Mixed/contains: contains is ignored: a Dart list does not say which items match
 #/components/schemas/Wider/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/PastBranch/contains: contains is ignored: Dart has no type for the items it does not admit

@@ -35,6 +35,14 @@
         "if": { "minLength": 1 },
         "then": { "minItems": 1 },
         "else": { "maxItems": 0 }
+      },
+      "TextOrNone": {
+        "description": "The if admits every list and some strings: which strings no type says.",
+        "type": ["array", "string"],
+        "items": { "type": "string" },
+        "if": { "minLength": 1 },
+        "then": { "minItems": 1 },
+        "else": { "type": "array", "maxItems": 0 }
       }
     }
   }

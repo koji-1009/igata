@@ -384,39 +384,37 @@ List<Variant> ofEachKind(Variant v) {
 /// kinds: its objects, which `dependentRequired` or `dependentSchemas` in it
 /// reads apart, or the one boolean left of it, and its values of the others.
 /// What a oneOf or anyOf in it lists, or an if in it reads, is one part, a
-/// union, before the others; there is no other part where that is of their
-/// kinds too, or two others are of one kind.
+/// union, before the others.
 List<Info> _splitByKind(Variant v, UnionFacet union) {
-  if (v.info.alias != null || !union.exactlyOne) return const [];
+  if (v.info.alias != null) return const [];
   final own = {v.member.key, v.info.node.key};
   bool listed(Node member) =>
       !own.contains(member.key) &&
       (memberPlace(member) != null ||
           const ['/if', '/then', '/else'].any(member.key.endsWith));
+  Info joined(List<Variant> parts) => partsLeft(
+    v.info.node,
+    v.info,
+    parts,
+    union.exactlyOne,
+    union.discriminator,
+    passes: union.passes,
+  );
   final together = [
     for (final p in union.variants)
       if (listed(p.member)) p,
   ];
-  final parts = [
-    if (together.isNotEmpty)
-      partsLeft(
-        v.info.node,
-        v.info,
-        together,
-        true,
-        union.discriminator,
-        passes: union.passes,
-      ),
-    for (final p in union.variants)
-      if (!listed(p.member)) p.info,
-  ];
-  var seen = 0;
-  for (final p in parts) {
-    final kinds = p.effectiveKinds & ~Kind.nul;
-    if (seen & kinds != 0) return const [];
-    seen |= kinds;
+  final byKind = <int, List<Variant>>{};
+  for (final p in union.variants) {
+    if (listed(p.member)) continue;
+    for (final one in ofEachKind(p)) {
+      byKind.putIfAbsent(one.info.effectiveKinds, () => []).add(one);
+    }
   }
-  return parts;
+  return [
+    if (together.isNotEmpty) joined(together),
+    for (final alike in byKind.values) joined(alike),
+  ];
 }
 
 /// What every value one of [shapes] decodes has, the shapes of the
