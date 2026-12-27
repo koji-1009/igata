@@ -149,6 +149,26 @@ class MenuEntry2 {
 
 typedef MenuEntry = int;
 
+class Ticket {
+  TicketPrice2? price;
+}
+
+sealed class TicketPrice2 { // oneOf
+  TicketPrice2Fixed,
+  TicketPrice2Object2,
+}
+
+/// Fixed
+class TicketPrice2Fixed implements TicketPrice2 {
+  required int amount;
+}
+
+class TicketPrice2Object2 implements TicketPrice2 {
+  required num rate;
+}
+
+typedef TicketPrice = int;
+
 class Step {
   Plan? plan;
 }

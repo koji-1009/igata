@@ -19,6 +19,24 @@
         }
       }
     },
+    "/payments": {
+      "post": {
+        "operationId": "pay",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Payment" } } } },
+        "responses": {
+          "200": { "description": "The payment", "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Payment" } } } }
+        }
+      }
+    },
+    "/menus": {
+      "post": {
+        "operationId": "addMenu",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Menu" } } } },
+        "responses": {
+          "200": { "description": "The menu", "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Menu" } } } }
+        }
+      }
+    },
     "/notes": {
       "post": {
         "operationId": "addNote",
@@ -63,6 +81,24 @@
       }
     },
     "x-parts": {
+      "Payment": {
+        "oneOf": [
+          {
+            "title": "Card",
+            "type": "object",
+            "required": ["number"],
+            "properties": { "id": { "type": "string", "readOnly": true }, "number": { "type": "string" } }
+          },
+          { "title": "Bank", "type": "object", "required": ["iban"], "properties": { "iban": { "type": "string" } } }
+        ]
+      },
+      "Menu": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": { "id": { "type": "string", "readOnly": true }, "children": { "$ref": "#/components/x-parts/Menu" } }
+        }
+      },
       "Part": {
         "type": "object",
         "properties": {

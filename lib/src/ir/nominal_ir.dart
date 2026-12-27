@@ -231,20 +231,24 @@ final class const RefType(
 final class TypeName(
   final String Function() _tell, {
 
-  /// Whether it is of an operation's own schema (a body's, a response's) or
-  /// of what is inside that, and so says where in the API it is.
-  final bool ofOperation = false,
+  /// Tells [ofOperation], once all schemas are lowered; it is not where
+  /// `null`.
+  final bool Function()? _ofOperation,
 }) {
   /// The name [text].
   new of(String text, {bool ofOperation = false})
-    : this(() => text, ofOperation: ofOperation);
+    : this(() => text, ofOperation: () => ofOperation);
+
+  /// Whether it is of an operation's own schema (a body's, a response's) or
+  /// of what is inside that, and so says where in the API it is.
+  late final bool ofOperation = _ofOperation?.call() ?? false;
 
   /// It, as Dart has it.
   late final String text = _tell();
 
   /// It with [word] after it.
   TypeName operator +(String word) =>
-      TypeName(() => '$text$word', ofOperation: ofOperation);
+      TypeName(() => '$text$word', ofOperation: () => ofOperation);
 
   /// Reads it, so that it is told before those read later.
   void give() => text;
@@ -273,7 +277,7 @@ sealed class Decl(
   /// The name of what is inside it: [word] after the name it has once that is
   /// read.
   TypeName inside(String word) =>
-      TypeName(() => '$name$word', ofOperation: typeName.ofOperation);
+      TypeName(() => '$name$word', ofOperation: () => typeName.ofOperation);
 }
 
 /// How a property is present.

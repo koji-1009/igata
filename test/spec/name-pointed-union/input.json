@@ -1,0 +1,75 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/rules": {
+      "get": {
+        "operationId": "getRule",
+        "responses": {
+          "200": { "description": "The rule", "content": { "application/json": { "schema": { "$ref": "#expr" } } } }
+        }
+      }
+    },
+    "/files": {
+      "post": {
+        "operationId": "upload",
+        "requestBody": { "content": { "multipart/form-data": { "schema": { "$ref": "#/components/x-parts/Payment" } } } },
+        "responses": { "204": { "description": "Done" } }
+      }
+    },
+    "/scans": {
+      "post": {
+        "operationId": "scan",
+        "requestBody": { "content": { "multipart/form-data": { "schema": { "$ref": "#/components/schemas/Holder/$defs/Pay" } } } },
+        "responses": { "204": { "description": "Done" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Holder": {
+        "description": "Pay has no name of its own: the multipart body is the one type made of it.",
+        "type": "string",
+        "$defs": {
+          "Pay": {
+            "oneOf": [
+              {
+                "title": "File",
+                "type": "object",
+                "required": ["f"],
+                "properties": { "f": { "type": "string", "contentMediaType": "image/png" } }
+              },
+              { "title": "Sum", "type": "object", "required": ["s"], "properties": { "s": { "type": "string" } } }
+            ]
+          }
+        }
+      }
+    },
+    "x-parts": {
+      "Expr": {
+        "description": "Reached by its anchor first, and by a pointer inside itself.",
+        "$anchor": "expr",
+        "oneOf": [
+          {
+            "title": "Not",
+            "type": "object",
+            "required": ["not"],
+            "properties": { "not": { "$ref": "#/components/x-parts/Expr" } }
+          },
+          { "title": "Leaf", "type": "object", "required": ["value"], "properties": { "value": { "type": "string" } } }
+        ]
+      },
+      "Payment": {
+        "description": "Reached by a multipart body.",
+        "oneOf": [
+          {
+            "title": "Scan",
+            "type": "object",
+            "required": ["file"],
+            "properties": { "file": { "type": "string", "contentMediaType": "image/png" } }
+          },
+          { "title": "Bank", "type": "object", "required": ["iban"], "properties": { "iban": { "type": "string" } } }
+        ]
+      }
+    }
+  }
+}

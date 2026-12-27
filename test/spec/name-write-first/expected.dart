@@ -84,6 +84,45 @@ class ItemMaker {
   String? name;
 }
 
+sealed class PaymentInput { // oneOf
+  PaymentCardInput,
+  PaymentBank,
+}
+
+/// Card
+class PaymentCardInput implements PaymentInput {
+  required String number;
+}
+
+/// Bank
+class PaymentBank implements PaymentInput, Payment {
+  required String iban;
+}
+
+sealed class Payment { // oneOf
+  PaymentCard,
+  PaymentBank,
+}
+
+/// Card
+class PaymentCard implements Payment {
+  String? id;
+  required String number;
+}
+
+class MenuItemInput {
+  MenuInput? children;
+}
+
+typedef MenuInput = List<MenuItemInput>;
+
+class MenuItem {
+  String? id;
+  Menu? children;
+}
+
+typedef Menu = List<MenuItem>;
+
 /// The body of an operation is named after it, whatever its read view is named.
 class AddNoteRequest {
   AddNoteRequestPlace? place;
@@ -132,6 +171,30 @@ mutation addItem: AddItemOperation -> AddItemResult {
   future AddItemResultFuture;
   dataOrThrow: Item;
   dataOrNull: Item?;
+}
+
+// POST /payments
+mutation pay: PayOperation -> PayResult {
+  PaymentInput? body; // application/json
+  /// The payment
+  200 PayResult200: Payment (application/json);
+  unexpected PayResultUnexpected;
+  other PayResultOther;
+  future PayResultFuture;
+  dataOrThrow: Payment;
+  dataOrNull: Payment?;
+}
+
+// POST /menus
+mutation addMenu: AddMenuOperation -> AddMenuResult {
+  MenuInput? body; // application/json
+  /// The menu
+  200 AddMenuResult200: Menu (application/json);
+  unexpected AddMenuResultUnexpected;
+  other AddMenuResultOther;
+  future AddMenuResultFuture;
+  dataOrThrow: Menu;
+  dataOrNull: Menu?;
 }
 
 // POST /notes

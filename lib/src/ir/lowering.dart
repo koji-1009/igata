@@ -313,7 +313,7 @@ final class Lowering {
     late final TypeName name;
     name = TypeName(
       () => _taken.contains(name) ? types.allocate(hint.text) : hint.text,
-      ofOperation: hint.ofOperation,
+      ofOperation: () => hint.ofOperation,
     );
     _asked.add(name);
     return name;
@@ -365,6 +365,7 @@ final class Lowering {
     final union = target.union;
     if (union != null &&
         union.variants.any((v) => _multipart.bodyHasBytes(v.info, view))) {
+      _namedInside(info, view, name);
       return nullableAs(
         _unionOf(
           target,
@@ -380,6 +381,21 @@ final class Lowering {
       );
     }
     return _multipartObject(info, view, name);
+  }
+
+  /// Lowers the schema [info], a union to be written out with bytes in
+  /// [view], refers to: its members without any are its own, named after it.
+  /// One with no name of its own is declared where the union is written out.
+  void _namedInside(Info info, View view, TypeName hint) {
+    final target = info.alias;
+    if (target == null) return;
+    if (_names[target.key] == null &&
+        target.file == _document.main &&
+        _pointedName(target) == null) {
+      _lowerOwner(target, view);
+    } else {
+      _viaTarget(target, view, hint);
+    }
   }
 
   /// The type of [info], a multipart body that is an array (OpenAPI 3.2),
@@ -457,6 +473,7 @@ final class Lowering {
         : analyzer.analyze(p.alias!).copyWith(clearAlias: true);
     final union = target.union;
     if (union != null && _multipart.hasBytes(p)) {
+      _namedInside(p, view, hint);
       return nullableAs(
         _unionOf(
           target,
@@ -496,8 +513,9 @@ final class Lowering {
         _Slot(
             () {
               if (namedName == null && !hoisted) {
-                final name = _pointedName(target) ?? hint;
-                return ask(_viewName(v, target.key, name));
+                return ask(
+                  _viewName(v, target.key, _pointedName(target) ?? hint),
+                );
               }
               final name = namedName ?? _hoistedName(target);
               if (v == View.read) return name;
@@ -513,11 +531,19 @@ final class Lowering {
           ..hinted = _hinted;
     _slots[key] = slot;
     _hinted = Set.identity();
+    // What is inside one a JSON Pointer reaches is named after it where it is
+    // a declaration, else after where it is reached. A pointer inside it may
+    // be the first: asked for with the name.
+    bool own() => slot.decl != null && _pointedName(target) != null;
+    final inside = TypeName(
+      () => (own() ? slot.name : hint).text,
+      ofOperation: () => !own() && hint.ofOperation,
+    );
     // A schema that is another (a `$ref`, an `allOf` of one) is its type.
     final type = _lower(
       info.alias?.key == target.key ? info.copyWith(clearAlias: true) : info,
       v,
-      slot.named ? slot.name : hint,
+      slot.named ? slot.name : inside,
       slot,
     );
     return _settleTarget(slot, info, type, target, v);
@@ -552,12 +578,14 @@ final class Lowering {
   TypeName _viewName(View view, String key, TypeName hint) {
     if (view == View.read) return hint;
     final read = '$key|${View.read.name}';
-    if (hint.ofOperation && !_slots.containsKey(read)) return hint;
+    final first = !_slots.containsKey(read);
     return TypeName(
       () => switch (_slots[read]?.decl) {
+        _ when first && hint.ofOperation => hint.text,
         final decl? when _declared.contains(decl) => '${decl.name}Input',
         _ => hint.text,
       },
+      ofOperation: () => first && hint.ofOperation,
     );
   }
 
@@ -739,9 +767,9 @@ final class Lowering {
       return _again(known, info, node.at);
     }
     late final _Slot slot;
-    final name = v == view || hint.ofOperation
+    final name = v == view
         ? hint
-        : TypeName(() => (slot.inRead ?? hint).text);
+        : TypeName(() => (hint.ofOperation ? hint : slot.inRead ?? hint).text);
     slot =
         _Slot(
             () => ask(_viewName(v, cached, name)),
@@ -1589,6 +1617,9 @@ final class Lowering {
     // The member the union is left with, if it is: the types made for it are
     // named as the schema's.
     Variant? alone;
+    // The union, where it is declared under a name of its own: the types made
+    // for its members are named after it.
+    UnionDecl? declared;
     final outer = _hinted;
     final made = _hinted = Set.identity();
     AliasDecl? early;
@@ -1625,8 +1656,8 @@ final class Lowering {
         final memberHint = TypeName(
           () => identical(v, alone)
               ? hint.text
-              : '${hint.text}${variantHint(v, position)}',
-          ofOperation: hint.ofOperation,
+              : '${declared?.name ?? hint.text}${variantHint(v, position)}',
+          ofOperation: () => hint.ofOperation,
         );
         final type = lowerMember != null
             ? lowerMember(vInfo, view, memberHint)
@@ -1918,7 +1949,7 @@ final class Lowering {
       if (slot != null && (slot.decl == null || slot.decl == referred)) {
         slot.decl = decl;
       }
-      _declare(decl, position);
+      _declare(declared = decl, position);
     }
     decl.discriminator = discriminator?.propertyName;
     // The members of each type left: its own, and those left out whose
