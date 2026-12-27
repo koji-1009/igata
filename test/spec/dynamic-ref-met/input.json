@@ -1,0 +1,90 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Named": {
+        "$id": "https://example.com/named",
+        "type": "object",
+        "required": ["name"],
+        "properties": { "name": { "type": "string" } }
+      },
+      "Aged": {
+        "$id": "https://example.com/aged",
+        "type": "object",
+        "required": ["age"],
+        "properties": { "age": { "type": "integer" } }
+      },
+      "Page": {
+        "description": "A page of what the resource it is reached through calls an item.",
+        "$id": "https://example.com/page",
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": { "type": "array", "items": { "$dynamicRef": "#item" } },
+          "total": { "type": "integer" }
+        },
+        "$defs": { "any": { "$dynamicAnchor": "item" } }
+      },
+      "NamedPage": {
+        "$id": "https://example.com/named-page",
+        "$ref": "page",
+        "$defs": { "item": { "$dynamicAnchor": "item", "$ref": "named" } }
+      },
+      "AgedPage": {
+        "$id": "https://example.com/aged-page",
+        "$ref": "page",
+        "$defs": { "item": { "$dynamicAnchor": "item", "$ref": "aged" } }
+      },
+      "NamedAgedPage": {
+        "description": "Reached through two resources, data is two schemas: each item is both.",
+        "allOf": [{ "$ref": "https://example.com/named-page" }, { "$ref": "https://example.com/aged-page" }]
+      },
+      "NamedPageAgain": {
+        "description": "A page of any items adds nothing.",
+        "allOf": [{ "$ref": "https://example.com/named-page" }, { "$ref": "https://example.com/page" }]
+      },
+      "Items": {
+        "$id": "https://example.com/items",
+        "type": "array",
+        "items": { "$dynamicRef": "#item" },
+        "$defs": { "any": { "$dynamicAnchor": "item" } }
+      },
+      "NamedItems": {
+        "$id": "https://example.com/named-items",
+        "$ref": "items",
+        "$defs": { "item": { "$dynamicAnchor": "item", "$ref": "named" } }
+      },
+      "AgedItems": {
+        "$id": "https://example.com/aged-items",
+        "$ref": "items",
+        "$defs": { "item": { "$dynamicAnchor": "item", "$ref": "aged" } }
+      },
+      "NamedAgedItems": {
+        "description": "So are the items of a list.",
+        "allOf": [{ "$ref": "https://example.com/named-items" }, { "$ref": "https://example.com/aged-items" }]
+      },
+      "Keys": {
+        "$id": "https://example.com/keys",
+        "type": "object",
+        "patternProperties": { "^x-": { "$dynamicRef": "#item" } },
+        "additionalProperties": false,
+        "$defs": { "any": { "$dynamicAnchor": "item" } }
+      },
+      "NamedKeys": {
+        "$id": "https://example.com/named-keys",
+        "$ref": "keys",
+        "$defs": { "item": { "$dynamicAnchor": "item", "$ref": "named" } }
+      },
+      "AgedKeys": {
+        "$id": "https://example.com/aged-keys",
+        "$ref": "keys",
+        "$defs": { "item": { "$dynamicAnchor": "item", "$ref": "aged" } }
+      },
+      "NamedAgedKeys": {
+        "description": "And the values of the keys a pattern matches.",
+        "allOf": [{ "$ref": "https://example.com/named-keys" }, { "$ref": "https://example.com/aged-keys" }]
+      }
+    }
+  }
+}

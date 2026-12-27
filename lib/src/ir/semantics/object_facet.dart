@@ -47,7 +47,7 @@ final class PropertyFacet(
       [
         ...schemas,
         for (final s in other.schemas)
-          if (!schemas.any((t) => t.key == s.key)) s,
+          if (!schemas.any((t) => t.scopedKey == s.scopedKey)) s,
       ],
       within: [...within, ...other.within],
     );
@@ -586,7 +586,9 @@ ObjectFacet mergeObjects(ObjectFacet a, ObjectFacet b) {
   // it has may match the key too, which Dart cannot tell).
   final patterns = <(String, Node)>[];
   void addPattern(String pattern, Node s) {
-    if (!patterns.any((e) => e.$1 == pattern && e.$2.key == s.key)) {
+    if (!patterns.any(
+      (e) => e.$1 == pattern && e.$2.scopedKey == s.scopedKey,
+    )) {
       patterns.add((pattern, s));
     }
   }
@@ -643,7 +645,7 @@ List<ConditionalKeys> joinConditional(
 ) => [
   ...a,
   for (final s in b)
-    if (!a.any((t) => t.at.key == s.at.key)) s,
+    if (!a.any((t) => t.at.scopedKey == s.at.scopedKey)) s,
 ];
 
 /// Whether the one object [object] admits is `{}`: it requires no key and
@@ -680,7 +682,7 @@ bool alikeBut(ObjectFacet a, ObjectFacet b, String key) {
   for (var i = 0; i < a.patterns.length; i++) {
     final (p, s) = a.patterns[i];
     final (q, t) = b.patterns[i];
-    if (p != q || s.key != t.key) return false;
+    if (p != q || s.scopedKey != t.scopedKey) return false;
   }
   for (final MapEntry(key: k, value: p) in a.properties.entries) {
     if (k == key) continue;

@@ -3679,7 +3679,9 @@ final class Analyzer(
         return true;
       }
       if (ba.items.isNotEmpty &&
-          !ba.items.every((s) => ta.items.any((t) => t.key == s.key))) {
+          !ba.items.every(
+            (s) => ta.items.any((t) => t.scopedKey == s.scopedKey),
+          )) {
         return true;
       }
       // Keys schemas not read declare inside items, whose classes drop them.
@@ -3734,7 +3736,7 @@ final class Analyzer(
         // A value restricted, or one of parts, is not the target's.
         if (!entry.value.plain || !tp.plain) return true;
         for (final s in entry.value.schemas) {
-          if (tp.schemas.any((t) => t.key == s.key)) continue;
+          if (tp.schemas.any((t) => t.scopedKey == s.scopedKey)) continue;
           final si = _readNow(() => analyze(s));
           final ti = _readNow(() => meetNodes(s, tp.schemas));
           // One that cannot be read yet ([_readNow]) may add anything.

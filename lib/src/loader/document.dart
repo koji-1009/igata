@@ -211,8 +211,7 @@ final class Document._(
     Uri resource,
     String fragment,
   ) {
-    final own = (node.file.id, base);
-    final scope = _last(from) == own ? from.scope : [...from.scope, own];
+    final scope = _within(from.scope, (node.file.id, base));
     return Located(
       Node(node.file, node.pointer, node.value, base, scope),
       resource,
@@ -227,29 +226,28 @@ final class Document._(
     if (!version.isJsonSchema) return node;
     final own = _index.ownOf(node);
     if (own == null) return node;
-    final resource = (node.file.id, own);
-    final last = _last(node);
-    if (last == resource && node.base == own) return node;
-    return Node(
-      node.file,
-      node.pointer,
-      node.value,
-      own,
-      last == resource ? node.scope : [...node.scope, resource],
-    );
+    final scope = _within(node.scope, (node.file.id, own));
+    if (identical(scope, node.scope) && node.base == own) return node;
+    return Node(node.file, node.pointer, node.value, own, scope);
   }
 
   /// The document as a resource: the first of each dynamic scope.
   Resource get _document => (main.id, documentBase);
 
-  /// The innermost resource of the dynamic scope [node] is read in.
-  Resource _last(Node node) => node.scope.isEmpty ? _document : node.scope.last;
+  /// [scope] and [resource], which is read in it: [scope] itself where that
+  /// changes nothing a `$dynamicRef` reaches, which is the outermost. So
+  /// schemas that refer to each other through resources are read in as many
+  /// scopes as there are, not in a new one each time around.
+  List<Resource> _within(List<Resource> scope, Resource resource) =>
+      resource == _document ||
+          scope.contains(resource) ||
+          !_index.isDynamic(resource)
+      ? scope
+      : [...scope, resource];
 
   /// The key a schema's reading is kept by: the location of [node], and the
   /// dynamic scope it is read in where a `$dynamicRef` can read that.
-  String scopedKey(Node node) => readsScope && node.scope.isNotEmpty
-      ? '${node.key} ${node.scope.join(' ')}'
-      : node.key;
+  String scopedKey(Node node) => readsScope ? node.scopedKey : node.key;
 
   /// What the `$ref` and `$dynamicRef` of the schema at [here] reach (a
   /// `$dynamicRef` in 3.1 and 3.2, which have it; [dynamicReach]).
