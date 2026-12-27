@@ -601,20 +601,68 @@ final class Lowering {
   }
 
   /// The name of [target], a schema in no named schema of this document,
-  /// where a `$ref` reaches it by a JSON Pointer: the pointer's last token
-  /// (`#/components/x-parts/Part` is `Part`).
+  /// where a `$ref` reaches it by a JSON Pointer ([_pointerWord]).
   TypeName? _pointedName(Node target) {
     if (target.file != _document.main ||
         !analyzer.pointedAt.contains(target.key) ||
         _ownerOf(target) != null) {
       return null;
     }
-    final pointer = target.pointer;
-    return TypeName.of(
-      pascalCase(
-        unescapeToken(pointer.substring(pointer.lastIndexOf('/') + 1)),
-      ),
-    );
+    return TypeName.of(_pointerWord(target));
+  }
+
+  /// The word naming [target] by its pointer: the last token
+  /// (`#/components/x-parts/Part` is `Part`) or, for a whole file, the file's
+  /// name without its extension; but for a position of
+  /// `prefixItems` or a member of a union, which is named as it is inside
+  /// those. Not a member that is another schema there: met with what the
+  /// union says beside its members, or without its `null`. Nor one inside
+  /// another member without a title, whose kinds, which would name that, are
+  /// not read for this.
+  String _pointerWord(Node target) {
+    final file = target.file;
+    final nodes = [Node(file, '#', file.root, file.base)];
+    final tokens = [
+      for (final t in target.pointer.split('/').skip(1)) unescapeToken(t),
+    ];
+    for (final token in tokens) {
+      nodes.add(nodes.last.child(token));
+    }
+    // That of the schema the first [length] tokens lead to.
+    String? word(int length) {
+      if (length == 0) return pascalCase(fileWord(file));
+      final token = tokens[length - 1];
+      final index = int.tryParse(token);
+      final list = length < 2 ? '' : tokens[length - 2];
+      if (index == null ||
+          !const {'oneOf', 'anyOf', 'prefixItems'}.contains(list)) {
+        return pascalCase(token);
+      }
+      final around = word(length - 2);
+      if (around == null) return null;
+      if (list == 'prefixItems') return '${around}Item${index + 1}';
+      final union = nodes[length - 2].map!;
+      if (union.keys.any(
+        (k) =>
+            k != list &&
+            k != 'type' &&
+            analyzer.refuter.keywords.saysIn(union, k),
+      )) {
+        return null;
+      }
+      if (length < tokens.length) {
+        final title = nodes[length].map?['title'];
+        return title is String && words(title).isNotEmpty
+            ? '$around${pascalCase(title)}'
+            : null;
+      }
+      final info = analyzer.analyze(target);
+      return info.admitsNull
+          ? null
+          : '$around${variantHint(Variant(target, info), index)}';
+    }
+
+    return word(tokens.length) ?? pascalCase(tokens.last);
   }
 
   /// Names of schemas in other files that no component names, by node key.
@@ -629,7 +677,7 @@ final class Lowering {
   /// is `Error`); a taken name gets a number. It takes its name also where
   /// only its write view, named after it, is declared.
   TypeName _hoistedName(Node target) => _hoisted.putIfAbsent(target.key, () {
-    final name = ask(TypeName.of(pascalCase(hoistedWord(target))));
+    final name = ask(TypeName.of(_pointerWord(target)));
     _taken.add(name);
     return name;
   });
@@ -1756,12 +1804,14 @@ final class Lowering {
           if (type case RefType(:final decl)) decl,
           for (final MapEntry(:key, value: slot) in _slots.entries)
             if (slot.decl == decl) ?_whole._slots[key]?.decl,
-        ].where((d) => d is ClassDecl || d is TupleDecl);
-        bool around(AliasDecl alias) =>
-            analyzer.reaches(_whole._typedefOf[alias]!, info.node);
-        return made
-            .map((d) => (d, aliasesAround([RefType(d)], around)))
-            .firstOrNull;
+        ].where((d) => d is ClassDecl || d is TupleDecl).firstOrNull;
+        if (made == null) return null;
+        return (
+          made,
+          aliasesAround([
+            RefType(made),
+          ], (alias) => analyzer.reaches(_whole._typedefOf[alias]!, info.node)),
+        );
       }),
     );
     // The classes or tuples [a] and [b] of two members as they are compared,

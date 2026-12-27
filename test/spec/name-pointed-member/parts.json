@@ -1,0 +1,8 @@
+{
+  "Fee": {
+    "oneOf": [
+      { "type": "string" },
+      { "type": "object", "required": ["rate"], "properties": { "rate": { "type": "number" } } }
+    ]
+  }
+}
