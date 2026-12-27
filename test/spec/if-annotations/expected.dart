@@ -5,3 +5,6 @@ class Note {
   String? file;
   String? size;
 }
+
+/// Of a number it says one, for values no Dart type tells apart: ignored with a warning.
+typedef Price = num;

@@ -87,7 +87,11 @@ String sharedName(Iterable<DartType> members) =>
 String wrapperName(String union, DartType type, int index) {
   final word = typeWord(type);
   if (word == null) return '${union}Variant${index + 1}';
-  return type is! RefType && namedAfter(word, union) ? word : '$union$word';
+  final named = switch (type) {
+    RefType(decl: AliasDecl(inlined: true)) => false,
+    _ => type is RefType,
+  };
+  return !named && namedAfter(word, union) ? word : '$union$word';
 }
 
 /// The word naming the schema that [file] is: the file's name without its
@@ -161,6 +165,8 @@ String? typeWord(DartType type) => switch (type) {
     Prim.float => 'Double',
     Prim.boolean => 'Bool',
   },
+  RefType(decl: AliasDecl(inlined: true, :final target, :final name)) =>
+    typeWord(target) ?? name,
   RefType(:final decl) => decl.name,
   // A list or map of any value is the list or map.
   ListType(item: AnyType()) => 'List',

@@ -38,8 +38,10 @@
           "base": {
             "type": "object",
             "properties": { "plan": { "type": "object", "properties": { "y": { "type": "number" } } } }
-          }
-        }
+          },
+          "home": { "$ref": "#/components/schemas/Shop/$defs/Place" }
+        },
+        "$defs": { "Place": { "type": "object", "properties": { "no": { "type": "string" } } } }
       },
       "Order": {
         "description": "Reaches into Shop while that is lowered: what it reaches is named after its place there.",
@@ -52,7 +54,8 @@
             "allOf": [{ "$ref": "#/components/schemas/Shop/properties/base" }],
             "required": ["id"],
             "properties": { "id": { "type": "string" } }
-          }
+          },
+          "from": { "$ref": "#/components/schemas/Shop/$defs/Place" }
         }
       }
     }

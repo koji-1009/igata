@@ -126,13 +126,11 @@ class Known {
 /// A schema whose items are itself.
 class Tree {
   String? kind;
-  TreeChildren? children;
+  List<TreeChildrenItem>? children;
 }
 
 class TreeChildrenItem {
   String? kind;
-  TreeChildren? children;
+  List<TreeChildrenItem>? children;
   IgataOmittable<Object?> rank;
 }
-
-typedef TreeChildren = List<TreeChildrenItem>;

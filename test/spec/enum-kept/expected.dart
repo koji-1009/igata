@@ -26,3 +26,14 @@ sealed class Part { // oneOf
   BaseString,
   BaseObject2,
 }
+
+sealed class Row { // oneOf
+  RowList(List<Object?>),
+  RowString(String),
+}
+
+/// Its other items are integers, which its type does not say: that is noted.
+sealed class RowToo { // oneOf
+  RowTooList(List<Object?>),
+  RowTooString(String),
+}

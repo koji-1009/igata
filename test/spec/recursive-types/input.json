@@ -52,7 +52,7 @@
         "items": { "$ref": "#/components/schemas/Nested" }
       },
       "RichText": {
-        "description": "A union inside it that has it as a member holds it.",
+        "description": "It is a variant of the union inside it that has it as a member.",
         "oneOf": [
           { "type": "null" },
           { "type": "string" },
@@ -68,6 +68,13 @@
         "description": "A union inside it that has this typedef as a member holds what is not null of it.",
         "type": ["array", "null"],
         "items": { "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Lines" }] }
+      },
+      "Many": {
+        "description": "Reaches the union that has it as a member before it is whole.",
+        "oneOf": [{ "type": "array", "items": { "$ref": "#/components/schemas/Value" } }, { "type": "integer" }]
+      },
+      "Value": {
+        "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Many" }]
       }
     }
   }

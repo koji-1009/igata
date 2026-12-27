@@ -56,6 +56,18 @@
           }
         ]
       },
+      "Open": {
+        "description": "The first member is tried before Person too, but keeps the mail of the last.",
+        "anyOf": [
+          { "type": "object", "properties": { "id": { "type": "string" } }, "additionalProperties": true },
+          { "$ref": "#/components/schemas/Person" },
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": { "id": { "type": "string" }, "mail": { "type": "string" }, "phone": { "type": "string" } }
+          }
+        ]
+      },
       "PersonFirst": {
         "description": "Here Person is tried first.",
         "anyOf": [

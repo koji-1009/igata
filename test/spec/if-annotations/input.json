@@ -21,6 +21,12 @@
             "size": { "format": "double" }
           }
         }
+      },
+      "Price": {
+        "description": "Of a number it says one, for values no Dart type tells apart: ignored with a warning.",
+        "type": "number",
+        "if": { "minimum": 100 },
+        "then": { "format": "double" }
       }
     }
   }

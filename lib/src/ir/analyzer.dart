@@ -2937,7 +2937,16 @@ final class Analyzer(
         meets: info.meets,
         // Of the type of a reference the keywords add nothing to ([_adds]).
         alias: kept.length == union.variants.length ? info.alias : null,
-        refs: info.refs,
+        // None where an unevaluatedItems says the type of items: the Dart type
+        // may not (`List<Object?>`), which is noted.
+        refs:
+            union.variants.any(
+              (v) =>
+                  v.info.effectiveKinds & Kind.array != 0 &&
+                  (v.info.array?.unevaluated?.isNotEmpty ?? false),
+            )
+            ? const []
+            : info.refs,
       );
     }
     if (info.array case final array? when array.unevaluated != null) {

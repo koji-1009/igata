@@ -64,6 +64,30 @@ class StaffInputKey {
   String? code;
 }
 
+/// The mode in its lock is in the write view alone here, but Entry has it in the read view.
+class Gate {
+  bool? open;
+}
+
+/// The mode in its lock is in the write view alone here, but Entry has it in the read view.
+class GateInput {
+  bool? open;
+  GateInputLock? lock;
+}
+
+class GateInputLock {
+  EntryMode? mode;
+}
+
+enum EntryMode {
+  pin('pin'),
+  card('card'),
+}
+
+class Entry {
+  EntryMode? mode;
+}
+
 class PartInput {
   List<PartSizesItem>? sizes;
   PartMakerInput? maker;

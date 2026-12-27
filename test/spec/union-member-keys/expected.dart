@@ -29,7 +29,7 @@ class FolderParentObject1 implements FolderParent {
   Map<String, Folder> additionalProperties;
 }
 
-class Person implements Contact, PersonFirst {
+class Person implements Contact, Open, PersonFirst {
   String? id;
   String? mail;
   String? phone;
@@ -50,6 +50,17 @@ class ContactObject3 implements Contact {
   String? id;
   String? mail;
   closed;
+}
+
+/// The first member is tried before Person too, but keeps the mail of the last.
+sealed class Open { // anyOf
+  OpenObject1,
+  Person,
+}
+
+class OpenObject1 implements Open {
+  String? id;
+  Map<String, Object?> additionalProperties;
 }
 
 /// Here Person is tried first.

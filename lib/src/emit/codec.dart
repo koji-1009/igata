@@ -62,6 +62,8 @@ final class Codec({
         return 'Stream<({${fields.join(', ')}})>$q';
       case MapType(:final value):
         return 'Map<String, ${typeName(value)}>$q';
+      case RefType(decl: AliasDecl(inlined: true, :final target)):
+        return typeName(type.nullable ? target.asNullable : target.nonNull);
       case RefType(:final decl):
         // A typedef that admits `null` says so itself: without it, it is the
         // type it names.

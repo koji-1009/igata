@@ -60,8 +60,27 @@ final class _Slot(
   Set<Decl> hinted = const {};
 
   /// What a schema that has no name is named after in the read view, once
-  /// that has reached it.
+  /// that has reached it ([reachedInRead]).
   TypeName? inRead;
+
+  /// The schemas lowered in this one, as the read view has them, each with what
+  /// it is named after here: while no read view is known to have this one, as
+  /// one that is the same in both views is lowered so for the write view too.
+  final List<(_Slot, TypeName)> _held = [];
+
+  /// Notes that this one is named after [hint] where the read view reaches it,
+  /// in [outer] (`null` for an operation): it has it if it has that.
+  void reachedInRead(TypeName hint, _Slot? outer) {
+    if (inRead != null) return;
+    if (outer != null && !outer.named && outer.inRead == null) {
+      outer._held.add((this, hint));
+      return;
+    }
+    inRead = hint;
+    for (final (slot, hint) in _held) {
+      slot.reachedInRead(hint, this);
+    }
+  }
 
   /// What a schema that has no name is named after at its place in the schema it
   /// is written in, and the slot of that one, each time that has it there: a
@@ -70,13 +89,23 @@ final class _Slot(
   final List<(TypeName, _Slot)> homes = [];
   final List<(TypeName, _Slot)> writeHomes = [];
 
-  /// The first of [homes], or else, where no read view has it ([inRead]), of
-  /// [writeHomes], where the schemas it is in are at their places too, up to a
-  /// named one: else its name could be after one named after it.
-  late final TypeName? place = [
-    ...homes,
-    if (inRead == null) ...writeHomes,
-  ].where((home) => home.$2.named || home.$2.place != null).firstOrNull?.$1;
+  /// The first of [homes], where the schemas it is in are at theirs too, up to
+  /// a named one: else its name could be after one named after it. Where no
+  /// read view has it ([inRead]), the first of those or of [writeHomes] whose
+  /// schemas are at any of theirs.
+  late final TypeName? place =
+      _home ??
+      (inRead != null
+          ? null
+          : [...homes, ...writeHomes]
+                .where((home) => home.$2.named || home.$2.place != null)
+                .firstOrNull
+                ?.$1);
+
+  late final TypeName? _home = homes
+      .where((home) => home.$2.named || home.$2._home != null)
+      .firstOrNull
+      ?.$1;
 
   /// While a union is lowered for it: makes the typedef a variant that
   /// refers to it refers to, which names the union's declaration, or the
@@ -89,9 +118,13 @@ final class _Slot(
 }
 
 /// A class (or union) whose members are being lowered.
-final class _Boundary {
-  /// Whether a typedef made outside it is referred to inside it: a union
-  /// is then declared where it is, not shared by its members' types.
+final class _Boundary([
+  /// The schema of the union.
+  final Node? union,
+]) {
+  /// Whether a typedef made outside it, of a schema that holds it, is referred
+  /// to inside it: a union is then declared where it is, not shared by its
+  /// members' types.
   bool crossed = false;
 }
 
@@ -272,6 +305,10 @@ final class Lowering {
   /// made for another member has been noted with ([noteBoth]).
   final Map<Decl, Set<String>> _notedWith = Map.identity();
 
+  /// What notes the constraints of members left out for a class that was half
+  /// made then, once all is lowered ([reached]).
+  final List<void Function()> _toNote = [];
+
   /// Docs of named schemas, by node key, where what names them documents
   /// them: a component that is only a `$ref` to them.
   final Map<String, Doc> _docs = {};
@@ -303,6 +340,9 @@ final class Lowering {
   /// knows whether decoding it keeps what it has decoded, which all the types
   /// it reaches tell.
   List<Decl> reached(Iterable<DartType> used) {
+    for (final note in _toNote) {
+      note();
+    }
     final reached = declsReached(
       [
         for (final slot in _slots.values)
@@ -312,6 +352,7 @@ final class Lowering {
       decls,
     );
     _declared.addAll(reached);
+    reached.whereType<UnionDecl>().forEach(_unwrap);
     for (final union in reached.whereType<UnionDecl>()) {
       union.keepsDecoded = holdsItselfTwice(union);
     }
@@ -329,6 +370,33 @@ final class Lowering {
       if (_declared.contains(union)) _variants.warnAlike(union.variants);
     }
     return reached;
+  }
+
+  /// Makes each variant of [union] that holds a value of another union, which
+  /// was being lowered when the variant was made, that union itself, as it is
+  /// where that was lowered before. (That is no variant of itself: a schema that
+  /// reaches itself with no list, map or object between is an error.)
+  void _unwrap(UnionDecl union) {
+    for (final (i, v) in union.variants.indexed) {
+      if (v case VariantDecl(
+        wrapper: _?,
+        type: RefType(
+          nullable: false,
+          decl: AliasDecl(instead: final UnionDecl other),
+        ),
+      )) {
+        other.unions.add(union);
+        union.variants[i] = VariantDecl(
+          wrapper: null,
+          type: RefType(other),
+          shape: commonShape([for (final w in other.variants) w.shape]),
+          at: v.at,
+          discriminatorValues: v.discriminatorValues,
+          discriminatorDefault: v.discriminatorDefault,
+        );
+        union.decodeOrder = bySpecificity(union.variants);
+      }
+    }
   }
 
   /// A name for a declaration: what [hint] says, or that with a number where
@@ -540,12 +608,17 @@ final class Lowering {
     final info = doc == null
         ? analyzed
         : analyzed.copyWith(doc: doc.orElse(analyzed.doc));
-    if (known != null) return _again(known, info, target.at);
+    if (known != null) {
+      if (view == View.read) known.reachedInRead(hint, _within?.$2);
+      _placeDefined(known, target, hint, same: v == view);
+      return _again(known, info, target.at);
+    }
     // A schema in another file that no component names is named too.
     final hoisted = namedName == null && target.file != _document.main;
     late final _Slot slot;
     final reached = TypeName(
-      () => (slot.place ?? hint).text,
+      () =>
+          (slot.place ?? (hint.ofOperation ? hint : slot.inRead ?? hint)).text,
       ofOperation: () => slot.place == null && hint.ofOperation,
     );
     slot =
@@ -569,6 +642,8 @@ final class Lowering {
           ..position = decls.length
           ..hinted = _hinted;
     _slots[key] = slot;
+    if (view == View.read) slot.reachedInRead(hint, _within?.$2);
+    _placeDefined(slot, target, hint, same: v == view);
     _hinted = Set.identity();
     // What is inside one a JSON Pointer reaches is named after it where it is
     // a declaration, else after where it is reached. A pointer inside it may
@@ -780,7 +855,11 @@ final class Lowering {
       return RefType(decl, nullable: known.nullable);
     }
     for (var i = known.depth; i < _classes.length; i++) {
-      _classes[i].crossed = true;
+      // A JSON Pointer in a schema that does not hold the union led to that.
+      if (_classes[i] case _Boundary(:final union?) && final boundary
+          when analyzer.reaches(info.node, union)) {
+        boundary.crossed = true;
+      }
     }
     if (decl != null) return RefType(decl);
     final alias = known.decl = AliasDecl(known.name, info.noted, at);
@@ -808,8 +887,30 @@ final class Lowering {
     } else if (decl is AliasDecl) {
       decl.target = type;
       _typedefOf[decl] = node;
-      if (!decls.contains(decl)) _declare(decl);
-      slot.type = RefType(decl, nullable: type.nullable);
+      if (slot.named || _pointedName(node) != null) {
+        if (!decls.contains(decl)) _declare(decl);
+        slot.type = RefType(decl, nullable: type.nullable);
+      } else {
+        decl.inlined = true;
+        slot.type = type;
+        // The unions shared by it are by the type it is written as.
+        for (final MapEntry(key: shared, value: union)
+            in _shared.entries.toList()) {
+          if (shared.types.any((t) => t is RefType && t.decl == decl)) {
+            _shared[_Shared(
+                  [
+                    for (final t in shared.types)
+                      t is RefType && t.decl == decl
+                          ? nullableAs(type, t.nullable)
+                          : t,
+                  ],
+                  shared.view,
+                  exactlyOne: shared.exactlyOne,
+                )] =
+                union;
+          }
+        }
+      }
     } else if (decl != null) {
       slot.type = type;
     } else if (slot.named) {
@@ -931,16 +1032,14 @@ final class Lowering {
     }
     final known = _slots[key];
     if (known != null) {
-      if (view == View.read) known.inRead ??= hint;
+      if (view == View.read) known.reachedInRead(hint, _within?.$2);
       _place(known, node, hint, same: v == view);
       return _again(known, info, node.at);
     }
     late final _Slot slot;
     final name = TypeName(
       () =>
-          (slot.place ??
-                  (v == view || hint.ofOperation ? hint : slot.inRead ?? hint))
-              .text,
+          (slot.place ?? (hint.ofOperation ? hint : slot.inRead ?? hint)).text,
       ofOperation: () => slot.place == null && v == view && hint.ofOperation,
     );
     slot =
@@ -952,7 +1051,7 @@ final class Lowering {
           )
           ..depth = _classes.length
           ..position = decls.length;
-    if (view == View.read) slot.inRead = hint;
+    if (view == View.read) slot.reachedInRead(hint, _within?.$2);
     _place(slot, node, hint, same: v == view);
     _slots[key] = slot;
     final within = _within;
@@ -988,6 +1087,26 @@ final class Lowering {
       (same ? slot.homes : slot.writeHomes).add((hint, outer));
     }
   }
+
+  /// Notes that [target], lowered through [slot], is where [hint] names it after
+  /// where it is in the `$defs` of a named schema and [_within] is that schema or
+  /// one written in it, not in a `$defs` too: the `$ref` there is its place.
+  void _placeDefined(
+    _Slot slot,
+    Node target,
+    TypeName hint, {
+    required bool same,
+  }) {
+    if (_within case (final around, final outer)
+        when _definedIn.hasMatch(target.key) && !around.contains(r'/$defs/')) {
+      final owner = _ownerOf(target)?.key;
+      if (around == owner || around.startsWith('$owner/')) {
+        (same ? slot.homes : slot.writeHomes).add((hint, outer));
+      }
+    }
+  }
+
+  static final _definedIn = RegExp(r'/\$defs/[^/]*$');
 
   /// Whether the schema [key] keys is written in the one [around] keys with no
   /// schema of another value between them: its property, say, or that of an
@@ -1946,7 +2065,7 @@ final class Lowering {
         return alias;
       };
     }
-    final boundary = _Boundary();
+    final boundary = _Boundary(info.node);
     _classes.add(boundary);
     // A variant of a oneOf or anyOf member is numbered by that member's
     // position; one of several of a kind made of one schema (by counts, by
@@ -2017,8 +2136,19 @@ final class Lowering {
     // to, or one an item of the tuple does, holds the union, or a JSON Pointer
     // in it led here.
     final halfMade = <Decl, bool>{};
+    // Whether [type] is that of a list or map whose type is not known yet, though
+    // it does not hold the union: a JSON Pointer in it led here.
+    bool unknown(DartType type) => switch (type) {
+      ListType(item: final inner) ||
+      MapType(value: final inner) => unknown(inner),
+      RefType(decl: final AliasDecl alias) =>
+        !alias.settled && !_holds(alias, info.node),
+      _ => false,
+    };
     bool half(Decl decl) => halfMade[decl] ??=
-        decl.open || (decl is TupleDecl || !own(decl)) && holdsOpen(decl);
+        decl.open ||
+        (decl is TupleDecl || !own(decl)) && holdsOpen(decl) ||
+        decl is ClassDecl && decl.fields.any((f) => unknown(f.type));
     // The class or tuple [decl], a member's, lowered apart ([_whole]): that
     // member's type or, where a union the member refers to is not that class
     // there, as it was reached inside the class, the class made there for its
@@ -2069,14 +2199,18 @@ final class Lowering {
       (final x, final y, final apart) when sameDecl(x, y, {}, apart) => y,
       _ => null,
     };
+    // Where the first member of each class is.
+    final positions = Map<Decl, int>.identity();
+    for (final (i, (_, t)) in plain.indexed) {
+      if (t case RefType(:final decl)) positions.putIfAbsent(decl, () => i);
+    }
     // Whether decoding tries the class [a] before [b], as [bySpecificity]
     // orders them.
     bool triedBefore(ClassDecl a, ClassDecl b) {
       bool narrower(ClassDecl a, ClassDecl b) => [?comparable(a, b)].any(
         (p) => p.$1.shape.within(p.$2.shape) && !p.$2.shape.within(p.$1.shape),
       );
-      int position(ClassDecl d) => plain.indexWhere((p) => p.$2 == RefType(d));
-      return narrower(a, b) || position(a) < position(b) && !narrower(b, a);
+      return narrower(a, b) || positions[a]! < positions[b]! && !narrower(b, a);
     }
 
     // Whether the objects of [b], left out for [a], which holds them, are
@@ -2089,7 +2223,11 @@ final class Lowering {
               c != a &&
               c != b &&
               [?comparable(c, b)].any(
-                (p) => !p.$1.shape.apart(p.$2.shape) && !keepsKeys(p.$1, p.$2),
+                // One with additionalProperties keeps every key.
+                (p) =>
+                    p.$1.additional == null &&
+                    !keepsKeys(p.$1, p.$2) &&
+                    !p.$1.shape.apart(p.$2.shape),
               ) &&
               triedBefore(b, c) &&
               triedBefore(c, a),
@@ -2117,7 +2255,7 @@ final class Lowering {
       if (t is NeverType) continue;
       final written = lowered[i].$2;
       // Typedefs of one type are that type.
-      final same = kept.indexWhere((k) => spelledOut(k.$2, apart) == t);
+      final same = kept.indexWhere((k) => _listed(k.$2, info.node, apart) == t);
       if (same >= 0) {
         if (kept[same].$2 != written) {
           kept[same] = (kept[same].$1, t);
@@ -2195,31 +2333,41 @@ final class Lowering {
     // body, the union may have the class it had, which may be documented as
     // the schema by then: only those not left out before are read.
     if (left.isNotEmpty) {
-      for (final (_, t) in kept) {
-        if (t case RefType(:final decl) when own(decl)) {
-          final before = _notedWith[decl] ?? const {};
-          for (final (v, other) in left) {
-            if (before.contains(v.member.key)) continue;
-            noteBoth(
-              decl,
-              other,
-              own,
-              (key) => _valueAt(v.info, key).noted,
-              (a, b) => half(b) ? admits(a, b) : classAdmitsAll(a, b),
-              alike,
-            );
+      void note(Decl decl) {
+        final before = _notedWith[decl] ?? const {};
+        for (final (v, other) in left) {
+          if (before.contains(v.member.key)) continue;
+          noteBoth(
+            decl,
+            other,
+            own,
+            (key) => _valueAt(v.info, key).noted,
+            (a, b) => half(b) ? admits(a, b) : classAdmitsAll(a, b),
+            alike,
+          );
+        }
+        _notedWith[decl] = {...before, for (final (v, _) in left) v.member.key};
+      }
+
+      for (final (v, t) in kept) {
+        if (t case RefType(:final decl)) {
+          if (own(decl)) {
+            note(decl);
+          } else if (decl.open && v.info.alias == null) {
+            // A JSON Pointer to the member led here: its class has no fields
+            // yet.
+            _toNote.add(() => note(decl));
           }
-          _notedWith[decl] = {
-            ...before,
-            for (final (v, _) in left) v.member.key,
-          };
         }
       }
     }
     // The one type left is the union's, but one that would make a typedef
     // refer to itself.
     // A typedef reached through a class or union refers to itself through it.
-    bool direct(AliasDecl alias) => _making[alias]!.$1.depth >= _classes.length;
+    // So does one that holds the union, not one that a JSON Pointer in it led
+    // here from.
+    bool direct(AliasDecl alias) =>
+        _making[alias]!.$1.depth >= _classes.length && _holds(alias, info.node);
     if (kept.length == 1 && !cyclic(kept.single.$2, referred, direct)) {
       final type = kept.single.$2;
       alone = kept.single.$1;
@@ -2378,6 +2526,13 @@ final class Lowering {
     final type = RefType(decl);
     return nullable ? type.asNullable : type;
   }
+
+  /// Whether the schema of [alias], a typedef whose type is not known yet, holds
+  /// the one at [union]; the typedef a union is given holds it.
+  bool _holds(AliasDecl alias, Node union) => switch (_making[alias]) {
+    (_, final node) => analyzer.reaches(node, union),
+    null => true,
+  };
 
   Info _withoutNullInfo(Info info) {
     final literals = info.literals;

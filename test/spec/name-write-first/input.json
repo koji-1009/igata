@@ -100,6 +100,18 @@
           "role": { "enum": ["cook", "clerk"], "writeOnly": true },
           "key": { "type": "object", "properties": { "code": { "type": "string" } }, "writeOnly": true }
         }
+      },
+      "Gate": {
+        "description": "The mode in its lock is in the write view alone here, but Entry has it in the read view.",
+        "type": "object",
+        "properties": {
+          "open": { "type": "boolean" },
+          "lock": { "type": "object", "properties": { "mode": { "enum": ["pin", "card"] } }, "writeOnly": true }
+        }
+      },
+      "Entry": {
+        "type": "object",
+        "properties": { "mode": { "$ref": "#/components/schemas/Gate/properties/lock/properties/mode" } }
       }
     },
     "x-parts": {

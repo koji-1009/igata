@@ -24,6 +24,17 @@
         "description": "The type leaves the first two members as they are.",
         "allOf": [{ "$ref": "#/components/schemas/Base" }],
         "type": ["string", "object"]
+      },
+      "Row": {
+        "oneOf": [
+          { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "minItems": 2 },
+          { "type": "string" }
+        ]
+      },
+      "RowToo": {
+        "description": "Its other items are integers, which its type does not say: that is noted.",
+        "$ref": "#/components/schemas/Row",
+        "unevaluatedItems": { "type": "integer" }
       }
     }
   }
