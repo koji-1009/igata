@@ -83,31 +83,27 @@ Info never(Info whole) => Info(
   constraint: true,
 );
 
-/// [info] without the listed values [dropped] says.
+/// [info] without the listed values [dropped] says: [info] itself, and so
+/// each variant, where it lists none of them.
 Info leaving(Info info, bool Function(Object? value) dropped) {
   final union = info.union;
   if (union != null) {
-    final kept = <Variant>[];
-    for (final v in union.variants) {
-      final left = leaving(v.info, dropped);
-      if (!left.isNever) kept.add(v.admitting(left));
+    final lefts = [for (final v in union.variants) leaving(v.info, dropped)];
+    if (lefts.indexed.every(
+      (l) => identical(l.$2, union.variants[l.$1].info),
+    )) {
+      return info;
     }
-    if (kept.isEmpty) {
-      return Info(node: info.node, kinds: 0, said: true, constraint: true);
-    }
-    if (kept.length == 1) {
-      return kept.single.info.copyWith(
-        doc: info.doc.orElse(kept.single.info.doc),
-      );
-    }
-    return unionInfo(
+    final kept = [
+      for (final (i, left) in lefts.indexed)
+        if (!left.isNever) union.variants[i].admitting(left),
+    ];
+    return partsLeft(
       info.node,
+      info,
       kept,
       union.exactlyOne,
       union.discriminator,
-      doc: info.doc,
-      readOnly: info.readOnly,
-      writeOnly: info.writeOnly,
       passes: union.passes,
     );
   }
@@ -117,9 +113,8 @@ Info leaving(Info info, bool Function(Object? value) dropped) {
     for (final v in literals)
       if (v == null || !dropped(v)) v,
   ];
-  if (left.isEmpty) {
-    return Info(node: info.node, kinds: 0, said: true, constraint: true);
-  }
+  if (left.length == literals.length) return info;
+  if (left.isEmpty) return never(info);
   return info.copyWith(literals: left, clearAlias: true);
 }
 

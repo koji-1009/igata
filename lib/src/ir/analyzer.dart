@@ -105,12 +105,12 @@ final class Analyzer(
   /// The schemas whose own `not` [_not] or [_notValues] ignores, by key.
   final Set<String> _notIgnoredAt = {};
 
-  /// The schemas whose `not` a type ignores ([settleNots]), by node key.
-  final Set<String> _notKept = {};
+  /// The nots and `if`s a type ignores ([settleIgnored]), by the keys
+  /// [_partly] knows them by.
+  final Set<String> _ignoredKept = {};
 
-  /// The warnings [_settleNot] took back, by the key of the schema with the
-  /// `not`.
-  final Map<String, List<Diagnostic>> _notTakenBack = {};
+  /// The warnings [_settleIgnored] took back, by the same keys.
+  final Map<String, List<Diagnostic>> _takenBack = {};
 
   /// The pairs [_adds] is comparing.
   final Set<String> _comparing = {};
@@ -195,7 +195,15 @@ final class Analyzer(
     final before = made?.length ?? 0;
     _stack.add(entered.key);
     try {
-      final info = _read(entered);
+      final info = _listsAdmitted(_read(entered), [entered]);
+      for (final MapEntry(key: ignored, value: c) in {
+        for (final c in _ignoredNotsOf(entered)) 'not ${c.key}': c,
+        ..._ifsIgnoredBy(entered),
+      }.entries) {
+        if (_within(c, entered) && _decidesEach(ignored, c, info)) {
+          _unwarn(ignored, c);
+        }
+      }
       _keep(key, info);
       if (made == null) {
         _readings.remove(key);
@@ -212,6 +220,17 @@ final class Analyzer(
 
   /// Whether the schema at [from] reaches the one at [to] ([References]).
   bool reaches(Node from, Node to) => _references.reaches(from, to);
+
+  /// [info], what the schemas at [nodes] admit met, without the values it
+  /// lists that one of them rejects, where its keywords decide that
+  /// ([Acceptance.acceptsAt]): what only some of its members list, or what
+  /// two members of a `oneOf` admit, is told of each value once all is met.
+  Info _listsAdmitted(Info info, List<Node> nodes) {
+    bool rejected(Object? value) =>
+        nodes.any((n) => _acceptance.acceptsAt(n, value) == false);
+    if (!listedBy(info).any(rejected)) return info;
+    return leaving(rejected(null) ? withoutNull(info) : info, rejected);
+  }
 
   /// Where a schema is read: the schemas being read, which it cannot read, and
   /// what is being compared and met. What was read before it can matter too,
@@ -300,7 +319,7 @@ final class Analyzer(
     };
     if (parts.length == 1) return parts.values.single;
     final whole = meet(at, [...parts.values]);
-    final met = _nodesNots(schemas, whole, (c, applied) {});
+    final met = _withIgnored(schemas, whole, (c, applied) {});
     if (met.alias != null || (identical(met, whole) && met.meets != null)) {
       return met;
     }
@@ -316,10 +335,11 @@ final class Analyzer(
     );
   }
 
-  /// [met], what [schemas] admit met, with the nots they ignore alone
-  /// ([_ignoredNots]) applied where a Dart type says them of it
-  /// ([_applyNot]); [each] is told of each whether it is.
-  Info _nodesNots(
+  /// [met], what [schemas] admit met, with what they ignore alone: the nots
+  /// ([_ignoredNots]) where a Dart type says them of it ([_applyNot]), of
+  /// each of which [each] is told whether it is, and without the values it
+  /// lists that one of [schemas] rejects ([_listsAdmitted]).
+  Info _withIgnored(
     List<Node> schemas,
     Info met,
     void Function(Node c, bool applied) each,
@@ -329,32 +349,61 @@ final class Analyzer(
         for (final c in _ignoredNotsOf(s)) c.key: c,
     }.values) {
       final applied = _applyNot(schemas, met, c);
-      each(c, applied != null);
+      each(c, applied != null || _decidesEach('not ${c.key}', c, met));
       met = applied ?? met;
     }
-    return met;
+    return _listsAdmitted(met, schemas);
   }
 
-  /// Settles the warnings of the nots that [schemas], of a value of the
-  /// type of the schema at [node] (a property, an item or the value of
-  /// another key), ignore alone: one in [node] is not ignored where each
-  /// type with it applies it ([meetNodes]), whichever is made first.
-  void settleNots(Node node, List<Node> schemas) {
+  /// Settles the warnings of the nots and the `if`s that [schemas], of a
+  /// value of the type of the schema at [node] (a property, an item or the
+  /// value of another key), ignore alone: one in [node] is not ignored where
+  /// each type with it applies it ([meetNodes]), whichever is made first. An
+  /// `if` is applied where it is decided for each value listed.
+  void settleIgnored(Node node, List<Node> schemas) {
     final parts = [for (final s in schemas) analyze(s)];
     final nots = [for (final s in schemas) ..._ignoredNotsOf(s)];
-    if (nots.isEmpty) return;
+    final partly = {for (final s in schemas) ..._ifsIgnoredBy(s)};
+    if (nots.isEmpty && partly.isEmpty) return;
     // That schema's own type.
     if (parts.length == 1) {
       for (final c in nots) {
-        _settleNot(c, applied: false);
+        _settleIgnored('not ${c.key}', c, applied: false);
+      }
+      for (final MapEntry(:key, value: c) in partly.entries) {
+        _settleIgnored(key, c, applied: false);
       }
       return;
     }
-    _nodesNots(schemas, meet(node, parts), (c, applied) {
-      if (schemas.any((s) => _within(c, document.enter(s)))) {
-        _settleNot(c, applied: applied);
-      }
+    // Not one that a reference among them reaches.
+    bool stated(Node c) => schemas.any((s) => _within(c, document.enter(s)));
+    final met = meet(node, parts);
+    _withIgnored(schemas, met, (c, applied) {
+      if (stated(c)) _settleIgnored('not ${c.key}', c, applied: applied);
     });
+    for (final MapEntry(:key, value: c) in partly.entries) {
+      if (stated(c)) _settleIgnored(key, c, applied: _decidesEach(key, c, met));
+    }
+  }
+
+  /// Whether the `not` or `if` of the schema at [c], which [_partly] knows by
+  /// [key], is decided for each value of [info]: each that is listed (and
+  /// `null` alone) by the keywords there ([Acceptance.acceptsAt]), those of
+  /// other kinds as it asks nothing of them. What the schema ignores alone is
+  /// applied then ([_listsAdmitted]).
+  bool _decidesEach(String key, Node c, Info info) {
+    if (info.union case final union?) {
+      return union.variants.every((v) => _decidesEach(key, c, v.info));
+    }
+    final kinds = info.effectiveKinds;
+    final listed =
+        info.literals ?? (kinds & ~Kind.nul == 0 ? const [null] : null);
+    if (listed != null) {
+      return listed.every((v) => _acceptance.acceptsAt(c, v) != null);
+    }
+    final asked = key.startsWith('not ') ? 'not' : 'if';
+    return (asked == 'not' || !c.map!.containsKey('else')) &&
+        kinds & _listing.kindsAtMost(c.child(asked)) == 0;
   }
 
   /// What a schema made of [infos] is known by: [key] of what each is.
@@ -448,16 +497,18 @@ final class Analyzer(
   void _unsay(Node node, Map<String, Node> alone, Map<String, Node> still) {
     for (final MapEntry(:key, value: c) in alone.entries) {
       if (still.containsKey(key) || !_within(c, node)) continue;
-      if (key.startsWith('not ')) {
-        _retractNot(c);
-      } else {
-        _retract(
+      _unwarn(key, c);
+    }
+  }
+
+  /// Takes back the warnings of the `not` or `if` of the schema at [c], which
+  /// [_partly] keeps by [key].
+  void _unwarn(String key, Node c) => key.startsWith('not ')
+      ? _retractNot(c)
+      : _retract(
           childAt(c, 'if'),
           key.startsWith('else ') ? elseForEveryValue : conditionalIgnored,
         );
-      }
-    }
-  }
 
   /// The schemas the one at [node] is read with: the target of its `$ref`,
   /// and its `allOf` members.
@@ -474,6 +525,13 @@ final class Analyzer(
           document.enter(node.child('allOf').child('$i')),
     ];
   }
+
+  /// The `if`s the schema at [node], which is read, ignores, and what those
+  /// it reads leave ignored, by the keys [_partly] knows them by.
+  Map<String, Node> _ifsIgnoredBy(Node node) => {
+    for (final c in _unreadOf(node)) c.key: c,
+    ..._partlyOf(node),
+  };
 
   /// What [_partly] keeps for the schema at [node], which is read.
   Map<String, Node> _partlyOf(Node node) {
@@ -1247,7 +1305,7 @@ final class Analyzer(
     return info;
   }
 
-  /// Keeps in [sides] whether each `not` in a property that the `if`, `then`
+  /// Keeps in [sides] whether each `not` and `if` in a property that the `if`, `then`
   /// and `else` of the schema at [c] state, and those in them, is decided by
   /// the values of [met], which that is read with: it is not ignored then,
   /// also where no type is made of the side it is in.
@@ -1275,10 +1333,19 @@ final class Analyzer(
               : propertyInfo(property),
         );
         if (own == null || value == null) continue;
-        _nodesNots(here, value, (n, applied) {
-          final before = sides.inside[n.key]?.$2 ?? true;
-          sides.inside[n.key] = (n, before && applied);
+        void decided(String key, Node n, bool applied) {
+          final before = sides.inside[key]?.$2 ?? true;
+          sides.inside[key] = (n, before && applied);
+        }
+
+        _withIgnored(here, value, (n, applied) {
+          decided('not ${n.key}', n, applied);
         });
+        for (final s in here) {
+          for (final MapEntry(:key, value: n) in _ifsIgnoredBy(s).entries) {
+            decided(key, n, _decidesEach(key, n, value));
+          }
+        }
         inside(part, value, own);
       }
     }
@@ -1436,8 +1503,8 @@ final class Analyzer(
   /// whose `else` is read for every value.
   void _settle(Node node, _Sides sides) {
     _unsay(node, sides.alone, sides.ignored);
-    for (final (n, decided) in sides.inside.values) {
-      if (decided && _within(n, node)) _retractNot(n);
+    for (final MapEntry(:key, value: (n, decided)) in sides.inside.entries) {
+      if (decided && _within(n, node)) _unwarn(key, n);
     }
     for (final n in sides.nots.values) {
       if (_within(n, node) && !sides.left.containsKey('not ${n.key}')) {
@@ -2454,20 +2521,21 @@ final class Analyzer(
     }
   }
 
-  /// Takes back the warnings of the `not` of the schema at [c] where a type
-  /// has it [applied], unless another ignores it, now or before.
-  void _settleNot(Node c, {required bool applied}) {
-    if (_notKept.contains(c.key)) return;
+  /// Takes back the warnings of the `not` or `if` of the schema at [c], known
+  /// by [key] as [_partly] keeps it, where a type has it [applied], unless
+  /// another ignores it, now or before.
+  void _settleIgnored(String key, Node c, {required bool applied}) {
+    if (_ignoredKept.contains(key)) return;
     if (applied) {
       final before = {..._diagnostics.warnings};
-      _retractNot(c);
+      _unwarn(key, c);
       final gone = before.difference({..._diagnostics.warnings});
       if (gone.isEmpty) return;
-      _notTakenBack[c.key] = [...gone];
+      _takenBack[key] = [...gone];
       return;
     }
-    _notKept.add(c.key);
-    for (final d in _notTakenBack[c.key] ?? const <Diagnostic>[]) {
+    _ignoredKept.add(key);
+    for (final d in _takenBack[key] ?? const <Diagnostic>[]) {
       _diagnostics.warn(d.at, d.message);
     }
   }
@@ -3241,7 +3309,7 @@ final class Analyzer(
     // A union met first (what a schema admits, met with the parts of an
     // if / then / else or the classes of its dependent keys) keeps its
     // fields first; one beside the schema's own keywords, its last.
-    var met = <Variant>[];
+    final met = <Variant>[];
     for (final v in variants) {
       var info = v.info;
       if (base != null) {
@@ -3270,11 +3338,6 @@ final class Analyzer(
       }
       if (!info.isNever) met.add(v.admitting(info));
     }
-    // Met with values that others list, a value two members of a oneOf admit
-    // is in none.
-    met = withoutSharedMet(_acceptance, met, [
-      for (final u in unions) u.union!,
-    ]);
     // One member left is that member, the schema's, and may be of the type of
     // a reference it is met from.
     if (met.length == 1) {
@@ -3495,8 +3558,8 @@ final class Analyzer(
           // The null of a property's value is of the object's type.
           if (ti.admitsNull && !si.admitsNull) return true;
           if (_adds(si, ti)) return true;
-          // A not it ignores alone, which the target's value decides.
-          final left = _nodesNots([s, ...tp.schemas], ti, (c, applied) {});
+          // What it ignores alone, which the target's value decides.
+          final left = _withIgnored([s, ...tp.schemas], ti, (c, applied) {});
           if (!identical(left, ti)) return true;
         }
       }
@@ -4047,9 +4110,10 @@ final class _Sides({
   /// The schemas whose `if` / `then` / `else` a side reads.
   final Map<String, Node> ifs = {};
 
-  /// The schemas whose `not`, in a property the sides state, the values read
-  /// with them decide, each of them where it is `true`
-  /// ([Analyzer._decideInside]).
+  /// The schemas whose `not` or `if`, in a property the sides state, the
+  /// values read with them decide, each of them where it is `true`
+  /// ([Analyzer._decideInside]), by the keys [Analyzer._partly] knows them
+  /// by.
   final Map<String, (Node, bool)> inside = {};
 
   /// Those whose `not` or `if` a side leaves ignored.

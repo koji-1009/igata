@@ -20,6 +20,46 @@ enum ListedByOther {
   $2(2),
 }
 
+enum Color implements ColorOrObj, Positive, ColorOrObj2 {
+  red('red'),
+  green('green'),
+}
+
+class Obj implements ColorOrObj, Positive, ColorOrObj2 {
+  required String id;
+}
+
+sealed class ColorOrObj { // oneOf
+  Color,
+  Obj,
+  ColorOrObjInt,
+}
+
+enum ColorOrObjInt implements ColorOrObj {
+  $0(0),
+}
+
+/// 0 is of both members. The members that lose no value are what they were.
+sealed class Positive { // oneOf
+  Color,
+  Obj,
+}
+
+/// So is a union that is a member.
+sealed class Nested { // oneOf
+  ColorOrObj2,
+  NestedInt,
+}
+
+sealed class ColorOrObj2 implements Nested { // oneOf
+  Color,
+  Obj,
+}
+
+enum NestedInt implements Nested {
+  $1(1),
+}
+
 /// null is of both members.
 enum Nulls {
   a('a'),

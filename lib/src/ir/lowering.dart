@@ -896,7 +896,7 @@ final class Lowering {
   DartType _lower(Info info, View view, TypeName hint, _Slot? slot) {
     _items.warnUnsaid(info);
     // What is lowered apart is taken back, and is no type.
-    if (!_apart) _settleNots(info);
+    if (!_apart) _settleIgnored(info);
     final alias = info.alias;
     if (alias != null) {
       final type = _viaTarget(alias, view, hint);
@@ -1530,14 +1530,14 @@ final class Lowering {
     return [?others, ...byPattern.values];
   }
 
-  /// Settles the warnings of the nots in the values of [info]'s properties,
-  /// items and other keys (`Analyzer.settleNots`), in each of its variants:
-  /// also where its type is that of a schema it refers to. A variant is
-  /// [of] the schema that has the union, where the not may be.
-  void _settleNots(Info info, [Node? of]) {
+  /// Settles the warnings of the nots and `if`s in the values of [info]'s
+  /// properties, items and other keys (`Analyzer.settleIgnored`), in each of
+  /// its variants: also where its type is that of a schema it refers to. A
+  /// variant is [of] the schema that has the union, where they may be.
+  void _settleIgnored(Info info, [Node? of]) {
     final node = of ?? info.node;
     for (final v in info.union?.variants ?? const <Variant>[]) {
-      _settleNots(v.info, node);
+      _settleIgnored(v.info, node);
     }
     final object = info.object;
     final array = info.array;
@@ -1550,7 +1550,7 @@ final class Lowering {
       for (final any in array?.anyOf ?? const <ItemsAnyOf>[])
         ...any.alternatives,
     ]) {
-      analyzer.settleNots(node, schemas);
+      analyzer.settleIgnored(node, schemas);
     }
   }
 
