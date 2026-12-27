@@ -31,6 +31,8 @@ query getEvents: GetEventsOperation -> GetEventsResult {
   203 GetEventsResult203: Stream<Count> (application/jsonl, application/x-ndjson);
   /// A stream beside a whole array is a variant of its own.
   206 GetEventsResult206: GetEventsData206 (application/json-seq, application/json);
+  /// Items with the same headers, in any order, are of one type.
+  207 GetEventsResult207: Stream<({String value, Count xA, String xB})> (multipart/mixed, multipart/related);
   unexpected GetEventsResultUnexpected;
   other GetEventsResultOther;
   future GetEventsResultFuture;
