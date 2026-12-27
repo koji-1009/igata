@@ -21,4 +21,5 @@ class LabeledObject2 implements Labeled {
   String? x;
 }
 
+/// Min items: `1`
 typedef ShortOrNone = List<String>;
