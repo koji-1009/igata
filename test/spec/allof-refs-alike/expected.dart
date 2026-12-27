@@ -91,3 +91,30 @@ class Kennel {
 }
 
 typedef PetBody = Pet;
+
+class Song {
+  List<String>? tags;
+  BandBody? band;
+  MixBody? mix;
+}
+
+class Band {
+  List<String>? tags;
+  Song? hit;
+}
+
+typedef BandBody = Band;
+
+class Songs {
+  List<Song>? all;
+}
+
+/// Is Songs, not Mix, as SongBody is Song.
+typedef MixBody = Songs;
+
+/// Reaches BandBody, which is Band only where this is Song.
+typedef SongBody = Song;
+
+class Mix {
+  List<Object?>? all;
+}

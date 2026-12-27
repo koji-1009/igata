@@ -108,30 +108,38 @@ final class Lowering {
   new(this.analyzer, this.types, {this.reservedFields = reservedMembers})
     : _apart = false,
       _withoutFields = false,
+      _comparing = false,
       _refAt = {},
       _toCompare = {},
       _memberOf = Expando(),
       _saying = {},
       _views = ViewDifferences(analyzer, ObjectKeys(analyzer));
 
-  /// A lowering of [real]'s schemas apart from it, for [_likeAt] and
-  /// [_says]: with its names, and none of its declarations.
-  new _apart(Lowering real, {this._withoutFields = false})
-    : analyzer = real.analyzer,
-      types = NameAllocator(),
-      reservedFields = real.reservedFields,
-      _apart = true,
-      _refAt = real._refAt,
-      _toCompare = real._toCompare,
-      _memberOf = real._memberOf,
-      // What it lowers for a comparison is no part of what [real] asks.
-      _saying = _withoutFields ? real._saying : {},
-      _views = real._views.copy() {
+  /// A lowering of [real]'s schemas apart from it, for [_likeAt], [_says] and
+  /// [_whole]: with its names, and none of its declarations.
+  new _apart(
+    Lowering real, {
+    this._withoutFields = false,
+    this._comparing = false,
+  }) : analyzer = real.analyzer,
+       types = NameAllocator(),
+       reservedFields = real.reservedFields,
+       _apart = true,
+       _refAt = real._refAt,
+       _toCompare = real._toCompare,
+       _memberOf = real._memberOf,
+       // What it lowers for a comparison is no part of what [real] asks.
+       _saying = _withoutFields ? real._saying : {},
+       _views = real._views.copy() {
     _names.addAll(real._names);
     _namedNodes.addAll(real._namedNodes);
     _inputNames.addAll(real._inputNames);
     _docs.addAll(real._docs);
   }
+
+  /// Lowers apart, whole, the classes and tuples a union compares while they are
+  /// half made ([_unionOf]).
+  late final Lowering _whole = Lowering._apart(this, comparing: true);
 
   /// The keys of objects.
   late final ObjectKeys _keys = ObjectKeys(analyzer);
@@ -154,6 +162,10 @@ final class Lowering {
 
   /// Whether the classes it declares are left without their fields.
   final bool _withoutFields;
+
+  /// Whether it is the [_whole] of another: a union in it compares none that is
+  /// half made.
+  final bool _comparing;
 
   /// Which reference each schema that meets some is ([_sameRef]), by [_keyOf]
   /// and view: its position in [Info.refs], or their number where it is none.
@@ -1598,6 +1610,53 @@ final class Lowering {
       for (final (_, t) in plain)
         if (t case RefType(:final decl) when !own(decl)) decl,
     ];
+    // Whether the class or tuple [decl] is half made: the schema a member refers
+    // to, or one an item of the tuple does, holds the union, or a JSON Pointer
+    // in it led here.
+    final halfMade = <Decl, bool>{};
+    bool half(Decl decl) => halfMade[decl] ??=
+        decl.open || (decl is TupleDecl || !own(decl)) && holdsOpen(decl);
+    // The class or tuple [decl], a member's, lowered apart ([_whole]): that
+    // member's type or, where a union the member refers to is not that class
+    // there, as it was reached inside the class, the class made there for its
+    // schema.
+    final wholes = <Decl, Decl?>{};
+    Decl? whole(Decl decl) => wholes.putIfAbsent(
+      decl,
+      () => analyzer.speculate(() {
+        final (v, _) = plain.firstWhere((p) => p.$2 == RefType(decl));
+        final type = unaliased(_whole._inline(v.info, view, hint));
+        return [
+          if (type case RefType(:final decl)) decl,
+          for (final MapEntry(:key, value: slot) in _slots.entries)
+            if (slot.decl == decl) ?_whole._slots[key]?.decl,
+        ].where((d) => d is ClassDecl || d is TupleDecl).firstOrNull;
+      }),
+    );
+    // The classes or tuples [a] and [b] of two members as they are compared:
+    // where one is half made, both as they are once whole. `null` where they
+    // are not.
+    (D, D)? comparable<D extends Decl>(D a, D b) {
+      if (_comparing || !half(a) && !half(b)) {
+        return a.open || b.open ? null : (a, b);
+      }
+      return [if ((whole(a), whole(b)) case (final D x, final D y)) (x, y)]
+          .firstOrNull;
+    }
+
+    bool admits(ClassDecl a, ClassDecl b) => switch (comparable(a, b)) {
+      (final x, final y) => classAdmitsAll(x, y),
+      null => false,
+    };
+    bool sameClasses(ClassDecl a, ClassDecl b) => switch (comparable(a, b)) {
+      (final x, final y) => sameClass(x, y),
+      null => false,
+    };
+    // The tuple [b] as it is compared, where it is [a], item for item.
+    TupleDecl? alike(TupleDecl a, TupleDecl b) => switch (comparable(a, b)) {
+      (final x, final y) when sameDecl(x, y, {}) => y,
+      _ => null,
+    };
     // Values of a kind another member admits whole are that member's.
     final kept = <(Variant, DartType)>[];
     // The members left out as another's class holds their values, each with
@@ -1629,7 +1688,7 @@ final class Lowering {
       // A tuple's class made for a member that another member's is, item for
       // item, is that class, as the record of their items would be one type.
       if (t case RefType(decl: final TupleDecl c)
-          when repeats(c, (o) => o is TupleDecl && sameDecl(c, o, {}))) {
+          when repeats(c, (o) => o is TupleDecl && alike(c, o) != null)) {
         left.add((v, c));
         continue;
       }
@@ -1639,7 +1698,7 @@ final class Lowering {
       // values.)
       if (t case RefType(decl: final ClassDecl c)
           when !exactlyOne &&
-              repeats(c, (o) => o is ClassDecl && sameClass(c, o))) {
+              repeats(c, (o) => o is ClassDecl && sameClasses(c, o))) {
         left.add((v, c));
         continue;
       }
@@ -1664,7 +1723,7 @@ final class Lowering {
               plain.any(
                 (o) => switch (o.$2) {
                   RefType(decl: final ClassDecl d) =>
-                    d != c && classAdmitsAll(d, c) && !classAdmitsAll(c, d),
+                    d != c && admits(d, c) && !admits(c, d),
                   _ => false,
                 },
               )) {
@@ -1699,7 +1758,14 @@ final class Lowering {
           final before = _notedWith[decl] ?? const {};
           for (final (v, other) in left) {
             if (before.contains(v.member.key)) continue;
-            noteBoth(decl, other, own, (key) => _valueAt(v.info, key).noted);
+            noteBoth(
+              decl,
+              other,
+              own,
+              (key) => _valueAt(v.info, key).noted,
+              admits,
+              alike,
+            );
           }
           _notedWith[decl] = {
             ...before,
@@ -1819,7 +1885,9 @@ final class Lowering {
     if (discriminator != null) {
       for (final (v, t) in plain) {
         if (kept.any((k) => identical(k.$1, v))) continue;
-        final holder = kept.indexWhere((k) => holdsObjects(unaliased(k.$2), t));
+        final holder = kept.indexWhere(
+          (k) => holdsObjects(unaliased(k.$2), t, admits),
+        );
         if (holder >= 0) membersOf[holder].add(v);
       }
     }

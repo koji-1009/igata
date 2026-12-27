@@ -1,0 +1,90 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Stay": {
+        "description": "Reaches into Inn and holds it: it is left out beside a member that admits its every value, also of unions met.",
+        "type": "object",
+        "properties": {
+          "at": { "$ref": "#/components/schemas/Inn/properties/name" },
+          "inn": { "$ref": "#/components/schemas/Inn" }
+        }
+      },
+      "Inn": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "last": {
+            "oneOf": [{ "type": "object" }, { "type": "string" }],
+            "anyOf": [
+              { "anyOf": [{ "$ref": "#/components/schemas/Stay" }, { "$ref": "#/components/schemas/Stay", "minProperties": 1 }] },
+              { "type": "object", "properties": { "at": {}, "inn": {} } },
+              { "type": "string" }
+            ]
+          }
+        }
+      },
+      "Order": {
+        "description": "Reaches into Shop, whose unions have it as a member: they are as where Shop is first.",
+        "type": "object",
+        "required": ["buyer"],
+        "properties": {
+          "buyer": { "$ref": "#/components/schemas/Shop/properties/name" },
+          "to": { "$ref": "#/components/schemas/Shop/properties/address" },
+          "code": { "type": "string", "minLength": 3 },
+          "tags": { "$ref": "#/components/schemas/Tags" }
+        }
+      },
+      "Tags": { "type": "array", "items": { "type": "string" } },
+      "Visit": {
+        "description": "Holds Shop, and so its unions: no other member admits its values, and it stays, whichever is first.",
+        "type": "object",
+        "properties": { "shop": { "$ref": "#/components/schemas/Shop" } }
+      },
+      "Shop": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "address": { "type": "object", "properties": { "city": { "type": "string" } } },
+          "recent": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/Order" },
+              { "$ref": "#/components/schemas/Visit" },
+              {
+                "type": "object",
+                "properties": {
+                  "buyer": { "type": "string" },
+                  "to": { "$ref": "#/components/schemas/Shop/properties/address" },
+                  "code": { "type": "string", "maxLength": 9 },
+                  "tags": { "$ref": "#/components/schemas/Tags" }
+                }
+              },
+              {
+                "description": "Does not hold an Order: its constraints stay.",
+                "type": "object",
+                "minProperties": 2,
+                "properties": { "x": { "minLength": 3 } }
+              }
+            ]
+          },
+          "last": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/Order" },
+              {
+                "type": "object",
+                "required": ["buyer"],
+                "properties": {
+                  "buyer": { "type": "string" },
+                  "to": { "$ref": "#/components/schemas/Shop/properties/address" },
+                  "code": { "type": "string" },
+                  "tags": { "$ref": "#/components/schemas/Tags" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -23,7 +23,14 @@
       "PetBody": { "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "properties": { "tags": { "type": "array", "items": { "type": "string" } } } }] },
       "Pet": { "type": "object", "properties": { "tags": { "type": "array", "items": { "type": "string" } }, "owner": { "$ref": "#/components/schemas/OwnerBody" } } },
       "OwnerBody": { "allOf": [{ "$ref": "#/components/schemas/Owner" }, { "properties": { "tags": { "type": "array", "items": { "type": "string" } }, "favorite": { "anyOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/PetBody" }] } } }] },
-      "Owner": { "type": "object", "properties": { "tags": { "type": "array", "items": { "type": "string" } }, "favorite": { "$ref": "#/components/schemas/Pet" } } }
+      "Owner": { "type": "object", "properties": { "tags": { "type": "array", "items": { "type": "string" } }, "favorite": { "$ref": "#/components/schemas/Pet" } } },
+      "SongBody": { "description": "Reaches BandBody, which is Band only where this is Song.", "allOf": [{ "$ref": "#/components/schemas/Song" }, { "properties": { "tags": { "type": "array", "items": { "type": "string" } } } }] },
+      "Song": { "type": "object", "properties": { "tags": { "type": "array", "items": { "type": "string" } }, "band": { "$ref": "#/components/schemas/BandBody" }, "mix": { "$ref": "#/components/schemas/MixBody" } } },
+      "MixBody": { "description": "Is Songs, not Mix, as SongBody is Song.", "allOf": [{ "$ref": "#/components/schemas/Mix" }, { "$ref": "#/components/schemas/Songs" }, { "properties": { "all": { "prefixItems": [{ "$ref": "#/components/schemas/SongBody" }], "items": { "$ref": "#/components/schemas/Song" } } } }] },
+      "Mix": { "type": "object", "properties": { "all": { "type": "array" } } },
+      "Songs": { "type": "object", "properties": { "all": { "type": "array", "items": { "$ref": "#/components/schemas/Song" } } } },
+      "BandBody": { "allOf": [{ "$ref": "#/components/schemas/Band" }, { "properties": { "tags": { "type": "array", "items": { "type": "string" } }, "hit": { "anyOf": [{ "$ref": "#/components/schemas/Song" }, { "$ref": "#/components/schemas/SongBody" }] } } }] },
+      "Band": { "type": "object", "properties": { "tags": { "type": "array", "items": { "type": "string" } }, "hit": { "$ref": "#/components/schemas/Song" } } }
     }
   }
 }
