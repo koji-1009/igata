@@ -483,7 +483,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 ### Keywords next to `$ref`
 
 - In 3.0 the keywords next to `$ref` are ignored, `description` among them, as OpenAPI 3.0 ignores a Reference Object's other fields. In 3.1 and 3.2 they meet the target.
-- A reference whose other keywords add nothing to the target's type, nor a note, is the target's declaration (`typedef Short = Items;`). Otherwise the schema is a declaration of its own.
+- A reference whose other keywords add nothing to the target's type, nor a note, is the target's declaration (`typedef Short = Items;`), also where they document or bound only what is inside a property. Otherwise the schema is a declaration of its own: so where they leave `null` out of a property's value, leave a list of `prefixItems` one length (`{ $ref: Pair, minItems: 2 }`), leave a list only its empty one (`maxItems: 0`) or none, leave the item that matches a `contains` one place, or keep other keys (`additionalProperties: true`).
 - Where they declare a property whose schema reaches the schema itself, which is not read yet then, the two are compared by Dart type, fields in order (its own properties first). `Folder: { allOf: [{ $ref: Item }], properties: { parent: { $ref: Folder } } }` is:
   - `typedef Folder = Item;` beside `Item: { properties: { parent: { $ref: Item } } }`;
   - a class of its own (`Folder? parent` before `String? name`) beside `Item: { properties: { name: { type: string }, parent: { $ref: Item } } }`.

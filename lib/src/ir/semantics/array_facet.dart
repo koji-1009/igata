@@ -189,6 +189,35 @@ final class ArrayFacet({
         (closed && min > prefix.length);
   }
 
+  /// This facet with no item from the position [end] of its [prefix] on.
+  ArrayFacet endedAt(int end) => ArrayFacet(
+    prefix: prefix.sublist(0, end),
+    closed: true,
+    unsaid: unsaid,
+    minItems: minItems,
+    maxItems: maxItems,
+    contains: contains,
+  );
+
+  /// What its lengths, among those from [min] to [max] too, say of its Dart
+  /// type: how many of its [prefix] an array has at most, whether it has no
+  /// item past them, and whether each has them all; `null` where they admit
+  /// no array.
+  (int, bool, bool)? typedLengths([int? min, int? max]) {
+    final least = [minItems ?? 0, min ?? 0].reduce((x, y) => x > y ? x : y);
+    final most = [
+      ?maxItems,
+      ?max,
+      if (closed) prefix.length,
+    ].fold<int?>(null, (x, y) => x == null || y < x ? y : x);
+    if (most == null || most > prefix.length) {
+      return most != null && most < least
+          ? null
+          : (prefix.length, false, false);
+    }
+    return most < least ? null : (most, true, least == most);
+  }
+
   /// Whether [value], one a schema lists, has as many items as it admits
   /// ([minItems] to [maxItems]); a value that is no array has.
   bool counts(Object? value) {
