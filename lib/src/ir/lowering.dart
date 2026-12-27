@@ -2386,7 +2386,7 @@ final class Lowering {
     bool admits(ClassDecl a, ClassDecl b) =>
         [?comparable(a, b)].any((p) => classAdmitsAll(p.$1, p.$2));
     bool sameClasses(ClassDecl a, ClassDecl b) =>
-        [?comparable(a, b)].any((p) => sameClass(p.$1, p.$2, p.$3));
+        [?comparable(a, b)].any((p) => sameClass(p.$1, p.$2));
     // The tuple [b] as it is compared, where it is [a], item for item.
     TupleDecl? alike(TupleDecl a, TupleDecl b) => switch (comparable(a, b)) {
       (final x, final y, final apart) when sameDecl(x, y, {}, apart) => y,

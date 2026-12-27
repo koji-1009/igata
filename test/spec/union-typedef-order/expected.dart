@@ -14,20 +14,11 @@ sealed class Vertex { // anyOf
 
 typedef Wood = List<Vertex>;
 
-sealed class Box { // anyOf
-  BoxObject1,
-  BoxObject2,
-}
-
-class BoxObject1 implements Box {
+class Box {
   Boxes? in$; // 'in'
 }
 
 typedef Boxes = List<Box>;
-
-class BoxObject2 implements Box {
-  List<Box>? in$; // 'in'
-}
 
 class Full {
   List<Item>? children;
