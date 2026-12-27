@@ -78,4 +78,17 @@ void main() {
       '&other=%2F%26&tags=a/b,c%26d',
     );
   });
+
+  test('a querystring that is a form is the query, and none where it is left '
+      'out', () {
+    for (final (operation, sent) in const [
+      (
+        GetSearchOperation(filter: {'next': '/&', 'other': '/&'}),
+        '/search?next=/%26&other=%2F%26',
+      ),
+      (GetSearchOperation(), '/search'),
+    ]) {
+      expect(operation.toRawRequest(null).url.toString(), sent);
+    }
+  });
 }
