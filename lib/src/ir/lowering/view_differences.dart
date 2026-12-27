@@ -26,27 +26,30 @@ final class ViewDifferences(
       ViewDifferences(analyzer, keys).._differs.addAll(_differs);
 
   /// Records [node], a schema reached by its key.
-  void see(Node node) => _nodeOf[node.key] = node;
+  void see(Node node) => _nodeOf[_keyOf(node)] = node;
+
+  /// The key of the schema at [node], read in its own resource: a schema may
+  /// differ by view where a `$dynamicRef` in it reaches one that does.
+  String _keyOf(Node node) => analyzer.cacheKey(analyzer.document.enter(node));
 
   /// Whether the schema at [node] is declared twice: what the API sends and
   /// what is sent to it differ, by a `readOnly` / `writeOnly` property in
   /// it or a schema it refers to.
   bool differs(Node node) {
-    final known = _differs[node.key];
+    final asked = _keyOf(node);
+    final known = _differs[asked];
     if (known != null) return known;
     // Every named schema reachable from here, and what each refers to.
     final reach = <String, (bool, Set<String>)>{};
-    final nodes = <String, Node>{node.key: node};
-    final queue = [node];
+    final queue = [(asked, node)];
     while (queue.isNotEmpty) {
-      final n = queue.removeLast();
-      if (reach.containsKey(n.key) || _differs.containsKey(n.key)) continue;
-      final scan = _scanNode(n);
-      reach[n.key] = scan;
+      final (at, n) = queue.removeLast();
+      if (reach.containsKey(at) || _differs.containsKey(at)) continue;
+      final scan = _scanNode(at, n);
+      reach[at] = scan;
       for (final key in scan.$2) {
         if (!reach.containsKey(key) && !_differs.containsKey(key)) {
-          queue.add(_nodeOf[key]!);
-          nodes[key] = _nodeOf[key]!;
+          queue.add((key, _nodeOf[key]!));
         }
       }
     }
@@ -66,69 +69,71 @@ final class ViewDifferences(
       }
     }
     _differs.addAll(result);
-    return _differs[node.key]!;
+    return _differs[asked]!;
   }
 
-  /// Whether the schema has a `readOnly` / `writeOnly` property itself, and
-  /// the schemas it refers to; of what admits no value, neither.
-  (bool, Set<String>) _scanNode(Node node) => _scans.putIfAbsent(node.key, () {
-    final refs = <String>{};
-    var direct = false;
-    // Schemas met into one inside themselves are scanned once.
-    final scanned = Set<Info>.identity();
-    final scannedMeets = <String>{};
-    void scan(Info info, {bool top = false}) {
-      // What admits no value is `Never` in either view.
-      if (info.isNever) return;
-      final alias = info.alias;
-      if (alias != null && !top) {
-        refs.add(alias.key);
-        _nodeOf[alias.key] = alias;
-        return;
-      }
-      final meets = info.meets?.key;
-      if (meets == null ? !scanned.add(info) : !scannedMeets.add(meets)) {
-        return;
-      }
-      final object = info.object;
-      if (object != null) {
-        for (final key in object.properties.keys) {
-          final p = analyzer.valueAt(object, key);
-          if (keys.omits(object, key, p, View.read) ||
-              keys.omits(object, key, p, View.write)) {
-            direct = true;
+  /// Whether the schema at [node], [at] its key, has a `readOnly` /
+  /// `writeOnly` property itself, and the schemas it refers to; of what
+  /// admits no value, neither.
+  (bool, Set<String>) _scanNode(String at, Node node) =>
+      _scans.putIfAbsent(at, () {
+        final refs = <String>{};
+        var direct = false;
+        // Schemas met into one inside themselves are scanned once.
+        final scanned = Set<Info>.identity();
+        final scannedMeets = <String>{};
+        void scan(Info info, {bool top = false}) {
+          // What admits no value is `Never` in either view.
+          if (info.isNever) return;
+          final alias = info.alias;
+          if (alias != null && !top) {
+            refs.add(_keyOf(alias));
+            see(alias);
+            return;
           }
-          scan(p);
-        }
-        if (keys.othersTyped(object)) {
-          for (final s in object.additional ?? const <Node>[]) {
-            scan(analyzer.analyze(s));
+          final meets = info.meets?.key;
+          if (meets == null ? !scanned.add(info) : !scannedMeets.add(meets)) {
+            return;
           }
-          for (final (_, s) in object.patterns) {
-            scan(analyzer.analyze(s));
+          final object = info.object;
+          if (object != null) {
+            for (final key in object.properties.keys) {
+              final p = analyzer.valueAt(object, key);
+              if (keys.omits(object, key, p, View.read) ||
+                  keys.omits(object, key, p, View.write)) {
+                direct = true;
+              }
+              scan(p);
+            }
+            if (keys.othersTyped(object)) {
+              for (final s in object.additional ?? const <Node>[]) {
+                scan(analyzer.analyze(s));
+              }
+              for (final (_, s) in object.patterns) {
+                scan(analyzer.analyze(s));
+              }
+            }
+          }
+          final array = info.array;
+          if (array != null) {
+            for (final s in array.items) {
+              scan(analyzer.analyze(s));
+            }
+            for (final item in array.prefix) {
+              for (final s in item) {
+                scan(analyzer.analyze(s));
+              }
+            }
+          }
+          final union = info.union;
+          if (union != null) {
+            for (final v in union.variants) {
+              scan(v.info);
+            }
           }
         }
-      }
-      final array = info.array;
-      if (array != null) {
-        for (final s in array.items) {
-          scan(analyzer.analyze(s));
-        }
-        for (final item in array.prefix) {
-          for (final s in item) {
-            scan(analyzer.analyze(s));
-          }
-        }
-      }
-      final union = info.union;
-      if (union != null) {
-        for (final v in union.variants) {
-          scan(v.info);
-        }
-      }
-    }
 
-    scan(analyzer.analyze(node), top: true);
-    return (direct, refs);
-  });
+        scan(analyzer.analyze(node), top: true);
+        return (direct, refs);
+      });
 }

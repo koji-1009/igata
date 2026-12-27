@@ -30,7 +30,7 @@
         "type": ["boolean", "string"],
         "not": { "not": { "not": { "enum": [true, "a"] } } }
       },
-      "Other": { "description": "An X of other keywords is ignored, with a warning.", "type": "string", "not": { "not": { "maxLength": 1 } } },
+      "Other": { "description": "An X of other keywords is read too.", "type": "string", "not": { "not": { "maxLength": 1 } } },
       "IfNot": {
         "description": "if: { not: X } does not admit what X admits.",
         "if": { "not": { "type": "null" } },

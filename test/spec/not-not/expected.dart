@@ -66,7 +66,9 @@ enum TriplePartlyBool implements TriplePartly {
   false$(false),
 }
 
-/// An X of other keywords is ignored, with a warning.
+/// An X of other keywords is read too.
+///
+/// Max length: `1`
 typedef Other = String;
 
 /// if: { not: X } does not admit what X admits.

@@ -28,7 +28,12 @@ List<Object?> listedBy(Info info) => switch (info.union) {
 /// out. `null` is left out of every member where two admit it. A member
 /// counts a value only where its keywords decide it admits it
 /// ([Acceptance.acceptsAt]).
-List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
+/// [leaveOut] says a member without booleans, of other kinds too.
+List<Variant> withoutShared(
+  Acceptance acceptance,
+  List<Variant> members, {
+  required Info Function(Info info, List<Object?> values) leaveOut,
+}) {
   bool admitsNull(Variant v) =>
       v.info.admitsNull && acceptance.acceptsAt(v.member, null) == true;
   Info nullOut(Info info) {
@@ -94,10 +99,16 @@ List<Variant> withoutShared(Acceptance acceptance, List<Variant> members) {
   }
   if (twice.isEmpty) return variants;
   bool dropped(Object? value) => twice.any((w) => jsonEquals(w, value));
+  final booleans = [...twice.whereType<bool>()];
   return [
     for (var i = 0; i < variants.length; i++)
       if (!lists[i].any(dropped))
-        variants[i]
+        variants[i].admitting(
+          leaveOut(variants[i].info, [
+            for (final b in booleans)
+              if (acceptance.acceptsAt(variants[i].member, b) == true) b,
+          ]),
+        )
       else if (empty[i])
         // Of no object, null is all it may admit.
         if (variants[i].info.admitsNull)

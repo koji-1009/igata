@@ -189,10 +189,10 @@ final class ArrayFacet({
   static List<Node> joinNodes(List<Node> a, List<Node> b) {
     if (b.isEmpty) return a;
     if (a.isEmpty) return b;
-    final keys = {for (final n in a) n.key};
+    final keys = {for (final n in a) n.scopedKey};
     final added = [
       for (final n in b)
-        if (keys.add(n.key)) n,
+        if (keys.add(n.scopedKey)) n,
     ];
     return added.isEmpty ? a : [...a, ...added];
   }

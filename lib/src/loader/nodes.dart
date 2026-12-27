@@ -89,9 +89,9 @@ final class Node {
   /// The base URI its `$ref`s resolve against (the file, or an `$id`).
   final Uri base;
 
-  /// The schema resources it is reached through, outermost first, after
-  /// the document's own: JSON Schema's dynamic scope, which `$dynamicRef`
-  /// reads.
+  /// The schema resources it is reached through that have a `$dynamicAnchor` of
+  /// a name none around them has, outermost first, after the document's own:
+  /// what `$dynamicRef` reads of JSON Schema's dynamic scope.
   final List<Resource> scope;
 
   /// The location to report: `#/a/b`, or `other.yaml#/a/b`.
@@ -99,6 +99,9 @@ final class Node {
 
   /// A key identifying the location (file and pointer).
   String get key => keyOf(file, pointer);
+
+  /// A key identifying the schema: its [key], and the [scope] it is read in.
+  String get scopedKey => scope.isEmpty ? key : '$key ${scope.join(' ')}';
 
   /// The [key] of [pointer] in [file].
   static String keyOf(SourceFile file, String pointer) =>
@@ -137,11 +140,12 @@ final class Node {
   }
 }
 
-/// Whether [x] and [y] are the same schemas, by location, in any order:
+/// Whether [x] and [y] are the same schemas ([Node.scopedKey]), in any order:
 /// both `null`, or as many, each of [x] among [y].
 bool sameNodes(List<Node>? x, List<Node>? y) {
   if (x == null || y == null) return x == null && y == null;
-  return x.length == y.length && x.every((n) => y.any((o) => o.key == n.key));
+  return x.length == y.length &&
+      x.every((n) => y.any((o) => o.scopedKey == n.scopedKey));
 }
 
 /// What a reference reaches: the node, read where it is (its base URI, and

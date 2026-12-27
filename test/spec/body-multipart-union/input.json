@@ -76,6 +76,27 @@
         },
         "responses": { "204": { "description": "scanned" } }
       }
+    },
+    "/files": {
+      "post": {
+        "operationId": "upload",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "description": "One class is left of its members, documented as the schema.",
+                "maxProperties": 7,
+                "anyOf": [
+                  { "type": "object", "properties": { "file": { "type": "string", "contentEncoding": "binary" }, "label": { "type": "string" } } },
+                  { "type": "object", "properties": { "file": { "type": "string", "contentEncoding": "binary" }, "label": { "type": "string", "minLength": 1 } } }
+                ]
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "uploaded" } }
+      }
     }
   },
   "components": {

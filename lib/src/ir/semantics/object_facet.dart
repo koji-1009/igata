@@ -47,7 +47,7 @@ final class PropertyFacet(
       [
         ...schemas,
         for (final s in other.schemas)
-          if (!schemas.any((t) => t.key == s.key)) s,
+          if (!schemas.any((t) => t.scopedKey == s.scopedKey)) s,
       ],
       within: [...within, ...other.within],
     );
@@ -293,9 +293,19 @@ final class ObjectFacet({
   /// This facet as the schemas it is met with see it once its own parts
   /// are met: [schemas], its [unevaluated], type the keys no property and
   /// no pattern names, as [additional] does, a `false` among them closing
-  /// it to them.
+  /// it to them. A property that only a `not` or an `if` says something of
+  /// is none of those evaluated.
   ObjectFacet evaluatedBy(List<Node> schemas) {
     final none = schemas.any((s) => s.value == false);
+    bool evaluated(PropertyFacet facet) =>
+        facet.plain || facet.parts != null || facet.schemas.isNotEmpty;
+    final properties = {
+      for (final MapEntry(:key, :value) in this.properties.entries)
+        if (evaluated(value))
+          key: value
+        else if (!none)
+          key: PropertyFacet(schemas, within: value.within),
+    };
     return ObjectFacet(
       properties: properties,
       required: required,
@@ -586,7 +596,9 @@ ObjectFacet mergeObjects(ObjectFacet a, ObjectFacet b) {
   // it has may match the key too, which Dart cannot tell).
   final patterns = <(String, Node)>[];
   void addPattern(String pattern, Node s) {
-    if (!patterns.any((e) => e.$1 == pattern && e.$2.key == s.key)) {
+    if (!patterns.any(
+      (e) => e.$1 == pattern && e.$2.scopedKey == s.scopedKey,
+    )) {
       patterns.add((pattern, s));
     }
   }
@@ -643,7 +655,7 @@ List<ConditionalKeys> joinConditional(
 ) => [
   ...a,
   for (final s in b)
-    if (!a.any((t) => t.at.key == s.at.key)) s,
+    if (!a.any((t) => t.at.scopedKey == s.at.scopedKey)) s,
 ];
 
 /// Whether the one object [object] admits is `{}`: it requires no key and
@@ -680,7 +692,7 @@ bool alikeBut(ObjectFacet a, ObjectFacet b, String key) {
   for (var i = 0; i < a.patterns.length; i++) {
     final (p, s) = a.patterns[i];
     final (q, t) = b.patterns[i];
-    if (p != q || s.key != t.key) return false;
+    if (p != q || s.scopedKey != t.scopedKey) return false;
   }
   for (final MapEntry(key: k, value: p) in a.properties.entries) {
     if (k == key) continue;

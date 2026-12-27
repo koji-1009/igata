@@ -1,0 +1,48 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "OrderBody": {
+        "description": "Its next is an Item, as an ItemBody is one: it is an Order, as each body in the ring is what it restates.",
+        "allOf": [
+          { "$ref": "#/components/schemas/Order" },
+          { "properties": { "next": { "anyOf": [{ "$ref": "#/components/schemas/Item" }, { "$ref": "#/components/schemas/ItemBody" }] } } }
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "number": { "type": "string" },
+          "next": { "$ref": "#/components/schemas/ItemBody" }
+        }
+      },
+      "ItemBody": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Item" },
+          { "properties": { "next": { "anyOf": [{ "$ref": "#/components/schemas/Shop" }, { "$ref": "#/components/schemas/ShopBody" }] } } }
+        ]
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "next": { "$ref": "#/components/schemas/ShopBody" }
+        }
+      },
+      "ShopBody": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Shop" },
+          { "properties": { "next": { "$ref": "#/components/schemas/OrderBody" } } }
+        ]
+      },
+      "Shop": {
+        "type": "object",
+        "properties": {
+          "city": { "type": "string" },
+          "next": { "$ref": "#/components/schemas/Order" }
+        }
+      }
+    }
+  }
+}

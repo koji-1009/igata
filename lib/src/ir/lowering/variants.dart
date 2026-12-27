@@ -324,6 +324,19 @@ final class Variants(
 /// kind, so they admit none in common. `null` is a member of its own.
 List<Variant> ofEachKind(Variant v) {
   final info = v.info;
+  if (info.union case final union? when _splitByKind(v, union)) {
+    return [
+      for (final p in union.variants)
+        ...ofEachKind(
+          Variant(
+            v.member,
+            p.info.copyWith(doc: p.info.doc.orElse(info.doc)),
+            keys: p.info.effectiveKinds & Kind.object != 0 ? v.keys : null,
+            metWith: v.metWith,
+          ),
+        ),
+    ];
+  }
   if (info.union != null || info.alias != null || info.literals != null) {
     return [v];
   }
@@ -362,6 +375,27 @@ List<Variant> ofEachKind(Variant v) {
         ],
       ),
   ];
+}
+
+/// Whether [union], what the member [v] of a union admits, is of its own
+/// kinds: its objects, which `dependentRequired` or `dependentSchemas` in it
+/// reads apart, or the one boolean left of it, and its values of the others.
+bool _splitByKind(Variant v, UnionFacet union) {
+  if (v.info.alias != null || !union.exactlyOne) return false;
+  // What a oneOf or anyOf in it lists, or an if in it reads, is a union.
+  final own = {v.member.key, v.info.node.key};
+  bool listed(Node member) =>
+      memberPlace(member) != null ||
+      const ['/if', '/then', '/else'].any(member.key.endsWith);
+  var seen = 0;
+  for (final p in union.variants) {
+    final kinds = p.info.effectiveKinds & ~Kind.nul;
+    if (seen & kinds != 0 || !own.contains(p.member.key) && listed(p.member)) {
+      return false;
+    }
+    seen |= kinds;
+  }
+  return true;
 }
 
 /// What every value one of [shapes] decodes has, the shapes of the

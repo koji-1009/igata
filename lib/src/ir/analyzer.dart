@@ -204,6 +204,7 @@ final class Analyzer(
           _unwarn(ignored, c);
         }
       }
+      _unwarnUnevaluated(entered, info);
       _keep(key, info);
       if (made == null) {
         _readings.remove(key);
@@ -215,6 +216,26 @@ final class Analyzer(
       return info;
     } finally {
       _stack.removeLast();
+    }
+  }
+
+  /// Takes back the warnings of the `unevaluatedProperties` and
+  /// `unevaluatedItems` of the schema at [node], which admits [info], where it
+  /// lists values and what they leave of each is decided
+  /// ([Acceptance.acceptsAt]).
+  void _unwarnUnevaluated(Node node, Info info) {
+    bool decided(Info info) =>
+        info.union?.variants.every((v) => decided(v.info)) ??
+        info.literals?.every((v) => _acceptance.acceptsAt(node, v) != null) ??
+        false;
+    for (final key in const ['unevaluatedProperties', 'unevaluatedItems']) {
+      if (node.member(key) == null || !decided(info)) continue;
+      final at = childAt(node, key);
+      for (final d in [..._diagnostics.warnings]) {
+        if (d.at == at && d.message.startsWith('$key is ignored')) {
+          _diagnostics.retract(at, d.message);
+        }
+      }
     }
   }
 
@@ -610,7 +631,13 @@ final class Analyzer(
   /// The members of the `oneOf` of the schema at [node], without the listed
   /// values that two of them admit.
   List<Variant> oneOfMembers(Node node) =>
-      withoutShared(_acceptance, _membersOf(node, node.map!, 'oneOf'));
+      _withoutShared(_membersOf(node, node.map!, 'oneOf'));
+
+  List<Variant> _withoutShared(List<Variant> members) => withoutShared(
+    _acceptance,
+    members,
+    leaveOut: (info, values) => _leaveOut(info, values, {}, {}),
+  );
 
   /// What the schema at [node] admits; read part by part ([_perPart]),
   /// `null` where the `if` / `then` / `else` is not read so. Where [whole],
@@ -721,6 +748,22 @@ final class Analyzer(
         parts.add(readWith(member, analyze(member)));
       }
     }
+    if (_twiceNot(node) case final inner?) {
+      // Its annotations are not of the schema, but its constraints hold.
+      final said = analyze(inner);
+      parts.add(
+        Info(
+          node: said.node,
+          kinds: said.kinds,
+          said: said.said,
+          typed: said.typed,
+          literals: said.literals,
+          doc: Doc(constraints: said.doc.constraints),
+          constraint: true,
+          admits: said.admits,
+        ),
+      );
+    }
     // What the schema's parts admit before its oneOf and anyOf are met.
     final beforeUnions = [...parts];
     // Whether its anyOf leaves the keyword it is read part by part for
@@ -742,7 +785,7 @@ final class Analyzer(
       parts.add(
         unionInfo(
           node,
-          exactlyOne ? withoutShared(_acceptance, variants) : variants,
+          exactlyOne ? _withoutShared(variants) : variants,
           exactlyOne,
           _unionMembers.discriminator(node, m),
           // No member says its kinds: the others pass where it is met.
@@ -861,7 +904,7 @@ final class Analyzer(
       final member = membersNode.child('$i');
       final set = refuter.refuted(member, [node]);
       final left = set != null
-          ? restrict(rest, set)
+          ? _restrictNumbers(rest, set)
           : _containingNone(node, member, rest);
       if (left == null) return null;
       rest = left;
@@ -1288,7 +1331,15 @@ final class Analyzer(
   }
 
   /// [info] kept to [set], where a Dart type says that ([restrict]).
-  Info _kept(Info info, ValueSet set) => restrict(info, set) ?? info;
+  Info _kept(Info info, ValueSet set) => _restrictNumbers(info, set) ?? info;
+
+  /// [restrict], with the integers where [set] has the other numbers alone:
+  /// no Dart type says those, but one may say what else [set] leaves out.
+  Info? _restrictNumbers(Info info, ValueSet set) =>
+      restrict(info, set) ??
+      (set.kinds & Kind.number == Kind.fraction
+          ? restrict(info, set.union(ValueSet(kinds: Kind.integer))!)
+          : null);
 
   // `if` / `then` / `else` where a Dart type says it ([Conditionals.of]).
 
@@ -2726,20 +2777,52 @@ final class Analyzer(
       if (restricted != null) return restricted.copyWith(constraint: true);
       // The numbers but the integers no Dart type says: they stay, and what
       // else it leaves out does not.
-      final numbers = left.union(ValueSet(kinds: Kind.integer))!;
-      info = _kept(info, numbers).copyWith(constraint: true);
+      info = _kept(info, left).copyWith(constraint: true);
     }
-    if (_acceptance.notValues(node) != null) return info;
+    if (_acceptance.notValues(node) != null || _twiceNot(node) != null) {
+      return info;
+    }
     _notIgnored(node);
     _warnNot(notNode);
     return info;
+  }
+
+  /// The schema X of the schema at [node] whose `not` says `{ not: X }` and
+  /// nothing else of the values it admits, which is met as an `allOf` member
+  /// is; `null` for any other, and where [_not] or [_notValues] says what
+  /// that leaves. So it is where X is a union, says something of objects or
+  /// arrays, or ignores a part of it: what is inside it has annotations, and
+  /// keys and items it evaluates, which are not of the schema.
+  Node? _twiceNot(Node node) {
+    final notNode = node.member('not');
+    final m = notNode?.map;
+    if (m == null) return null;
+    final said = m.keys.where((k) => refuter.keywords.saysIn(m, k));
+    if (said.length != 1 ||
+        said.single != 'not' ||
+        refuter.refuted(notNode!, [node]) != null ||
+        _acceptance.notValues(node) != null) {
+      return null;
+    }
+    final inner = document.enter(notNode).child('not');
+    // What reading it warns of is said where it is met.
+    final plain = speculate(() {
+      final info = analyze(inner);
+      return info.union == null &&
+          info.object == null &&
+          info.array == null &&
+          _ignoredNotsOf(inner).isEmpty &&
+          _ifsIgnoredBy(inner).isEmpty;
+    });
+    return plain ? inner : null;
   }
 
   /// [info], the schema at [node], without the values its `not` lists
   /// ([rejected], each with where it is: [Acceptance.notValues]): left out of
   /// the values it lists, of each member of a union. Where there is no
   /// list, Dart leaves out null, the booleans (`boolean` without `true` is
-  /// `false`) and the empty string where its `maxLength: 0` leaves no other
+  /// `false`), the empty object or array where it is the one there is, and
+  /// the empty string where its `maxLength: 0` leaves no other
   /// alone, or that of the schema it is read [within]; the other values its
   /// kinds admit stay: with a warning on each where one is left out, else
   /// on the whole `not`. One no kind admits asks nothing.
@@ -2842,6 +2925,18 @@ final class Analyzer(
       } else if (r == '' && emptyOnly && kinds & Kind.string != 0) {
         left &= ~Kind.string;
         removed.add(i);
+      } else if (r is Map<String, Object?> &&
+          r.isEmpty &&
+          kinds & Kind.object != 0 &&
+          _emptyObjectAlone(info)) {
+        left &= ~Kind.object;
+        removed.add(i);
+      } else if (r is List<Object?> &&
+          r.isEmpty &&
+          kinds & Kind.array != 0 &&
+          _emptyArrayAlone(info)) {
+        left &= ~Kind.array;
+        removed.add(i);
       } else if (r is bool && kinds & Kind.boolean != 0) {
         booleans.add(r);
         removed.add(i);
@@ -2859,7 +2954,7 @@ final class Analyzer(
       kinds: left,
       said: true,
       constraint: true,
-      clearAlias: booleans.isNotEmpty,
+      clearAlias: left | Kind.nul != kinds | Kind.nul,
     );
     if (other == null) return rest;
     // Of other kinds too (a schema of booleans alone lists both).
@@ -2884,6 +2979,29 @@ final class Analyzer(
       readOnly: info.readOnly,
       writeOnly: info.writeOnly,
     );
+  }
+
+  /// Whether the one object [info] admits is the empty one: also where it is
+  /// closed to keys none has a value for, or `propertyNames` admits no key.
+  bool _emptyObjectAlone(Info info) {
+    final object = info.object;
+    if (object == null || object.required.isNotEmpty) return false;
+    bool never(String key) =>
+        _neverHas(info, key) ||
+        (_valueAt(object, key, info.node)?.isNever ?? false);
+    return emptyObjectOnly(object) ||
+        object.names.any((n) => analyze(n).isNever) ||
+        (object.closed && object.allowed!.every(never));
+  }
+
+  /// Whether the one array [info] admits is the empty one: also where its
+  /// first item admits no value.
+  bool _emptyArrayAlone(Info info) {
+    final array = info.array;
+    if (array == null) return false;
+    final first = array.prefix.isEmpty ? array.items : array.prefix.first;
+    return emptyArrayOnly(array) ||
+        (_readNow(() => meetNodes(info.node, first))?.isNever ?? false);
   }
 
   void _warnNot(Node notNode) =>
@@ -3679,7 +3797,9 @@ final class Analyzer(
         return true;
       }
       if (ba.items.isNotEmpty &&
-          !ba.items.every((s) => ta.items.any((t) => t.key == s.key))) {
+          !ba.items.every(
+            (s) => ta.items.any((t) => t.scopedKey == s.scopedKey),
+          )) {
         return true;
       }
       // Keys schemas not read declare inside items, whose classes drop them.
@@ -3734,7 +3854,7 @@ final class Analyzer(
         // A value restricted, or one of parts, is not the target's.
         if (!entry.value.plain || !tp.plain) return true;
         for (final s in entry.value.schemas) {
-          if (tp.schemas.any((t) => t.key == s.key)) continue;
+          if (tp.schemas.any((t) => t.scopedKey == s.scopedKey)) continue;
           final si = _readNow(() => analyze(s));
           final ti = _readNow(() => meetNodes(s, tp.schemas));
           // One that cannot be read yet ([_readNow]) may add anything.

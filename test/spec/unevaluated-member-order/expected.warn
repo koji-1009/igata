@@ -1,0 +1,6 @@
+#/components/schemas/Rest/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/AllFirst/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on if / then / else
+#/components/schemas/AllLast/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on if / then / else
+#/components/schemas/RestItems/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/BothFirst/unevaluatedItems: unevaluatedItems is ignored: which items are left to it depends on if / then / else
+#/components/schemas/BothLast/unevaluatedItems: unevaluatedItems is ignored: which items are left to it depends on if / then / else

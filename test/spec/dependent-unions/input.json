@@ -70,6 +70,28 @@
         "type": ["object", "null"],
         "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
         "allOf": [{ "dependentRequired": { "a": ["b"] } }]
+      },
+      "OfMember": {
+        "description": "A member's objects and strings are a variant each, as those of any member of several kinds.",
+        "oneOf": [
+          {
+            "type": ["object", "string"],
+            "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+            "dependentRequired": { "a": ["b"] }
+          },
+          { "type": "integer" }
+        ]
+      },
+      "OfAllOf": {
+        "description": "So they are where a schema of the member's allOf says it.",
+        "oneOf": [
+          {
+            "type": ["object", "string"],
+            "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+            "allOf": [{ "dependentRequired": { "a": ["b"] } }]
+          },
+          { "type": "integer" }
+        ]
       }
     }
   }
