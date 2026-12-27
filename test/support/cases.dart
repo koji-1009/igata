@@ -36,6 +36,7 @@ GenerateOptions readOptions(String dir) {
       'client',
       'looseNullable',
       'binaryFormat',
+      'onlyUsed',
     ].contains(key)) {
       throw StateError('unknown option $key in ${file.path}');
     }
@@ -49,6 +50,7 @@ GenerateOptions readOptions(String dir) {
     client: json['client'] as String? ?? 'client.dart',
     looseNullable: json['looseNullable'] as bool? ?? false,
     binaryFormat: json['binaryFormat'] as bool? ?? false,
+    onlyUsed: json['onlyUsed'] as bool? ?? false,
     version: 'test',
   );
 }

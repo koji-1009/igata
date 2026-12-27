@@ -310,6 +310,32 @@ void main() {
       );
     });
 
+    test(
+      'only_used and --only-used declare what the operations reach',
+      () async {
+        MemoryIo io(String config) => MemoryIo(
+          files: {
+            'igata.yaml': 'input: openapi.json\noutput: out\n$config',
+            'openapi.json': loose,
+          },
+        );
+        for (final (config, args, declared) in [
+          ('', <String>[], true),
+          ('', ['--only-used'], false),
+          ('only_used: true\n', <String>[], false),
+          ('only_used: true\n', ['--no-only-used'], true),
+        ]) {
+          final run = io(config);
+          expect(await run.run(['generate', ...args]), 0);
+          expect(
+            run.writtenByCommand[p.join('out', 'models.igata.dart')],
+            declared ? contains('class Pet ') : isNot(contains('class Pet ')),
+            reason: '$config$args',
+          );
+        }
+      },
+    );
+
     test('command-line options win over igata.yaml', () async {
       final io = MemoryIo(
         files: {
@@ -446,7 +472,8 @@ void main() {
       expect(
         io.stderr,
         'igata.yaml:2:1: unknown option foo (options: input, output, '
-        'serializer, name, client, loose_nullable, binary_format)\n',
+        'serializer, name, client, loose_nullable, binary_format, '
+        'only_used)\n',
       );
     });
 
