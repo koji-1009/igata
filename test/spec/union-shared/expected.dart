@@ -26,6 +26,30 @@ sealed class StringOrNum { // oneOf
   StringOrNumNum(num),
 }
 
+class Team implements TeamOrString {
+  int? size;
+}
+
+typedef Code = String;
+
+/// Members of kinds apart are one union, also referred to, in any order.
+class Owned {
+  TeamOrString? by;
+  TeamOrString? also;
+  CodeOrInt? code;
+  CodeOrInt? old;
+}
+
+sealed class TeamOrString { // oneOf
+  Team,
+  TeamOrStringString(String),
+}
+
+sealed class CodeOrInt { // oneOf
+  CodeOrIntCode(Code),
+  CodeOrIntInt(int),
+}
+
 class Labels {
   List<String>? names;
   List<String?>? marks;

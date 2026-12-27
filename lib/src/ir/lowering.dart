@@ -1814,32 +1814,29 @@ final class Lowering {
     // Of members of kinds apart, one admits a value at most: oneOf and
     // anyOf are the same union then, in any order.
     // Numbers are of one kind: `1` is an int and a double.
-    final prims = [
-      for (final (_, t) in kept)
-        if (t is PrimType) t.prim,
-    ];
-    final apart =
-        prims.length == kept.length &&
-        prims.toSet().length == prims.length &&
-        prims
-                .where(
-                  (p) =>
-                      p == Prim.integer || p == Prim.number || p == Prim.float,
-                )
-                .length <=
-            1;
+    final byKinds = [
+      for (final (i, (_, t)) in kept.indexed)
+        (
+          switch (shapes[i].kinds) {
+            final k when k & Kind.number != 0 => k | Kind.number,
+            final k => k,
+          },
+          t,
+        ),
+    ]..sort((a, b) => a.$1 - b.$1);
+    var before = 0;
+    final kindsApart = byKinds.every((m) {
+      final apart = before & m.$1 == 0;
+      before |= m.$1;
+      return apart;
+    });
     // Shared, such a union is one of them.
-    if (structural && apart) exactlyOne = true;
+    if (structural && kindsApart) exactlyOne = true;
     final members = [for (final (_, t) in kept) t];
     final key = !structural
         ? null
         : _Shared(
-            apart
-                ? [
-                    for (final p in Prim.values)
-                      if (prims.contains(p)) PrimType(p),
-                  ]
-                : members,
+            kindsApart ? [for (final (_, t) in byKinds) t] : members,
             view,
             exactlyOne: exactlyOne,
           );

@@ -17,6 +17,18 @@
           "id": { "description": "Its id.", "type": ["string", "number"] }
         }
       },
+      "Team": { "type": "object", "properties": { "size": { "type": "integer" } } },
+      "Code": { "type": "string" },
+      "Owned": {
+        "description": "Members of kinds apart are one union, also referred to, in any order.",
+        "type": "object",
+        "properties": {
+          "by": { "oneOf": [{ "$ref": "#/components/schemas/Team" }, { "type": "string" }] },
+          "also": { "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Team" }] },
+          "code": { "anyOf": [{ "$ref": "#/components/schemas/Code" }, { "type": "integer" }] },
+          "old": { "oneOf": [{ "type": "integer" }, { "$ref": "#/components/schemas/Code" }] }
+        }
+      },
       "Labels": {
         "type": "object",
         "properties": {
