@@ -441,7 +441,8 @@ switch (await api.getReport().dataOrThrow) {
   - binary content: its bytes (`Uint8List`);
   - a string: its text;
   - a value that cannot be a string (a number, a boolean, an object, an array): its text as JSON;
-  - a value that can be more than one of these (`Object?`, a union, an enum of strings and other values, `String?`): its text as JSON where the part's `content-type` is JSON (`application/json`, `+json`), its text where it is text (`text/*`, `application/xml`, `+xml`) or it has none, and its bytes otherwise.
+  - a value that can be more than one of these (`Object?`, a union, an enum of strings and other values, `String?`): its text as JSON where the part's `content-type` is JSON (`application/json`, `+json`), its text where it is text (`text/*`, `application/xml`, `+xml`) or it has none, and its bytes otherwise;
+  - an object, an array or binary content that may be `null`: as one that may not, as `null` has no part.
 - A union body's field is read as any of its members that name it reads it. An object or an array is read as each member's fields or items are read, either where they differ: a field one member reads as a string and another as a number is read as a value that can be either, and a field one member reads as an object and another as a number as JSON.
 - The Encoding Objects say nothing of how parts are read, as the parts carry their own headers.
 - But in 3.2, the headers they state for the parts (`headers`, but `Content-Type` and a `multipart/form-data` part's `Content-Disposition`) are getters of the result, as its response's headers are, read from the body when called (see [typing rules](type-rules.md#headers-of-parts)):

@@ -395,7 +395,7 @@ final class Lowering {
       for (var i = 0; i < array.prefix.length; i++)
         _items.item(target, array, array.prefix[i], i),
       if (array.items.isNotEmpty) _items.item(target, array, array.items, null),
-    ].any(_multipart.isBinary)) {
+    ].any(_multipart.itemHasBytes)) {
       return lower(info, view, hint);
     }
     _parts = true;

@@ -59,8 +59,13 @@ String _readMedia(Codec codec, MediaIR media) {
       return 'igataItems(response, igataParts(response, item: $shape), '
           '(part, path) => (${fields.join(', ')}))';
     case MediaKind.form || MediaKind.multipart:
+      // A form is its fields, never null.
+      final type = media.type.throughAliases;
+      final read = media.kind == MediaKind.form && type is! AnyType
+          ? type.nonNull
+          : media.type;
       return 'igataDecodeBody(response, () => '
-          '${codec.decode(media.type, _readFields(codec, media), r'\$')})';
+          '${codec.decode(read, _readFields(codec, media), r'\$')})';
     case MediaKind.binary:
       return 'response.body';
   }

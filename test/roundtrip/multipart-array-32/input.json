@@ -109,6 +109,22 @@
         },
         "responses": { "204": { "description": "Done." } }
       }
+    },
+    "/files-or-ids": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/mixed": {
+              "schema": {
+                "type": "array",
+                "items": { "oneOf": [{ "type": "string", "contentEncoding": "binary" }, { "type": "integer" }] }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Done." } }
+      }
     }
   },
   "components": {

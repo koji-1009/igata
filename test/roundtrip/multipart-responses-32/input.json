@@ -280,6 +280,98 @@
           }
         }
       }
+    },
+    "/recursive": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Fields whose types reach themselves.",
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": { "$ref": "#/components/schemas/Json" },
+                    "rows": { "$ref": "#/components/schemas/Rows" },
+                    "tree": { "$ref": "#/components/schemas/Tree" },
+                    "group": { "$ref": "#/components/schemas/Group" }
+                  }
+                },
+                "encoding": {
+                  "tree": { "style": "deepObject", "explode": true },
+                  "group": { "style": "deepObject", "explode": true }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nullable": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Fields that may be null are read as the rest of their type.",
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "tags": { "type": ["array", "null"], "items": { "type": "string" } },
+                    "pages": { "type": ["array", "null"], "items": { "type": "string", "contentEncoding": "binary" } },
+                    "file": { "type": ["string", "null"], "contentEncoding": "binary" },
+                    "point": { "type": ["object", "null"], "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } } }
+                  }
+                },
+                "encoding": { "point": { "explode": false } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nullable-list": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Items by position, or null.",
+            "content": {
+              "multipart/mixed": { "schema": { "type": ["array", "null"], "items": { "type": "integer" } } }
+            }
+          }
+        }
+      }
+    },
+    "/nullable-form": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A form body is never null.",
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": { "type": ["object", "null"], "properties": { "n": { "type": "integer" } } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files-or-notes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Items that are files or another value.",
+            "content": {
+              "multipart/mixed": {
+                "schema": {
+                  "type": "array",
+                  "items": { "oneOf": [{ "type": "string", "contentEncoding": "binary" }, { "$ref": "#/components/schemas/Leaf" }] }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -292,7 +384,23 @@
           "child": { "$ref": "#/components/schemas/Node" }
         }
       },
-      "Leaf": { "type": "object", "properties": { "v": { "type": "integer" } } }
+      "Leaf": { "type": "object", "properties": { "v": { "type": "integer" } } },
+      "Json": {
+        "oneOf": [
+          { "type": "string" },
+          { "type": "number" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Json" } },
+          { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Json" } }
+        ]
+      },
+      "Rows": { "type": "array", "items": { "$ref": "#/components/schemas/Rows" } },
+      "Tree": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Tree" } },
+      "Group": {
+        "anyOf": [
+          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } },
+          { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Group" } }
+        ]
+      }
     }
   }
 }

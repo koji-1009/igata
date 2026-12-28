@@ -117,4 +117,24 @@ void main() {
       '--B--\r\n',
     );
   });
+
+  test('an item that is a file or another value is a file part, or the '
+      'value', () {
+    final request = PostFilesOrIdsOperation(
+      body: [
+        PostFilesOrIdsRequestItemBytes(png),
+        const PostFilesOrIdsRequestItemInt(3),
+      ],
+    ).toRawRequest(null);
+    expect(
+      text(request),
+      '--B\r\n'
+      'content-disposition: attachment; filename="a.png"\r\n'
+      'content-type: application/octet-stream\r\n'
+      '\r\n'
+      '\x01\x02\r\n'
+      '--B\r\n\r\n3\r\n'
+      '--B--\r\n',
+    );
+  });
 }
