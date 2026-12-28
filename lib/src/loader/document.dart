@@ -304,7 +304,7 @@ final class Document._(
         if (seen.add(found.uri)) walk(found.node);
       }
       for (final key in value.keys) {
-        if (!named && dataKeywords.contains(key)) continue;
+        if (!named && !applicators.contains(key)) continue;
         walk(here.child(key), !named && nameKeywords.contains(key));
       }
     }

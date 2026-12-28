@@ -32,6 +32,15 @@ const nameKeywords = {
   'encoding',
 };
 
+/// The keywords whose schemas are read with the one they are in: those of
+/// another (`$defs`, `definitions`) are read where a reference reaches them.
+const applicators = {
+  'allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else', //
+  'properties', 'patternProperties', 'additionalProperties',
+  'unevaluatedProperties', 'propertyNames', 'dependentSchemas',
+  'items', 'prefixItems', 'unevaluatedItems', 'contains',
+};
+
 /// The resources and anchors of the files read (3.1, 3.2: a 3.0 Schema
 /// Object has none of them).
 final class Resources(
