@@ -35,3 +35,13 @@ enum CoolColor {
   green('green'),
   blue('blue'),
 }
+
+typedef MaybeTags = List<String>?;
+
+enum TagsItem {
+  a('a'),
+  b('b'),
+}
+
+/// Without null, the target's if is decided.
+typedef Tags = List<TagsItem>;

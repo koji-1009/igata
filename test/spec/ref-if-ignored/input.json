@@ -10,12 +10,6 @@
         "then": { "const": "a" },
         "else": { "const": "b" }
       },
-      "MaybeLetter": {
-        "enum": ["a", "b", null],
-        "if": { "const": "a" },
-        "then": { "const": "a" },
-        "else": { "enum": ["b", null] }
-      },
       "Holder": {
         "type": "object",
         "properties": {
@@ -24,8 +18,7 @@
           "wrapped": { "description": "In allOf.", "allOf": [{ "$ref": "#/components/schemas/Letter" }] },
           "typed": { "type": "string", "$ref": "#/components/schemas/Letter" },
           "typedWrapped": { "type": "string", "allOf": [{ "$ref": "#/components/schemas/Letter" }] },
-          "listed": { "enum": ["a", "b"], "$ref": "#/components/schemas/Letter" },
-          "notNull": { "type": "string", "$ref": "#/components/schemas/MaybeLetter" }
+          "listed": { "enum": ["a", "b"], "$ref": "#/components/schemas/Letter" }
         }
       }
     }

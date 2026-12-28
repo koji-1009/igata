@@ -412,12 +412,13 @@ final class Analyzer(
 
   /// Whether the schema at [node], which admits [met], is another that its
   /// other keywords add nothing to ([meet]), nor have an `if` or a `not`
-  /// that is ignored alone. It is of that one's type, whose `if` and `not`
-  /// are read there.
+  /// that is ignored alone, nor leave out `null`, which may decide the
+  /// other's. It is of that one's type, whose `if` and `not` are read there.
   bool _onlyRefers(Node node, Info met) {
     final alias = met.alias;
     final m = node.map!;
     if (alias == null ||
+        met.admitsNull != analyze(alias).admitsNull ||
         _conditionals.asks(m) ||
         m.containsKey('not') ||
         _leavesRest(node)) {
