@@ -31,7 +31,53 @@
         "properties": { "folder": { "$ref": "#/components/schemas/Folder" } },
         "if": { "required": ["folder"], "properties": { "folder": { "type": "boolean" } } },
         "then": { "required": ["name"], "properties": { "name": { "type": "string" } } }
-      }
+      },
+      "User": {
+        "description": "A schema outside the cycle refers to Entry: it is Entry.",
+        "type": "object",
+        "properties": {
+          "first": { "$ref": "#/components/schemas/Entry", "description": "The first." },
+          "last": { "$ref": "#/components/schemas/Entry" }
+        }
+      },
+      "Block": {
+        "description": "A length asks nothing a Dart type says, also of text, which reaches this schema: one class.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": { "enum": ["heading", "body"] },
+          "text": { "$ref": "#/components/schemas/RichText" }
+        },
+        "if": { "properties": { "kind": { "const": "heading" } } },
+        "then": { "properties": { "text": { "maxLength": 100 } } }
+      },
+      "RichText": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "$ref": "#/components/schemas/Block" } }] },
+      "Sized": {
+        "description": "Nor one that leaves each value text lists.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["heading", "body"] }, "text": { "$ref": "#/components/schemas/SizedText" } },
+        "if": { "properties": { "kind": { "const": "heading" }, "text": true } },
+        "then": { "properties": { "text": { "maxLength": 9 } } }
+      },
+      "SizedText": { "oneOf": [{ "anyOf": [{ "const": "short" }, { "const": "long" }] },{ "type": "array", "items": { "$ref": "#/components/schemas/Sized" } }] },
+      "Cut": {
+        "description": "One that leaves out a value text lists makes a class for each side.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["heading", "body"] }, "text": { "$ref": "#/components/schemas/CutText" } },
+        "if": { "properties": { "kind": { "const": "heading" } } },
+        "then": { "properties": { "text": { "maxLength": 4 } } }
+      },
+      "CutText": { "oneOf": [{ "enum": ["short", "long"] }, { "type": "array", "items": { "$ref": "#/components/schemas/Cut" } }] },
+      "Tree": {
+        "description": "The second member admits each value of the first, whose v reaches this schema: it is left.",
+        "oneOf": [
+          { "type": "object", "required": ["v"], "properties": { "v": { "$ref": "#/components/schemas/Group" } } },
+          { "type": "object", "required": ["v"], "properties": { "v": { "type": "object" } } }
+        ]
+      },
+      "Group": { "type": "object", "properties": { "inner": { "$ref": "#/components/schemas/Tree" } } }
     }
   }
 }

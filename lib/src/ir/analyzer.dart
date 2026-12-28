@@ -69,8 +69,9 @@ final class Analyzer(
   /// The schemas being read ([analyze]), each for the one before it.
   final List<Node> _reading = [];
 
-  /// The schema whose `not` is applied to what others admit ([_applyNot]).
-  Node? _applying;
+  /// The schemas whose `not` or `if` is being applied ([_apply]), in the
+  /// schema being read.
+  List<Node> _applying = const [];
 
   /// The schemas a `$ref` reaches by a JSON Pointer, by node key: the
   /// pointer's last token names one in no named schema (`Lowering`).
@@ -180,6 +181,9 @@ final class Analyzer(
     }
     final before = made?.length ?? 0;
     _reading.add(entered);
+    // What a schema admits is not of where it is read.
+    final applying = _applying;
+    _applying = const [];
     try {
       final info = _listsAdmitted(_read(entered), [entered]);
       for (final MapEntry(key: ignored, value: c) in {
@@ -203,6 +207,7 @@ final class Analyzer(
       }
       return info;
     } finally {
+      _applying = applying;
       _reading.removeLast();
     }
   }
@@ -895,11 +900,11 @@ final class Analyzer(
             every ||
             (leaving != null && _ignoredBy(node).ownIf)
         ? null
-        : _conditional(node, m, met, conditional, sides);
+        : _apply(node, () => _conditional(node, m, met, conditional, sides));
     if (read != null && conditional!.everyValue) {
       // else read for every value is what the schema says where none of its
       // values passes if.
-      if (_ifAdmitsNone(node, node, met)) {
+      if (_apply(node, () => _ifAdmitsNone(node, node, met))) {
         _unwarn('else ${node.key}', node, [node]);
       } else {
         sides.everyValue[node.key] = node;
@@ -1032,21 +1037,32 @@ final class Analyzer(
 
   /// The value of a property or item [read] reads, of the schema being read
   /// (in [restrict], [_mayAdmit], [_adds], [_keysAdmitNone], [_meetNowhere]
-  /// or [_valueAt]): `null` where it cannot be read yet, as one of [of], the
-  /// schemas that say it, reaches that schema (`next` of
-  /// `Node: { properties: { next: { $ref: Node } } }`), whichever schema the
-  /// document is read from, or the one whose `not` is applied ([_applying]);
-  /// and where it meets an error, which is reported where it is read again.
-  /// A comparison gives no [of]: one that cannot be read yet is told by the
-  /// error alone, as Dart types are compared again once they are made.
+  /// or [_valueAt]): `null` where it cannot be read yet, as it reaches that
+  /// schema (`next` of `Node: { properties: { next: { $ref: Node } } }`), or
+  /// meets an error, which is reported where it is read again. Where a `not`
+  /// or `if` is applied ([_apply]), it is `null` too where one of [of], the
+  /// schemas that say the value, reaches the schema with it, whichever is
+  /// read first. A comparison of Dart types gives no [of].
   T? _readNow<T extends Object>(List<Node> of, T Function() read) {
-    for (final here in [?_reading.lastOrNull, ?_applying]) {
-      if (of.any((n) => _references.reaches(n, here))) return null;
+    for (final c in _applying) {
+      if (of.any((n) => _references.reaches(n, c))) return null;
     }
     try {
       return read();
     } on GenerateError {
       return null;
+    }
+  }
+
+  /// What [read] makes of a schema with the `not` or `if` of the schema at
+  /// [c], which asks nothing of a value that reaches [c] ([_readNow]).
+  T _apply<T>(Node c, T Function() read) {
+    final outer = _applying;
+    _applying = [...outer, document.enter(c)];
+    try {
+      return read();
+    } finally {
+      _applying = outer;
     }
   }
 
@@ -1774,18 +1790,22 @@ final class Analyzer(
       for (final (i, c) in left.indexed) {
         final waiting = _waiting;
         _waiting += next.length + left.length - i - 1;
-        final decided = _decided(
-          node,
-          c,
-          _undeclaring(met, _partsOf(c)),
-          sides,
-        );
+        final whole = met;
+        final decided = _apply(c, () {
+          final read = _decided(
+            node,
+            c,
+            _undeclaring(whole, _partsOf(c)),
+            sides,
+          );
+          if (read != null) _decideInside(c, whole, sides);
+          return read;
+        });
         _waiting = waiting;
         if (decided == null) {
           next.add(c);
           continue;
         }
-        _decideInside(c, met, sides);
         met = decided;
         changed = true;
         sides.ifs[c.key] = c;
@@ -2603,14 +2623,24 @@ final class Analyzer(
         final before = _valueAt(region.object, key, part);
         final after = _valueAt(narrowed.object, key, part);
         if (before == null || after == null) {
-          // One that cannot be read yet is as it was where what the part
-          // says of it is nothing a Dart type says.
-          final said = _readNow([part], () => analyze(part))?.object;
-          final own = said?.properties[key];
-          if (own == null ||
-              own.schemas.any(
-                (s) => _readNow([s], () => analyze(s))?.constraint ?? true,
-              )) {
+          // Bounds leave one that cannot be read yet as it is where they
+          // leave each value it lists.
+          final object = region.object ?? ObjectFacet();
+          final property = object.properties[key];
+          final schemas = property == null
+              ? othersAt(object, key)
+              : _schemasOf(property);
+          final bounds = part.child('properties').child(key);
+          if (schemas == null ||
+              schemas
+                  .expand(_listing.mentioned)
+                  .any(
+                    (v) =>
+                        _acceptance.acceptsAt(bounds, v) != true &&
+                        schemas.every(
+                          (s) => _acceptance.acceptsAt(s, v) != false,
+                        ),
+                  )) {
             return false;
           }
           continue;
@@ -2796,16 +2826,8 @@ final class Analyzer(
     }
     final left = refuter.refuted(c.child('not'), [c, ...nodes]);
     if (left == null) return _notListed(result, c);
-    final outer = _applying;
-    _applying = document.enter(c);
-    try {
-      final kept = restrict(result, left);
-      return identical(kept, result)
-          ? result
-          : kept?.copyWith(constraint: true);
-    } finally {
-      _applying = outer;
-    }
+    final kept = _apply(c, () => restrict(result, left));
+    return identical(kept, result) ? result : kept?.copyWith(constraint: true);
   }
 
   /// Whether the strings the schema at [node] admits are the empty one alone.
@@ -2923,11 +2945,12 @@ final class Analyzer(
     final notNode = node.child('not');
     final left = refuter.refuted(notNode, [node]);
     if (left != null) {
-      final restricted = restrict(info, left);
+      final own = info;
+      final restricted = _apply(node, () => restrict(own, left));
       if (restricted != null) return restricted.copyWith(constraint: true);
       // The numbers but the integers no Dart type says: they stay, and what
       // else it leaves out does not.
-      info = _kept(info, left).copyWith(constraint: true);
+      info = _apply(node, () => _kept(own, left)).copyWith(constraint: true);
     }
     if (_acceptance.notValues(node) != null || _twiceNot(node) != null) {
       return info;

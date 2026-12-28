@@ -62,6 +62,37 @@ final class Listing(
     return values;
   }
 
+  /// The values that an `enum` or `const` of the schema at [node] lists, or
+  /// one of a schema it refers to, or of its `allOf`, `oneOf`, `anyOf`,
+  /// `then` or `else`: also where it admits others, or not each of them.
+  Set<Object?> mentioned(Node node) {
+    final values = <Object?>{};
+    final seen = <String>{};
+    void visit(Node node) {
+      final here = keywords.document.enter(node);
+      final m = here.map;
+      if (m == null || !seen.add(here.key)) return;
+      for (final target in keywords.document.targets(here)) {
+        visit(target.node);
+      }
+      if (m.containsKey('const')) values.add(m['const']);
+      if (m['enum'] case final List<Object?> listed) values.addAll(listed);
+      for (final key in const ['allOf', 'oneOf', 'anyOf']) {
+        if (m[key] case final List<Object?> members) {
+          for (var i = 0; i < members.length; i++) {
+            visit(here.child(key).child('$i'));
+          }
+        }
+      }
+      for (final key in const ['then', 'else']) {
+        if (m.containsKey(key)) visit(here.child(key));
+      }
+    }
+
+    visit(node);
+    return values;
+  }
+
   /// The values a schema itself lists.
   List<Object?>? _ownValues(Map<String, Object?> s) {
     if (_version.isJsonSchema && s.containsKey('const')) return [s['const']];
