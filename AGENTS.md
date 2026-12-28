@@ -77,12 +77,23 @@ The two coverage commands and `dart analyze --fatal-infos` must pass before a ch
 
 1. **Test first.** Reproduce with a failing spec case, error case or test before touching `lib/`.
 2. **Expectations are written by hand**, from the rules `doc/` states; where a rule is missing, write it first. Check every line of `expected.dart` against JSON Schema semantics; never copy generator output into an expectation. When output and expectation differ, either may be wrong.
-3. **Types follow what the schema accepts**, as closely as Dart allows, and decoding accepts every value the schema does that the Dart type holds; never what another generator prints.
+3. **Types follow what the schema accepts**, as closely as Dart allows, and decoding accepts every value the schema does that the Dart type holds; never what another generator prints. A keyword that asks what no Dart type says (how many items match a `contains`) is ignored as `doc/` says; write no analysis only to decide whether to warn of it.
 4. **Every line and branch is reached.** The tests run every line of `lib/` and take every branch (the coverage commands). Remove a branch no input reaches instead of testing it artificially.
-5. **Real documents only.** Write code for documents as APIs publish them, not for pathological inputs. Unsupported or malformed input that real documents have is a located error (exit code 65) or a warning.
+5. **Real documents only.** Write code for documents as APIs publish them, not for pathological inputs. Show a pattern in a real document (one `tool/real_specs.dart` reads, or another an API publishes, named in the pull request) before calling it a defect. Unsupported or malformed input that real documents have is a located error (exit code 65) or a warning.
 6. **README and `doc/` are the contract.** A user-observable change (output, warnings, CLI, runtime) updates them in the same change.
 7. **Plain, not clever.** No guessing, no rescuing malformed schemas, no warnings for authors' mistakes. The specification's letter is the default; where documents broadly mean something else (`nullable` in 3.0), an option reads them that way and `doc/` states the convention.
 8. **Deterministic.** The same input gives the same bytes; names and order come from the document and fixed rules only.
+
+## Reviews
+
+A review finding, a person's or a tool's, is a claim to check, not a task. Before changing anything for it:
+
+1. Reproduce it with an input. One that does not reproduce is answered, not fixed.
+2. Find what it is about in a real document (rule 5). Without one, change nothing but these: a crash, generated code that does not compile, valid JSON that decodes to a wrong value or fails to decode, or a regression of the change under review.
+3. Where the code and `doc/` disagree on what no real document has, make `doc/` say less, not the code do more. Do not add a rule to `doc/` for it.
+4. Fix a finding in the pull request it is about. One that needs a pull request of its own needs a real document of its own; a review of a fix does not start another round of fixes without one.
+
+Say of each finding not taken why, in one line.
 
 ## CLI rules
 
@@ -91,3 +102,7 @@ https://github.com/dart-lang/skills/blob/main/skills/dart-build-cli-app/SKILL.md
 ## Commits
 
 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): description`, imperative, lower case, no period. Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`; scopes: `cli`, `runtime`, `yaml`, `ref`, `freezed`. A behaviour change goes in one commit with its tests and docs; a breaking change uses `!` and a `BREAKING CHANGE:` footer.
+
+## Changelog
+
+A user-observable change adds one short line to `CHANGELOG.md` under `## Unreleased`: what changes for a user of the last release, `**Breaking**:` first where it is one. The rule itself goes in `doc/`, not here. What was never released (a fix of an unreleased change) gets no line. The release commit (`chore: release x.y.z`) sets the version by semver in `pubspec.yaml` and `lib/src/version.dart` and renames `Unreleased`.
