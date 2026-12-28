@@ -47,11 +47,3 @@ class ThenMembers {
 
 /// A then that evaluates items, by prefixItems, is read: every item is a string, with no warning.
 typedef ThenPrefix = List<String>;
-
-sealed class StringOrNum { // oneOf
-  StringOrNumString(String),
-  StringOrNumNum(num),
-}
-
-/// One that evaluates items by contains is read too: every item is a string or a number, but which items match each contains a list does not say: both are ignored, with a warning each.
-typedef ThenContains = List<StringOrNum>;

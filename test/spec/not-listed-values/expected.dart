@@ -63,13 +63,11 @@ class DescribedOpen {
   String? x;
 }
 
-enum DescribedItemsItem {
-  b('b'),
-  c('c'),
+/// Nor does a property of any value: its if is ignored too.
+class AnyKind {
+  IgataOmittable<Object?> kind;
+  String? x;
 }
-
-/// anyOf members that each list values list them too: maxContains 0 leaves out the value contains matches.
-typedef DescribedItems = List<DescribedItemsItem>;
 
 /// not of values with other keywords leaves out the values they admit.
 enum NotTyped {

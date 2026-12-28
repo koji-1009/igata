@@ -27,12 +27,6 @@
       "NoTags": { "description": "The empty list alone.", "$ref": "#/components/schemas/Tags", "maxItems": 0 },
       "SomeTags": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
       "None": { "description": "No list.", "allOf": [{ "$ref": "#/components/schemas/SomeTags" }, { "maxItems": 0 }] },
-      "Single": { "type": "array", "prefixItems": [{ "type": ["string", "integer"] }], "items": false },
-      "SingleString": {
-        "description": "The one item matches contains.",
-        "$ref": "#/components/schemas/Single",
-        "contains": { "type": "string" }
-      },
       "Base": { "type": "object", "properties": { "id": { "type": "string" } } },
       "Open": { "description": "Other keys, of any value.", "$ref": "#/components/schemas/Base", "additionalProperties": true },
       "FewTags": { "description": "A length no type says adds nothing.", "$ref": "#/components/schemas/Tags", "maxItems": 3 },
@@ -41,10 +35,13 @@
         "description": "A not leaves null out too.",
         "allOf": [{ "$ref": "#/components/schemas/Label" }, { "properties": { "archivedAt": { "not": { "type": "null" } } } }]
       },
-      "Couple": { "$ref": "#/components/schemas/Pair", "contains": { "type": "string" } },
-      "Fewer": { "description": "A list whose positions still differ is the typedef it refers to.", "$ref": "#/components/schemas/Couple", "minItems": 1 },
-      "Codes": { "type": "array", "items": { "type": ["string", "integer"] }, "maxItems": 2, "contains": { "type": "string" } },
-      "OneCode": { "description": "The one item left matches the target's contains.", "$ref": "#/components/schemas/Codes", "maxItems": 1 },
+      "Couple": { "description": "Nor does the length of the string at a position.", "$ref": "#/components/schemas/Pair", "prefixItems": [{ "minLength": 1 }] },
+      "Fewer": {
+        "description": "A list whose positions still differ is the typedef it refers to.",
+        "$ref": "#/components/schemas/Couple",
+        "prefixItems": [{ "maxLength": 9 }],
+        "minItems": 1
+      },
       "Ended": { "type": "array", "prefixItems": [{ "type": "string" }, false] },
       "One": { "description": "A position that admits no value ends the tuple.", "$ref": "#/components/schemas/Ended", "minItems": 1 }
     }

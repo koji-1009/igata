@@ -74,15 +74,8 @@
       "ThenPrefix": {
         "description": "A then that evaluates items, by prefixItems, is read: every item is a string, with no warning.",
         "type": "array",
-        "if": { "contains": { "type": "string" } },
+        "if": { "maxItems": 3 },
         "then": { "prefixItems": [{ "type": "string" }] },
-        "unevaluatedItems": false
-      },
-      "ThenContains": {
-        "description": "One that evaluates items by contains is read too: every item is a string or a number, but which items match each contains a list does not say: both are ignored, with a warning each.",
-        "type": "array",
-        "if": { "contains": { "type": "string" } },
-        "then": { "contains": { "type": "number" } },
         "unevaluatedItems": false
       }
     }

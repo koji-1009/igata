@@ -4,11 +4,24 @@
   "components": {
     "schemas": {
       "Lists": { "enum": [[1], [1, 2]] },
-      "Longer": { "allOf": [{ "$ref": "#/components/schemas/Lists" }], "contains": true, "minContains": 2 },
-      "Shorter": { "allOf": [{ "$ref": "#/components/schemas/Lists" }], "contains": {}, "maxContains": 1 },
-      "NonEmpty": { "allOf": [{ "$ref": "#/components/schemas/Lists" }], "contains": {} },
-      "Pair": { "enum": [[1], [1, 2]], "contains": true, "minContains": 2 },
-      "One": { "enum": [[1], [1, 2]], "contains": { "const": 1 }, "maxContains": 1, "unevaluatedItems": false },
+      "Longer": { "allOf": [{ "$ref": "#/components/schemas/Lists" }], "minItems": 2 },
+      "Shorter": { "allOf": [{ "$ref": "#/components/schemas/Lists" }], "maxItems": 1 },
+      "NonEmpty": { "allOf": [{ "$ref": "#/components/schemas/Lists" }], "minItems": 1 },
+      "Pair": { "enum": [[1], [1, 2]], "minItems": 2 },
+      "One": { "enum": [[1], [1, 2]], "maxItems": 1 },
+      "NotLong": {
+        "description": "The length a not leaves is asked of the values of a $ref too.",
+        "allOf": [{ "$ref": "#/components/schemas/Lists" }, { "not": { "type": "array", "minItems": 2 } }]
+      },
+      "NotShort": {
+        "description": "At either end.",
+        "allOf": [{ "$ref": "#/components/schemas/Lists" }, { "not": { "type": "array", "maxItems": 1 } }]
+      },
+      "Named": {
+        "description": "propertyNames rejects the object with the key b.",
+        "enum": [{ "a": 1 }, { "b": 1 }],
+        "propertyNames": { "maxLength": 1, "pattern": "a" }
+      },
       "Unique": { "enum": [["a", "a"], ["a"]], "items": { "enum": ["a"] }, "uniqueItems": true }
     }
   }

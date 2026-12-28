@@ -186,12 +186,6 @@
         "allOf": [{ "items": { "type": "string" } }],
         "unevaluatedItems": false
       },
-      "Contains": {
-        "description": "contains evaluates the items that match it, and no other item is admitted: every item is a string.",
-        "type": "array",
-        "allOf": [{ "contains": { "type": "string" } }],
-        "unevaluatedItems": false
-      },
       "Undecided": {
         "description": "Where if is on any string, else is read for every value, with a warning: each class is closed to the keys it evaluates.",
         "type": "object",

@@ -5,18 +5,14 @@
     "schemas": {
       "Pairs": {
         "type": "array",
-        "prefixItems": [{ "type": "string" }],
-        "contains": { "type": "string" },
-        "minContains": 2,
-        "unevaluatedItems": false,
+        "items": { "type": "string" },
+        "allOf": [{ "not": { "maxItems": 1 } }],
         "not": { "const": ["a"] }
       },
       "PairsMax": {
         "type": "array",
-        "prefixItems": [{ "type": "string" }],
-        "contains": { "type": "string" },
-        "maxContains": 2,
-        "unevaluatedItems": false,
+        "items": { "type": "string" },
+        "allOf": [{ "not": { "minItems": 3 } }],
         "not": { "const": ["a", "b", "c"] }
       },
       "NotOne": { "type": "array", "minItems": 1, "not": { "const": [1] } },

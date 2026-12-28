@@ -50,16 +50,6 @@ typedef SomeTags = List<String>;
 /// No list.
 typedef None = Never;
 
-sealed class StringOrInt { // oneOf
-  StringOrIntString(String),
-  StringOrIntInt(int),
-}
-
-typedef Single = List<StringOrInt>;
-
-/// The one item matches contains.
-class SingleString(String item1);
-
 class Base {
   String? id;
 }
@@ -84,20 +74,13 @@ class NotNull {
   required String archivedAt;
 }
 
+/// Nor does the length of the string at a position.
 typedef Couple = Pair;
 
 /// A list whose positions still differ is the typedef it refers to.
 ///
 /// Min items: `1`
 typedef Fewer = Couple;
-
-/// Max items: `2`
-typedef Codes = List<StringOrInt>;
-
-/// The one item left matches the target's contains.
-///
-/// Max items: `1`
-typedef OneCode = List<String>;
 
 typedef Ended = List<String>;
 

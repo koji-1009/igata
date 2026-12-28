@@ -1,0 +1,65 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Tagged": {
+        "description": "Which items match contains a list does not say: it is ignored, with a warning.",
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "a" }
+      },
+      "Counted": {
+        "description": "So it is with its counts, in one warning.",
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "a" },
+        "minContains": 1,
+        "maxContains": 2
+      },
+      "NoneOf": {
+        "description": "Also where none may match.",
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "a" },
+        "minContains": 0,
+        "maxContains": 0
+      },
+      "AnyNumber": {
+        "description": "minContains 0 alone asks nothing: there is no warning.",
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "a" },
+        "minContains": 0
+      },
+      "Untyped": {
+        "description": "The items are not those contains describes.",
+        "type": "array",
+        "contains": { "type": "string" }
+      },
+      "Listed": {
+        "description": "The arrays an enum lists stay.",
+        "enum": [["a"], ["b"]],
+        "contains": { "const": "a" }
+      },
+      "Text": {
+        "description": "It asks nothing of a string: there is no warning.",
+        "type": "string",
+        "contains": { "const": "a" }
+      },
+      "Rest": {
+        "description": "The items contains matches are not left to unevaluatedItems, which is ignored too.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "contains": { "type": "integer" },
+        "unevaluatedItems": false
+      },
+      "RestOfMember": {
+        "description": "So where a member has the contains, and it asks nothing.",
+        "type": "array",
+        "allOf": [{ "contains": { "type": "integer" }, "minContains": 0 }],
+        "unevaluatedItems": { "type": "string" }
+      }
+    }
+  }
+}

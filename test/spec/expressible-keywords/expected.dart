@@ -83,69 +83,6 @@ typedef PatternNames = Map<String, Object?>;
 /// Names not leaves out are no keys.
 typedef MixedNames = Map<String, Never>;
 
-/// minContains 0 asks for no item.
-typedef ContainsNone = List<String>;
-
-/// An item is more than maxItems 0 admits.
-typedef ContainsEmpty = Never;
-
-/// Every item matches contains: maxContains bounds the length.
-typedef ContainsAtMost = List<String>;
-
-/// minContains above maxContains admits no array.
-typedef ContainsTooMany = Never;
-
-/// maxContains 0: no item is of the kind contains names.
-typedef ContainsNoString = List<num>;
-
-/// Other maxContains is ignored.
-typedef ContainsFew = List<Object?>;
-
-/// So is maxContains 0 with a contains Dart cannot leave out of the items.
-typedef ContainsNoX = List<String>;
-
-enum ContainsNoAItem {
-  b('b'),
-  c('c'),
-}
-
-/// maxContains 0: the values items lists that contains rejects.
-typedef ContainsNoA = List<ContainsNoAItem>;
-
-enum ContainsNoShortItem {
-  bb('bb'),
-}
-
-/// As contains's keywords read them.
-typedef ContainsNoShort = List<ContainsNoShortItem>;
-
-enum ContainsUnreadItem {
-  a('a'),
-  b('b'),
-}
-
-/// A pattern Dart cannot read decides no item: contains and maxContains are ignored, with a warning.
-typedef ContainsUnread = List<ContainsUnreadItem>;
-
-/// Object keywords read the objects items lists: {a: 1} has a key, so no item can be one.
-typedef ContainsNoObject = List<Never>;
-
-/// Keywords of other kinds pass a value: contains admits every string, so no item can be one.
-typedef ContainsOtherKind = List<Never>;
-
-enum ContainsNoArrayItem {
-  value1(<Object?>[1]),
-}
-
-/// Array keywords the arrays: [1] has no 2, so it is an item contains rejects.
-typedef ContainsNoArray = List<ContainsNoArrayItem>;
-
-/// Array keywords a string passes too.
-typedef ContainsOtherArray = List<Never>;
-
-/// Past prefixItems the items are those items lists that contains rejects, but the first is any string, a among them: `List<String>`, and contains and maxContains are ignored, with a warning.
-typedef ContainsPastPrefix = List<String>;
-
 /// dependentRequired is a class without a, and one with b.
 sealed class DepReq { // anyOf
   DepReqObject1,

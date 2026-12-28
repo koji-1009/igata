@@ -1,2 +1,3 @@
 #/components/schemas/Kinded/allOf/1/not: not is ignored: Dart has no type for what it leaves out
 #/components/schemas/WithX/allOf/1/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NoIntegers/allOf/1/contains: contains is ignored: a Dart list does not say which items match

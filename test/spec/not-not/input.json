@@ -61,22 +61,6 @@
         "then": { "properties": { "v": { "minLength": 1 } } },
         "else": { "properties": { "v": { "minimum": 0 } } }
       },
-      "ContainsNoString": {
-        "description": "contains: { not: { not: X } } is contains: X.",
-        "type": "array",
-        "items": { "type": ["string", "number"] },
-        "contains": { "not": { "not": { "type": "string" } } },
-        "minContains": 0,
-        "maxContains": 0
-      },
-      "ContainsNoA": {
-        "description": "As read for the values items lists.",
-        "type": "array",
-        "items": { "enum": ["a", "b", "c"] },
-        "contains": { "not": { "not": { "const": "a" } } },
-        "minContains": 0,
-        "maxContains": 0
-      },
       "Tags": { "type": ["array", "string"], "items": { "type": "string" }, "not": { "not": { "type": "array" } } },
       "OneTag": {
         "description": "A not: { not: X } that admits arrays only is an array.",

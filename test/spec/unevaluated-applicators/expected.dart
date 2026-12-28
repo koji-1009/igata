@@ -264,9 +264,6 @@ sealed class DeepItems { // anyOf
 /// items in a member evaluates every item.
 typedef AllItems = List<String>;
 
-/// contains evaluates the items that match it, and no other item is admitted: every item is a string.
-typedef Contains = List<String>;
-
 /// Where if is on any string, else is read for every value, with a warning: each class is closed to the keys it evaluates.
 sealed class Undecided { // anyOf
   UndecidedObject1,

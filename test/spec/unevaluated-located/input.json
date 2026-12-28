@@ -17,19 +17,6 @@
         "allOf": [{ "prefixItems": [{ "type": "string" }, { "type": "number" }] }],
         "unevaluatedItems": { "type": "string", "not": { "const": "" } }
       },
-      "ContainsSchema": {
-        "description": "And the contains whose items it says.",
-        "type": "array",
-        "contains": { "type": "string", "not": { "const": "" } },
-        "unevaluatedItems": false
-      },
-      "PrefixSchema": {
-        "description": "And the prefix items it tells match the contains or not.",
-        "type": "array",
-        "prefixItems": [{ "type": "string", "not": { "const": "" } }],
-        "contains": { "type": "number" },
-        "unevaluatedItems": false
-      },
       "Conditional": {
         "description": "Where then and else evaluate depends on if: a class each, closed to the keys it evaluates, and what they hold is located where it is.",
         "type": "object",
@@ -38,27 +25,6 @@
         "then": { "properties": { "x": { "type": "string", "not": { "const": "" } } } },
         "else": { "properties": { "y": { "type": "string", "not": { "const": "" } } } },
         "unevaluatedProperties": false
-      },
-      "IfContains": {
-        "description": "And a contains in if, read for the items it evaluates.",
-        "type": "array",
-        "if": { "contains": { "type": "string", "not": { "pattern": "^a+b$" } } },
-        "then": { "minItems": 2 },
-        "unevaluatedItems": false
-      },
-      "ThenContains": {
-        "description": "And one in then.",
-        "type": "array",
-        "if": { "minItems": 2 },
-        "then": { "contains": { "type": "string", "not": { "pattern": "^x" } } },
-        "unevaluatedItems": false
-      },
-      "ElseContains": {
-        "description": "And one in else.",
-        "type": "array",
-        "if": { "maxItems": 0 },
-        "else": { "contains": { "type": "string", "not": { "const": "" } } },
-        "unevaluatedItems": false
       }
     }
   }

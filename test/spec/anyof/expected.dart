@@ -8,6 +8,9 @@ typedef Anything = Object?;
 /// string admits the strings of a pattern beside it.
 typedef AnyString = String;
 
+/// A list of numbers holds one of integers.
+typedef Numbers = List<num>;
+
 sealed class Contact { // anyOf
   ContactObject1,
   ContactObject2,
