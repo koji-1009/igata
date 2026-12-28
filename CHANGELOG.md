@@ -1,7 +1,5 @@
 ## 0.3.0
 
-Generated operations can call functions the runtime of 0.2.3 lacks: after `generate`, write the runtime again with `igata init --force` (and `--adapter` for an adapter).
-
 Models:
 
 - **Breaking**: `models.igata.dart` has only the types the operations use, not every schema in `components.schemas`.
