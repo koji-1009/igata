@@ -4,6 +4,7 @@
 library;
 
 import '../../loader/document.dart';
+import '../analyzer/keywords.dart';
 import '../keyword_sets.dart';
 import '../semantics_ir.dart';
 import '../value_sets.dart';
@@ -63,8 +64,9 @@ final class Listing(
   }
 
   /// The values that an `enum` or `const` of the schema at [node] lists, or
-  /// one of a schema it refers to, or of its `allOf`, `oneOf`, `anyOf`,
-  /// `then` or `else`: also where it admits others, or not each of them.
+  /// its keywords fix ([fixedValues]), with those of the schemas it refers
+  /// to, of its `allOf`, `oneOf`, `anyOf`, `then` and `else`, and of X in
+  /// `not: { not: X }`: also where it admits others, or not each of them.
   Set<Object?> mentioned(Node node) {
     final values = <Object?>{};
     final seen = <String>{};
@@ -77,6 +79,9 @@ final class Listing(
       }
       if (m.containsKey('const')) values.add(m['const']);
       if (m['enum'] case final List<Object?> listed) values.addAll(listed);
+      final fixed = fixedValues(here, m, Kind.ofType(m['type']), _version);
+      values.addAll([for (final (v, _) in fixed ?? const []) v]);
+      if (here.member('not')?.member('not') case final twice?) visit(twice);
       for (final key in const ['allOf', 'oneOf', 'anyOf']) {
         if (m[key] case final List<Object?> members) {
           for (var i = 0; i < members.length; i++) {

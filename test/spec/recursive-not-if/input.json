@@ -70,6 +70,33 @@
         "then": { "properties": { "text": { "maxLength": 4 } } }
       },
       "CutText": { "oneOf": [{ "enum": ["short", "long"] }, { "type": "array", "items": { "$ref": "#/components/schemas/Cut" } }] },
+      "Fixed": {
+        "description": "So does one that leaves out a value a pattern fixes.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["heading", "body"] }, "text": { "$ref": "#/components/schemas/FixedText" } },
+        "if": { "properties": { "kind": { "const": "heading" } } },
+        "then": { "properties": { "text": { "maxLength": 4 } } }
+      },
+      "FixedText": { "oneOf": [{ "type": "string", "pattern": "^(short|long)$" }, { "type": "array", "items": { "$ref": "#/components/schemas/Fixed" } }] },
+      "Twice": {
+        "description": "Or a not of a not lists.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["heading", "body"] }, "text": { "$ref": "#/components/schemas/TwiceText" } },
+        "if": { "properties": { "kind": { "const": "heading" } } },
+        "then": { "properties": { "text": { "maxLength": 4 } } }
+      },
+      "TwiceText": { "oneOf": [{ "not": { "not": { "enum": ["short", "long"] } } }, { "type": "array", "items": { "$ref": "#/components/schemas/Twice" } }] },
+      "Undecided": {
+        "description": "A pattern Dart cannot read leaves each value: one class.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["heading", "body"] }, "text": { "$ref": "#/components/schemas/UndecidedText" } },
+        "if": { "properties": { "kind": { "const": "heading" } } },
+        "then": { "properties": { "text": { "pattern": "\\p{Script=Foo}(" } } }
+      },
+      "UndecidedText": { "oneOf": [{ "enum": ["short", "long"] }, { "type": "array", "items": { "$ref": "#/components/schemas/Undecided" } }] },
       "Tree": {
         "description": "The second member admits each value of the first, whose v reaches this schema: it is left.",
         "oneOf": [

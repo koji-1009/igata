@@ -2624,7 +2624,7 @@ final class Analyzer(
         final after = _valueAt(narrowed.object, key, part);
         if (before == null || after == null) {
           // Bounds leave one that cannot be read yet as it is where they
-          // leave each value it lists.
+          // reject none of the values it lists.
           final object = region.object ?? ObjectFacet();
           final property = object.properties[key];
           final schemas = property == null
@@ -2636,7 +2636,7 @@ final class Analyzer(
                   .expand(_listing.mentioned)
                   .any(
                     (v) =>
-                        _acceptance.acceptsAt(bounds, v) != true &&
+                        _acceptance.acceptsAt(bounds, v) == false &&
                         schemas.every(
                           (s) => _acceptance.acceptsAt(s, v) != false,
                         ),
