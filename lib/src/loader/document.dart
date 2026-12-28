@@ -150,7 +150,10 @@ final class Document._(
     var base = doc.base;
     for (final token in tokens) {
       // The nearest `$id` on the way is the base of the target.
-      if (version.isJsonSchema) base = idUri(node.map?[r'$id'], base) ?? base;
+      if (version.isJsonSchema) {
+        base =
+            _index.ownOf(node.value) ?? idUri(node.map?[r'$id'], base) ?? base;
+      }
       final map = node.map;
       final list = node.list;
       if (map != null && map.containsKey(token)) {
@@ -175,10 +178,14 @@ final class Document._(
     Uri resource,
     String fragment,
   ) {
-    final last = from.scope.isEmpty ? documentBase : from.scope.last;
-    final scope = last == base ? from.scope : [...from.scope, base];
     return Located(
-      Node(node.file, node.pointer, node.value, base, scope),
+      Node(
+        node.file,
+        node.pointer,
+        node.value,
+        base,
+        _within(from.scope, base),
+      ),
       resource,
       fragment,
     );
@@ -191,16 +198,21 @@ final class Document._(
     if (!version.isJsonSchema) return node;
     final own = _index.ownOf(node.value);
     if (own == null) return node;
-    final last = node.scope.isEmpty ? documentBase : node.scope.last;
-    if (last == own && node.base == own) return node;
-    return Node(
-      node.file,
-      node.pointer,
-      node.value,
-      own,
-      last == own ? node.scope : [...node.scope, own],
-    );
+    final scope = _within(node.scope, own);
+    if (identical(scope, node.scope) && node.base == own) return node;
+    return Node(node.file, node.pointer, node.value, own, scope);
   }
+
+  /// [scope] and [resource], which is read in it: each resource a
+  /// `$dynamicRef` can depend on ([Resources.isDynamic]) once, as it reaches
+  /// the outermost. So schemas that refer to each other are not new ones each
+  /// time around.
+  List<Uri> _within(List<Uri> scope, Uri resource) =>
+      resource == documentBase ||
+          !_index.isDynamic(resource) ||
+          scope.contains(resource)
+      ? scope
+      : [...scope, resource];
 
   /// The key a schema's reading is kept by: the location of [node], and the
   /// dynamic scope it is read in where a `$dynamicRef` can read that.

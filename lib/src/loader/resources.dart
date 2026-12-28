@@ -45,6 +45,9 @@ final class Resources(
   /// The `$dynamicAnchor`s, by `resource#name`.
   final Set<String> _dynamicAnchors = {};
 
+  /// The resources that have each name as a `$dynamicAnchor`.
+  final Map<String, Set<Uri>> _dynamic = {};
+
   /// The resource each schema with an `$id` is, by the schema's identity
   /// (a YAML alias is the schema it names, wherever it is).
   final Map<Object, Uri> _own = Map.identity();
@@ -63,6 +66,12 @@ final class Resources(
 
   /// Whether [uri] names a `$dynamicAnchor`.
   bool isDynamicAnchor(String uri) => _dynamicAnchors.contains(uri);
+
+  /// Whether what a `$dynamicRef` reaches can depend on [resource]: it has a
+  /// `$dynamicAnchor` of a name another resource has too.
+  bool isDynamic(Uri resource) => _dynamic.values.any(
+    (resources) => resources.length > 1 && resources.contains(resource),
+  );
 
   /// The resource the schema [value] is, by its `$id` (3.1, 3.2): resolved
   /// against the schemas around it, wherever it is reached from.
@@ -107,7 +116,10 @@ final class Resources(
         }
       }
       final dynamic = value[r'$dynamicAnchor'];
-      if (dynamic is String) _dynamicAnchors.add('$here#$dynamic');
+      if (dynamic is String) {
+        _dynamicAnchors.add('$here#$dynamic');
+        (_dynamic[dynamic] ??= {}).add(here);
+      }
       if (value.containsKey(r'$dynamicRef')) _dynamicRefs = true;
       for (final entry in value.entries) {
         final key = entry.key;

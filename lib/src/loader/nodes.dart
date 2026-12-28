@@ -85,9 +85,9 @@ final class Node {
   /// The base URI its `$ref`s resolve against (the file, or an `$id`).
   final Uri base;
 
-  /// The schema resources it is reached through, outermost first, after
-  /// the document's own: JSON Schema's dynamic scope, which `$dynamicRef`
-  /// reads.
+  /// The schema resources it is reached through that a `$dynamicRef` can
+  /// depend on, each once, outermost first, after the document's own: what
+  /// it reads of JSON Schema's dynamic scope.
   final List<Uri> scope;
 
   /// The location to report: `#/a/b`, or `other.yaml#/a/b`.
