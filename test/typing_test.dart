@@ -70,7 +70,7 @@ void main() {
       }
     }
     for (final dir in specCases) {
-      final (input, text) = spec.readInput(dir);
+      final (input, text) = spec.readSpec(dir);
       final options = spec.readOptions(dir);
       final result = generate(
         text,
@@ -82,7 +82,6 @@ void main() {
           client: '../../client.dart',
           looseNullable: options.looseNullable,
           binaryFormat: options.binaryFormat,
-          onlyUsed: options.onlyUsed,
           version: options.version,
         ),
       );

@@ -23,16 +23,11 @@ igata init -o lib/api -a http                        # client.dart and http_fetc
 | `--client <uri>` | `client` | the runtime's import URI from the output directory (default `client.dart`); see below |
 | `--[no-]loose-nullable` | `loose_nullable` | in 3.0, read `nullable: true` as "this schema or null" (default: off); see [types](types.md#nullable-30) |
 | `--[no-]binary-format` | `binary_format` | in 3.1 and 3.2, read `format: binary` as bytes, as 3.0 does (default: off: a string, as OpenAPI 3.1 says); see [types](types.md#media-types) |
-| `--[no-]only-used` | `only_used` | declare only the types the operations reach (default: off: every schema in `components.schemas` too); see below |
 | `--check` | | write nothing, and compare the files instead; see below |
 
 - The input is the argument, or else `input` in the config file; the output is `-o`, or else `output` in the config file. Without one of them, or with two arguments, it is a usage error.
 - `--client` is written as given in `import` and `export` directives. Where it is a relative path to a `.dart` file (the default `client.dart`, or `../client.dart` for one runtime shared by several APIs) and no file is there, `generate` writes the runtime there too. An existing runtime is never overwritten: it is yours (see [client](client.md#owning-the-runtime)). A `package:` URI names a runtime elsewhere, which `generate` does not write.
-- `--only-used` leaves out of `models.igata.dart` each type that no operation's parameters, bodies, responses or headers reach, by themselves or through another type. A schema that only `webhooks` or `callbacks` refer to is left out, as those are not read.
-  - The schemas a parameter, header or body gives for what the operation takes or gives as text, bytes or a stream of untyped items stay too, for you to encode and decode it with: `Chunk`, where `text/event-stream` has `schema: { $ref: Chunk }`, and `Filter`, where a parameter's `content` has it. A `contentSchema` is not read, and keeps none.
-  - A type that stays has the name it has without the option, a number in it included (`User2`, where the `User` before it is left out), and `operations.igata.dart` is the same.
-  - A type that is a variant of a union that is left out stays without `implements` of it. Of a schema with two views (`Account` and `AccountInput`), only the view that is reached stays.
-  - Errors, warnings and notes are those without the option, also of the schemas left out.
+- `models.igata.dart` has only the types the operations use (see [types](types.md)).
 - `--check` writes nothing. It compares `api.dart`, `models.igata.dart` and `operations.igata.dart` with the files in the output directory. For each that differs, is missing or is not UTF-8, it prints `<path>: out of date; run igata generate` on stderr, and exits with code 1.
   - The runtime is not compared, there or not: it is yours.
   - Warnings and notes are printed as `generate` prints them.
@@ -69,7 +64,6 @@ name: Api                    # ApiSchema, ApiClient, ApiOperationBase, ApiOperat
 client: client.dart          # the runtime's import URI from the output directory
 loose_nullable: false        # read 3.0 nullable: true as "this schema or null"
 binary_format: false         # read 3.1 and 3.2 format: binary as bytes, as 3.0 does
-only_used: false             # declare only the types the operations reach
 ```
 
 - `generate` reads `igata.yaml` from the working directory when there is one, or the file `--config` names.
@@ -162,5 +156,5 @@ void main() {
   It throws `GenerateError` (`at`, `message`) for a document it cannot generate from. Both print as `<at>: <message>`. A `name` of the options that is no Dart type name in PascalCase, or an empty `client`, is an `ArgumentError`. It does not write the runtime: the CLI does, or `init`.
 - `url` is where the document was read, against which `$ref`s to other files resolve.
 - `read(url)` returns the text of such a file, which is always a `file:` URL. What it throws is reported as text (`cannot read common.json: Exception: gone`). Without `read`, a `$ref` to another file is an error (`cannot read common.json: no read function was given`).
-- `GenerateOptions` has the CLI's options as fields: `serializer` (`Serializer.plain`, `.freezed`, `.equatable`), `name`, `client`, `looseNullable`, `binaryFormat`, `onlyUsed`, and `version`, the version the first line of each file names (default: this package's, `packageVersion`).
+- `GenerateOptions` has the CLI's options as fields: `serializer` (`Serializer.plain`, `.freezed`, `.equatable`), `name`, `client`, `looseNullable`, `binaryFormat`, and `version`, the version the first line of each file names (default: this package's, `packageVersion`).
 - `runIgataCli(args, io:)` runs the CLI and returns its exit code; `io` is a `CliIo` (stdout, stderr, the working directory, and reading and writing files), the real system by default. igata's own tests run the CLI in memory through it.

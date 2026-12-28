@@ -106,7 +106,12 @@ void main() {
   test('read gives the text of another file', () {
     final asked = <Uri>[];
     final result = generate(
-      referring,
+      referring.replaceFirst(
+        '"paths": {}',
+        '"paths": {"/user": {"get": {"responses": {"200": {"description": "", '
+            '"content": {"application/json": {"schema": '
+            '{"\$ref": "#/components/schemas/User"}}}}}}}}',
+      ),
       url: url,
       read: (u) {
         asked.add(u);

@@ -5,6 +5,8 @@
 // per line as `location: message`, and expected.info, one note per line the
 // same way (absent means none), generated with the options in options.json
 // (absent means none). Each input is generated twice to check determinism.
+// Each schema is given an operation that uses it (readSpec), which the
+// outline leaves out.
 //
 // test/errors/<name>/: input.json or input.yaml → the CLI's stderr
 // (expected.err, paths written with /) and exit code (expected.code).
@@ -24,13 +26,24 @@ void main() {
   group('spec', () {
     for (final dir in cases('spec')) {
       test(p.basename(dir), () {
-        final (input, text) = readInput(dir);
+        final (input, text) = readSpec(dir);
         final options = readOptions(dir);
         String read(Uri url) => File.fromUri(url).readAsStringSync();
         final url = p.toUri(p.join(dir, input));
         final model = buildModel(text, url: url, read: read, options: options);
         expect(
-          outline(model),
+          outline(
+            ApiModel(
+              model.decls,
+              [
+                for (final op in model.operations)
+                  if (!op.path.startsWith(usingPath)) op,
+              ],
+              model.servers,
+              model.diagnostics,
+              nullable: model.nullable,
+            ),
+          ),
           File(p.join(dir, 'expected.dart')).readAsStringSync(),
           reason: 'expected.dart',
         );

@@ -33,6 +33,14 @@
         "responses": { "410": { "description": "Gone." } }
       }
     },
+    "/choice": {
+      "get": {
+        "operationId": "getChoice",
+        "responses": {
+          "200": { "description": "A choice.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Choice" } } } }
+        }
+      }
+    },
     "/null": {
       "get": {
         "operationId": "getNull",

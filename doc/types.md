@@ -1,6 +1,10 @@
 # Generated types
 
-- Every schema in `components.schemas` is a named declaration in `models.igata.dart`. An object is a class, a `oneOf` / `anyOf` a sealed class, a list of values an `enum`, and any other schema a `typedef` (`typedef Tags = List<String>;`). Where the `typedef` would refer to itself, it is a class that holds its value instead (see [Cycles](type-rules.md#cycles)). With `--only-used`, those no operation reaches are not declared (see [`generate`](cli.md#generate)).
+- Every schema in `components.schemas` that an operation uses is a named declaration in `models.igata.dart`. An object is a class, a `oneOf` / `anyOf` a sealed class, a list of values an `enum`, and any other schema a `typedef` (`typedef Tags = List<String>;`). Where the `typedef` would refer to itself, it is a class that holds its value instead (see [Cycles](type-rules.md#cycles)).
+- A type that no operation's parameters, bodies, responses or headers reach, by themselves or through another type, is not declared: one that only `webhooks` or `callbacks` refer to, or a union none refers to, though one refers to its variant.
+  - The schemas a parameter, header or body gives for what the operation takes or gives as text, bytes or a stream of untyped items are declared, for you to encode and decode it with: `Chunk`, where `text/event-stream` has `schema: { $ref: Chunk }`, and `Filter`, where a parameter's `content` has it. A `contentSchema` is not read.
+  - Of a schema with two views (`Account` and `AccountInput`, see [Read and write views](#read-and-write-views)), only the view that is used is declared.
+  - The schemas that are not declared are read all the same: they take their names (`User2`, where a `User` before it is not used), and their errors, warnings and notes are reported.
 - An operation's parameters, bodies and responses are typed by their schemas, with declarations of their own where they need one (see [Names](#names)).
 - Types follow what the schema accepts, as closely as Dart types say it, not another generator's output. The codec is written with them: decoding accepts every value the schema accepts that the Dart type holds. It rejects a value only where the Dart type has none for it, saying where (see [Decoding](#decoding)).
 - What Dart types cannot say is left out of the type, which then admits more than the schema:
