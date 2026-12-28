@@ -104,6 +104,17 @@ class InNames {
   closed;
 }
 
+/// Each object listed is decided by its keys.
+enum ListedNames {
+  value1(<String, Object?>{'c': 1}),
+}
+
+/// A string has no keys.
+typedef NoNames = String;
+
+/// Any value: no warning says that it ignores propertyNames, nor what is in it.
+typedef AnyNames = Object?;
+
 /// The size is any string from the document, so the not is ignored.
 class Template {
   String? size;

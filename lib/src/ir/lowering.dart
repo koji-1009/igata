@@ -1356,7 +1356,7 @@ final class Lowering {
   DartType _lower(Info info, View view, TypeName hint, _Slot? slot) {
     _items.warnUnsaid(info);
     // What is lowered apart is taken back, and is no type.
-    if (!_apart) _settleIgnored(info);
+    if (!_apart) _settleIgnored(info, view);
     final alias = info.alias;
     if (alias != null) {
       if (!_apart && info.meets != null) _warnInside(info, view, {});
@@ -2069,10 +2069,10 @@ final class Lowering {
   /// properties, items and other keys (`Analyzer.settleIgnored`), in each of
   /// its variants: also where its type is that of a schema it refers to. A
   /// variant is [of] the schema that has the union, where they may be.
-  void _settleIgnored(Info info, [Node? of]) {
+  void _settleIgnored(Info info, View view, [Node? of]) {
     final node = of ?? info.node;
     for (final v in info.union?.variants ?? const <Variant>[]) {
-      _settleIgnored(v.info, node);
+      _settleIgnored(v.info, view, node);
     }
     final object = info.object;
     final array = info.array;
@@ -2087,7 +2087,14 @@ final class Lowering {
     ]) {
       analyzer.settleIgnored(node, schemas);
     }
-    if (object != null) _keys.settleNames(object);
+    // Of listed values, each is decided by its keys.
+    if (object != null &&
+        object.names.isNotEmpty &&
+        info.literals == null &&
+        info.effectiveKinds & Kind.object != 0 &&
+        !_isAny(info, view)) {
+      _keys.settleNames(object);
+    }
   }
 
   DartType _literals(

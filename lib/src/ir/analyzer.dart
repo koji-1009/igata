@@ -225,18 +225,29 @@ final class Analyzer(
   /// The nots and `if`s the schema at [node], which is read and lists its
   /// values, and those it is read with and the members of their unions
   /// ignore, by their keys ([Ignored]).
-  Map<String, Node> _ignoredWith(Node node) {
-    final m = node.map ?? const <String, Object?>{};
-    return {
-      for (final c in _ignoredBy(node).nots) 'not ${c.key}': c,
-      ..._ifsIgnoredBy(node),
-      for (final part in _readWith(node)) ..._ignoredWith(document.enter(part)),
-      for (final key in const ['oneOf', 'anyOf'])
-        if (m[key] case final List<Object?> members)
-          for (var i = 0; i < members.length; i++)
-            ..._ignoredWith(document.enter(node.child(key).child('$i'))),
-    };
-  }
+  Map<String, Node> _ignoredWith(Node node) => {
+    for (final c in _ignoredBy(node).nots) 'not ${c.key}': c,
+    ..._ifsIgnoredBy(node),
+    for (final part in [
+      ..._readWith(node),
+      if (!_refAlone(node)) ...[
+        ..._members(node, 'oneOf'),
+        ..._members(node, 'anyOf'),
+      ],
+    ])
+      ..._ignoredWith(document.enter(part)),
+  };
+
+  /// Whether the schema at [node] is its `$ref` alone, as 3.0 reads one:
+  /// what is beside it says nothing.
+  bool _refAlone(Node node) =>
+      !document.version.isJsonSchema && node.member(r'$ref') != null;
+
+  /// The members of the list of schemas [key] of the schema at [node].
+  static List<Node> _members(Node node, String key) => [
+    if (node.map?[key] case final List<Object?> members)
+      for (var i = 0; i < members.length; i++) node.child(key).child('$i'),
+  ];
 
   /// Whether the schema at [from] reaches the one at [to] ([References]).
   bool reaches(Node from, Node to) => _references.reaches(from, to);
@@ -617,19 +628,11 @@ final class Analyzer(
 
   /// The schemas the one at [node] is read with: the target of its `$ref`,
   /// and its `allOf` members.
-  List<Node> _readWith(Node node) {
-    final m = node.map ?? const <String, Object?>{};
-    final ref = m[r'$ref'];
-    final allOf = m['allOf'];
-    return [
-      if (ref is String) document.locate(node, ref).node,
-      if (m[r'$dynamicRef'] case final String ref)
-        document.dynamicReach(node, ref).node,
-      if (allOf is List<Object?>)
-        for (var i = 0; i < allOf.length; i++)
-          document.enter(node.child('allOf').child('$i')),
-    ];
-  }
+  List<Node> _readWith(Node node) => [
+    for (final target in document.targets(node)) target.node,
+    if (!_refAlone(node))
+      for (final member in _members(node, 'allOf')) document.enter(member),
+  ];
 
   /// The `if`s the schema at [node], which is read, ignores, and what those
   /// it reads leave ignored, by their keys ([Ignored]).

@@ -121,6 +121,20 @@
         "properties": { "a": { "type": "string" }, "c": { "type": "string" } },
         "additionalProperties": false
       },
+      "ListedNames": {
+        "description": "Each object listed is decided by its keys.",
+        "enum": [{ "a": 1 }, { "c": 1 }],
+        "propertyNames": { "allOf": [{ "type": "string", "not": { "const": "a" } }] }
+      },
+      "NoNames": {
+        "description": "A string has no keys.",
+        "type": "string",
+        "propertyNames": { "allOf": [{ "type": "string", "not": { "const": "a" } }] }
+      },
+      "AnyNames": {
+        "description": "Any value: no warning says that it ignores propertyNames, nor what is in it.",
+        "propertyNames": { "allOf": [{ "type": "string", "not": { "const": "a" } }] }
+      },
       "Template": {
         "description": "The size is any string from the document, so the not is ignored.",
         "$id": "https://example.com/template",
