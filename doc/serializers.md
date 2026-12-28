@@ -7,7 +7,7 @@
   - Under `freezed`, their `==`, `hashCode`, `copyWith` and `toString` are freezed's.
   - Under `equatable`, their `==`, `hashCode` and `toString` are equatable's.
   - Equality is by field, lists and maps by content, under each.
-- An array of one length whose items differ (`prefixItems`, [types](types.md#arrays)), a class of its items, is a freezed class under `freezed`.
+- An array of one length whose items differ (`prefixItems`, [typing rules](type-rules.md#arrays)), a class of its items, is a freezed class under `freezed`.
   - Its fields are the items by position, `item1`, `item2`, …, the factory's positional arguments (`const factory Pair(String item1, int item2) = _Pair;`).
   - `fromJson` and `toJson` read and write the array.
   - As a member of a union, it implements the union, with no wrapper, as a class of an object does.
@@ -101,7 +101,7 @@ final class Pet with Equatable {
 
 ## Names
 
-The names freezed's generated code declares beside a type, and the names it, equatable's members and the models read from their imports, are not taken by the models (see [types](types.md#names)). A type name `N` is used only where the names that go with it are free too; otherwise it is numbered, as a taken name is (`ThingCopyWith2`, `Freezed2`, `Equatable2`).
+The names freezed's generated code declares beside a type, and the names it, equatable's members and the models read from their imports, are not taken by the models (see [typing rules](type-rules.md#names)). A type name `N` is used only where the names that go with it are free too; otherwise it is numbered, as a taken name is (`ThingCopyWith2`, `Freezed2`, `Equatable2`).
 
 | | `freezed` | `equatable` |
 | --- | --- | --- |

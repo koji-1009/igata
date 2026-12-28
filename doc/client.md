@@ -118,7 +118,7 @@ Each `with` method returns a client that sends otherwise. Each keeps what the ot
 
 For each operation the document declares under `paths`, `operations.igata.dart` has:
 
-- **A class**, `GetPetOperation`, named after the operation (see [types](types.md#names)).
+- **A class**, `GetPetOperation`, named after the operation (see [typing rules](type-rules.md#names)).
   - Its `const` constructor takes these named arguments, the required ones `required`: `server`, where the operation has servers of its own (see [Servers](#servers)); its parameters; its body (`body`); and `contentType`, where the body can be sent as more than one media type (see [Headers and bodies](#headers-and-bodies)).
   - It extends `ApiOperationBase<GetPetResult>`. It implements `IgataQueryOperation` for the safe methods (`GET`, `HEAD`, `OPTIONS`, `TRACE`, `QUERY`) or `IgataMutationOperation` for the others, which a client wrapper can tell apart (to cache or retry only queries).
   - It has `method`, `pathSegments` (each percent-encoded), and `queryParametersAll` (the query's names and decoded values, in the order they are sent).
@@ -377,7 +377,7 @@ How `toRawRequest` builds the request an operation sends.
 
 #### Headers of parts
 
-The headers an Encoding Object of a multipart body states for its parts (`headers`) are fields of the operation and of its method (see [types](types.md#headers-of-parts)), but `Content-Type`, which OpenAPI ignores, and a `multipart/form-data` part's `Content-Disposition`, which names it.
+The headers an Encoding Object of a multipart body states for its parts (`headers`) are fields of the operation and of its method (see [typing rules](type-rules.md#headers-of-parts)), but `Content-Type`, which OpenAPI ignores, and a `multipart/form-data` part's `Content-Disposition`, which names it.
 
 - `encoding: { files: { headers: { X-Checksum: … } } }` is `filesXChecksum`, sent with each part named `files`. `prefixEncoding`'s are `part0…`, sent with the part at that position, and `itemEncoding`'s `items…`, sent with each part past them.
 - A field has one value, sent with each part it applies to. The field of a property whose type is a list, or of `itemEncoding` in a body that is an array, has one for each of its parts, in order (`filesXChecksum: ['c1', 'c2']`); a part past its values has none.
@@ -444,7 +444,7 @@ switch (await api.getReport().dataOrThrow) {
   - a value that can be more than one of these (`Object?`, a union, an enum of strings and other values, `String?`): its text as JSON where the part's `content-type` is JSON (`application/json`, `+json`), its text where it is text (`text/*`, `application/xml`, `+xml`) or it has none, and its bytes otherwise.
 - A union body's field is read as any of its members that name it reads it. An object or an array is read as each member's fields or items are read, either where they differ: a field one member reads as a string and another as a number is read as a value that can be either, and a field one member reads as an object and another as a number as JSON.
 - The Encoding Objects say nothing of how parts are read, as the parts carry their own headers.
-- But in 3.2, the headers they state for the parts (`headers`, but `Content-Type` and a `multipart/form-data` part's `Content-Disposition`) are getters of the result, as its response's headers are, read from the body when called (see [types](types.md#headers-of-parts)):
+- But in 3.2, the headers they state for the parts (`headers`, but `Content-Type` and a `multipart/form-data` part's `Content-Disposition`) are getters of the result, as its response's headers are, read from the body when called (see [typing rules](type-rules.md#headers-of-parts)):
   - `filesXChecksum`: the header of each part named `files` (a `List`) where the property's type is a list, else of the first (`null` where there is none);
   - `part0…`: of the part at that position (`null` where there is none);
   - `items…`: of each part past `prefixEncoding` (a `List`).
@@ -493,7 +493,7 @@ if (result case WatchEventsResult200(:final data)) {
 }
 ```
 
-- `data` (or the `value` of its variant, where the response has media types of other types too) is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), or else the one above (see [types](types.md#media-types)).
+- `data` (or the `value` of its variant, where the response has media types of other types too) is `Stream<T>`, where `T` is the type of the media type's `itemSchema` (3.2), or else the one above (see [typing rules](type-rules.md#streams)).
   - A JSON sequence's items are read from UTF-8 as JSON into `T`.
   - An event with an `itemSchema` is read into `T` from the object OpenAPI makes of it, its `toJson()`.
   - A part is read as a multipart array's item is (see [Multipart responses](#multipart-responses)), after a preamble and up to the closing delimiter (an empty body has none).
@@ -534,7 +534,7 @@ if (result case WatchEventsResult200(:final data)) {
 
 ### Response headers
 
-- A variant whose response lists `headers` has a getter for each (but `Content-Type`, which OpenAPI says to ignore), named as a member is from the header's name (`X-RateLimit-Limit` is `xRateLimitLimit`, see [types](types.md#names)), of its schema's type.
+- A variant whose response lists `headers` has a getter for each (but `Content-Type`, which OpenAPI says to ignore), named as a member is from the header's name (`X-RateLimit-Limit` is `xRateLimitLimit`, see [typing rules](type-rules.md#names)), of its schema's type.
 - A header defined by `content` has its media type's schema's type where that is JSON (`Object?` without a schema), read from the text as JSON. For any other media type it is a `String`.
 - A getter reads the header when it is called, from `response.header(name)` (its values joined with `, `, `Set-Cookie`'s one a line). It is `null` where the response does not have it, unless its `required` is `true`: then its type is not nullable, and a response without it throws `IgataResponseHeaderException`.
 - The text is read in the `simple` style, the only one OpenAPI gives headers:
