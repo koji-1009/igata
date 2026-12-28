@@ -55,7 +55,7 @@ A property's field, how it is decoded and encoded, and what a class has are in [
 - Variants are named after the union and the member's `title`, or else what it is:
   - `Object1`, `Object2`: by the position of the member in its `oneOf` or `anyOf`. This holds also where that is an `allOf` member's, and where a member of several kinds makes variants of other kinds before it: `type: [object, string], anyOf: [{ required: [b] }, { required: [a] }]` with no object requiring `b` is `String` and `Object2`. Of several `oneOf` or `anyOf` met, where one member is met with several of another, it is by the position of the variant in the union, those left out as another's counted.
   - `List`, `StringList`, `NumList`, `Map`, `StringMap`, `String`, `Num`, `Double`, `Int`, `Bool`, `Bytes` (a part's `IgataBinaryContent`), `Variant<N>`.
-  - A `typedef`'s `$ref` is `<Union><Target>`.
+  - A `typedef`'s `$ref` is `<Union><Target>`. But one that admits `null` is the member its type is without it, as the `null` is the union's: with `Note: { type: [string, 'null'] }` the variant is `String`, and with `typedef MaybePerson = Person?` it is `Person` itself.
   - A member that lists values is named by the kinds of the values left (`String`, `Int`, `Num`).
   - A word that starts with the union's name and goes on with another word or a digit is the variant's name alone: `JsonList` (a list of `Json`) in `Json`, `Pet2List` in `Pet`.
   - Names that would be the same are numbered.
