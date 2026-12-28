@@ -65,7 +65,12 @@ final class Analyzer(
   late final UnionMembers _unionMembers = UnionMembers(document, _references);
 
   final Map<String, Info> _cache = {};
-  final List<String> _stack = [];
+
+  /// The schemas being read ([analyze]), each for the one before it.
+  final List<Node> _reading = [];
+
+  /// The schema whose `not` is applied to what others admit ([_applyNot]).
+  Node? _applying;
 
   /// The schemas a `$ref` reaches by a JSON Pointer, by node key: the
   /// pointer's last token names one in no named schema (`Lowering`).
@@ -166,12 +171,15 @@ final class Analyzer(
       return known.info;
     }
     _references.check(entered);
-    final at = _stack.indexOf(entered.key);
+    final at = _reading.indexWhere((n) => n.key == entered.key);
     if (at >= 0) {
-      throw cycleError(entered, [..._stack.sublist(at), entered.key]);
+      throw cycleError(entered, [
+        for (final n in _reading.sublist(at)) n.key,
+        entered.key,
+      ]);
     }
     final before = made?.length ?? 0;
-    _stack.add(entered.key);
+    _reading.add(entered);
     try {
       final info = _listsAdmitted(_read(entered), [entered]);
       for (final MapEntry(key: ignored, value: c) in {
@@ -195,7 +203,7 @@ final class Analyzer(
       }
       return info;
     } finally {
-      _stack.removeLast();
+      _reading.removeLast();
     }
   }
 
@@ -275,7 +283,8 @@ final class Analyzer(
   /// Where a schema is read: the schemas being read, which it cannot read, and
   /// what is being compared and met. What was read before it can matter too,
   /// where schemas refer to each other; that is not told apart.
-  String get _place => [..._stack, ..._comparing, ..._meeting].join('\n');
+  String get _place =>
+      [for (final n in _reading) n.key, ..._comparing, ..._meeting].join('\n');
 
   void _keep(String key, Info info) {
     _cache[key] = info;
@@ -1023,10 +1032,17 @@ final class Analyzer(
 
   /// The value of a property or item [read] reads, of the schema being read
   /// (in [restrict], [_mayAdmit], [_adds], [_keysAdmitNone], [_meetNowhere]
-  /// or [_valueAt]): `null` where it cannot be read yet, as it reaches that
-  /// schema (`next` of `Node: { properties: { next: { $ref: Node } } }`), or
-  /// meets an error, which is reported where it is read again.
-  T? _readNow<T extends Object>(T Function() read) {
+  /// or [_valueAt]): `null` where it cannot be read yet, as one of [of], the
+  /// schemas that say it, reaches that schema (`next` of
+  /// `Node: { properties: { next: { $ref: Node } } }`), whichever schema the
+  /// document is read from, or the one whose `not` is applied ([_applying]);
+  /// and where it meets an error, which is reported where it is read again.
+  /// A comparison gives no [of]: one that cannot be read yet is told by the
+  /// error alone, as Dart types are compared again once they are made.
+  T? _readNow<T extends Object>(List<Node> of, T Function() read) {
+    for (final here in [?_reading.lastOrNull, ?_applying]) {
+      if (of.any((n) => _references.reaches(n, here))) return null;
+    }
     try {
       return read();
     } on GenerateError {
@@ -1223,7 +1239,7 @@ final class Analyzer(
     // Items that admit no value admit no item past the prefix, as
     // `items: false` (one being read already may admit any).
     if (items.isNotEmpty &&
-        (_readNow(() => analyze(items.single))?.isNever ?? false)) {
+        (_readNow(items, () => analyze(items.single))?.isNever ?? false)) {
       items = [];
       closed = true;
     }
@@ -1507,13 +1523,12 @@ final class Analyzer(
             if (_within(document.enter(s), part)) s,
         ];
         if (here.isEmpty) continue;
-        final own = _readNow(() => meetNodes(part, here));
+        final own = _readNow(here, () => meetNodes(part, here));
         final property = object.properties[key];
-        final value = _readNow(
-          () => property == null
-              ? meetNodes(part, othersAt(object, key) ?? const [])
-              : propertyInfo(property),
-        );
+        final others = othersAt(object, key) ?? const <Node>[];
+        final value = property == null
+            ? _readNow(others, () => meetNodes(part, others))
+            : _readNow(_schemasOf(property), () => propertyInfo(property));
         if (own == null || value == null) continue;
         void decided(String key, Node n, bool applied) {
           final before = sides.inside[key]?.$2 ?? true;
@@ -1913,8 +1928,8 @@ final class Analyzer(
     // What is read here compares apart.
     final outer = _compared;
     _compared = null;
-    final inside = _readNow(() => _insideOf(facets));
-    final value = _readNow(of);
+    final inside = _readNow(const [], () => _insideOf(facets));
+    final value = _readNow(const [], of);
     _compared = outer;
     if (inside == null || value == null) return true;
     if (inside.isEmpty) return false;
@@ -2587,9 +2602,20 @@ final class Analyzer(
       for (final key in keys) {
         final before = _valueAt(region.object, key, part);
         final after = _valueAt(narrowed.object, key, part);
-        if (before == null || after == null || !sameSaid(before, after)) {
-          return false;
+        if (before == null || after == null) {
+          // One that cannot be read yet is as it was where what the part
+          // says of it is nothing a Dart type says.
+          final said = _readNow([part], () => analyze(part))?.object;
+          final own = said?.properties[key];
+          if (own == null ||
+              own.schemas.any(
+                (s) => _readNow([s], () => analyze(s))?.constraint ?? true,
+              )) {
+            return false;
+          }
+          continue;
         }
+        if (!sameSaid(before, after)) return false;
       }
       return true;
     }
@@ -2642,10 +2668,19 @@ final class Analyzer(
   Info? _valueAt(ObjectFacet? object, String key, Node at) {
     final o = object ?? ObjectFacet();
     final property = o.properties[key];
-    if (property != null) return _readNow(() => propertyInfo(property));
+    if (property != null) {
+      return _readNow(_schemasOf(property), () => propertyInfo(property));
+    }
     final others = othersAt(o, key);
-    return others == null ? null : _readNow(() => meetNodes(at, others));
+    return others == null
+        ? null
+        : _readNow(others, () => meetNodes(at, others));
   }
+
+  /// The schemas [facet] is read by.
+  static List<Node> _schemasOf(PropertyFacet facet) => [
+    for (final part in facet.parts ?? [facet]) ...part.schemas,
+  ];
 
   /// Whether the `if` of the schema at [c] (that at [node], or one its
   /// `allOf` lists in it) admits none of the values [met], what the schema
@@ -2696,7 +2731,10 @@ final class Analyzer(
     keysNone = (object) => object.required.any((key) {
       final property = object.properties[key];
       if (property == null) return false;
-      final value = _readNow(() => propertyInfo(property));
+      final value = _readNow(
+        _schemasOf(property),
+        () => propertyInfo(property),
+      );
       if (value == null) return false;
       if (omits == null) return value.isNever;
       if (omits(object, key, value)) return false;
@@ -2713,7 +2751,7 @@ final class Analyzer(
   bool _keysAdmitNone(ObjectFacet object) => object.required.any((key) {
     final property = object.properties[key];
     if (property == null) return false;
-    final value = _readNow(() => propertyInfo(property));
+    final value = _readNow(_schemasOf(property), () => propertyInfo(property));
     return value != null && value.isNever;
   });
 
@@ -2758,8 +2796,16 @@ final class Analyzer(
     }
     final left = refuter.refuted(c.child('not'), [c, ...nodes]);
     if (left == null) return _notListed(result, c);
-    final kept = restrict(result, left);
-    return identical(kept, result) ? result : kept?.copyWith(constraint: true);
+    final outer = _applying;
+    _applying = document.enter(c);
+    try {
+      final kept = restrict(result, left);
+      return identical(kept, result)
+          ? result
+          : kept?.copyWith(constraint: true);
+    } finally {
+      _applying = outer;
+    }
   }
 
   /// Whether the strings the schema at [node] admits are the empty one alone.
@@ -3125,7 +3171,7 @@ final class Analyzer(
     if (array == null) return false;
     final first = array.prefix.isEmpty ? array.items : array.prefix.first;
     return emptyArrayOnly(array) ||
-        (_readNow(() => meetNodes(info.node, first))?.isNever ?? false);
+        (_readNow(first, () => meetNodes(info.node, first))?.isNever ?? false);
   }
 
   // `unevaluatedProperties` and `unevaluatedItems` once a schema's parts are
@@ -3976,8 +4022,8 @@ final class Analyzer(
         if (!entry.value.plain || !tp.plain) return true;
         for (final s in entry.value.schemas) {
           if (tp.schemas.any((t) => t.scopedKey == s.scopedKey)) continue;
-          final si = _readNow(() => analyze(s));
-          final ti = _readNow(() => meetNodes(s, tp.schemas));
+          final si = _readNow(const [], () => analyze(s));
+          final ti = _readNow(const [], () => meetNodes(s, tp.schemas));
           // One that cannot be read yet ([_readNow]) may add anything.
           if (si == null || ti == null) return true;
           if (si.readOnly != ti.readOnly || si.writeOnly != ti.writeOnly) {
@@ -4002,7 +4048,7 @@ final class Analyzer(
   /// admit one).
   ArrayFacet endedArray(Node at, ArrayFacet array) {
     final end = array.prefix.indexWhere(
-      (p) => _readNow(() => meetNodes(at, p))?.isNever ?? false,
+      (p) => _readNow(p, () => meetNodes(at, p))?.isNever ?? false,
     );
     return end < 0 ? array : array.endedAt(end);
   }
@@ -4210,10 +4256,16 @@ final class Analyzer(
   bool _meetNowhere(List<Node> schemas) {
     final keys = {for (final s in schemas) cacheKey(document.enter(s))};
     // A schema read inside is kept as it is read, so it asks for itself.
-    final met = [..._stack, (keys.toList()..sort()).join(' & ')].join(' ');
+    final met = [
+      for (final n in _reading) n.key,
+      (keys.toList()..sort()).join(' & '),
+    ].join(' ');
     if (!_meeting.add(met)) return false;
     try {
-      return _readNow(() => meetNodes(schemas.first, schemas))?.isNever ??
+      return _readNow(
+            const [],
+            () => meetNodes(schemas.first, schemas),
+          )?.isNever ??
           false;
     } finally {
       _meeting.remove(met);
@@ -4394,7 +4446,7 @@ final class Analyzer(
       // cannot be read yet ([_readNow]) is not said.
       final before = facet.schemas.isEmpty && facet.plain
           ? Info(node: at)
-          : _readNow(() => propertyInfo(facet));
+          : _readNow(_schemasOf(facet), () => propertyInfo(facet));
       if (before == null) return null;
       final left = restrict(before, value);
       if (left == null) return null;
@@ -4468,7 +4520,7 @@ final class Analyzer(
         final p = object.properties[entry.key];
         final Info? at;
         if (p != null) {
-          at = _readNow(() => propertyInfo(p));
+          at = _readNow(_schemasOf(p), () => propertyInfo(p));
         } else {
           if (object.closed &&
               allowed != null &&
@@ -4482,7 +4534,7 @@ final class Analyzer(
             if (object.closedBeyondPatterns) return false;
             continue;
           }
-          at = _readNow(() => meetNodes(others.first, others));
+          at = _readNow(others, () => meetNodes(others.first, others));
         }
         if (at != null && !_mayAdmit(at, entry.value)) return false;
       }
@@ -4504,7 +4556,7 @@ final class Analyzer(
           schemas = array.items;
         }
         if (schemas.isEmpty) continue;
-        final at = _readNow(() => meetNodes(schemas.first, schemas));
+        final at = _readNow(schemas, () => meetNodes(schemas.first, schemas));
         if (at != null && !_mayAdmit(at, value[i])) return false;
       }
     }

@@ -118,7 +118,12 @@ final class References(
 
   /// Whether the schema at [from] reaches the one at [to]: by its references
   /// and those of the schemas it holds and reaches.
-  bool reaches(Node from, Node to) => _reaches([from], to);
+  bool reaches(Node from, Node to) =>
+      (_reaching[to.key] ??= {})[from.key] ??= _reaches([from], to);
+
+  /// What [reaches] has said, by the location of the schema reached and that
+  /// of the one it is from.
+  final Map<String, Map<String, bool>> _reaching = {};
 
   /// Whether the schema at [node] reaches itself, as [reaches] says.
   bool reachesItself(Node node) => _reaches(_from(document.enter(node)), node);

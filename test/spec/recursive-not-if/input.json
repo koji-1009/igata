@@ -1,0 +1,37 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Parent": {
+        "description": "Its child is Child, though the type beside says so too.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["leaf", "branch"] }, "child": { "type": "object" } },
+        "if": { "properties": { "kind": { "const": "branch" } } },
+        "then": { "required": ["child"], "properties": { "child": { "$ref": "#/components/schemas/Child" } } }
+      },
+      "Child": {
+        "description": "The not asks of parent, whose schema reaches this one: it is ignored, though Parent comes first.",
+        "type": "object",
+        "properties": { "parent": { "$ref": "#/components/schemas/Parent" } },
+        "not": { "properties": { "parent": { "type": "null" } } }
+      },
+      "Item": {
+        "description": "So where this comes first.",
+        "type": "object",
+        "properties": { "list": { "$ref": "#/components/schemas/ItemList" } },
+        "not": { "properties": { "list": { "type": "null" } } }
+      },
+      "ItemList": { "type": "object", "properties": { "first": { "$ref": "#/components/schemas/Item" } } },
+      "Folder": { "type": "object", "properties": { "entry": { "$ref": "#/components/schemas/Entry" } } },
+      "Entry": {
+        "description": "Nor is an if read that asks of folder: the key then declares is a field.",
+        "type": "object",
+        "properties": { "folder": { "$ref": "#/components/schemas/Folder" } },
+        "if": { "required": ["folder"], "properties": { "folder": { "type": "boolean" } } },
+        "then": { "required": ["name"], "properties": { "name": { "type": "string" } } }
+      }
+    }
+  }
+}
