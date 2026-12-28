@@ -370,13 +370,16 @@ final class Analyzer(
   /// `null` where there is none, and where that leaves as much of them
   /// ignored, but of those in [node] itself, which are its own to read.
   Info? _readWhole(Node node) {
-    if (!_version.isJsonSchema || _onlyRefers(node)) return null;
+    if (!_version.isJsonSchema) return null;
     final alone = <String, Node>{};
     for (final part in _readWith(node)) {
       analyze(part);
       alone.addAll(_partlyOf(part));
     }
-    if (alone.isEmpty) return null;
+    if (alone.isEmpty ||
+        speculate(() => _onlyRefers(node, _readSchema(node)!))) {
+      return null;
+    }
     return _attempt(() {
       final info = _readSchema(node, whole: true);
       if (info == null) return null;
@@ -407,19 +410,17 @@ final class Analyzer(
     }
   }
 
-  /// Whether the schema at [node] is another and says no more of its values:
-  /// a `$ref`, a `$dynamicRef` or an `allOf` of one, with annotations at
-  /// most. It is of that one's type, whose `if` and `not` are read there.
-  bool _onlyRefers(Node node) {
-    final m = node.map ?? const <String, Object?>{};
-    return switch ([
-      for (final k in m.keys)
-        if (!isAnnotation(k)) k,
-    ]) {
-      [r'$ref' || r'$dynamicRef'] => true,
-      ['allOf'] => _readWith(node).length == 1,
-      _ => false,
-    };
+  /// Whether the schema at [node], which admits [met], is another that its
+  /// other keywords add nothing to ([meet]), not even that `null` is left
+  /// out. It is of that one's type, whose `if` and `not` are read there.
+  bool _onlyRefers(Node node, Info met) {
+    final alias = met.alias;
+    final m = node.map!;
+    return alias != null &&
+        met.admitsNull == analyze(alias).admitsNull &&
+        !_conditionals.asks(m) &&
+        !m.containsKey('not') &&
+        !_leavesRest(node);
   }
 
   /// The schemas the one at [node] is read with: the target of its `$ref`,
@@ -673,7 +674,7 @@ final class Analyzer(
     }
     unread.addAll(again);
     if (perPart && unread.length != 1) return null;
-    final refers = _onlyRefers(node);
+    final refers = _onlyRefers(node, met);
     if (leaving != null) {
       leaving.addAll(unread);
     } else if (refers) {
