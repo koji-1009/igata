@@ -1,0 +1,23 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Letter": {
+        "description": "Its if is ignored where it is read, and where it is referred to alike.",
+        "enum": ["a", "b"],
+        "if": { "const": "a" },
+        "then": { "const": "a" },
+        "else": { "const": "b" }
+      },
+      "Holder": {
+        "type": "object",
+        "properties": {
+          "letter": { "$ref": "#/components/schemas/Letter" },
+          "described": { "description": "A letter.", "$ref": "#/components/schemas/Letter" },
+          "wrapped": { "description": "In allOf.", "allOf": [{ "$ref": "#/components/schemas/Letter" }] }
+        }
+      }
+    }
+  }
+}
