@@ -111,6 +111,7 @@ final fake = ApiClient.fake(
     GetPetOperation(:final id) => IgataRawResponse(statusCode: id == 1 ? 200 : 404),
     PutPetOperation() => IgataRawResponse(statusCode: 204),
     GetGoneOperation() => IgataRawResponse(statusCode: 410),
+    GetChoiceOperation() => IgataRawResponse(statusCode: 200),
     GetNullOperation() => IgataRawResponse(statusCode: 200),
   },
 );

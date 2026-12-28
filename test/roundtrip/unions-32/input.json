@@ -1,7 +1,16 @@
 {
   "openapi": "3.2.0",
   "info": { "title": "Unions of OpenAPI 3.2", "version": "1" },
-  "paths": {},
+  "paths": {
+    "/event": {
+      "get": {
+        "operationId": "getEvent",
+        "responses": {
+          "200": { "description": "ok", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } }
+        }
+      }
+    }
+  },
   "components": {
     "schemas": {
       "Event": {

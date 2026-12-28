@@ -370,7 +370,7 @@ final class Analyzer(
   /// `null` where there is none, and where that leaves as much of them
   /// ignored, but of those in [node] itself, which are its own to read.
   Info? _readWhole(Node node) {
-    if (!_version.isJsonSchema) return null;
+    if (!_version.isJsonSchema || _onlyRefers(node)) return null;
     final alone = <String, Node>{};
     for (final part in _readWith(node)) {
       analyze(part);
@@ -405,6 +405,21 @@ final class Analyzer(
         );
       }
     }
+  }
+
+  /// Whether the schema at [node] is another and says no more of its values:
+  /// a `$ref`, a `$dynamicRef` or an `allOf` of one, with annotations at
+  /// most. It is of that one's type, whose `if` and `not` are read there.
+  bool _onlyRefers(Node node) {
+    final m = node.map ?? const <String, Object?>{};
+    return switch ([
+      for (final k in m.keys)
+        if (!isAnnotation(k)) k,
+    ]) {
+      [r'$ref' || r'$dynamicRef'] => true,
+      ['allOf'] => _readWith(node).length == 1,
+      _ => false,
+    };
   }
 
   /// The schemas the one at [node] is read with: the target of its `$ref`,
@@ -658,8 +673,11 @@ final class Analyzer(
     }
     unread.addAll(again);
     if (perPart && unread.length != 1) return null;
+    final refers = _onlyRefers(node);
     if (leaving != null) {
       leaving.addAll(unread);
+    } else if (refers) {
+      _keepUnread(node, unread);
     } else if (unread.isNotEmpty) {
       met = _decide(node, met, unread, partly);
       _unsay(node, apart, partly);
@@ -686,7 +704,11 @@ final class Analyzer(
     );
     final rejected = m.containsKey('not') ? _acceptance.notValues(node) : null;
     if (rejected != null) result = _notValues(node, result, rejected);
-    result = _readIgnoredNots(node, result, ignoredNots);
+    if (refers) {
+      _keepIgnoredNots(node, ignoredNots);
+    } else {
+      result = _readIgnoredNots(node, result, ignoredNots);
+    }
     if (!_version.isJsonSchema && looseNullable && m['nullable'] == true) {
       result = addNull(result);
     }
@@ -1380,17 +1402,21 @@ final class Analyzer(
     (met, left) = _readDecided(node, met, unread, sides);
     _settle(node, sides);
     partly.addAll(sides.ignored);
+    _keepUnread(node, left);
+    return met;
+  }
+
+  /// Keeps [left] in [_unread] for the schema at [node].
+  void _keepUnread(Node node, List<Node> left) {
+    if (left.isEmpty) return;
     final key = cacheKey(node);
     // A schema is read once, where [analyze] has not kept it, but for the
     // readings that leave its ifs ([_readLeaving]), which keep none here:
     // none were kept for it before a read that is undone.
-    if (left.isNotEmpty) {
-      _make(() {
-        _unread[key] = left;
-        _undo?.add(() => _unread.remove(key));
-      });
-    }
-    return met;
+    _make(() {
+      _unread[key] = left;
+      _undo?.add(() => _unread.remove(key));
+    });
   }
 
   /// [met], what the schema at [node] admits with the `if` / `then` /
@@ -2189,19 +2215,23 @@ final class Analyzer(
       result = applied;
       if (_within(c, node)) _retractNot(c);
     }
-    if (left.isNotEmpty) {
-      final key = cacheKey(node);
-      _make(() {
-        final before = _ignoredNots[key];
-        _ignoredNots[key] = left;
-        _undo?.add(
-          () => before == null
-              ? _ignoredNots.remove(key)
-              : _ignoredNots[key] = before,
-        );
-      });
-    }
+    _keepIgnoredNots(node, left);
     return result;
+  }
+
+  /// Keeps [left] in [_ignoredNots] for the schema at [node].
+  void _keepIgnoredNots(Node node, List<Node> left) {
+    if (left.isEmpty) return;
+    final key = cacheKey(node);
+    _make(() {
+      final before = _ignoredNots[key];
+      _ignoredNots[key] = left;
+      _undo?.add(
+        () => before == null
+            ? _ignoredNots.remove(key)
+            : _ignoredNots[key] = before,
+      );
+    });
   }
 
   /// Takes back the warnings that the `not` of the schema at [c] is

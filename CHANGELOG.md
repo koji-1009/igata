@@ -9,7 +9,8 @@
 - The operations of a response whose multipart parts are bytes of any name, beside another media type, import `dart:typed_data`. They did not compile.
 - A request body of several media types, one of which admits no value, has no `dead_code` that `dart analyze` reports.
 - `IgataOmittable` has `valueOrNull`: its value, and `null` where the property is left out too (`pet.tag.valueOrNull`).
-- `generate --only-used` (`only_used: true`, `GenerateOptions.onlyUsed`) declares only the types the operations reach, under the names they have without it. It is off by default, where every schema in `components.schemas` is declared.
+- **Breaking**: `models.igata.dart` has only the types the operations use. It had every schema in `components.schemas`, also those no operation refers to. The others keep their names.
+- **Breaking**: a `$ref` to a schema whose `if` or `not` is ignored, or read only in part, is of that schema's type: `letter: { $ref: Letter }` is a `Letter`. It was a type of its own, alike but for its name (`HolderLetter`, `GetLetterResponse200`).
 - A schema without `type` whose `items` or `additionalProperties` reach the schema itself (`children: { items: { $ref: Category } }` in `Category`), and a schema that admits `null` with a union inside it that has the schema as a member, are typed as others are. `generate` ended with an internal error (exit code 70).
 - **Breaking**: the variant of a union that holds a schema that admits `null` and has the union inside it (`Dict: { type: [object, 'null'], additionalProperties: { anyOf: [{ type: string }, { $ref: Dict }] } }`) holds it without `null`: `DictValueDict.value` is a `Map<String, DictValue?>`. It was a `Dict`, which admits `null`.
 - An `allOf` of two schemas that are arrays of themselves (`Rows: { type: array, items: { $ref: Rows } }` and another like it) is typed as others are. `generate` ended with an internal error (exit code 70).
