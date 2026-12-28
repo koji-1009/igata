@@ -1,0 +1,14 @@
+{
+  "openapi": "3.0.3",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Color": { "type": "string", "enum": ["red", "green", "blue"] },
+      "NotRed": { "not": { "enum": ["red"] } },
+      "CoolColor": {
+        "description": "The not of a $ref's target is read with the value, in 3.0 too.",
+        "allOf": [{ "$ref": "#/components/schemas/Color" }, { "$ref": "#/components/schemas/NotRed" }]
+      }
+    }
+  }
+}

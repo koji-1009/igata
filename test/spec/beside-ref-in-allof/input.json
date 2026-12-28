@@ -1,0 +1,42 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Payment": {
+        "type": "object",
+        "required": ["method"],
+        "properties": {
+          "method": { "enum": ["card", "bank"] },
+          "iban": { "type": "string" }
+        }
+      },
+      "BankPayment": {
+        "description": "The if of an allOf member is read with what the $ref beside it admits.",
+        "allOf": [
+          { "$ref": "#/components/schemas/Payment" },
+          {
+            "if": { "properties": { "method": { "const": "bank" } }, "required": ["method"] },
+            "then": { "required": ["iban"] }
+          }
+        ]
+      },
+      "Color": { "enum": ["red", "green", "blue"] },
+      "CoolColor": {
+        "description": "So is the not of one.",
+        "allOf": [{ "$ref": "#/components/schemas/Color" }, { "not": { "const": "red" } }]
+      },
+      "MaybeTags": {
+        "type": ["array", "null"],
+        "items": { "type": "string" },
+        "if": { "type": "array", "minItems": 1 },
+        "then": { "items": { "enum": ["a", "b"] } }
+      },
+      "Tags": {
+        "description": "Without null, the target's if is decided.",
+        "type": "array",
+        "$ref": "#/components/schemas/MaybeTags"
+      }
+    }
+  }
+}

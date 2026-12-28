@@ -15,7 +15,10 @@
         "properties": {
           "letter": { "$ref": "#/components/schemas/Letter" },
           "described": { "description": "A letter.", "$ref": "#/components/schemas/Letter" },
-          "wrapped": { "description": "In allOf.", "allOf": [{ "$ref": "#/components/schemas/Letter" }] }
+          "wrapped": { "description": "In allOf.", "allOf": [{ "$ref": "#/components/schemas/Letter" }] },
+          "typed": { "type": "string", "$ref": "#/components/schemas/Letter" },
+          "typedWrapped": { "type": "string", "allOf": [{ "$ref": "#/components/schemas/Letter" }] },
+          "listed": { "enum": ["a", "b"], "$ref": "#/components/schemas/Letter" }
         }
       }
     }

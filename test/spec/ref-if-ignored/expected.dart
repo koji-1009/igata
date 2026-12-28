@@ -10,4 +10,7 @@ class Holder {
   Letter? described;
   /// In allOf.
   Letter? wrapped;
+  Letter? typed;
+  Letter? typedWrapped;
+  Letter? listed;
 }
