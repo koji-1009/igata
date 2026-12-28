@@ -110,6 +110,7 @@ ObjectFacet objectFacet(
         node.child('unevaluatedProperties').at,
         'unevaluatedProperties is ignored: which keys are left to it '
         'depends on $unread',
+        by: node,
       );
     }
     // One that admits every value keeps the keys left in a map.

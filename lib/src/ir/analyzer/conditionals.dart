@@ -91,9 +91,17 @@ final class Conditionals(
     if (!asks(m)) return;
     final read = of(node, m);
     if (read == null) {
-      document.diagnostics.warn(node.child('if').at, conditionalIgnored);
+      document.diagnostics.warn(
+        node.child('if').at,
+        conditionalIgnored,
+        by: node,
+      );
     } else if (read.everyValue) {
-      document.diagnostics.warn(node.child('if').at, elseForEveryValue);
+      document.diagnostics.warn(
+        node.child('if').at,
+        elseForEveryValue,
+        by: node,
+      );
     }
   }
 

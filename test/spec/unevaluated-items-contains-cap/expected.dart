@@ -7,6 +7,12 @@ typedef Many = List<Object?>;
 /// So can any set of the members of two anyOfs, five of each: 1024 cases, with the note.
 typedef Pairs = List<Object?>;
 
+/// The note is there also where the array is an else: ten members make 1024 cases.
+sealed class NameOrMany { // oneOf
+  NameOrManyString(String),
+  NameOrManyList(List<Object?>),
+}
+
 /// Five and four make 512, which are read: every item matches one of the contains, a string. More than six of them say more than the kind, so which are met is not told, and each is warned of.
 typedef PairsRead = List<String>;
 

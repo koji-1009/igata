@@ -172,6 +172,16 @@ final class ObjectKeys(
     return listed.cast<String>();
   }
 
+  /// Settles the warnings of what the `propertyNames` of [object] ignore
+  /// (`Analyzer.settleNames`), but of those read as keys alone.
+  void settleNames(ObjectFacet object) {
+    for (final node in object.names) {
+      if (_namesLeftOut(node.value) == null && _patternKeys(node) == null) {
+        analyzer.settleNames(node, object.allowed);
+      }
+    }
+  }
+
   /// Warns of the `propertyNames` of the objects of [info] that [warnNames]
   /// warns of, where [info] is of a reference's type, which does not lower
   /// them: of a union, of those of its variants too. Not where it lists its

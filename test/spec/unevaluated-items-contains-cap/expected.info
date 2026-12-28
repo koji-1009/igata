@@ -1,2 +1,3 @@
 #/components/schemas/Many/unevaluatedItems: unevaluatedItems is ignored: which items are left to it makes more than 1000 cases
 #/components/schemas/Pairs/unevaluatedItems: unevaluatedItems is ignored: which items are left to it makes more than 1000 cases
+#/components/schemas/NameOrMany/else/unevaluatedItems: unevaluatedItems is ignored: which items are left to it makes more than 1000 cases

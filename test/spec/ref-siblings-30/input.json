@@ -87,6 +87,13 @@
         "type": "object",
         "properties": { "name": { "$ref": "#/components/schemas/Name", "type": ["string", "null"] } },
         "not": { "$ref": "#/components/schemas/Name", "type": ["string", "null"] }
+      },
+      "Color": { "description": "3.0 has no $dynamicRef: it is not resolved.", "type": "string", "enum": ["red", "blue"], "$dynamicRef": "#missing" },
+      "Shade": {
+        "description": "The $refs in what is next to a $ref to listed values are not resolved: one reaches Shade itself, one nothing.",
+        "$ref": "#/components/schemas/Color",
+        "oneOf": [{ "$ref": "#/components/schemas/Shade" }],
+        "allOf": [{ "$ref": "#/components/schemas/Missing" }]
       }
     }
   }

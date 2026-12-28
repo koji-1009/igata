@@ -1,6 +1,7 @@
 /// What reading a schema ignores of its `not` and its `if` / `then` / `else`.
 library;
 
+import '../../diagnostics.dart';
 import '../../loader/document.dart';
 
 /// What reading one schema ignores. A schema it is read with may say more of
@@ -30,8 +31,9 @@ final class const Ignored({
   /// of its references). A schema it is read with applies them again.
   final List<Node> nots = const [],
 
-  /// Whether the schema's own `not` is ignored where it is read alone.
-  final bool ownNot = false,
+  /// What the schema's own `not` is warned of where it is ignored, read
+  /// alone; none where it is not ignored.
+  final List<Diagnostic> ownNot = const [],
 }) {
   /// This with what is given in place.
   Ignored copyWith({
@@ -39,7 +41,7 @@ final class const Ignored({
     Map<String, Node>? partly,
     bool? ownIf,
     List<Node>? nots,
-    bool? ownNot,
+    List<Diagnostic>? ownNot,
   }) => Ignored(
     ifs: ifs ?? this.ifs,
     partly: partly ?? this.partly,
