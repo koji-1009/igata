@@ -66,13 +66,25 @@ enum Unread {
   value2(<String, Object?>{'b': 1}),
 }
 
-/// Nor in contains, of the array: b is no array, so that if admits it and then rejects it.
+/// Nor in contains, though if asks only of arrays, which no listed value is but the first.
 enum ContainsUnread {
   value1(<Object?>['a']),
+  b('b'),
 }
 
 /// Nor in an anyOf member, or in an if in if.
 enum AnyOfUnread {
+  a('a'),
+  b('b'),
+}
+
+/// not lists values its own not leaves out of its enum.
+enum NestedNot {
+  a('a'),
+}
+
+/// A pattern Dart cannot read in that not decides nothing.
+enum NestedNotUnread {
   a('a'),
   b('b'),
 }

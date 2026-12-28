@@ -30,7 +30,7 @@
         "type": ["boolean", "string"],
         "not": { "not": { "not": { "enum": [true, "a"] } } }
       },
-      "Other": { "description": "An X of other keywords is read too.", "type": "string", "not": { "not": { "maxLength": 1 } } },
+      "Other": { "description": "An X of other keywords is ignored, with a warning.", "type": "string", "not": { "not": { "maxLength": 1 } } },
       "IfNot": {
         "description": "if: { not: X } does not admit what X admits.",
         "if": { "not": { "type": "null" } },
@@ -91,38 +91,6 @@
       "AtCorner": {
         "description": "Several.",
         "allOf": [{ "$ref": "#/components/schemas/Corners" }, { "minItems": 1 }]
-      },
-      "Bounded": {
-        "description": "not: { not: X } is X with its bounds, but for its annotations.",
-        "not": { "not": { "description": "Not said of it.", "type": "string", "minLength": 3, "readOnly": true, "deprecated": true } }
-      },
-      "BoundedInside": {
-        "description": "One that asks of objects what a not cannot say is ignored: id is not readOnly.",
-        "type": "object",
-        "properties": { "id": { "type": "string" } },
-        "not": { "not": { "properties": { "id": { "readOnly": true, "minLength": 1 } } } }
-      },
-      "Unevaluated": {
-        "description": "The a of a not is not evaluated, so no object has it.",
-        "type": "object",
-        "allOf": [{ "properties": { "b": { "type": "string" } } }],
-        "not": { "not": { "properties": { "a": { "type": "string" } } } },
-        "unevaluatedProperties": false
-      },
-      "EvaluatedByPattern": {
-        "description": "One that a pattern matches is evaluated.",
-        "type": "object",
-        "allOf": [{ "properties": { "b": { "type": "string" } } }],
-        "patternProperties": { "^a": { "type": ["string", "boolean"] } },
-        "not": { "not": { "properties": { "a": { "type": "string" } } } },
-        "unevaluatedProperties": false
-      },
-      "UnevaluatedTyped": {
-        "description": "Or it is what both say.",
-        "type": "object",
-        "allOf": [{ "properties": { "b": { "type": "string" } } }],
-        "not": { "not": { "properties": { "a": { "type": ["string", "boolean"] } } } },
-        "unevaluatedProperties": { "type": ["string", "integer"] }
       }
     }
   }

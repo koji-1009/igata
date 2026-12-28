@@ -139,14 +139,6 @@ class TypeList {
   Name? name;
 }
 
-/// 3.0 has no $dynamicRef: it is not resolved.
-enum Color {
-  red('red'),
-  blue('blue'),
-}
-
-typedef Shade = Color;
-
 // POST /holders
 mutation postHolders: PostHoldersOperation -> PostHoldersResult {
   HolderInput? body; // application/json

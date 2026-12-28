@@ -12,19 +12,16 @@ bool usesModels(List<OperationIR> operations) {
   bool declared(DartType? type) => switch (type) {
     RefType() => true,
     ListType(:final item) => declared(item),
-    StreamType(:final item, :final headers) =>
-      declared(item) || headers.any((h) => declared(h.$2)),
+    StreamType(:final item) => declared(item),
     MapType(:final value) => declared(value),
     _ => false,
   };
   // A media type's value is read and written as what a typedef names; only
-  // the type of the body or data names the typedef. A stream's part headers
-  // are in its type, any other's are getters or fields of their own.
+  // the type of the body or data names the typedef.
   bool media(List<MediaIR> media) => media.any(
     (m) =>
         declared(spelledOut(m.type)) ||
-        m.type is! StreamType &&
-            m.partHeaders.any((h) => declared(h.header.type)),
+        m.partHeaders.any((h) => declared(h.header.type)),
   );
   bool body(BodyIR? body) =>
       body != null && (declared(body.type) || media(body.media));
@@ -42,8 +39,7 @@ bool usesModels(List<OperationIR> operations) {
 }
 
 /// Whether a parameter or body of [operations] is required and
-/// admits no value (`Never`), or a variant of a body or a field of a stream's
-/// items, records of a value and its headers, admits none.
+/// admits no value (`Never`), or a variant of a body admits none.
 bool unmakeable(List<OperationIR> operations) => [
   for (final op in operations) ...[
     for (final p in op.params)
@@ -52,15 +48,6 @@ bool unmakeable(List<OperationIR> operations) => [
     for (final v in op.body?.variants ?? const <VariantDecl>[]) v.type,
     for (final h in op.body?.partHeaders ?? const <PartHeaderIR>[])
       if (h.required) h.fieldType,
-    for (final m in [
-      ...?op.body?.media,
-      for (final r in op.responses) ...r.media,
-    ])
-      if (m.type case StreamType(:final item, :final headers)
-          when headers.isNotEmpty) ...[
-        item!,
-        for (final (_, type) in headers) type,
-      ],
   ],
 ].any((type) => type.isNever);
 

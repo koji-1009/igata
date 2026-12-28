@@ -40,6 +40,12 @@
         "patternProperties": { "^x\\-": { "type": "string" } },
         "not": { "properties": { "z": { "type": "string" } }, "required": ["z"] }
       },
+      "Window": {
+        "type": "array",
+        "items": { "type": "string" },
+        "maxItems": 5,
+        "not": { "minItems": 1 }
+      },
       "Either": {
         "type": "object",
         "properties": { "a": { "type": "string" }, "b": { "type": "string" } },

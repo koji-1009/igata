@@ -9,14 +9,9 @@ enum Counted {
   value1(<Object?>['a', 'b', 1]),
 }
 
-/// contains: true counts every item.
-enum CountedAll {
-  value1(<Object?>[1, 2]),
-}
-
-/// Where no other item is allowed, the item contains matches is the only one.
-enum CountedAlone {
-  value1(<Object?>[1]),
+/// propertyNames rejects the object with the key b.
+enum Named {
+  value1(<String, Object?>{'a': 1}),
 }
 
 /// A pattern Dart cannot read decides neither: contains is ignored.
@@ -35,6 +30,16 @@ enum Lists {
   value2(<Object?>[1]),
 }
 
+enum Longer {
+  value1(<Object?>['a']),
+  value2(<Object?>['a', 'b']),
+}
+
+/// The length a not leaves is asked of the values of a $ref too.
+enum NotLong {
+  value1(<Object?>['a']),
+}
+
 /// What the schema asks beside anyOf is asked of each: no true, no array.
 enum EitherAndBoth {
   value1(<Object?>['a', true]),
@@ -48,22 +53,6 @@ enum ByMember {
   value1(<Object?>['a']),
 }
 
-enum Sizes {
-  value1(<Object?>[1]),
-  value2(<Object?>[1, 2]),
-}
-
-/// The counts beside the reference leave values out, too.
-enum TwoOrMore {
-  value1(<Object?>[1, 2]),
-}
-
-enum OneAtMost {
-  value1(<Object?>[1]),
-}
-
-typedef NonEmpty = Sizes;
-
 sealed class BoolOrStringOrInt { // oneOf
   BoolOrStringOrIntBool(bool),
   BoolOrStringOrIntString(String),
@@ -76,15 +65,6 @@ typedef Mixed = List<BoolOrStringOrInt>;
 enum ListedMixed {
   value1(<Object?>['a', true]),
   value2(<Object?>[1, true]),
-}
-
-typedef Pairs = List<BoolOrStringOrInt>;
-
-/// One of each anyOf: 1 is of both, and a string or a boolean of one alone.
-enum ListedPairs {
-  value1(<Object?>['a', true]),
-  value2(<Object?>[1]),
-  value3(<Object?>['a', 1]),
 }
 
 /// anyOf admits what one of the two contains does.

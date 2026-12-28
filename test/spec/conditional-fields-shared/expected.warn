@@ -1,6 +1,0 @@
-#/components/schemas/Order/if: if / then / else is ignored: Dart has no type for a value that depends on another
-#/components/schemas/Receipt/if: if / then / else is ignored: Dart has no type for a value that depends on another
-#/components/schemas/Invoice/if: if / then / else is ignored: Dart has no type for a value that depends on another
-#/components/schemas/Category/if: if / then / else is ignored: Dart has no type for a value that depends on another
-#/components/schemas/Parcel/if: if / then / else is ignored: Dart has no type for a value that depends on another
-#/components/schemas/Closed/if: if / then / else is ignored: Dart has no type for a value that depends on another

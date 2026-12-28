@@ -1,5 +1,3 @@
-/// Bounds are not typed: the integers between them are int.
-///
 /// Minimum: `1`
 /// Maximum: `5`
 typedef Range = int;
@@ -11,6 +9,18 @@ typedef Exclusive = int;
 /// Minimum: `-2`
 /// Maximum: `1`
 typedef Negative = int;
+
+/// Bounds are not typed: the integers between them are int.
+///
+/// Minimum: `-12`
+/// Maximum: `345`
+typedef Wide = int;
+
+/// So for any bounds.
+///
+/// Minimum: `115`
+/// Maximum: `337`
+typedef Offset = int;
 
 /// The integers between fractional bounds.
 ///
@@ -30,6 +40,12 @@ typedef FractionalExclusive = int;
 /// Maximum: `10`
 /// Exclusive maximum: `5`
 typedef TighterExclusive = int;
+
+/// However few values the bounds admit, they are int.
+///
+/// Minimum: `60000`
+/// Maximum: `60003`
+typedef HighPorts = int;
 
 /// Bounds in exponent notation are read exactly.
 ///
@@ -60,6 +76,20 @@ typedef DecimalStep = num;
 /// Multiple of: `1.5`
 typedef WholeDecimalStep = int;
 
+/// A finite set of numbers around 0 is num too.
+///
+/// Minimum: `-1`
+/// Maximum: `1`
+/// Multiple of: `0.5`
+typedef AroundZero = num;
+
+/// So for a small step.
+///
+/// Minimum: `0`
+/// Maximum: `0.2`
+/// Multiple of: `0.05`
+typedef SmallStep = num;
+
 /// A step in exponent notation is read exactly too.
 ///
 /// Minimum: `0`
@@ -67,7 +97,11 @@ typedef WholeDecimalStep = int;
 /// Multiple of: `100.0`
 typedef Hundreds = num;
 
-/// Where one number is left, it is an enum of it.
+/// Minimum: `-1`
+/// Maximum: `0`
+/// Multiple of: `0.5`
+typedef NegativeStep = num;
+
 enum OpenStep {
   $0_5(0.5),
 }
@@ -78,11 +112,30 @@ enum OpenStep {
 /// Maximum: `1`
 typedef NoStep = num;
 
+/// Bounds are int however many integers they admit.
+///
+/// Minimum: `0`
+/// Maximum: `99999`
+typedef TooMany = int;
+
+/// So for 99999.
+///
+/// Minimum: `1`
+/// Maximum: `99999`
+typedef AtLimit = int;
+
+/// Many steps between bounds are num.
+///
+/// Minimum: `0`
+/// Maximum: `1`
+/// Multiple of: `0.0001`
+typedef StepTooMany = num;
+
 /// Bounds past what a double holds exactly are int too.
 ///
 /// Minimum: `9007199254740993`
 /// Maximum: `9007199254750993`
-typedef Unsafe = int;
+typedef UnsafeTooMany = int;
 
 enum Listed {
   $2(2),

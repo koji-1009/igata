@@ -39,50 +39,7 @@
         "if": { "properties": { "version": { "type": "integer" } } },
         "then": { "required": ["notes"] }
       },
-      "Status": {
-        "description": "if compares numbers by value: its const 1.0 admits the enum's 1 and rejects 2: a class where code is 1 or absent, and one where it is 2.",
-        "type": "object",
-        "properties": { "code": { "enum": [1, 2] } },
-        "if": { "properties": { "code": { "const": 1.0 } } },
-        "then": { "required": ["detail"] }
-      },
-      "IfNull": {
-        "description": "An if of a property's const null rejects its strings: a class where p is null and x is required, and one where p is a string.",
-        "type": "object",
-        "required": ["p"],
-        "properties": { "p": { "type": ["string", "null"] }, "x": { "type": "string" } },
-        "if": { "properties": { "p": { "const": null } } },
-        "then": { "required": ["x"] }
-      },
-      "IfTrue": {
-        "description": "A type of booleans and null lists its values, so if const true rejects false and null: a class where on is true and x is required, and one where on is false or null.",
-        "type": "object",
-        "required": ["on"],
-        "properties": { "on": { "type": ["boolean", "null"] }, "x": { "type": "string" } },
-        "if": { "properties": { "on": { "const": true } } },
-        "then": { "required": ["x"] }
-      },
-      "Described": {
-        "description": "oneOf members that each list values list them together: an if on them asks x for a and y for b, a class each.",
-        "type": "object",
-        "required": ["kind"],
-        "properties": {
-          "kind": { "oneOf": [{ "const": "a", "description": "The first." }, { "const": "b", "description": "The second." }] },
-          "x": { "type": "string" },
-          "y": { "type": "string" }
-        },
-        "if": { "properties": { "kind": { "const": "a" } } },
-        "then": { "required": ["x"] },
-        "else": { "required": ["y"] }
-      },
-      "DescribedOpen": {
-        "description": "Where a member lists no values, none are listed: an if on any string is ignored, with a warning.",
-        "type": "object",
-        "properties": { "kind": { "oneOf": [{ "const": "a" }, { "type": "string", "minLength": 2 }] }, "x": { "type": "string" } },
-        "if": { "properties": { "kind": { "const": "a" } } },
-        "then": { "required": ["x"] }
-      },
-      "Excepted": {
+      "Undecided": {
         "description": "A not in the property's schema in if is read with the enum beside it: if admits a kind of a or none.",
         "type": "object",
         "properties": { "kind": { "enum": ["a", "b", "c"] }, "x": { "type": "string" } },

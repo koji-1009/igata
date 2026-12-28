@@ -33,11 +33,6 @@ enum Patterned {
   value1(<String, Object?>{'bc': 'x'}),
 }
 
-/// One with a key propertyNames rejects.
-enum Named {
-  value1(<String, Object?>{'a': 1}),
-}
-
 /// Those an allOf member lists, by the keywords around it.
 enum InMember {
   value1(<String, Object?>{'kind': 'y', 'extra': 1}),
@@ -45,11 +40,6 @@ enum InMember {
 
 /// Of the arrays, one with an item items rejects.
 enum ArrayItems {
-  value1(<Object?>['a']),
-}
-
-/// One with an item twice, where uniqueItems is true.
-enum Unique {
   value1(<Object?>['a']),
 }
 

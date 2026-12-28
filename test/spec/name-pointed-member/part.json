@@ -1,6 +1,0 @@
-{
-  "oneOf": [
-    { "title": "Root", "type": "object", "properties": { "depth": { "type": "integer" } } },
-    { "type": "string" }
-  ]
-}

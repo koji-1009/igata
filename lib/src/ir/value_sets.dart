@@ -23,11 +23,6 @@ final class const Lengths(
   /// Whether an array of [n] items has one of them.
   bool admits(int n) => n >= min && (max == null || n <= max!);
 
-  /// Whether each of [other] is one of them.
-  bool covers(Lengths other) =>
-      min <= other.min &&
-      (max == null || other.max != null && other.max! <= max!);
-
   /// The lengths of both; `null` where none is.
   Lengths? meet(Lengths other) {
     final lo = min > other.min ? min : other.min;
@@ -100,17 +95,11 @@ final class const Keys(
       );
 
   /// Whether every object [other] admits is one, as far as their keys tell:
-  /// a key whose values these say is one [other] says objects lack, or have
-  /// some of those values at.
+  /// a key whose values these say is one [other] says objects lack.
   bool covers(Keys other) =>
       other.present.containsAll(present) &&
       other.absent.containsAll(absent) &&
-      values.entries.every(
-        (e) =>
-            other.absent.contains(e.key) ||
-            (other.values[e.key] != null &&
-                e.value.covers(other.values[e.key]!)),
-      );
+      values.keys.every(other.absent.contains);
 
   /// The objects both admit; `null` where none is.
   Keys? meet(Keys other) {
@@ -128,11 +117,9 @@ final class const Keys(
 
   /// The objects either admits, where keys say them: those with a key and
   /// those without it, alike otherwise, are those whose value at the key,
-  /// where they have it, is one the first admits there; and those of one
-  /// that has every object of the other. `null` for any others.
+  /// where they have it, is one the first admits there. `null` for any
+  /// others.
   Keys? join(Keys other) {
-    if (covers(other)) return this;
-    if (other.covers(this)) return other;
     for (final (x, y) in [(this, other), (other, this)]) {
       for (final key in x.present) {
         if (!y.absent.contains(key)) continue;
@@ -262,19 +249,6 @@ final class const ValueSet._(
     if (arrays != null) k |= Kind.array;
     if (objects != null) k |= Kind.object;
     return k;
-  }
-
-  /// Whether every value of [other] is in it, as far as lengths and keys
-  /// tell.
-  bool covers(ValueSet other) {
-    final a = _lengths;
-    final b = other._lengths;
-    final x = _keys;
-    final y = other._keys;
-    return other.kinds & ~kinds & ~Kind.array & ~Kind.object == 0 &&
-        other.values.every(contains) &&
-        (b == null || a != null && a.covers(b)) &&
-        (y == null || x != null && x.covers(y));
   }
 
   /// Whether [value] is in it.

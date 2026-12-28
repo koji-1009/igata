@@ -1,0 +1,8 @@
+#/components/schemas/IfShortHuge/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/IfShortAtLimit/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/IfShortPastLimit/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/IfRefHuge/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/SharedPattern/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/NameKeys/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/ManyNames/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
+#/components/schemas/SharedNames/propertyNames: propertyNames is ignored: a Dart map is keyed by any string

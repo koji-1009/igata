@@ -40,11 +40,6 @@
         "patternProperties": { "^b": { "type": "string" } },
         "additionalProperties": false
       },
-      "Named": {
-        "description": "One with a key propertyNames rejects.",
-        "enum": [{ "a": 1 }, { "b": 1 }],
-        "propertyNames": { "maxLength": 1, "pattern": "a" }
-      },
       "InMember": {
         "description": "Those an allOf member lists, by the keywords around it.",
         "required": ["extra"],
@@ -54,12 +49,6 @@
         "description": "Of the arrays, one with an item items rejects.",
         "enum": [[1], ["a"]],
         "items": { "type": "string" }
-      },
-      "Unique": {
-        "description": "One with an item twice, where uniqueItems is true.",
-        "enum": [["a", "a"], ["a"]],
-        "items": { "enum": ["a"] },
-        "uniqueItems": true
       },
       "ConstClosed": {
         "description": "None left is Never.",

@@ -103,6 +103,11 @@
         "type": ["string", "file"],
         "allOf": [{ "required": ["a"] }]
       },
+      "PrototypeTypeName": {
+        "description": "constructor is no kind either.",
+        "type": ["object", "constructor"],
+        "dependentRequired": { "a": ["b"] }
+      },
       "TypedIf": {
         "description": "A typed if in a member is only a condition: strings fail it and pass.",
         "type": ["object", "string"],

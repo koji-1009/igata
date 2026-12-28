@@ -1,0 +1,27 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Pair": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 },
+      "RecordField": {
+        "type": "object",
+        "required": ["a"],
+        "properties": { "a": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 } }
+      },
+      "PairField": { "type": "object", "required": ["a"], "properties": { "a": { "$ref": "#/components/schemas/Pair" } } },
+      "PairList": { "type": "object", "required": ["a"], "properties": { "a": { "type": "array", "items": { "$ref": "#/components/schemas/Pair" } } } },
+      "PairListMap": {
+        "type": "object",
+        "required": ["a"],
+        "properties": { "a": { "type": "object", "additionalProperties": { "type": "array", "items": { "$ref": "#/components/schemas/Pair" } } } }
+      },
+      "OptionalPair": { "type": "object", "properties": { "a": { "$ref": "#/components/schemas/Pair" } } },
+      "OmittablePair": {
+        "type": "object",
+        "properties": { "a": { "type": ["array", "null"], "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 } }
+      },
+      "PairOrText": { "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Pair" }] }
+    }
+  }
+}

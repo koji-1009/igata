@@ -1,7 +1,0 @@
-$defs:
-  order:
-    type: object
-    properties:
-      size: { $ref: "sizes.yaml#/$defs/size" }
-      width: { $ref: "sizes.yaml#size" }
-  sizes: { $id: sizes.yaml, $defs: { size: { $anchor: size, type: string } } }

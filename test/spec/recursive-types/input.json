@@ -10,24 +10,6 @@
           { "type": "array", "items": { "$ref": "#/components/schemas/Json" } }
         ]
       },
-      "FilterGroup": {
-        "description": "So does one after other items.",
-        "anyOf": [
-          { "type": "string" },
-          {
-            "type": "array",
-            "prefixItems": [{ "enum": ["and", "or"] }],
-            "items": { "$ref": "#/components/schemas/FilterGroup" }
-          }
-        ]
-      },
-      "Matrix": {
-        "description": "And one whose items are lists of it.",
-        "anyOf": [
-          { "type": "string" },
-          { "type": "array", "items": { "type": "array", "items": { "$ref": "#/components/schemas/Matrix" } } }
-        ]
-      },
       "Expr": {
         "description": "So does a class among its members.",
         "oneOf": [
@@ -70,7 +52,7 @@
         "items": { "$ref": "#/components/schemas/Nested" }
       },
       "RichText": {
-        "description": "It is a variant of the union inside it that has it as a member.",
+        "description": "A union inside it that has it as a member holds it.",
         "oneOf": [
           { "type": "null" },
           { "type": "string" },
@@ -86,13 +68,6 @@
         "description": "A union inside it that has this typedef as a member holds what is not null of it.",
         "type": ["array", "null"],
         "items": { "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Lines" }] }
-      },
-      "Many": {
-        "description": "Reaches the union that has it as a member before it is whole.",
-        "oneOf": [{ "type": "array", "items": { "$ref": "#/components/schemas/Value" } }, { "type": "integer" }]
-      },
-      "Value": {
-        "oneOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Many" }]
       }
     }
   }

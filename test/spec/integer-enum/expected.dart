@@ -14,8 +14,6 @@ enum Mixed {
   a('a'),
 }
 
-/// Where no value has a fraction, numbers written with a zero fraction are int.
-enum Score {
-  $1(1),
-  $2(2),
-}
+typedef Count = int;
+
+typedef IntOrNum = num;

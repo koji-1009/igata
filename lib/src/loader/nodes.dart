@@ -52,42 +52,13 @@ final class SourceFile(
   final String id,
 );
 
-/// A schema resource: the id of the file it is in ([SourceFile.id]) and its
-/// URI, which another file may declare too.
-typedef Resource = (String file, Uri uri);
-
-/// The dynamic scope a schema is read in, as far as a `$dynamicRef` can tell.
-final class const DynamicScope(
-  /// The outermost resource that has a `$dynamicAnchor` of each name, sorted
-  /// by name. A name the document's own resource has is left out: a
-  /// `$dynamicRef` reaches that one whatever the scope is.
-  final List<(String name, Resource resource)> bound,
-
-  /// The [Node.scopedKey] of a node in it.
-  final String Function(Node node) keyOf,
-) {
-  /// The scope of what is in no resource with a `$dynamicAnchor` but the
-  /// document.
-  static const none = DynamicScope([], _keyOf);
-
-  static String _keyOf(Node node) => node.key;
-
-  @override
-  String toString() => bound.join(' ');
-}
-
 /// A value of the document at a location.
 final class Node {
   /// Creates a node.
-  new(
-    this.file,
-    String pointer,
-    this.value,
-    this.base, [
-    this.scope = DynamicScope.none,
-  ]) : _pointer = pointer,
-       _parent = null,
-       _token = '';
+  new(this.file, String pointer, this.value, this.base, [this.scope = const []])
+    : _pointer = pointer,
+      _parent = null,
+      _token = '';
 
   /// The member [_token] of [_parent].
   new _member(Node parent, this._token, this.value)
@@ -108,28 +79,22 @@ final class Node {
   final Node? _parent;
   final String _token;
 
-  /// The node it was reached from as a member ([child]), or `null`.
-  Node? get parent => _parent;
-
   /// Its value.
   final Object? value;
 
   /// The base URI its `$ref`s resolve against (the file, or an `$id`).
   final Uri base;
 
-  /// What `$dynamicRef` reads of the schema resources it is reached through,
-  /// JSON Schema's dynamic scope.
-  final DynamicScope scope;
+  /// The schema resources it is reached through that a `$dynamicRef` can
+  /// depend on, each once, outermost first, after the document's own: what
+  /// it reads of JSON Schema's dynamic scope.
+  final List<Uri> scope;
 
   /// The location to report: `#/a/b`, or `other.yaml#/a/b`.
   String get at => '${file.label}$pointer';
 
   /// A key identifying the location (file and pointer).
   String get key => keyOf(file, pointer);
-
-  /// A key identifying the schema: its [key], and what of the [scope] it is
-  /// read in makes it another than read from the document.
-  String get scopedKey => scope.keyOf(this);
 
   /// The [key] of [pointer] in [file].
   static String keyOf(SourceFile file, String pointer) =>
@@ -168,16 +133,15 @@ final class Node {
   }
 }
 
-/// Whether [x] and [y] are the same schemas ([Node.scopedKey]), in any order:
+/// Whether [x] and [y] are the same schemas, by location, in any order:
 /// both `null`, or as many, each of [x] among [y].
 bool sameNodes(List<Node>? x, List<Node>? y) {
   if (x == null || y == null) return x == null && y == null;
-  return x.length == y.length &&
-      x.every((n) => y.any((o) => o.scopedKey == n.scopedKey));
+  return x.length == y.length && x.every((n) => y.any((o) => o.key == n.key));
 }
 
 /// What a reference reaches: the node, read where it is (its base URI, and
-/// the dynamic scope with the resource it is in), and what names it.
+/// the dynamic scope with the resource it is in), and its URI.
 final class const Located(
   /// The node.
   final Node node,
@@ -188,7 +152,6 @@ final class const Located(
   /// The fragment the reference has: a JSON Pointer, a plain name, or `''`.
   final String fragment,
 ) {
-  /// What tells it from others: its file, as two may declare one URI, and its
-  /// absolute URI (`https://example.com/tree#node`).
-  String get key => '${node.file.id} $resource#$fragment';
+  /// Its absolute URI: `https://example.com/tree#node`.
+  String get uri => '$resource#$fragment';
 }

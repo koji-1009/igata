@@ -231,24 +231,20 @@ final class const RefType(
 final class TypeName(
   final String Function() _tell, {
 
-  /// Tells [ofOperation], once all schemas are lowered; it is not where
-  /// `null`.
-  final bool Function()? _ofOperation,
+  /// Whether it is of an operation's own schema (a body's, a response's) or
+  /// of what is inside that, and so says where in the API it is.
+  final bool ofOperation = false,
 }) {
   /// The name [text].
   new of(String text, {bool ofOperation = false})
-    : this(() => text, ofOperation: () => ofOperation);
-
-  /// Whether it is of an operation's own schema (a body's, a response's) or
-  /// of what is inside that, and so says where in the API it is.
-  late final bool ofOperation = _ofOperation?.call() ?? false;
+    : this(() => text, ofOperation: ofOperation);
 
   /// It, as Dart has it.
   late final String text = _tell();
 
   /// It with [word] after it.
   TypeName operator +(String word) =>
-      TypeName(() => '$text$word', ofOperation: () => ofOperation);
+      TypeName(() => '$text$word', ofOperation: ofOperation);
 
   /// Reads it, so that it is told before those read later.
   void give() => text;
@@ -266,18 +262,13 @@ sealed class Decl(
   /// Where its schema is, for messages and comments.
   final String at,
 ) {
-  /// Whether the fields of a class, or the items of a tuple's, are being
-  /// lowered: what it holds is not all known yet, so it is not compared with
-  /// another by that.
-  bool open = false;
-
   /// Its Dart name.
   String get name => typeName.text;
 
   /// The name of what is inside it: [word] after the name it has once that is
   /// read.
   TypeName inside(String word) =>
-      TypeName(() => '$name$word', ofOperation: () => typeName.ofOperation);
+      TypeName(() => '$name$word', ofOperation: typeName.ofOperation);
 }
 
 /// How a property is present.
@@ -324,9 +315,6 @@ final class Field({
 final class ClassDecl(super.typeName, super.doc, super.at) extends Decl {
   /// The properties, in document order.
   final List<Field> fields = [];
-
-  /// The keys of [fields], once it has them all (it is not [open]).
-  late final Set<String> keys = {for (final f in fields) f.json};
 
   /// The type of the values of the other keys, when the schema says what
   /// they are (`additionalProperties`, `patternProperties`).
@@ -387,16 +375,6 @@ final class const DecodeShape({
 }) {
   /// Anything.
   static const any = DecodeShape();
-
-  /// This, of objects without [key].
-  DecodeShape without(String key) => DecodeShape(
-    kinds: kinds,
-    required: required,
-    allowed: allowed?.difference({key}),
-    fixed: fixed,
-    literals: literals,
-    forbidden: {...forbidden, key},
-  );
 
   /// Whether every value this decodes, [other] decodes too.
   bool within(DecodeShape other) {
@@ -520,14 +498,7 @@ final class AliasDecl(super.typeName, super.doc, super.at) extends Decl {
   /// reached again inside itself, while that schema is lowered.
   bool get settled => _target != null;
 
-  /// Whether it is not declared: made for a schema that has no name, only as
-  /// that was reached again while it was lowered, it is written as [target].
-  bool inlined = false;
-
   Decl? _instead;
-
-  /// What is declared instead ([giveWayTo]), if anything is.
-  Decl? get instead => _instead;
 
   /// Has [decl], which its schema is, declared instead: what refers to it
   /// refers to that, by the name that has.

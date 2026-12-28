@@ -19,33 +19,6 @@
         }
       }
     },
-    "/payments": {
-      "post": {
-        "operationId": "pay",
-        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Payment" } } } },
-        "responses": {
-          "200": { "description": "The payment", "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Payment" } } } }
-        }
-      }
-    },
-    "/menus": {
-      "post": {
-        "operationId": "addMenu",
-        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Menu" } } } },
-        "responses": {
-          "200": { "description": "The menu", "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Menu" } } } }
-        }
-      }
-    },
-    "/tags": {
-      "post": {
-        "operationId": "addTags",
-        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Tags" } } } },
-        "responses": {
-          "200": { "description": "The tags", "content": { "application/json": { "schema": { "$ref": "#/components/x-parts/Tags" } } } }
-        }
-      }
-    },
     "/notes": {
       "post": {
         "operationId": "addNote",
@@ -100,44 +73,9 @@
           "role": { "enum": ["cook", "clerk"], "writeOnly": true },
           "key": { "type": "object", "properties": { "code": { "type": "string" } }, "writeOnly": true }
         }
-      },
-      "Gate": {
-        "description": "The mode in its lock is in the write view alone here, but Entry has it in the read view.",
-        "type": "object",
-        "properties": {
-          "open": { "type": "boolean" },
-          "lock": { "type": "object", "properties": { "mode": { "enum": ["pin", "card"] } }, "writeOnly": true }
-        }
-      },
-      "Entry": {
-        "type": "object",
-        "properties": { "mode": { "$ref": "#/components/schemas/Gate/properties/lock/properties/mode" } }
       }
     },
     "x-parts": {
-      "Payment": {
-        "oneOf": [
-          {
-            "title": "Card",
-            "type": "object",
-            "required": ["number"],
-            "properties": { "id": { "type": "string", "readOnly": true }, "number": { "type": "string" } }
-          },
-          { "title": "Bank", "type": "object", "required": ["iban"], "properties": { "iban": { "type": "string" } } }
-        ]
-      },
-      "Tags": {
-        "description": "No declaration: what is inside is named after where it is reached.",
-        "type": "array",
-        "items": { "type": "object", "properties": { "id": { "type": "string", "readOnly": true }, "word": { "type": "string" } } }
-      },
-      "Menu": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": { "id": { "type": "string", "readOnly": true }, "children": { "$ref": "#/components/x-parts/Menu" } }
-        }
-      },
       "Part": {
         "type": "object",
         "properties": {

@@ -22,59 +22,34 @@ final class UnionMembers(
 
   /// The keys the `oneOf` member at [node] asks for, where that is all it
   /// asks ([Variant.keys]): of every value ([_keysOnly], with the properties
-  /// [declared] beside the `oneOf`), or of the values of the one schema a
-  /// `$ref` or `$dynamicRef` beside them reaches, with annotations at most:
-  /// `{$ref: Lookup, required: [id]}` in 3.1 and 3.2, and
-  /// `{allOf: [{$ref: Lookup}, {required: [id]}]}`. The keys an `allOf` alone
-  /// asks for are asked of every value.
+  /// [declared] beside the `oneOf`), or, in 3.1 and 3.2, of the values of
+  /// the one `$ref` or `$dynamicRef` beside them, with annotations at most
+  /// (`{$ref: Lookup, required: [id]}`).
   MemberKeys? keys(Node node, Map<String, Object?>? declared) {
     final keys = _keysOnly(node, const {}, declared);
     if (keys != null) return MemberKeys(keys);
-    final names = <String>{};
-    final beside = <String>{};
-    final asks = <Node>[];
-    return _keysBeside(node, names, beside, asks) &&
-            (beside.length == 1 || beside.isEmpty && names.isNotEmpty)
-        ? MemberKeys(names.toList(), beside: beside.firstOrNull, asks: asks)
-        : null;
-  }
-
-  /// Whether the schema at [node] asks only the keys added to [names] of the
-  /// values of the schemas its references reach, added to [beside], in its
-  /// `allOf` members too: those that ask keys alone are added to [asks].
-  bool _keysBeside(
-    Node node,
-    Set<String> names,
-    Set<String> beside,
-    List<Node> asks,
-  ) {
     final m = node.map;
-    if (m == null) return false;
     final targets = references.targets(node);
-    // In 3.0 the keywords next to $ref are ignored.
-    final reads = targets.isEmpty || _version.isJsonSchema;
-    if (reads) {
-      for (final MapEntry(key: k, value: x) in m.entries) {
-        if (k == 'required' && x is List<Object?>) {
-          names.addAll(x.whereType<String>());
-        } else if (k == 'allOf' && x is List<Object?>) {
-          for (var i = 0; i < x.length; i++) {
-            final member = node.child(k).child('$i');
-            final keys = _keysOnly(member, const {});
-            if (keys != null) {
-              names.addAll(keys);
-              asks.add(member);
-            } else if (!_keysBeside(member, names, beside, asks)) {
-              return false;
-            }
-          }
-        } else if (k != r'$ref' && k != r'$dynamicRef' && !_saysNothing(m, k)) {
-          return false;
-        }
-      }
+    if (m == null || !_version.isJsonSchema || targets.length != 1) {
+      return null;
     }
-    beside.addAll(targets.map((t) => t.key));
-    return true;
+    final asksKeys = m.keys.every(
+      (k) =>
+          k == r'$ref' ||
+          k == r'$dynamicRef' ||
+          k == 'required' ||
+          _saysNothing(m, k),
+    );
+    if (!asksKeys) return null;
+    final required = m['required'];
+    return MemberKeys(
+      {
+        if (required is List<Object?>)
+          for (final key in required)
+            if (key is String) key,
+      }.toList(),
+      beside: targets.single.key,
+    );
   }
 
   /// The keys the schema at [node] requires, when that is all it asks of
@@ -117,8 +92,7 @@ final class UnionMembers(
           k == 'required' ||
           _saysNothing(m, k) ||
           otherKinds.contains(k) ||
-          (k == 'type' &&
-              (x == 'object' || x is List<Object?> && x.contains('object'))) ||
+          (k == 'type' && x == 'object') ||
           (k == 'properties' &&
               x is Map<String, Object?> &&
               x.keys.every(
@@ -162,11 +136,11 @@ final class UnionMembers(
     return references.targets(node).every((t) => _admitsAnyValue(t, path));
   }
 
-  /// Whether keyword [k] of the schema [m] says nothing for [_keysOnly]:
-  /// nothing of the values it admits ([saysOfValues]), or it is an `if`,
-  /// `then` or `else` alone ([lone]).
+  /// Whether keyword [k] of the schema [m] says nothing for [_keysOnly]: an
+  /// annotation ([isPlainAnnotation]), no keyword of a 3.0 Schema Object, or
+  /// an `if`, `then` or `else` alone ([lone]).
   bool _saysNothing(Map<String, Object?> m, String k) =>
-      !saysOfValues(_version, k) || lone(m, k);
+      isPlainAnnotation(k) || !defines(_version, k) || lone(m, k);
 
   /// Whether a property schema of a `oneOf` member asks nothing its
   /// declaration beside the `oneOf` ([declared]) does not: the same
@@ -233,6 +207,6 @@ final class UnionMembers(
       }
       defaultMapping = resolve(defaultNode, target);
     }
-    return Discriminator(name, mapping, node, defaultMapping);
+    return Discriminator(name, mapping, at.at, defaultMapping);
   }
 }

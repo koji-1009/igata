@@ -1,0 +1,21 @@
+{
+  "openapi": "3.0.3",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Base": {
+        "description": "A 3.0 Schema Object has no unevaluatedProperties: it says nothing, even without an applicator next to it.",
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "unevaluatedProperties": { "type": "string" }
+      },
+      "Extended": {
+        "description": "Nor next to a member's $ref: c is required as required says.",
+        "type": "object",
+        "allOf": [{ "$ref": "#/components/schemas/Base" }],
+        "required": ["c"],
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}

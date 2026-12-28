@@ -91,13 +91,11 @@ sealed class Mixed { // oneOf
 class MixedObject1 implements Mixed {
   required Object? a;
   absent 'c';
-  absent 'e';
 }
 
 class MixedObject2 implements Mixed {
   required Object? c;
   absent 'a';
-  absent 'e';
   absent 'h';
 }
 
@@ -117,8 +115,6 @@ class MixedObject5 implements Mixed {
 
 class MixedObject6 implements Mixed {
   required Object? e;
-  absent 'a';
-  absent 'c';
 }
 
 /// Keywords next to a $ref apply too: it requires its target's keys and its own.
@@ -135,101 +131,6 @@ class RefRequiredObject1 implements RefRequired {
 
 class RefRequiredObject2 implements RefRequired {
   required Object? a;
-}
-
-/// So do the members of an allOf, all of which ask keys alone.
-sealed class AllOfRequired { // oneOf
-  AllOfRequiredObject1,
-  AllOfRequiredObject2,
-}
-
-class AllOfRequiredObject1 implements AllOfRequired {
-  required Object? c;
-  required Object? h;
-  absent 'a';
-}
-
-class AllOfRequiredObject2 implements AllOfRequired {
-  required Object? c;
-  required Object? a;
-  absent 'h';
-}
-
-/// A key the target requires already leaves the objects without the other member's.
-class TargetRequires {
-  required String k;
-  absent 'id';
-}
-
-/// Where a third admits every value of both, it is the type.
-class ThirdAdmits {
-  required Object? k;
-}
-
-/// A key the target requires, asked again beside another, leaves the other to tell them apart.
-sealed class AskedAgain { // oneOf
-  AskedAgainObject1,
-  AskedAgainObject2,
-}
-
-class AskedAgainObject1 implements AskedAgain {
-  required String k;
-  required String id;
-  absent 'z';
-}
-
-class AskedAgainObject2 implements AskedAgain {
-  required String k;
-  required Object? z;
-  absent 'id';
-}
-
-/// So where each member of a union requires the key: the third admits the first's values, so the second's have no id.
-sealed class UnionRequires { // oneOf
-  UnionRequiresObject2,
-  UnionRequiresObject3,
-}
-
-sealed class UnionRequiresObject2 implements UnionRequires { // oneOf
-  UnionRequiresObject2Object1,
-  UnionRequiresObject2Object2,
-}
-
-class UnionRequiresObject2Object1 implements UnionRequiresObject2 {
-  String get kind => 'circle';
-  num? r;
-  required Object? side;
-  absent 'id';
-}
-
-class UnionRequiresObject2Object2 implements UnionRequiresObject2 {
-  String get kind => 'square';
-  required num side;
-  absent 'id';
-}
-
-class UnionRequiresObject3 implements UnionRequires {
-  required Object? id;
-}
-
-sealed class Shape { // oneOf
-  ShapeObject1,
-  ShapeObject2,
-}
-
-class ShapeObject1 implements Shape {
-  String get kind => 'circle';
-  num? r;
-}
-
-class ShapeObject2 implements Shape {
-  String get kind => 'square';
-  num? side;
-}
-
-class Keyed {
-  required String k;
-  String? id;
 }
 
 class Alone {
@@ -296,37 +197,19 @@ class RestatedObject2 implements Restated {
   absent 'a';
 }
 
-/// Nor do empty properties.
-sealed class EmptyProperties { // oneOf
-  EmptyPropertiesObject1,
-  EmptyPropertiesObject2,
+sealed class RestatedType { // oneOf
+  RestatedTypeObject1,
+  RestatedTypeObject2,
 }
 
-class EmptyPropertiesObject1 implements EmptyProperties {
+class RestatedTypeObject1 implements RestatedType {
   required String a;
   absent 'b';
 }
 
-class EmptyPropertiesObject2 implements EmptyProperties {
+class RestatedTypeObject2 implements RestatedType {
   required String b;
   absent 'a';
-}
-
-/// A property that admits only some values asks more than keys, so the members keep their overlap.
-sealed class OtherNarrower { // oneOf
-  OtherNarrowerObject1,
-  OtherNarrowerObject2,
-}
-
-class OtherNarrowerObject1 implements OtherNarrower {
-  required String a;
-  /// Min length: `1`
-  String? b;
-}
-
-class OtherNarrowerObject2 implements OtherNarrower {
-  String? a;
-  required String b;
 }
 
 /// One that asks more is not counted: an object with a and b may match both.
@@ -373,6 +256,23 @@ class Superset {
   absent 'b';
 }
 
+sealed class Either { // anyOf, or null
+  EitherObject1,
+  EitherList(List<Object?>),
+  EitherString(String),
+  EitherNum(num),
+  EitherBool(bool),
+  EitherObject2,
+}
+
+class EitherObject1 implements Either {
+  required Object? a;
+}
+
+class EitherObject2 implements Either {
+  required Object? b;
+}
+
 sealed class Run { // oneOf
   RunObject1,
   RunObject2,
@@ -386,4 +286,25 @@ class RunObject1 implements Run {
 class RunObject2 implements Run {
   String get status => 'queued';
   String? conclusion;
+}
+
+sealed class PatternUpdate { // anyOf, or null
+  PatternUpdateObject1,
+  PatternUpdateList(List<Object?>),
+  PatternUpdateString(String),
+  PatternUpdateNum(num),
+  PatternUpdateBool(bool),
+  PatternUpdateObject2,
+}
+
+class PatternUpdateObject1 implements PatternUpdate {
+  required String pattern;
+  String? delimiter;
+  required int version;
+}
+
+class PatternUpdateObject2 implements PatternUpdate {
+  String? pattern;
+  required String delimiter;
+  required int version;
 }

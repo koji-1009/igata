@@ -5,7 +5,6 @@ library;
 
 import '../../loader/document.dart';
 import '../value_sets.dart';
-import 'object_facet.dart';
 
 /// The items of an array from [from] on, each one of [values]: those
 /// `maxContains: 0` leaves, where what its `contains` admits is said.
@@ -31,16 +30,6 @@ final class const ItemsAnyOf(
   /// What each item matches one of.
   final List<List<Node>> alternatives,
 );
-
-/// What the `contains` of a schema and its parts ask of an array.
-sealed class const Asked();
-
-/// A [contains], which an array meets.
-final class const AskedContains(final Node contains) extends Asked;
-
-/// What members of an `anyOf` ask: an array meets all that one of [members]
-/// at least does.
-final class const AskedAnyOf(final List<List<Asked>> members) extends Asked;
 
 /// What a schema says of arrays.
 final class ArrayFacet({
@@ -79,10 +68,10 @@ final class ArrayFacet({
   /// those left.
   final List<Node> unsaid = const [],
 
-  /// What the `contains` ask that an array it admits meets, each of them,
-  /// whether a Dart type says them or not: they are asked of the arrays a
-  /// schema lists (`Contains.rejects`).
-  final List<Asked> asked = const [],
+  /// The `contains` an array it admits meets, one of each list at least (of
+  /// several `anyOf` members alike), whether a Dart type says them or not:
+  /// they are asked of the arrays a schema lists (`Contains.rejects`).
+  final List<List<Node>> asked = const [],
 
   /// Of the schema whose [unevaluated] it has: the `contains` and
   /// `maxContains` of its parts that no array its Dart type admits and it
@@ -109,123 +98,82 @@ final class ArrayFacet({
   /// Whether no array has as many items matching its `contains` as it asks
   /// (`minContains` past `maxContains`).
   final bool matchless = false,
-
-  /// The schemas that apply to some of the arrays and that no type here says,
-  /// as [ObjectFacet.conditional], with the keys they declare inside items:
-  /// their classes have them as fields of any value.
-  final List<ConditionalKeys> conditional = const [],
 }) {
-  /// Whether it says nothing of arrays but its [conditional].
-  bool get isEmpty =>
-      items.isEmpty &&
-      prefix.isEmpty &&
-      !closed &&
-      !evaluatesRest &&
-      unevaluated == null &&
-      asked.isEmpty &&
-      anyOf.isEmpty &&
-      minItems == null &&
-      maxItems == null &&
-      within.isEmpty &&
-      !matchless;
-
   /// Whether it evaluates every item, so that an `unevaluatedItems` met
   /// with it types none: `items` types those past [prefix], or there are
   /// none.
   bool get evaluatesAll => items.isNotEmpty || closed || evaluatesRest;
 
   /// This facet with the [holders], [branchHolders], [unsaid] and [said] of
-  /// [other] too, another member of an `anyOf`: an array meets what is
-  /// [asked] by one of the two.
-  ArrayFacet withHoldersOf(ArrayFacet other) => ArrayFacet(
-    items: items,
-    prefix: prefix,
-    closed: closed,
-    evaluatesRest: evaluatesRest,
-    unevaluated: unevaluated,
-    holders: joinNodes(holders, other.holders),
-    branchHolders: joinNodes(branchHolders, other.branchHolders),
-    unsaid: joinNodes(unsaid, other.unsaid),
-    asked: _askedByOne(asked, other.asked),
-    said: other.said.isEmpty ? said : {...said, ...other.said},
-    anyOf: anyOf,
-    minItems: minItems,
-    maxItems: maxItems,
-    contains: contains,
-    within: within,
-    matchless: matchless,
-    conditional: joinConditional(conditional, other.conditional),
-  );
-
-  /// What an array that meets all of [a] or all of [b], what two members of
-  /// an `anyOf` ask, meets: what both ask, as the schema around them does,
-  /// and the rest of one of the two. Members joined one by one are kept side
-  /// by side in one [AskedAnyOf]: every choice of one `contains` from each
-  /// would double with each member.
-  static List<Asked> _askedByOne(List<Asked> a, List<Asked> b) {
-    final both = a.where(b.contains).toList();
-    final first = [
-      for (final x in a)
-        if (!both.contains(x)) x,
-    ];
-    final second = [
-      for (final x in b)
-        if (!both.contains(x)) x,
-    ];
-    if (first.isEmpty || second.isEmpty) return both;
-    return [
-      ...both,
-      AskedAnyOf([
-        if (first case [AskedAnyOf(:final members)]) ...members else first,
-        second,
-      ]),
-    ];
-  }
+  /// [other] too, which it is met with but adds nothing to; where
+  /// [alternative], [other] is another member of an `anyOf`, and an array
+  /// meets what is [asked] by one of the two.
+  ArrayFacet withHoldersOf(ArrayFacet other, {bool alternative = false}) =>
+      ArrayFacet(
+        items: items,
+        prefix: prefix,
+        closed: closed,
+        evaluatesRest: evaluatesRest,
+        unevaluated: unevaluated,
+        holders: joinNodes(holders, other.holders),
+        branchHolders: joinNodes(branchHolders, other.branchHolders),
+        unsaid: joinNodes(unsaid, other.unsaid),
+        asked: alternative
+            ? [
+                // What the schema around the members asks is asked by both.
+                ...asked.where(other.asked.contains),
+                for (final a in asked)
+                  if (!other.asked.contains(a))
+                    for (final b in other.asked)
+                      if (!asked.contains(b)) [...a, ...b],
+              ]
+            : [...asked, ...other.asked],
+        said: other.said.isEmpty ? said : {...said, ...other.said},
+        anyOf: anyOf,
+        minItems: minItems,
+        maxItems: maxItems,
+        contains: contains,
+        within: within,
+        matchless: matchless,
+      );
 
   /// This facet with [others] among its [branchHolders].
-  ArrayFacet withBranchHolders(List<Node> others) =>
-      _with(joinNodes(branchHolders, others), conditional);
-
-  /// This facet with [schemas] as its [conditional].
-  ArrayFacet withConditional(List<ConditionalKeys> schemas) =>
-      _with(branchHolders, schemas);
-
-  /// This facet with [most] items at most.
-  ArrayFacet withMaxItems(int? most) =>
-      _with(branchHolders, conditional, maxItems: most);
-
-  ArrayFacet _with(
-    List<Node> branchHolders,
-    List<ConditionalKeys> conditional, {
-    int? maxItems,
-  }) => ArrayFacet(
+  ArrayFacet withBranchHolders(List<Node> others) => ArrayFacet(
     items: items,
     prefix: prefix,
     closed: closed,
     evaluatesRest: evaluatesRest,
     unevaluated: unevaluated,
     holders: holders,
-    branchHolders: branchHolders,
+    branchHolders: joinNodes(branchHolders, others),
     unsaid: unsaid,
     asked: asked,
     said: said,
     anyOf: anyOf,
     minItems: minItems,
-    maxItems: maxItems ?? this.maxItems,
+    maxItems: maxItems,
     contains: contains,
     within: within,
     matchless: matchless,
-    conditional: conditional,
   );
+
+  /// Whether it has something for the `unevaluatedItems` of a schema it is
+  /// a part of, or for the lowering to warn of or not: [holders],
+  /// [branchHolders], [unsaid] or [said].
+  bool get holds =>
+      holders.isNotEmpty ||
+      branchHolders.isNotEmpty ||
+      unsaid.isNotEmpty ||
+      said.isNotEmpty;
 
   /// [a] and the nodes of [b] it does not have, by key.
   static List<Node> joinNodes(List<Node> a, List<Node> b) {
     if (b.isEmpty) return a;
     if (a.isEmpty) return b;
-    final keys = {for (final n in a) n.scopedKey};
+    final keys = {for (final n in a) n.key};
     final added = [
       for (final n in b)
-        if (keys.add(n.scopedKey)) n,
+        if (keys.add(n.key)) n,
     ];
     return added.isEmpty ? a : [...a, ...added];
   }
@@ -249,7 +197,6 @@ final class ArrayFacet({
     minItems: minItems,
     maxItems: maxItems,
     contains: contains,
-    conditional: conditional,
   );
 
   /// What its lengths, among those from [min] to [max] too, say of its Dart

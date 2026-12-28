@@ -26,85 +26,48 @@ final class Variants(
   /// every value of: oneOf admits a value only one member admits, so each is
   /// in neither (of `oneOf: [{required: [a]}, {required: [b]}]`, no string).
   /// A member admits every value of a kind where none of its keywords asks
-  /// anything of it (`Listing.admitsEveryOf`). The values of one `$ref`
-  /// beside which two members ask keys are in neither of those two, for the
-  /// kinds both pass (`passedByBoth`). The parts of an
+  /// anything of it (`Listing.admitsEveryOf`). The parts of an
   /// `if` / `then` / `else` are no such members: `if` tells which one a value
   /// is of, though `then` and `else` by themselves may both admit it. A
   /// `oneOf` met with other unions (an `anyOf`, an `if`) leaves them out all
-  /// the same. A variant that is of none of its members keeps them: it is of
-  /// values the `oneOf` is not asked of, as a string is not of what a key
-  /// asks (`dependentSchemas`).
+  /// the same.
   List<Variant> wholeKindsOut(List<Variant> variants) {
     // The members of each oneOf, by their keys.
     final oneOfs = <String, Map<String, Node>>{};
-    // What those that ask only keys ask, by the same.
-    final asking = <String, MemberKeys>{};
-    // The variants, each with the oneOfs it is of a member of.
-    final of = <(Variant, List<String>)>[];
     for (final v in variants) {
-      final lists = <String>[];
-      for (final (m, asked) in v.members) {
+      for (final (m, _) in v.members) {
         final list = memberPlace(m)?.list;
         if (list != null && list.endsWith('/oneOf')) {
           (oneOfs[list] ??= {})[m.key] = m;
-          if (asked != null) asking[m.key] = asked;
-          lists.add(list);
         }
       }
-      of.add((v, lists));
     }
-    // The kinds two members of each admit every value of.
-    final shared = {
-      for (final MapEntry(key: list, value: members) in oneOfs.entries)
-        list: _wholeInTwo(members.values),
-    };
-    // The kinds of which another member of the same oneOf admits what the
-    // one at [member] does.
-    int passed(Node member) {
-      final own = asking[member.key];
-      if (own == null) return 0;
-      final others = oneOfs[memberPlace(member)!.list]!.keys;
-      return [
-        for (final other in others)
-          if (other != member.key) ?asking[other],
-      ].fold(0, (kinds, other) => kinds | analyzer.passedByBoth(own, other));
-    }
-
-    final left = <Variant>[];
-    for (final (v, lists) in of) {
-      final kinds = v.info.effectiveKinds;
-      var out = lists.fold(0, (kinds, list) => kinds | shared[list]!);
-      for (final (m, _) in v.members) {
-        out |= passed(m);
-      }
-      // No Dart type says the numbers without the integers.
-      if (kinds & ~out & Kind.number == Kind.fraction) out &= ~Kind.integer;
-      if (kinds & out == 0) {
-        left.add(v);
-      } else if (kinds & ~out != 0) {
-        // A member not split by kind (a reference, a union) loses them:
-        // whole kinds, which a Dart type says.
-        left.add(
-          v.admitting(
-            analyzer.restrict(v.info, ValueSet(kinds: Kind.all & ~out))!,
-          ),
-        );
+    var out = 0;
+    for (final kind in const [
+      Kind.object,
+      Kind.array,
+      Kind.string,
+      Kind.number,
+      Kind.boolean,
+    ]) {
+      bool whole(Node m) => analyzer.refuter.listing.admitsEveryOf(m, kind);
+      if (oneOfs.values.any((o) => o.values.where(whole).length > 1)) {
+        out |= kind;
       }
     }
-    return left;
-  }
-
-  /// The kinds two of [members] admit every value of.
-  int _wholeInTwo(Iterable<Node> members) {
-    var one = 0;
-    var two = 0;
-    for (final m in members) {
-      final kinds = analyzer.refuter.listing.wholeKinds(m);
-      two |= one & kinds;
-      one |= kinds;
-    }
-    return two;
+    if (out == 0) return variants;
+    return [
+      for (final v in variants)
+        if (v.info.effectiveKinds & ~out != 0)
+          if (v.info.effectiveKinds & out == 0)
+            v
+          // A member not split by kind (a reference, a union) loses them:
+          // whole kinds, which a Dart type says.
+          else
+            v.admitting(
+              analyzer.restrict(v.info, ValueSet(kinds: Kind.all & ~out))!,
+            ),
+    ];
   }
 
   /// oneOf admits a value only one member admits. A member that asks
@@ -149,9 +112,7 @@ final class Variants(
   /// [info] without the objects that have, for one of [others], every key of
   /// it that [view] has: of a union, each of its variants, as which key is
   /// left out of [view] is said by what each is of besides (3.1 and 3.2 leave
-  /// out none that is required). What is no object passes the keys, so that
-  /// it is of both members where both admit it, which [wholeKindsOut] and
-  /// `withoutShared` say.
+  /// out none that is required).
   Info _apart(Info info, List<Set<String>> others, View view) {
     if (info.union case final union?) {
       final apart = [
@@ -171,18 +132,20 @@ final class Variants(
         passes: union.passes,
       );
     }
-    if (info.effectiveKinds & Kind.object == 0) return info;
     final names = <String>{};
     for (final other in others) {
       final asked = [
         for (final k in other)
-          if (!analyzer.requires(info, k) &&
-              (analyzer.document.version.isJsonSchema ||
-                  !keys.leftOut(info, k, view)))
+          if (analyzer.document.version.isJsonSchema ||
+              !keys.leftOut(info, k, view))
             k,
       ];
       if (asked.isEmpty) return never(info);
       if (asked.length == 1) names.add(asked.single);
+    }
+    // What is no object passes the keys of both members.
+    if (others.isNotEmpty && info.effectiveKinds & Kind.object == 0) {
+      return never(info);
     }
     if (names.isEmpty) return info;
     // `type: object` alone says nothing of keys but what is not there.
@@ -200,12 +163,6 @@ final class Variants(
   /// in [view]: its kinds, the values it lists, and of an object the keys
   /// it requires, fixes, allows and lacks.
   DecodeShape shape(Info info, View view) {
-    if (info.union case final union?) {
-      return commonShape([
-        for (final v in union.variants)
-          if (v.info.effectiveKinds & ~Kind.nul != 0) shape(v.info, view),
-      ]);
-    }
     final kinds = info.effectiveKinds & ~Kind.nul;
     final object = info.object;
     final literals = info.literals;
@@ -244,13 +201,12 @@ final class Variants(
   /// 3.1 and 3.2 read unless `mapping` has that value, 3.0 where no key of
   /// `mapping` names it.
   List<String> discriminatorValues(Discriminator? d, Variant v) {
-    final member = d?.memberOf(v);
-    if (d == null || member == null) return const [];
+    if (d == null) return const [];
     final document = analyzer.document;
-    final target = _aliasOf(member, v);
+    final target = v.info.alias ?? _aliasOf(v.member);
     final values = [
       for (final entry in d.mapping.entries)
-        if (_named(entry.value, member, v)) entry.key,
+        if (namesMember(entry.value, v)) entry.key,
     ];
     if (target == null) return values;
     // `#/components/schemas/Cat` in the document is `Cat`.
@@ -269,30 +225,18 @@ final class Variants(
     return values;
   }
 
-  /// Whether the `defaultMapping` of [d] names [v].
-  bool isDefault(Discriminator? d, Variant v) {
-    final schema = d?.defaultMapping;
-    final member = d?.memberOf(v);
-    return schema != null && member != null && _named(schema, member, v);
-  }
+  /// Whether [schema], which a discriminator names, is the member of [v] or
+  /// the schema it refers to.
+  bool namesMember(Node? schema, Variant v) =>
+      schema != null &&
+      (schema.key == v.member.key ||
+          schema.key == (v.info.alias ?? _aliasOf(v.member))?.key);
 
-  /// Whether [schema], which a discriminator names, is [member], that of
-  /// [v], or the schema it refers to.
-  bool _named(Node schema, Node member, Variant v) =>
-      schema.key == member.key || schema.key == _aliasOf(member, v)?.key;
-
-  /// The schema [member], that of [v], refers to, with or without keywords
-  /// beside its `$ref`: not that of a class [v] has the type of by what the
-  /// member is met with. A `$ref` with keywords beside it names none where
-  /// [v] has no objects, the values a discriminator names.
-  Node? _aliasOf(Node member, Variant v) {
-    final alias = analyzer.analyze(member).alias;
+  /// The schema [member] refers to, where it is a `$ref` with keywords
+  /// beside it (no alias then).
+  Node? _aliasOf(Node member) {
     final ref = member.map?[r'$ref'];
-    if (alias != null ||
-        ref is! String ||
-        v.info.effectiveKinds & Kind.object == 0) {
-      return alias;
-    }
+    if (ref is! String) return null;
     return analyzer.document.resolve(member, ref);
   }
 
@@ -304,15 +248,11 @@ final class Variants(
       for (var j = 0; j < i; j++) {
         final a = variants[j];
         final b = variants[i];
-        // The discriminator tells them apart: each has values of its own,
-        // or one has and the other takes the values it does not list.
+        // The discriminator tells them apart: each has values of it, or
+        // one has and the other takes the values it does not list.
         bool named(VariantDecl v) =>
             v.discriminatorValues.isNotEmpty || v.discriminatorDefault;
-        if (named(a) &&
-            named(b) &&
-            !a.discriminatorValues.any(b.discriminatorValues.contains)) {
-          continue;
-        }
+        if (named(a) && named(b)) continue;
         if (a.shape.within(b.shape) &&
             b.shape.within(a.shape) &&
             a.shape.kinds & Kind.object != 0 &&
@@ -333,22 +273,6 @@ final class Variants(
 /// kind, so they admit none in common. `null` is a member of its own.
 List<Variant> ofEachKind(Variant v) {
   final info = v.info;
-  if (info.union case final union?) {
-    final parts = _splitByKind(v, union);
-    if (parts.length > 1) {
-      return [
-        for (final p in parts)
-          ...ofEachKind(
-            Variant(
-              v.member,
-              p.copyWith(doc: p.doc.orElse(info.doc)),
-              keys: p.effectiveKinds & Kind.object != 0 ? v.keys : null,
-              metWith: v.metWith,
-            ),
-          ),
-      ];
-    }
-  }
   if (info.union != null || info.alias != null || info.literals != null) {
     return [v];
   }
@@ -386,43 +310,6 @@ List<Variant> ofEachKind(Variant v) {
             (m, parts[i] == Kind.object ? keys : null),
         ],
       ),
-  ];
-}
-
-/// The parts of [union], what the member [v] of a union admits, by its own
-/// kinds: its objects, which `dependentRequired` or `dependentSchemas` in it
-/// reads apart, or the one boolean left of it, and its values of the others.
-/// What a oneOf or anyOf in it lists, or an if in it reads, is one part, a
-/// union, before the others.
-List<Info> _splitByKind(Variant v, UnionFacet union) {
-  if (v.info.alias != null) return const [];
-  final own = {v.member.key, v.info.node.key};
-  bool listed(Node member) =>
-      !own.contains(member.key) &&
-      (memberPlace(member) != null ||
-          const ['/if', '/then', '/else'].any(member.key.endsWith));
-  Info joined(List<Variant> parts) => partsLeft(
-    v.info.node,
-    v.info,
-    parts,
-    union.exactlyOne,
-    union.discriminator,
-    passes: union.passes,
-  );
-  final together = [
-    for (final p in union.variants)
-      if (listed(p.member)) p,
-  ];
-  final byKind = <int, List<Variant>>{};
-  for (final p in union.variants) {
-    if (listed(p.member)) continue;
-    for (final one in ofEachKind(p)) {
-      byKind.putIfAbsent(one.info.effectiveKinds, () => []).add(one);
-    }
-  }
-  return [
-    if (together.isNotEmpty) joined(together),
-    for (final alike in byKind.values) joined(alike),
   ];
 }
 
@@ -500,29 +387,21 @@ bool holdsItselfTwice(UnionDecl union) {
 /// [variants] with each before those it is within, else in document
 /// order.
 List<VariantDecl> bySpecificity(List<VariantDecl> variants) {
-  // Those each is strictly within, and how many not taken yet are so in each.
-  final around = [
-    for (final v in variants)
-      [
-        for (final (i, w) in variants.indexed)
-          if (v.shape.within(w.shape) && !w.shape.within(v.shape)) i,
-      ],
-  ];
-  final inside = List.filled(variants.length, 0);
-  for (final i in around.expand((outer) => outer)) {
-    inside[i]++;
+  final out = <VariantDecl>[];
+  final left = [...variants];
+  while (left.isNotEmpty) {
+    // The first one no other remaining one is strictly within: there is
+    // one, as being within is reflexive and transitive.
+    final next = left.firstWhere(
+      (v) => !left.any(
+        (w) =>
+            !identical(w, v) &&
+            w.shape.within(v.shape) &&
+            !v.shape.within(w.shape),
+      ),
+    );
+    out.add(next);
+    left.remove(next);
   }
-  return [
-    for (var n = 0; n < variants.length; n++)
-      () {
-        // The first one no other remaining one is strictly within: there is
-        // one, as being within is reflexive and transitive.
-        final next = inside.indexOf(0);
-        inside[next] = -1;
-        for (final i in around[next]) {
-          inside[i]--;
-        }
-        return variants[next];
-      }(),
-  ];
+  return out;
 }

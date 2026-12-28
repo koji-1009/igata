@@ -1,7 +1,7 @@
 /// A tree whose children are in another resource, reached through $ref.
 class Tree {
   IgataOmittable<Object?> data;
-  Children? children;
+  List<Tree>? children;
 }
 
 /// The items reach the node anchor of the outermost resource they are reached through: from the document, the tree's.
@@ -43,7 +43,7 @@ class StrictLinked {
 /// A property named default is a schema: the $dynamicRef its $ref reaches is found.
 class DefaultTree {
   IgataOmittable<Object?> data;
-  DefaultChildren? default$; // 'default'
+  List<DefaultTree>? default$; // 'default'
 }
 
 /// Children reached through a property named default.

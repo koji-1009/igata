@@ -21,13 +21,13 @@ sealed class DependentDiamondObject2 implements DependentDiamond { // oneOf
 class DependentDiamondObject2Object1 implements DependentDiamondObject2 {
   String? a;
   required String x;
-  absent 'y';
+  String? y;
 }
 
 class DependentDiamondObject2Object2 implements DependentDiamondObject2 {
   String? a;
+  String? x;
   required String y;
-  absent 'x';
 }
 
 sealed class DependentNested { // anyOf
@@ -72,6 +72,3 @@ class MemberAnything {
   String? a;
   closed;
 }
-
-/// A key then, else or a dependent schema requires and none declares is not evaluated: no object has it.
-typedef Undeclared = Never;

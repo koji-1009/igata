@@ -4,18 +4,6 @@ sealed class Json { // anyOf
   JsonList(List<Json>),
 }
 
-/// So does one after other items.
-sealed class FilterGroup { // anyOf
-  FilterGroupString(String),
-  FilterGroupList(List<FilterGroup>),
-}
-
-/// And one whose items are lists of it.
-sealed class Matrix { // anyOf
-  MatrixString(String),
-  MatrixListList(List<List<Matrix>>),
-}
-
 /// So does a class among its members.
 sealed class Expr { // oneOf
   ExprInt(int),
@@ -52,15 +40,15 @@ typedef Outer = List<Inner>;
 /// Not without one: there it is a class that holds its value.
 class Nested(List<Nested>);
 
-/// It is a variant of the union inside it that has it as a member.
-sealed class RichText implements LinkOrRichText { // oneOf, or null
+/// A union inside it that has it as a member holds it.
+sealed class RichText { // oneOf, or null
   RichTextString(String),
   RichTextLinkOrRichTextList(List<LinkOrRichText?>),
 }
 
 sealed class LinkOrRichText { // oneOf
   Link,
-  RichText,
+  LinkOrRichTextRichText(RichText),
 }
 
 class Link implements LinkOrRichText {
@@ -75,14 +63,3 @@ sealed class LinesItem { // anyOf
 
 /// A union inside it that has this typedef as a member holds what is not null of it.
 typedef Lines = List<LinesItem?>?;
-
-/// Reaches the union that has it as a member before it is whole.
-sealed class Many implements Value { // oneOf
-  ManyValueList(List<Value>),
-  ManyInt(int),
-}
-
-sealed class Value { // oneOf
-  ValueString(String),
-  Many,
-}

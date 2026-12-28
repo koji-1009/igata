@@ -47,7 +47,7 @@
         "else": { "required": ["y"] }
       },
       "Values": {
-        "description": "An if of the values of several keys, by bounds, patterns, types and arrays, is ignored, with a warning: Dart has no type for the objects it does not admit.",
+        "description": "So where if names values by bounds, patterns, types, arrays and objects.",
         "type": "object",
         "properties": {
           "code": { "enum": [200, 404] },

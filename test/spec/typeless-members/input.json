@@ -87,7 +87,7 @@
         "allOf": [{ "required": ["k"], "maxLength": 0, "not": { "const": "" } }]
       },
       "NotUnread": {
-        "description": "A not that no Dart type says of the objects is ignored for them, with a warning; it rejects null, which passes minProperties.",
+        "description": "A not of other keywords is ignored, with a warning, for the other kinds too.",
         "type": ["object", "null"],
         "allOf": [{ "required": ["a"], "not": { "minProperties": 3 } }]
       },

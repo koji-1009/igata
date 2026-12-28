@@ -41,6 +41,16 @@ class WithoutAObject1 implements WithoutA {
   absent 'a';
 }
 
+/// not properties leaves the objects with a property of a value the schema declares and it rejects.
+class OtherKind {
+  OtherKindKind? kind;
+}
+
+enum OtherKindKind {
+  b('b'),
+  c('c'),
+}
+
 /// not allOf leaves the objects without a or without b, which Dart has no type for: not is ignored, with a warning.
 class NotBoth {
   String? a;
@@ -85,69 +95,4 @@ class NotRefMember {
   Map<String, Object?> additionalProperties;
   absent 'a';
   absent 'b';
-}
-
-class Named {
-  bool get kind => true;
-}
-
-/// A.
-typedef NamedA = Named;
-
-/// B.
-typedef NamedB = Named;
-
-class Identified {
-  required Object? id;
-}
-
-/// A.
-typedef IdentifiedA = Identified;
-
-/// B.
-typedef IdentifiedB = Identified;
-
-/// allOf members that reach one schema leave what it does.
-class NotIdentified {
-  String? name;
-  absent 'id';
-}
-
-/// So by the values of a key.
-class NotNamed {
-  NotNamedKind? kind;
-}
-
-enum NotNamedKind {
-  false$(false),
-}
-
-class Placed {
-  required PlacedAt at;
-}
-
-class PlacedAt {
-  required Object? id;
-}
-
-/// A.
-typedef PlacedA = Placed;
-
-/// B.
-typedef PlacedB = Placed;
-
-/// Objects without id among them.
-class NotPlaced {
-  NotPlacedAt? at;
-}
-
-class NotPlacedAt {
-  String? name;
-  absent 'id';
-}
-
-/// One that leaves more leaves what the other does.
-class NotEither {
-  String? name;
-  absent 'id';
 }

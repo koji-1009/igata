@@ -68,11 +68,11 @@ class ByTypeObject2 implements ByType {
 }
 
 sealed class ByTypeObject2N { // oneOf
-  ByTypeObject2NInt,
+  ByTypeObject2NNum,
   ByTypeObject2NString(String),
 }
 
-enum ByTypeObject2NInt implements ByTypeObject2N {
+enum ByTypeObject2NNum implements ByTypeObject2N {
   $1(1),
 }
 
@@ -92,10 +92,18 @@ enum WordOrOne {
   $1(1),
 }
 
+/// if without then and else asks nothing.
+typedef Nothing = Map<String, Object?>;
+
 /// An if on a property of any string is ignored, with a warning.
 class Open {
   String? kind;
   IgataOmittable<Object?> x;
+}
+
+/// then without if asks nothing, with no warning.
+class ThenAlone {
+  String? x;
 }
 
 /// A $ref in an if / then that is ignored is resolved, wherever it points.

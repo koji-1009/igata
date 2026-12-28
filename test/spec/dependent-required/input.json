@@ -3,110 +3,20 @@
   "paths": {},
   "components": {
     "schemas": {
-      "Pair": {
-        "description": "Without a, or with b.",
-        "type": "object",
-        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-        "dependentRequired": { "a": ["b"] }
-      },
-      "Two": {
-        "description": "Each key's classes meet the next's; a class another admits every object of is left out: a class without a and c, and one with b.",
-        "type": "object",
-        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } },
-        "dependentRequired": { "a": ["b"], "c": ["b"] }
-      },
-      "Chained": {
-        "description": "A class that requires a key it leaves out is none.",
-        "type": "object",
-        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } },
-        "dependentRequired": { "a": ["b"], "b": ["c"] }
-      },
-      "Required": {
-        "description": "A required key requires its keys.",
-        "type": "object",
-        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-        "required": ["a"],
-        "dependentRequired": { "a": ["b"] }
-      },
-      "Met": {
-        "description": "A key whose keys every object has asks nothing.",
-        "type": "object",
-        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-        "required": ["b"],
-        "dependentRequired": { "a": ["b"] }
-      },
-      "Nothing": { "description": "Nor does a list without keys, or what is no list.", "type": "object", "dependentRequired": { "a": [], "b": "c" } },
-      "ClosedChain": {
+      "Chain": {
         "description": "A key that requires a key no object has is not there, nor is a key that requires it.",
         "type": "object",
         "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "e": { "type": "string" } },
         "dependentRequired": { "b": ["a"], "a": ["c"] },
         "additionalProperties": false
       },
-      "ClosedRequired": {
+      "RequiredTrigger": {
         "description": "Where that key is required, there is no object.",
         "type": "object",
         "properties": { "a": { "type": "string" } },
         "required": ["a"],
         "dependentRequired": { "a": ["c"] },
         "additionalProperties": false
-      },
-      "Undeclared": {
-        "description": "A key it requires that no property declares is any value.",
-        "type": "object",
-        "properties": { "a": { "type": "string" } },
-        "dependentRequired": { "a": ["b"] }
-      },
-      "OrNull": {
-        "description": "null passes dependentRequired, which asks only of objects.",
-        "type": ["object", "null"],
-        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-        "dependentRequired": { "a": ["b"] }
-      },
-      "OrString": {
-        "description": "Strings, which type names too, pass it: a class without a, one with b, or a String.",
-        "type": ["object", "string"],
-        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-        "dependentRequired": { "a": ["b"] }
-      },
-      "Typeless": {
-        "description": "Without type, every value of another kind passes it.",
-        "dependentRequired": { "a": ["b"] }
-      },
-      "InMember": {
-        "description": "A member's, of every kind, is of the kinds the schema says.",
-        "type": ["object", "null"],
-        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-        "allOf": [{ "dependentRequired": { "a": ["b"] } }]
-      },
-      "OfMember": {
-        "description": "A member's objects and strings are a variant each, as those of any member of several kinds.",
-        "oneOf": [
-          {
-            "type": ["object", "string"],
-            "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-            "dependentRequired": { "a": ["b"] }
-          },
-          { "type": "integer" }
-        ]
-      },
-      "OfAllOf": {
-        "description": "So they are where a schema of the member's allOf says it.",
-        "oneOf": [
-          {
-            "type": ["object", "string"],
-            "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-            "allOf": [{ "dependentRequired": { "a": ["b"] } }]
-          },
-          { "type": "integer" }
-        ]
-      },
-      "OfRef": {
-        "description": "And where the member and the schema it refers to ask of two keys.",
-        "oneOf": [
-          { "$ref": "#/components/schemas/OrString", "dependentRequired": { "c": ["d"] } },
-          { "type": "integer" }
-        ]
       }
     }
   }

@@ -84,7 +84,7 @@
         "then": false
       },
       "ContainsUnread": {
-        "description": "Nor in contains, of the array: b is no array, so that if admits it and then rejects it.",
+        "description": "Nor in contains, though if asks only of arrays, which no listed value is but the first.",
         "enum": [["a"], "b"],
         "if": { "contains": { "pattern": "(?<" } },
         "then": false
@@ -94,6 +94,16 @@
         "enum": ["a", "b"],
         "if": { "anyOf": [{ "pattern": "(?<" }], "if": { "pattern": "(?<" }, "then": { "minLength": 5 } },
         "then": false
+      },
+      "NestedNot": {
+        "description": "not lists values its own not leaves out of its enum.",
+        "enum": ["a", "b"],
+        "not": { "enum": ["a", "b"], "not": { "const": "a" } }
+      },
+      "NestedNotUnread": {
+        "description": "A pattern Dart cannot read in that not decides nothing.",
+        "enum": ["a", "b"],
+        "not": { "enum": ["a"], "not": { "pattern": "(?<" } }
       }
     }
   }

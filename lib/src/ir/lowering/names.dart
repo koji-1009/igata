@@ -4,6 +4,7 @@
 library;
 
 import '../../loader/document.dart';
+import '../../loader/pointer.dart';
 import '../name_allocator.dart';
 import '../nominal_ir.dart';
 import '../semantics_ir.dart';
@@ -87,31 +88,45 @@ String sharedName(Iterable<DartType> members) =>
 String wrapperName(String union, DartType type, int index) {
   final word = typeWord(type);
   if (word == null) return '${union}Variant${index + 1}';
-  final named = switch (type) {
-    RefType(decl: AliasDecl(inlined: true)) => false,
-    _ => type is RefType,
-  };
-  return !named && namedAfter(word, union) ? word : '$union$word';
+  return type is! RefType && namedAfter(word, union) ? word : '$union$word';
 }
 
-/// The word naming the schema that [file] is: the file's name without its
-/// extension (`Order.yaml` is `Order`).
-String fileWord(SourceFile file) {
-  final segments = file.url.pathSegments;
-  return (segments.isEmpty ? '' : segments.last).replaceFirst(
-    RegExp(r'\.(json|ya?ml)$', caseSensitive: false),
-    '',
-  );
+/// The word naming [target], a schema in another file that no component
+/// names: the file's name without its extension (`Order.yaml` is
+/// `Order`), or the last token of the pointer into it (`common.json#/Error`
+/// is `Error`).
+String hoistedWord(Node target) {
+  final pointer = target.pointer;
+  if (pointer == '#') {
+    final segments = target.file.url.pathSegments;
+    return (segments.isEmpty ? '' : segments.last).replaceFirst(
+      RegExp(r'\.(json|ya?ml)$', caseSensitive: false),
+      '',
+    );
+  }
+  return unescapeToken(pointer.substring(pointer.lastIndexOf('/') + 1));
 }
 
 /// The word naming the variant of the member [v], the [index]th: its
-/// title, or the kinds it says: where it lists values, those of the values
-/// (those oneOf leaves it).
+/// title, or the kinds it says, of which, where it lists values, those
+/// some value it lists is of (those oneOf leaves it): the kinds its
+/// `type` says, where one says them, else those of its values.
 String variantHint(Variant v, int index) {
-  final kinds =
-      (v.info.literals?.fold<int>(0, (k, x) => k | Kind.of(x)) ??
-          v.info.effectiveKinds) &
-      ~Kind.nul;
+  final literals = v.info.literals;
+  var kinds = v.info.effectiveKinds & ~Kind.nul;
+  if (literals != null) {
+    if (v.info.typed != Kind.all) kinds = v.info.typed & ~Kind.nul;
+    final listed = literals.fold(0, (k, x) => k | Kind.of(x));
+    for (final kind in const [
+      Kind.object,
+      Kind.array,
+      Kind.string,
+      Kind.number,
+      Kind.boolean,
+    ]) {
+      if (listed & kind == 0) kinds &= ~kind;
+    }
+  }
   final title = v.info.doc.title;
   if (title != null && words(title).isNotEmpty) return pascalCase(title);
   return switch (kinds) {
@@ -119,7 +134,7 @@ String variantHint(Variant v, int index) {
     Kind.array => 'List${index + 1}',
     Kind.string => 'String',
     Kind.integer => 'Int',
-    Kind.number || Kind.fraction => 'Num',
+    Kind.number => 'Num',
     Kind.boolean => 'Bool',
     _ => 'Variant${index + 1}',
   };
@@ -153,8 +168,6 @@ String? typeWord(DartType type) => switch (type) {
     Prim.float => 'Double',
     Prim.boolean => 'Bool',
   },
-  RefType(decl: AliasDecl(inlined: true, :final target, :final name)) =>
-    typeWord(target) ?? name,
   RefType(:final decl) => decl.name,
   // A list or map of any value is the list or map.
   ListType(item: AnyType()) => 'List',

@@ -3,6 +3,30 @@
   "paths": {},
   "components": {
     "schemas": {
+      "Circle": { "type": "object", "required": ["kind", "radius"], "properties": { "kind": { "const": "circle" }, "radius": { "type": "number" } } },
+      "Square": { "type": "object", "required": ["kind", "side"], "properties": { "kind": { "const": "square" }, "side": { "type": "number" } } },
+      "Triangle": { "type": "object", "required": ["kind", "base"], "properties": { "kind": { "const": "triangle" }, "base": { "type": "number" } } },
+      "Shape": {
+        "oneOf": [{ "$ref": "#/components/schemas/Circle" }, { "$ref": "#/components/schemas/Square" }, { "$ref": "#/components/schemas/Triangle" }]
+      },
+      "Round": {
+        "description": "A member is left out where a key it requires has no value.",
+        "$ref": "#/components/schemas/Shape",
+        "properties": { "kind": { "const": "circle" } }
+      },
+      "Flat": { "$ref": "#/components/schemas/Shape", "properties": { "kind": { "enum": ["square", "triangle"] } } },
+      "Line": { "$ref": "#/components/schemas/Shape", "properties": { "kind": { "const": "line" } } },
+      "Envelope": {
+        "oneOf": [
+          { "type": "object", "required": ["data"], "properties": { "data": { "$ref": "#/components/schemas/Circle" } } },
+          { "type": "object", "required": ["data"], "properties": { "data": { "$ref": "#/components/schemas/Square" } } }
+        ]
+      },
+      "RoundEnvelope": {
+        "description": "So where the key is further inside.",
+        "$ref": "#/components/schemas/Envelope",
+        "properties": { "data": { "properties": { "kind": { "const": "circle" } } } }
+      },
       "Payment": {
         "oneOf": [
           { "type": "object", "required": ["card"], "properties": { "card": { "type": "string" } } },
@@ -18,15 +42,6 @@
       "Booking": {
         "description": "One oneOf reached twice is met member by member.",
         "allOf": [{ "$ref": "#/components/schemas/Dated" }, { "$ref": "#/components/schemas/Noted" }]
-      },
-      "Card": { "type": "object", "properties": { "number": { "type": "string" }, "note": { "type": "string" } } },
-      "Bank": { "type": "object", "properties": { "iban": { "type": "string" }, "note": { "type": "string" } } },
-      "Means": { "anyOf": [{ "$ref": "#/components/schemas/Card" }, { "$ref": "#/components/schemas/Bank" }] },
-      "Filled": { "$ref": "#/components/schemas/Means", "minProperties": 1 },
-      "NotedMeans": {
-        "description": "So is one anyOf.",
-        "allOf": [{ "$ref": "#/components/schemas/Filled" }, { "$ref": "#/components/schemas/Means", "maxProperties": 5 }],
-        "required": ["note"]
       },
       "Delivery": {
         "oneOf": [
@@ -56,8 +71,6 @@
         "description": "So where a member is that oneOf.",
         "allOf": [{ "$ref": "#/components/schemas/PaidOrFree" }, { "$ref": "#/components/schemas/Dated" }]
       },
-      "Circle": { "type": "object", "required": ["kind", "radius"], "properties": { "kind": { "const": "circle" }, "radius": { "type": "number" } } },
-      "Square": { "type": "object", "required": ["kind", "side"], "properties": { "kind": { "const": "square" }, "side": { "type": "number" } } },
       "Figure": {
         "description": "And so where a member of the anyOf is a union.",
         "type": "object",
@@ -74,6 +87,54 @@
           { "required": ["coupon"], "type": "object" },
           { "required": ["gift"], "type": "object" },
           { "$ref": "#/components/schemas/Payment" }
+        ]
+      },
+      "Pair": {
+        "description": "A pair.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "type": "integer" }],
+        "items": false,
+        "minItems": 2
+      },
+      "CircleOrPair": { "oneOf": [{ "$ref": "#/components/schemas/Circle" }, { "$ref": "#/components/schemas/Pair" }] },
+      "FindPair": {
+        "description": "A pair is of both members, as neither asks anything of it.",
+        "oneOf": [
+          { "$ref": "#/components/schemas/CircleOrPair", "required": ["id"] },
+          { "$ref": "#/components/schemas/CircleOrPair", "required": ["name"] }
+        ]
+      },
+      "Job": {
+        "type": "object",
+        "required": ["type", "step"],
+        "properties": { "type": { "enum": ["build", "deploy"] }, "step": { "$ref": "#/components/schemas/Step" } },
+        "if": { "properties": { "type": { "const": "build" } } },
+        "then": { "required": ["target"], "properties": { "target": { "type": "string" } } },
+        "else": { "required": ["host"], "properties": { "host": { "type": "string" } } }
+      },
+      "Step": { "type": "object", "required": ["action"], "properties": { "action": { "$ref": "#/components/schemas/Action" } } },
+      "Action": {
+        "description": "The then adds nothing, also where this is read from the Job it refers to.",
+        "type": "object",
+        "required": ["name"],
+        "properties": { "name": { "enum": ["run", "wait"] }, "job": { "$ref": "#/components/schemas/Job" } },
+        "if": { "properties": { "name": { "const": "run" } } },
+        "then": { "properties": { "job": { "description": "The job it runs." } } }
+      },
+      "Transfer": {
+        "description": "The side of an if that another if leaves no value is none.",
+        "type": "object",
+        "required": ["type"],
+        "properties": { "type": { "enum": ["card", "bank"] } },
+        "allOf": [
+          {
+            "if": { "properties": { "type": { "const": "card" } } },
+            "then": { "required": ["number"], "properties": { "number": { "type": "string" } } }
+          },
+          {
+            "if": { "properties": { "type": { "const": "bank" } } },
+            "then": { "required": ["iban"], "properties": { "iban": { "type": "string" } } }
+          }
         ]
       }
     }

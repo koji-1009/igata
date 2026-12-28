@@ -28,22 +28,13 @@ final class const Discriminator(
   /// Explicit `mapping` values and the nodes they name.
   final Map<String, Node> mapping,
 
-  /// The schema that has it.
-  final Node schema, [
+  /// Where it is written.
+  final String at, [
 
   /// The schema its `defaultMapping` names (OpenAPI 3.2): the member a
   /// value without the property, or with a value no mapping names, is.
   final Node? defaultMapping,
-]) {
-  /// Of the members [variant] is of, where unions are met, the one it names:
-  /// that of the union of [schema]. `null` where it is of none.
-  Node? memberOf(Variant variant) => [
-    for (final (member, _) in variant.members)
-      if (memberPlace(member)?.list case final list?
-          when list == '${schema.key}/oneOf' || list == '${schema.key}/anyOf')
-        member,
-  ].firstOrNull;
-}
+]);
 
 /// A union of variants (`oneOf`, `anyOf`), each already met with the
 /// keywords beside it.
@@ -113,10 +104,6 @@ final class const MemberKeys(
   /// beside them and nothing else: the key of the schema it reaches. `null`
   /// where it asks them of every value.
   final String? beside,
-
-  /// The schemas of its `allOf` it asks them by, beside that `$ref`: they may
-  /// ask something of values of other kinds.
-  final List<Node> asks = const [],
 });
 
 /// What several schemas met into one are known by ([Info.meets]).
@@ -127,12 +114,8 @@ final class const Meets(
 
   /// The same for those met in one order alone, which is that of the fields,
   /// the members and the references they have.
-  final String inOrder, {
-
-  /// The one schema this is, but for the keys that schemas not read declare
-  /// inside it (`Analyzer.valueAt`).
-  final Info? declaring,
-});
+  final String inOrder,
+);
 
 /// The normalized reading of a schema.
 final class Info({
@@ -172,23 +155,17 @@ final class Info({
   /// Its variants, when it is a union.
   final UnionFacet? union,
 
-  /// The named schema it refers to and has the Dart type of, if any. What it
-  /// says beside the reference, which adds nothing to that type, is in
-  /// [meets] and the rest of this.
+  /// The named schema it is only a reference to, if any.
   final Node? alias,
 
   /// The schemas it meets by reference (`$ref`, `$dynamicRef`) that the
-  /// others add something to (one they add nothing to is its [alias]), in
-  /// order: where that is nothing of its Dart type, it is the first of them
-  /// there (`Lowering`).
+  /// others add something to (it is the one they add nothing to: [alias]),
+  /// in order: where that is nothing of its Dart type, it is the first of
+  /// them there (`Lowering`).
   final List<Node> refs = const [],
 
   /// Its annotations.
   final Doc doc = Doc.none,
-
-  /// The annotations of its objects alone, where it admits other values too:
-  /// what a dependent schema whose key every object has says of them.
-  final Doc objectsDoc = Doc.none,
 
   /// `readOnly: true` (on it or a schema it refers to).
   final bool readOnly = false,
@@ -201,8 +178,7 @@ final class Info({
   final bool constraint = false,
 
   /// What it meets, where it is the schemas of one property or item met
-  /// into one (`Analyzer.meetNodes`), or a reference with what is beside it
-  /// ([alias]).
+  /// into one (`Analyzer.meetNodes`).
   final Meets? meets,
 
   /// Whether its keywords for values of one kind (bounds, lengths,
@@ -219,11 +195,7 @@ final class Info({
 
   /// Its annotations, with the constraints of the kinds of value it admits
   /// alone: none where it lists its values ([listsValues]), which meet them.
-  /// With no others than objects, [objectsDoc] is of it.
   Doc get noted {
-    final doc = effectiveKinds & ~Kind.nul == Kind.object
-        ? this.doc.orElse(objectsDoc)
-        : this.doc;
     final constraints = doc.constraints;
     if (constraints.isEmpty) return doc;
     final kinds = listsValues ? 0 : effectiveKinds;
@@ -272,7 +244,6 @@ final class Info({
     bool clearAlias = false,
     List<Node>? refs,
     Doc? doc,
-    Doc? objectsDoc,
     bool? readOnly,
     bool? writeOnly,
     bool? constraint,
@@ -292,7 +263,6 @@ final class Info({
     alias: clearAlias ? null : (alias ?? this.alias),
     refs: refs ?? this.refs,
     doc: doc ?? this.doc,
-    objectsDoc: objectsDoc ?? this.objectsDoc,
     readOnly: readOnly ?? this.readOnly,
     writeOnly: writeOnly ?? this.writeOnly,
     constraint: constraint ?? this.constraint,

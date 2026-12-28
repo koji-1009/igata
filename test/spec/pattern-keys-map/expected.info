@@ -1,2 +1,0 @@
-#/components/schemas/Differing: a map whose values differ by key is Map<String, Object?>
-#/components/schemas/Named: a map whose values differ by key is Map<String, Object?>

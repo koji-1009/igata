@@ -58,10 +58,7 @@ final class Conditionals(
     final kinds = listing.kindsAtMost(here);
     final otherwise =
         kinds & (hasElse ? listing.kindsAtMost(here.child('else')) : Kind.all);
-    // An if that asks nothing of the kinds the schema is admits every value.
-    var refuted = kinds & ~refuter.wholeKinds(here.child('if')) == 0
-        ? ValueSet()
-        : refuter.refuted(here.child('if'), [here]);
+    var refuted = refuter.refuted(here.child('if'), [here]);
     if (refuted != null && !_restrictable(otherwise, refuted)) refuted = null;
     Conditional? read;
     if (refuted != null || hasElse) {
@@ -91,17 +88,9 @@ final class Conditionals(
     if (!asks(m)) return;
     final read = of(node, m);
     if (read == null) {
-      document.diagnostics.warn(
-        node.child('if').at,
-        conditionalIgnored,
-        by: node,
-      );
+      document.diagnostics.warn(node.child('if').at, conditionalIgnored);
     } else if (read.everyValue) {
-      document.diagnostics.warn(
-        node.child('if').at,
-        elseForEveryValue,
-        by: node,
-      );
+      document.diagnostics.warn(node.child('if').at, elseForEveryValue);
     }
   }
 

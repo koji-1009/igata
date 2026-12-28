@@ -1,8 +1,0 @@
-$defs:
-  tree:
-    $id: https://example.com/tree
-    type: object
-    properties:
-      kids: { type: array, items: { $dynamicRef: '#node' } }
-    $defs:
-      n: { $anchor: node, type: number }

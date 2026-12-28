@@ -1,0 +1,15 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Lists": { "enum": [[1], [1, 2]] },
+      "Longer": { "allOf": [{ "$ref": "#/components/schemas/Lists" }], "contains": true, "minContains": 2 },
+      "Shorter": { "allOf": [{ "$ref": "#/components/schemas/Lists" }], "contains": {}, "maxContains": 1 },
+      "NonEmpty": { "allOf": [{ "$ref": "#/components/schemas/Lists" }], "contains": {} },
+      "Pair": { "enum": [[1], [1, 2]], "contains": true, "minContains": 2 },
+      "One": { "enum": [[1], [1, 2]], "contains": { "const": 1 }, "maxContains": 1, "unevaluatedItems": false },
+      "Unique": { "enum": [["a", "a"], ["a"]], "items": { "enum": ["a"] }, "uniqueItems": true }
+    }
+  }
+}

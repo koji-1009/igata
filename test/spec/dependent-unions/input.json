@@ -1,0 +1,76 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Pair": {
+        "description": "Without a, or with b.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "dependentRequired": { "a": ["b"] }
+      },
+      "Two": {
+        "description": "Each key's classes meet the next's; a class another admits every object of is left out: a class without a and c, and one with b.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } },
+        "dependentRequired": { "a": ["b"], "c": ["b"] }
+      },
+      "Chained": {
+        "description": "A class that requires a key it leaves out is none.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } },
+        "dependentRequired": { "a": ["b"], "b": ["c"] }
+      },
+      "Required": {
+        "description": "A required key requires its keys.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "required": ["a"],
+        "dependentRequired": { "a": ["b"] }
+      },
+      "Met": {
+        "description": "A key whose keys every object has asks nothing.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "required": ["b"],
+        "dependentRequired": { "a": ["b"] }
+      },
+      "Undeclared": {
+        "description": "A key it requires that no property declares is any value.",
+        "type": "object",
+        "properties": { "a": { "type": "string" } },
+        "dependentRequired": { "a": ["b"] }
+      },
+      "OrNull": {
+        "description": "null passes dependentRequired, which asks only of objects.",
+        "type": ["object", "null"],
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "dependentRequired": { "a": ["b"] }
+      },
+      "Card": {
+        "description": "Without number, or as its schema says: with an expiry, a string.",
+        "type": "object",
+        "properties": { "number": { "type": "string" }, "expiry": {} },
+        "dependentSchemas": {
+          "number": { "title": "Numbered", "required": ["expiry"], "properties": { "expiry": { "type": "string" } } }
+        }
+      },
+      "OrString": {
+        "description": "Strings, which type names too, pass it: a class without a, one with b, or a String.",
+        "type": ["object", "string"],
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "dependentRequired": { "a": ["b"] }
+      },
+      "Typeless": {
+        "description": "Without type, every value of another kind passes it.",
+        "dependentRequired": { "a": ["b"] }
+      },
+      "InMember": {
+        "description": "A member's, of every kind, is of the kinds the schema says.",
+        "type": ["object", "null"],
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "allOf": [{ "dependentRequired": { "a": ["b"] } }]
+      }
+    }
+  }
+}

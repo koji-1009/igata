@@ -1,3 +1,0 @@
-description: unused
-x-more:
-  <<: { a: 1 }

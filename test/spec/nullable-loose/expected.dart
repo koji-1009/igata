@@ -8,6 +8,9 @@ enum Untyped { // or null
   a('a'),
 }
 
+/// A 3.0 Schema Object has no const: it says nothing.
+typedef Fixed = String?;
+
 enum Choice { // or null
   a('a'),
 }
@@ -39,26 +42,6 @@ sealed class Value { // oneOf
 enum ValueString implements Value {
   a('a'),
 }
-
-sealed class Id { // oneOf
-  IdString(String),
-  IdInt(int),
-}
-
-/// The null that nullable adds to a union is met with an enum as any value is.
-enum Listed { // or null
-  a('a'),
-}
-
-enum ListedInline { // or null
-  a('a'),
-}
-
-enum ListedBeside { // or null
-  a('a'),
-}
-
-typedef Typed = String?;
 
 class Tagged {
   required TaggedKind kind;

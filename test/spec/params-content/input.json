@@ -31,7 +31,15 @@
             "content": { "application/json": { "schema": { "type": "object", "properties": { "a": { "type": "integer" } } } } }
           }
         ],
-        "responses": { "200": { "description": "ok" } }
+        "responses": {
+          "200": {
+            "description": "ok",
+            "headers": {
+              "X-Page": { "content": { "application/json": { "schema": { "type": "object", "properties": { "next": { "type": "string" } } } } } },
+              "X-Count": { "description": "A media type but JSON's is the text.", "content": { "text/plain": { "schema": { "type": "integer" } } } }
+            }
+          }
+        }
       }
     }
   }

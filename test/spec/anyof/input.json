@@ -9,6 +9,11 @@
         "description": "string admits the strings of a pattern beside it.",
         "anyOf": [{ "type": "string", "pattern": "^x-" }, { "type": "string" }]
       },
+      "Contact": {
+        "type": "object",
+        "properties": { "email": { "type": "string" }, "phone": { "type": "string" } },
+        "anyOf": [{ "required": ["email"] }, { "required": ["phone"] }]
+      },
       "Shape": {
         "anyOf": [
           { "type": "object", "required": ["kind"], "properties": { "kind": { "type": "string" } }, "not": { "required": ["radius"] } },
@@ -26,7 +31,9 @@
           { "type": "object", "additionalProperties": { "type": "string" } },
           { "type": "object", "patternProperties": { "^a": false }, "additionalProperties": false }
         ]
-      }
+      },
+      "Pet": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "$ref": "#/components/schemas/Pet2" } }] },
+      "Pet2": { "type": "object", "properties": { "x": { "type": "string" } } }
     }
   }
 }

@@ -59,19 +59,4 @@ void main() {
     );
     expect(failure('{"id": "1"}'), r'$.id: expected an integer, got a string');
   });
-
-  test('or as the class of that member whose keys the object has', () {
-    // `defaultMapping` names a member met with each member of another union.
-    expect(
-      () =>
-          Signed.fromJson(jsonDecode('{"type": "fork", "id": 1, "code": "x"}')),
-      throwsA(
-        isA<FormatException>().having(
-          (e) => e.message,
-          'message',
-          r'$.code: expected an integer, got a string',
-        ),
-      ),
-    );
-  });
 }

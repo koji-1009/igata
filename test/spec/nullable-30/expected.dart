@@ -35,11 +35,8 @@ class UntypedObjectObject1 implements UntypedObject {
   String? a;
 }
 
-/// The null it adds is a value of the items too: with true and false, there are three, each once.
-///
-/// Min items: `3`
-/// Unique items
-typedef Flags = List<bool?>;
+/// A 3.0 Schema Object has no const: it says nothing.
+typedef Fixed = String?;
 
 typedef NotNull = String;
 
@@ -55,21 +52,4 @@ sealed class Value { // oneOf
   ValueString(String),
   ValueInt(int),
   ValueStringList(List<String>),
-}
-
-class User implements UserOrString {
-  required int id;
-}
-
-/// Without type beside it, allOf and oneOf admit no null.
-typedef UntypedUser = User;
-
-class Holder {
-  required User owner;
-  required UserOrString either;
-}
-
-sealed class UserOrString { // oneOf
-  User,
-  UserOrStringString(String),
 }

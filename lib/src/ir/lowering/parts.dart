@@ -35,6 +35,15 @@ final class Parts(
     return isBinary(analyzer.meetNodes(array.items.first, array.items));
   }
 
+  /// Whether [p], an item of a multipart body that is an array, one part, has
+  /// bytes: binary content, or a union with a member that has.
+  bool itemHasBytes(Info p) {
+    if (isBinary(p)) return true;
+    final info = p.alias == null ? p : analyzer.analyze(p.alias!);
+    final union = info.union;
+    return union != null && union.variants.any((v) => itemHasBytes(v.info));
+  }
+
   /// Whether [info], a multipart body or a member of one, is an object with
   /// a part in [view] that has bytes.
   bool bodyHasBytes(Info info, View view) {

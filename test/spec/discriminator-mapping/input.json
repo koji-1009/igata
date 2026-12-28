@@ -15,39 +15,6 @@
           "mapping": { "round": "Circle", "Square": "#/components/schemas/Circle", "tri": "#/components/schemas/Shape/oneOf/2" }
         }
       },
-      "Labelled": {
-        "description": "Met with another union, a value selects each class of its member, in whichever order they are.",
-        "allOf": [
-          { "anyOf": [{ "$ref": "#/components/schemas/Named" }, { "type": "object", "required": ["code"] }] },
-          { "$ref": "#/components/schemas/Outline" }
-        ]
-      },
-      "Named": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } },
-      "Outline": {
-        "oneOf": [{ "$ref": "#/components/schemas/Circle" }, { "$ref": "#/components/schemas/Square" }],
-        "discriminator": { "propertyName": "kind" }
-      },
-      "RedCircle": {
-        "allOf": [{ "$ref": "#/components/schemas/Circle" }],
-        "required": ["color"],
-        "properties": { "color": { "type": "string" } }
-      },
-      "Coded": { "type": "object", "required": ["code"], "properties": { "code": { "type": "string" } } },
-      "Colored": {
-        "description": "A class of the other union is not the member a value names.",
-        "allOf": [
-          { "anyOf": [{ "$ref": "#/components/schemas/RedCircle" }, { "$ref": "#/components/schemas/Coded" }] },
-          { "$ref": "#/components/schemas/Outline" }
-        ]
-      },
-      "Sized": {
-        "description": "One value of two members does not tell them apart.",
-        "oneOf": [
-          { "$ref": "#/components/schemas/Circle", "properties": { "size": { "type": "string" } } },
-          { "$ref": "#/components/schemas/Circle", "properties": { "size": { "type": "integer" } } }
-        ],
-        "discriminator": { "propertyName": "kind" }
-      },
       "Circle": {
         "type": "object",
         "required": ["kind", "radius"],

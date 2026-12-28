@@ -3,26 +3,46 @@
   "paths": {},
   "components": {
     "schemas": {
-      "One": { "description": "minProperties 1 on a closed object with one property requires it.", "type": "object", "additionalProperties": false, "minProperties": 1, "properties": { "pr_scan": { "enum": ["enabled", "disabled"] } } },
-      "Either": { "description": "With two, a class requiring each.", "type": "object", "additionalProperties": false, "minProperties": 1, "properties": { "a": { "type": "string" }, "b": { "type": "string" } } },
-      "TwoOfThree": { "description": "minProperties 2 of three properties is a class for each two of them, which it requires.", "type": "object", "additionalProperties": false, "minProperties": 2, "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } } },
-      "PastRequired": { "description": "Required properties count: b, c or both must be there too, a class requiring each.", "type": "object", "additionalProperties": false, "minProperties": 2, "required": ["a"], "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } } },
-      "AtMostOne": { "description": "maxProperties 1 of two is a class with each alone, optional.", "type": "object", "additionalProperties": false, "maxProperties": 1, "properties": { "a": { "type": "string" }, "b": { "type": "string" } } },
-      "RequiredAtMost": { "description": "maxProperties 2 beside one required property leaves room for one optional property: a class for each, the other absent.", "type": "object", "additionalProperties": false, "required": ["a"], "maxProperties": 2, "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } } },
-      "Exactly": { "description": "Both bounds together: exactly one of them is there, a class requiring each alone.", "type": "object", "additionalProperties": false, "minProperties": 1, "maxProperties": 1, "properties": { "a": { "type": "string" }, "b": { "type": "string" } } },
-      "TooMany": { "description": "minProperties past the properties admits nothing.", "type": "object", "additionalProperties": false, "minProperties": 2, "properties": { "a": { "type": "string" } } },
-      "TooFew": { "description": "maxProperties below the required ones admits nothing.", "type": "object", "additionalProperties": false, "maxProperties": 1, "required": ["a", "b"], "properties": { "a": { "type": "string" }, "b": { "type": "string" } } },
-      "Contradictory": { "description": "Nor does minProperties above maxProperties.", "type": "object", "additionalProperties": false, "minProperties": 2, "maxProperties": 1, "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } } },
-      "NamesTooFew": { "description": "Nor minProperties past the names propertyNames lists.", "type": "object", "propertyNames": { "enum": ["a", "b"] }, "minProperties": 3 },
-      "TooFewOrText": { "description": "Such a member adds nothing to a union.", "anyOf": [{ "type": "object", "propertyNames": { "enum": ["a", "b"] }, "minProperties": 3 }, { "type": "string" }] },
-      "TooFewEither": {
-        "anyOf": [
-          { "type": "object", "propertyNames": { "enum": ["a", "b"] }, "minProperties": 3 },
-          { "type": "object", "propertyNames": { "enum": ["c"] }, "minProperties": 2 }
-        ]
+      "TwoOfThree": {
+        "description": "minProperties 2 of three properties is a class for each two of them, which it requires.",
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 2,
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } }
       },
-      "Loose": { "description": "Bounds the required properties meet change nothing.", "type": "object", "additionalProperties": false, "minProperties": 1, "maxProperties": 2, "required": ["a"], "properties": { "a": { "type": "string" }, "b": { "type": "string" } } },
-      "Open": { "description": "An open object can have any other key: a maxProperties as many as its properties leaves room for all of them, and minProperties says nothing.", "type": "object", "minProperties": 1, "maxProperties": 1, "properties": { "a": { "type": "string" } } },
+      "RequiredAtMost": {
+        "description": "maxProperties 2 beside one required property leaves room for one optional property: a class for each, the other absent.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["a"],
+        "maxProperties": 2,
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } }
+      },
+      "RequiredBetween": {
+        "description": "A minProperties the required properties already meet asks nothing more: the classes are those of maxProperties.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["a"],
+        "minProperties": 1,
+        "maxProperties": 2,
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } }
+      },
+      "AtLeastOne": {
+        "description": "A maxProperties as many as the properties asks nothing; minProperties 1 of two is a class requiring each.",
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "maxProperties": 2,
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } }
+      },
+      "Contradictory": {
+        "description": "minProperties above maxProperties admits nothing.",
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 2,
+        "maxProperties": 1,
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "c": { "type": "string" } }
+      },
       "ManySets": {
         "description": "maxProperties 6 of thirteen properties would make more than 1000 classes: it is not read, with a note.",
         "type": "object",
@@ -42,6 +62,16 @@
         },
         "additionalProperties": false,
         "minProperties": 7
+      },
+      "NamesTooFew": { "type": "object", "propertyNames": { "enum": ["a", "b"] }, "minProperties": 3 },
+      "TooFewOrText": {
+        "anyOf": [{ "type": "object", "propertyNames": { "enum": ["a", "b"] }, "minProperties": 3 }, { "type": "string" }]
+      },
+      "TooFewEither": {
+        "anyOf": [
+          { "type": "object", "propertyNames": { "enum": ["a", "b"] }, "minProperties": 3 },
+          { "type": "object", "propertyNames": { "enum": ["c"] }, "minProperties": 2 }
+        ]
       }
     }
   }

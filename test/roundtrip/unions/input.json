@@ -31,7 +31,6 @@
           "event": { "$ref": "#/components/schemas/Event" },
           "label": { "$ref": "#/components/schemas/Label" },
           "filter": { "$ref": "#/components/schemas/Filter" },
-          "tagged": { "$ref": "#/components/schemas/TaggedFilter" },
           "target": { "$ref": "#/components/schemas/Target" },
           "code": { "$ref": "#/components/schemas/Code" },
           "rule": { "$ref": "#/components/schemas/Rule" },
@@ -40,58 +39,9 @@
           "expression": { "$ref": "#/components/schemas/Expression" },
           "block": { "$ref": "#/components/schemas/Block" },
           "sign": { "$ref": "#/components/schemas/Sign" },
-          "rate": { "$ref": "#/components/schemas/Rate" },
-          "guest": { "$ref": "#/components/schemas/Guest" },
-          "part": { "$ref": "#/components/schemas/Part" },
-          "stock": { "$ref": "#/components/schemas/Stock" }
+          "rate": { "$ref": "#/components/schemas/Rate" }
         }
       },
-      "Part": {
-        "anyOf": [
-          {
-            "type": "object",
-            "required": ["id"],
-            "properties": {
-              "id": { "type": "string" },
-              "piece": { "$ref": "#/components/schemas/Piece" },
-              "stock": { "$ref": "#/components/schemas/Stock" },
-              "none": { "oneOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/Pet" }] }
-            }
-          },
-          {
-            "type": "object",
-            "required": ["id", "size"],
-            "properties": {
-              "id": { "type": "string" },
-              "size": { "type": "string" },
-              "none": { "oneOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/Pet" }] }
-            }
-          }
-        ]
-      },
-      "Piece": {
-        "anyOf": [
-          { "$ref": "#/components/schemas/Part" },
-          {
-            "type": "object",
-            "required": ["id", "color"],
-            "properties": {
-              "id": { "type": "string" },
-              "color": { "type": "string" },
-              "none": { "oneOf": [{ "$ref": "#/components/schemas/Pet" }, { "$ref": "#/components/schemas/Pet" }] }
-            }
-          }
-        ]
-      },
-      "Stock": {
-        "anyOf": [
-          { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "none": { "type": "integer" } } },
-          { "$ref": "#/components/schemas/Piece" }
-        ]
-      },
-      "Guest": { "anyOf": [{ "$ref": "#/components/schemas/MaybeUser" }, { "$ref": "#/components/schemas/MaybeTeam" }] },
-      "MaybeUser": { "oneOf": [{ "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }, { "type": "null" }] },
-      "MaybeTeam": { "oneOf": [{ "$ref": "#/components/schemas/Team" }, { "type": "null" }] },
       "Rate": { "anyOf": [{ "enum": [1.5, 2] }, { "type": "integer" }] },
       "Sign": {
         "anyOf": [
@@ -270,13 +220,6 @@
         "oneOf": [
           { "enum": ["bug", "docs"] },
           { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } }, "additionalProperties": false }
-        ]
-      },
-      "TaggedFilter": {
-        "$ref": "#/components/schemas/Filter",
-        "anyOf": [
-          { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } },
-          { "type": "object", "required": ["id"], "properties": { "id": { "type": "integer" } } }
         ]
       },
       "Filter": {

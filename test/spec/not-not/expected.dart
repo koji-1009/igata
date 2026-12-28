@@ -66,9 +66,7 @@ enum TriplePartlyBool implements TriplePartly {
   false$(false),
 }
 
-/// An X of other keywords is read too.
-///
-/// Max length: `1`
+/// An X of other keywords is ignored, with a warning.
 typedef Other = String;
 
 /// if: { not: X } does not admit what X admits.
@@ -137,43 +135,3 @@ enum Corners {
 
 /// Several.
 typedef AtCorner = Corners;
-
-/// not: { not: X } is X with its bounds, but for its annotations.
-///
-/// Min length: `3`
-typedef Bounded = String;
-
-/// One that asks of objects what a not cannot say is ignored: id is not readOnly.
-class BoundedInside {
-  String? id;
-}
-
-/// The a of a not is not evaluated, so no object has it.
-class Unevaluated {
-  String? b;
-  closed;
-}
-
-/// One that a pattern matches is evaluated.
-class EvaluatedByPattern {
-  String? a;
-  String? b;
-  Map<String, StringOrBool> additionalProperties;
-}
-
-sealed class StringOrBool { // oneOf
-  StringOrBoolString(String),
-  StringOrBoolBool(bool),
-}
-
-/// Or it is what both say.
-class UnevaluatedTyped {
-  String? a;
-  String? b;
-  Map<String, StringOrInt> additionalProperties;
-}
-
-sealed class StringOrInt { // oneOf
-  StringOrIntString(String),
-  StringOrIntInt(int),
-}

@@ -116,42 +116,20 @@ final class References(
     return found;
   }
 
-  /// Whether the schema at [from] reaches the one at [to]: by its references
-  /// and those of the schemas it holds and reaches.
-  bool reaches(Node from, Node to) => _reaches([from], to);
-
-  /// Whether the schema at [node] reaches itself, as [reaches] says.
-  bool reachesItself(Node node) => _reaches(_from(document.enter(node)), node);
-
-  bool _reaches(Iterable<Node> from, Node to) {
-    final pending = [...from];
-    final seen = <String>{};
-    while (pending.isNotEmpty) {
-      final here = document.enter(pending.removeLast());
-      if (here.key == to.key) return true;
-      if (seen.add(here.key)) pending.addAll(_from(here));
-    }
-    return false;
-  }
-
   /// The schemas that are [declared] which the one at [node] is, refers to
-  /// or holds, but not what those reach, which their types tell, unless a
-  /// `$dynamicRef` reaches another schema from here than from where they are
-  /// ([Document.rescoped]).
+  /// or holds, but not what those reach, which their types tell.
   List<Node> declaredIn(Node node, bool Function(Node node) declared) {
     final pending = [node];
     final seen = <String>{};
     final found = <Node>[];
     while (pending.isNotEmpty) {
       final here = document.enter(pending.removeLast());
-      if (!seen.add(document.scopedKey(here))) continue;
+      if (!seen.add(here.key)) continue;
       if (declared(here)) {
         found.add(here);
-        if (!document.rescoped(here)) continue;
+      } else {
+        pending.addAll(_from(here));
       }
-      pending
-        ..addAll(_from(here))
-        ..addAll(targets(here));
     }
     return found;
   }

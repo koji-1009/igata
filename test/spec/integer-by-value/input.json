@@ -22,11 +22,6 @@
         "description": "Values meet by their exact value, whatever their notation: 1.25 is 1.250, 100 is 1e2.",
         "allOf": [{ "enum": [1.25, 100, 7] }, { "enum": [1.250, 1e2, 8] }]
       },
-      "Unsafe": {
-        "description": "Integers past those a double holds exactly keep their value.",
-        "enum": [9007199254740993, 9007199254740994]
-      },
-      "NegativeZero": { "description": "-0 is the integer 0.", "enum": [-0, 1] },
       "TinyMax": {
         "description": "A count that is not an integer is ignored.",
         "type": "array",

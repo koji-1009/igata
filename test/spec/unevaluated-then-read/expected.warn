@@ -1,0 +1,15 @@
+#/components/schemas/ThenRequired/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ThenRequired/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on if / then / else
+#/components/schemas/InMember/allOf/0/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/InMember/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on if / then / else
+#/components/schemas/InDependent/dependentSchemas/card/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/InDependent/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on dependentSchemas
+#/components/schemas/ThenEvaluatesNothing/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/IfInPatterns/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/NotRead/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ThenPatterns/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ThenPatterns/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on if / then / else
+#/components/schemas/ThenMembers/if: if / then / else is ignored: Dart has no type for a value that depends on another
+#/components/schemas/ThenMembers/unevaluatedProperties: unevaluatedProperties is ignored: which keys are left to it depends on if / then / else
+#/components/schemas/ThenContains/if/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ThenContains/then/contains: contains is ignored: a Dart list does not say which items match

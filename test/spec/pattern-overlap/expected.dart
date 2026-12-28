@@ -16,3 +16,10 @@ class WithProperty {
   String? xId; // 'x-id'
   Map<String, Object?> additionalProperties;
 }
+
+/// Every key propertyNames admits matches the pattern: additionalProperties applies to none.
+typedef NamesWithinPattern = Map<String, num>;
+
+typedef NamesWithinPatternClosed = Map<String, num>;
+
+typedef NamesSamePattern = Map<String, num>;

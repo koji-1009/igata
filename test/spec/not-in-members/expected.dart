@@ -11,40 +11,8 @@ enum ViaRef {
   b('b'),
 }
 
-/// And through a $dynamicRef.
-enum ViaDynamicRef {
-  b('b'),
-}
-
-/// Of every value, false is left of the booleans.
-sealed class NotTrue { // oneOf, or null
-  NotTrueObject1,
-  NotTrueList(List<Object?>),
-  NotTrueString(String),
-  NotTrueNum(num),
-  NotTrueBool,
-}
-
-class NotTrueObject1 implements NotTrue {
-  required Object? x;
-}
-
-enum NotTrueBool implements NotTrue {
-  false$(false),
-}
-
-/// So of a boolean beside a $ref to it.
-enum RefBoolean {
-  false$(false),
-}
-
-/// Or beside a member that is one, and null, which it leaves too.
-enum MemberBooleanOrNull { // or null
-  false$(false),
-}
-
 /// Objects whose kind is any value but a: ignored alone.
-typedef NotA = Map<String, Object?>;
+typedef NotA = Object?;
 
 /// Beside a kind of a or b, b is left: required, as not leaves out the objects without it.
 class Picked {

@@ -16,6 +16,3 @@ typedef Contradiction = Never;
 
 /// Object keywords constrain only objects, so the strings type names pass them.
 typedef NotAnObject = String;
-
-/// So do array keywords.
-typedef NotAnArray = String;

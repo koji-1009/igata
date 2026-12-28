@@ -150,8 +150,8 @@ class NotEmpty {
   required Object? k;
 }
 
-/// A not that no Dart type says of the objects is ignored for them, with a warning; it rejects null, which passes minProperties.
-class NotUnread {
+/// A not of other keywords is ignored, with a warning, for the other kinds too.
+class NotUnread { // or null
   required Object? a;
 }
 

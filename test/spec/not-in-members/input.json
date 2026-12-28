@@ -19,15 +19,6 @@
         "enum": ["a", "b", "c"],
         "$ref": "#/components/schemas/NotAC"
       },
-      "ViaDynamicRef": {
-        "description": "And through a $dynamicRef.",
-        "type": "string",
-        "enum": ["a", "b", "c"],
-        "$dynamicRef": "#/components/schemas/NotAC"
-      },
-      "NotTrue": { "description": "Of every value, false is left of the booleans.", "not": { "const": true }, "required": ["x"] },
-      "RefBoolean": { "description": "So of a boolean beside a $ref to it.", "$ref": "#/components/schemas/NotTrue", "type": "boolean" },
-      "MemberBooleanOrNull": { "description": "Or beside a member that is one, and null, which it leaves too.", "allOf": [{ "$ref": "#/components/schemas/NotTrue" }], "type": ["boolean", "null"] },
       "NotA": {
         "description": "Objects whose kind is any value but a: ignored alone.",
         "not": { "properties": { "kind": { "const": "a" } } }

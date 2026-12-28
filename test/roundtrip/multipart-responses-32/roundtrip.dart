@@ -577,6 +577,88 @@ void main() {
     });
   });
 
+  test('fields whose types reach themselves are read as any other', () {
+    final result = const GetRecursiveOperation().decodeResponse(
+      multipart(
+        '${part('value', '{"a":[1]}', type: 'application/json')}'
+        '${part('rows', '[[]]')}'
+        '${part('tree[a][b]', '{}')}'
+        '${part('group[x][name]', 'n')}'
+        '--B--',
+      ),
+    );
+    expect(
+      result.dataOrThrow,
+      const GetRecursiveResponse200(
+        value: JsonMap({
+          'a': JsonList([JsonNum(1)]),
+        }),
+        rows: Rows([
+          Rows([Rows([])]),
+        ]),
+        tree: Tree({
+          'a': Tree({'b': Tree({})}),
+        }),
+        group: GroupMap({'x': GroupObject1(name: 'n')}),
+      ),
+    );
+  });
+
+  test('what may be null is read as the rest of its type', () {
+    expect(
+      const GetNullableOperation()
+          .decodeResponse(
+            multipart(
+              '${part('tags', 'a')}'
+              '${part('pages', '\x01')}'
+              '${part('file', '\x02', type: 'text/plain')}'
+              '${part('point', 'x,1,y,2')}'
+              '--B--',
+            ),
+          )
+          .dataOrThrow,
+      GetNullableResponse200(
+        tags: const IgataPresent(['a']),
+        pages: IgataPresent([
+          Uint8List.fromList([1]),
+        ]),
+        file: IgataPresent(Uint8List.fromList([2])),
+        point: const IgataPresent(GetNullableResponse200Point(x: 1, y: 2)),
+      ),
+    );
+    final list = multipart('${part(null, '1')}--B--', subtype: 'mixed');
+    expect(const GetNullableListOperation().decodeResponse(list).dataOrThrow, [
+      1,
+    ]);
+    final form = IgataRawResponse(
+      statusCode: 200,
+      headers: const {
+        'content-type': ['application/x-www-form-urlencoded'],
+      },
+      body: utf8.encode('n=1'),
+    );
+    expect(
+      const GetNullableFormOperation().decodeResponse(form).dataOrThrow,
+      const GetNullableFormResponse200(n: 1),
+    );
+  });
+
+  test('an item that is a file or another value is its bytes, or the '
+      'value', () {
+    final result = const GetFilesOrNotesOperation().decodeResponse(
+      multipart(
+        '${part(null, '\x01', type: 'image/png')}'
+        '${part(null, '{"v":1}', type: 'application/json')}'
+        '--B--',
+        subtype: 'mixed',
+      ),
+    );
+    expect(result.dataOrThrow, [
+      GetFilesOrNotesResponse200ItemBytes(Uint8List.fromList([1])),
+      const Leaf(v: 1),
+    ]);
+  });
+
   test('a schema of any value is its fields by name, or null', () {
     final result = const GetAnyOperation().decodeResponse(
       multipart('${part('a', '1')}--B--', subtype: 'mixed'),

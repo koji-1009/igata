@@ -15,18 +15,10 @@
         "minContains": 2,
         "maxContains": 2
       },
-      "CountedAll": {
-        "description": "contains: true counts every item.",
-        "enum": [[1], [1, 2]],
-        "contains": true,
-        "minContains": 2
-      },
-      "CountedAlone": {
-        "description": "Where no other item is allowed, the item contains matches is the only one.",
-        "enum": [[1], [1, 2]],
-        "contains": { "const": 1 },
-        "maxContains": 1,
-        "unevaluatedItems": false
+      "Named": {
+        "description": "propertyNames rejects the object with the key b.",
+        "enum": [{ "a": 1 }, { "b": 1 }],
+        "propertyNames": { "maxLength": 1, "pattern": "a" }
       },
       "Undecided": {
         "description": "A pattern Dart cannot read decides neither: contains is ignored.",
@@ -40,6 +32,11 @@
         "minContains": 2
       },
       "Lists": { "enum": [["a"], [1]] },
+      "Longer": { "type": "array", "minItems": 1, "enum": [["a"], ["a", "b"]] },
+      "NotLong": {
+        "description": "The length a not leaves is asked of the values of a $ref too.",
+        "allOf": [{ "$ref": "#/components/schemas/Longer" }, { "not": { "type": "array", "minItems": 2 } }]
+      },
       "EitherAndBoth": {
         "description": "What the schema asks beside anyOf is asked of each: no true, no array.",
         "enum": [["a", true], [1], [true]],
@@ -54,15 +51,6 @@
         "description": "One an allOf member's contains rejects.",
         "allOf": [{ "$ref": "#/components/schemas/Lists" }, { "contains": { "type": "string" } }]
       },
-      "Sizes": { "enum": [[1], [1, 2]] },
-      "TwoOrMore": {
-        "description": "The counts beside the reference leave values out, too.",
-        "allOf": [{ "$ref": "#/components/schemas/Sizes" }],
-        "contains": true,
-        "minContains": 2
-      },
-      "OneAtMost": { "allOf": [{ "$ref": "#/components/schemas/Sizes" }], "contains": {}, "maxContains": 1 },
-      "NonEmpty": { "allOf": [{ "$ref": "#/components/schemas/Sizes" }], "contains": {} },
       "Mixed": {
         "type": "array",
         "contains": { "type": "boolean" },
@@ -72,18 +60,6 @@
       "ListedMixed": {
         "description": "Members of anyOf that are one list type ask what one of the two does, and both what is beside them.",
         "allOf": [{ "enum": [["a", true], [1, true], [true], ["a"]] }, { "$ref": "#/components/schemas/Mixed" }]
-      },
-      "Pairs": {
-        "type": "array",
-        "allOf": [
-          { "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }] },
-          { "anyOf": [{ "contains": { "type": "boolean" } }, { "contains": { "type": "integer" } }] }
-        ],
-        "unevaluatedItems": false
-      },
-      "ListedPairs": {
-        "description": "One of each anyOf: 1 is of both, and a string or a boolean of one alone.",
-        "allOf": [{ "enum": [["a", true], [1], ["a"], [true], ["a", 1]] }, { "$ref": "#/components/schemas/Pairs" }]
       },
       "Either": {
         "description": "anyOf admits what one of the two contains does.",

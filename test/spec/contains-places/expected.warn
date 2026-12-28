@@ -1,0 +1,5 @@
+#/components/schemas/WithoutX/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/WithoutX/maxContains: maxContains is ignored: a Dart list does not say how many items match
+#/components/schemas/OpenContains/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NoIntegers/contains: contains is ignored: Dart has no type for the items it does not admit
+#/components/schemas/SevenOpen/contains: contains is ignored: a Dart list does not say which items match

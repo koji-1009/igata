@@ -60,5 +60,10 @@ enum OnTwice {
   any('any'),
 }
 
+/// So not leaves false of boolean.
+enum Off {
+  false$(false),
+}
+
 /// integer admits 0 by its kind: Dart has no type for the integers but 0, so not is ignored, with a warning.
 typedef NonZero = int;

@@ -64,30 +64,6 @@ class StaffInputKey {
   String? code;
 }
 
-/// The mode in its lock is in the write view alone here, but Entry has it in the read view.
-class Gate {
-  bool? open;
-}
-
-/// The mode in its lock is in the write view alone here, but Entry has it in the read view.
-class GateInput {
-  bool? open;
-  GateInputLock? lock;
-}
-
-class GateInputLock {
-  EntryMode? mode;
-}
-
-enum EntryMode {
-  pin('pin'),
-  card('card'),
-}
-
-class Entry {
-  EntryMode? mode;
-}
-
 class PartInput {
   List<PartSizesItem>? sizes;
   PartMakerInput? maker;
@@ -134,50 +110,6 @@ class Item {
 class ItemMaker {
   String? id;
   String? name;
-}
-
-sealed class PaymentInput { // oneOf
-  PaymentCardInput,
-  PaymentBank,
-}
-
-/// Card
-class PaymentCardInput implements PaymentInput {
-  required String number;
-}
-
-/// Bank
-class PaymentBank implements PaymentInput, Payment {
-  required String iban;
-}
-
-sealed class Payment { // oneOf
-  PaymentCard,
-  PaymentBank,
-}
-
-/// Card
-class PaymentCard implements Payment {
-  String? id;
-  required String number;
-}
-
-class MenuItemInput {
-  List<MenuItemInput>? children;
-}
-
-class MenuItem {
-  String? id;
-  List<MenuItem>? children;
-}
-
-class AddTagsRequestItem {
-  String? word;
-}
-
-class AddTagsResponse200Item {
-  String? id;
-  String? word;
 }
 
 /// The body of an operation is named after it, whatever its read view is named.
@@ -228,42 +160,6 @@ mutation addItem: AddItemOperation -> AddItemResult {
   future AddItemResultFuture;
   dataOrThrow: Item;
   dataOrNull: Item?;
-}
-
-// POST /payments
-mutation pay: PayOperation -> PayResult {
-  PaymentInput? body; // application/json
-  /// The payment
-  200 PayResult200: Payment (application/json);
-  unexpected PayResultUnexpected;
-  other PayResultOther;
-  future PayResultFuture;
-  dataOrThrow: Payment;
-  dataOrNull: Payment?;
-}
-
-// POST /menus
-mutation addMenu: AddMenuOperation -> AddMenuResult {
-  List<MenuItemInput>? body; // application/json
-  /// The menu
-  200 AddMenuResult200: List<MenuItem> (application/json);
-  unexpected AddMenuResultUnexpected;
-  other AddMenuResultOther;
-  future AddMenuResultFuture;
-  dataOrThrow: List<MenuItem>;
-  dataOrNull: List<MenuItem>?;
-}
-
-// POST /tags
-mutation addTags: AddTagsOperation -> AddTagsResult {
-  List<AddTagsRequestItem>? body; // application/json
-  /// The tags
-  200 AddTagsResult200: List<AddTagsResponse200Item> (application/json);
-  unexpected AddTagsResultUnexpected;
-  other AddTagsResultOther;
-  future AddTagsResultFuture;
-  dataOrThrow: List<AddTagsResponse200Item>;
-  dataOrNull: List<AddTagsResponse200Item>?;
 }
 
 // POST /notes

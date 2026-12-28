@@ -1,5 +1,0 @@
-{
-  "$defs": { "value": { "$dynamicAnchor": "value", "type": "string" } },
-  "type": "object",
-  "properties": { "value": { "$dynamicRef": "#value" } }
-}

@@ -45,16 +45,6 @@
         "properties": { "a": { "type": "string" } },
         "allOf": [{ "$ref": "#/components/schemas/Anything" }],
         "unevaluatedProperties": false
-      },
-      "Undeclared": {
-        "description": "A key then, else or a dependent schema requires and none declares is not evaluated: no object has it.",
-        "type": "object",
-        "properties": { "kind": { "type": "string" } },
-        "if": { "properties": { "kind": { "const": "a" } } },
-        "then": { "required": ["a"] },
-        "else": { "required": ["b"] },
-        "dependentSchemas": { "kind": { "required": ["x"] } },
-        "unevaluatedProperties": false
       }
     }
   }

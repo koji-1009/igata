@@ -1,9 +1,0 @@
-#/components/schemas/Named/properties/tags/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
-#/components/schemas/Containing/properties/words/contains: contains is ignored: a Dart list does not say which items match
-#/components/schemas/NamedRows/items/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
-#/components/schemas/ContainingGroups/additionalProperties/contains: contains is ignored: a Dart list does not say which items match
-#/components/schemas/ContainingGroups/additionalProperties/maxContains: maxContains is ignored: a Dart list does not say how many items match
-#/components/schemas/NamedPair/prefixItems/0/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
-#/components/schemas/NamedOrText/properties/tags/propertyNames: propertyNames is ignored: a Dart map is keyed by any string
-#/components/schemas/ContainingValues/additionalProperties/contains: contains is ignored: a Dart list does not say which items match
-#/components/schemas/ContainingItems/items/contains: contains is ignored: a Dart list does not say which items match

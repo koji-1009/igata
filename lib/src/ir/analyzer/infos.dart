@@ -83,27 +83,31 @@ Info never(Info whole) => Info(
   constraint: true,
 );
 
-/// [info] without the listed values [dropped] says: [info] itself, and so
-/// each variant, where it lists none of them.
+/// [info] without the listed values [dropped] says.
 Info leaving(Info info, bool Function(Object? value) dropped) {
   final union = info.union;
   if (union != null) {
-    final lefts = [for (final v in union.variants) leaving(v.info, dropped)];
-    if (lefts.indexed.every(
-      (l) => identical(l.$2, union.variants[l.$1].info),
-    )) {
-      return info;
+    final kept = <Variant>[];
+    for (final v in union.variants) {
+      final left = leaving(v.info, dropped);
+      if (!left.isNever) kept.add(v.admitting(left));
     }
-    final kept = [
-      for (final (i, left) in lefts.indexed)
-        if (!left.isNever) union.variants[i].admitting(left),
-    ];
-    return partsLeft(
+    if (kept.isEmpty) {
+      return Info(node: info.node, kinds: 0, said: true, constraint: true);
+    }
+    if (kept.length == 1) {
+      return kept.single.info.copyWith(
+        doc: info.doc.orElse(kept.single.info.doc),
+      );
+    }
+    return unionInfo(
       info.node,
-      info,
       kept,
       union.exactlyOne,
       union.discriminator,
+      doc: info.doc,
+      readOnly: info.readOnly,
+      writeOnly: info.writeOnly,
       passes: union.passes,
     );
   }
@@ -113,15 +117,10 @@ Info leaving(Info info, bool Function(Object? value) dropped) {
     for (final v in literals)
       if (v == null || !dropped(v)) v,
   ];
-  if (left.length == literals.length) return info;
-  if (left.isEmpty) return never(info);
-  // Of the kinds they are: null alone is no enum.
-  final kinds = left.fold(0, (k, v) => k | Kind.of(v));
-  return info.copyWith(
-    kinds: info.effectiveKinds & kinds,
-    literals: left,
-    clearAlias: true,
-  );
+  if (left.isEmpty) {
+    return Info(node: info.node, kinds: 0, said: true, constraint: true);
+  }
+  return info.copyWith(literals: left, clearAlias: true);
 }
 
 /// Whether [info] says its kinds: `type`, `const` / `enum` in it, or a
@@ -189,6 +188,34 @@ Info withoutNull(Info info) {
     kinds: info.effectiveKinds & ~Kind.nul,
     said: true,
     literals: literals == null ? null : [for (final v in literals) ?v],
+    meets: info.meets,
+  );
+}
+
+/// [info], met with a schema whose array facet is [from] but adds
+/// nothing to it, with what [from] has for an `unevaluatedItems` around
+/// them and of the `contains` no Dart type says (the same schema
+/// otherwise: [Info.meets] kept).
+Info withHolders(Info info, ArrayFacet? from) {
+  if (from == null || !from.holds) return info;
+  final union = info.union;
+  if (union != null) {
+    return info.copyWith(
+      union: UnionFacet(
+        [
+          for (final v in union.variants)
+            v.admitting(withHolders(v.info, from)),
+        ],
+        exactlyOne: union.exactlyOne,
+        discriminator: union.discriminator,
+        passes: union.passes,
+      ),
+      meets: info.meets,
+    );
+  }
+  if (info.effectiveKinds & Kind.array == 0) return info;
+  return info.copyWith(
+    array: (info.array ?? ArrayFacet()).withHoldersOf(from),
     meets: info.meets,
   );
 }
@@ -271,7 +298,7 @@ List<Variant> alikeArrays(List<Variant> variants) {
     final o = out[i];
     out[i] = o.admitting(
       o.info.copyWith(
-        array: o.info.array!.withHoldersOf(v.info.array!),
+        array: o.info.array!.withHoldersOf(v.info.array!, alternative: true),
         meets: o.info.meets,
       ),
     );

@@ -1,5 +1,0 @@
-{
-  "$defs": { "count": { "$dynamicAnchor": "count", "type": "string" } },
-  "type": "object",
-  "properties": { "count": { "$dynamicRef": "#count" } }
-}

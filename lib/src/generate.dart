@@ -272,7 +272,8 @@ ApiModel buildModel(
   final decls = options.onlyUsed
       ? declsReached(const [], [
           ...used,
-          ...lowering.typesIn(reader.untyped),
+          for (final (schema, view) in reader.untyped)
+            ...lowering.typesIn(schema, view),
         ], all)
       : all;
   diagnostics.order(document.placeOf);

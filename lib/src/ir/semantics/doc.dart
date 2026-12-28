@@ -31,10 +31,6 @@ final class const Doc({
   /// No annotations.
   static const none = Doc();
 
-  /// Whether it has an annotation: anything but [constraints].
-  bool get annotates =>
-      title != null || description != null || deprecated || hasDefault;
-
   /// The kind of value the constraint [keyword] ([constraints]) is of.
   static int kindOf(String keyword) => switch (keyword) {
     'minLength' || 'maxLength' || 'pattern' => Kind.string,

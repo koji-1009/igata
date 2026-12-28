@@ -489,7 +489,7 @@ void main() {
       expect(io.writtenByCommand.keys, generated);
     });
 
-    test('an igata.yaml that is no mapping exits 78', () async {
+    test('a igata.yaml that is no mapping exits 78', () async {
       final io = MemoryIo(files: {'igata.yaml': '- input\n'});
       expect(await io.run(['generate']), 78);
       expect(io.stderr, 'igata.yaml: a config file is a mapping of options\n');

@@ -92,6 +92,11 @@
         "if": { "minItems": 1 },
         "then": { "prefixItems": [{ "maxLength": 3 }] },
         "else": false
+      },
+      "AnyOfContains": {
+        "type": "array",
+        "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }],
+        "unevaluatedItems": false
       }
     }
   }

@@ -86,19 +86,17 @@ final class Evaluations(
     Set<String> named,
     Set<String> visiting, {
     required bool top,
-    Set<String> patterns = const {},
-    required bool perPart,
+    List<String> patterns = const [],
+    bool perPart = false,
   }) {
     final here = document.enter(node);
+    if (!visiting.add(here.key)) return null;
     final m = here.map;
     if (m == null) return null;
     final anyway = _keysAnyway(here, {}, top: top);
     if (anyway == null) return null;
     final names = {...named, ...anyway.names};
-    final matched = {...patterns, ...anyway.patterns};
-    // Read again where fewer keys are evaluated on the way to it.
-    final evaluated = [...names.toList()..sort(), ...matched.toList()..sort()];
-    if (!visiting.add('${here.key} $perPart $evaluated')) return null;
+    final matched = [...patterns, ...anyway.patterns];
     bool evaluatesOthers(Node branch) {
       final keys = _evaluatedKeys(branch, {});
       return keys == null ||
@@ -253,16 +251,15 @@ final class Evaluations(
     Set<String> visiting, {
     required bool top,
     int length = 0,
-    required bool perPart,
+    bool perPart = false,
   }) {
     final here = document.enter(node);
+    if (!visiting.add(here.key)) return null;
     final m = here.map;
     if (m == null) return null;
     final anyway = itemsEvaluated(here, top: top);
     if (anyway.rest) return null;
     final evaluated = anyway.length > length ? anyway.length : length;
-    // Read again where fewer items are evaluated on the way to it.
-    if (!visiting.add('${here.key} $perPart $evaluated')) return null;
     // An if / then / else a Dart type says evaluates in the part every
     // array matches, as allOf does.
     final apart =

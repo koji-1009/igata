@@ -1,0 +1,4 @@
+#/components/schemas/Pair/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Longer/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/TooMany/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Open/contains: contains is ignored: a Dart list does not say which items match

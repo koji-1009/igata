@@ -79,6 +79,13 @@ void main() {
     ]).validate();
   });
 
+  test('a usage error exits 64 with the message on stderr', () async {
+    final process = await igata([]);
+    await expectLater(process.stderr, emits('Missing command.'));
+    await expectLater(process.stdout, emitsDone);
+    await process.shouldExit(64);
+  });
+
   test('a document error exits 65', () async {
     await d.file('openapi.json', '{}').create();
     final process = await igata(['generate', 'openapi.json', '-o', 'out']);
@@ -86,5 +93,15 @@ void main() {
     await expectLater(process.stdout, emitsDone);
     await process.shouldExit(65);
     await d.nothing('out').validate();
+  });
+
+  test('an input that is not there exits 78', () async {
+    final process = await igata(['generate', 'nope.json', '-o', 'out']);
+    await expectLater(
+      process.stderr,
+      emits('nope.json: no such file or directory'),
+    );
+    await expectLater(process.stdout, emitsDone);
+    await process.shouldExit(78);
   });
 }

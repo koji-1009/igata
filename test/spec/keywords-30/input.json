@@ -16,11 +16,6 @@
         "oneOf": [{ "type": "string", "const": "a" }, { "type": "integer", "if": { "minimum": 1 }, "then": { "maximum": 9 }, "else": false }]
       },
       "Nothing": { "description": "not: { const } is not: {}, which admits no value.", "not": { "const": "x" } },
-      "NotNamed": {
-        "description": "Nor does a keyword igata does not know.",
-        "anyOf": [{ "type": "string" }, { "type": "integer" }],
-        "not": { "type": "string", "markdownDescription": "A name." }
-      },
       "OneOfKinds": {
         "description": "Nor in members' properties: without const both members admit every object, so oneOf admits none.",
         "type": "object",

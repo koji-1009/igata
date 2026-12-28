@@ -144,20 +144,6 @@ void main() {
     expect(asked.single.pathSegments.last, '100%zz.json');
   });
 
-  test(r'an $id in data that no reference names leads to no other file', () {
-    final asked = <Uri>[];
-    generate(
-      r'{"openapi": "3.1.0", "paths": {}, "components": {"schemas": '
-      r'{"A": {"$ref": "common.json#/A", "example": {"$id": "1"}}}}}',
-      url: url,
-      read: (u) {
-        asked.add(u);
-        return r'{"A": {"type": "string"}, "B": {"$ref": "unused.json"}}';
-      },
-    );
-    expect(asked, [Uri.parse('file:///api/common.json')]);
-  });
-
   test('what read throws is reported as text', () {
     expect(
       error(

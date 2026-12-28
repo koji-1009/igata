@@ -1,0 +1,120 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "NoPlace": {
+        "type": "array",
+        "prefixItems": [{ "type": "integer" }],
+        "items": false,
+        "contains": { "type": "string" }
+      },
+      "OneOfTwo": {
+        "type": "array",
+        "prefixItems": [{ "type": "integer" }, { "type": "string" }, { "type": "string" }],
+        "items": false,
+        "maxItems": 2,
+        "contains": { "type": "string" }
+      },
+      "Single": { "type": "array", "maxItems": 1, "contains": { "type": "string" } },
+      "EmptyTuple": { "type": "array", "items": false, "contains": { "type": "string" } },
+      "NoStrings": {
+        "type": "array",
+        "items": { "type": ["string", "integer"] },
+        "contains": { "type": "string" },
+        "minContains": 0,
+        "maxContains": 0
+      },
+      "Short": {
+        "type": "array",
+        "items": { "enum": ["a", "bb", "ccc"] },
+        "contains": { "minLength": 2 },
+        "minContains": 0,
+        "maxContains": 0
+      },
+      "ShortWords": {
+        "type": "array",
+        "prefixItems": [{ "type": "integer" }],
+        "items": { "enum": ["a", "bb", "ccc"] },
+        "contains": { "type": "string", "minLength": 2 },
+        "minContains": 0,
+        "maxContains": 0
+      },
+      "WithoutX": {
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "x" },
+        "minContains": 0,
+        "maxContains": 0
+      },
+      "NoneMatch": {
+        "type": "array",
+        "items": { "type": "string" },
+        "contains": { "const": "x" },
+        "maxContains": 0
+      },
+      "OpenContains": { "type": "array", "items": { "type": "string" }, "contains": { "const": "x" } },
+      "NoIntegers": {
+        "type": "array",
+        "items": { "type": "number" },
+        "contains": { "type": "integer" },
+        "minContains": 0,
+        "maxContains": 0
+      },
+      "FirstPlace": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "type": "integer" }],
+        "maxItems": 2,
+        "contains": { "type": "string" },
+        "unevaluatedItems": false
+      },
+      "RestAnyOf": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "contains": { "anyOf": [{ "type": "string" }, { "type": "integer" }] },
+        "unevaluatedItems": false
+      },
+      "Str": { "type": "string" },
+      "RestRef": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "contains": { "$ref": "#/components/schemas/Str" },
+        "unevaluatedItems": false
+      },
+      "RestKeywords": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "contains": { "type": ["string", "object", "array", "number"], "properties": { "a": {} }, "items": {}, "minimum": 1 },
+        "unevaluatedItems": false
+      },
+      "SevenOpen": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "string", "minLength": 1 },
+          { "type": "string", "minLength": 2 },
+          { "type": "string", "minLength": 3 },
+          { "type": "string", "minLength": 4 },
+          { "type": "string", "minLength": 5 },
+          { "type": "string", "minLength": 6 },
+          { "type": "string", "minLength": 7 }
+        ],
+        "contains": { "const": "x" },
+        "unevaluatedItems": false
+      },
+      "SevenThen": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "string", "then": { "minLength": 1 } },
+          { "type": "string", "then": { "minLength": 2 } },
+          { "type": "string", "then": { "minLength": 3 } },
+          { "type": "string", "then": { "minLength": 4 } },
+          { "type": "string", "then": { "minLength": 5 } },
+          { "type": "string", "then": { "minLength": 6 } },
+          { "type": "string", "then": { "minLength": 7 } }
+        ],
+        "contains": { "type": "string" },
+        "unevaluatedItems": false
+      }
+    }
+  }
+}

@@ -1,3 +1,6 @@
+/// Every key propertyNames admits matches the pattern: the values are its type, and propertyNames is ignored, with a warning.
+typedef Extensions = Map<String, String>;
+
 /// A key no pattern matches has additionalProperties' value: values that differ by key are `Map<String, Object?>`, with a note.
 typedef Fallback = Map<String, Object?>;
 

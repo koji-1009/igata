@@ -111,108 +111,27 @@ class VersionObject2 implements Version {
   String? notes;
 }
 
-/// if compares numbers by value: its const 1.0 admits the enum's 1 and rejects 2: a class where code is 1 or absent, and one where it is 2.
-sealed class Status { // oneOf
-  StatusObject1,
-  StatusObject2,
-}
-
-class StatusObject1 implements Status {
-  StatusObject1Code? code;
-  required Object? detail;
-}
-
-enum StatusObject1Code {
-  $1(1),
-}
-
-class StatusObject2 implements Status {
-  int get code => 2;
-}
-
-/// An if of a property's const null rejects its strings: a class where p is null and x is required, and one where p is a string.
-sealed class IfNull { // oneOf
-  IfNullObject1,
-  IfNullObject2,
-}
-
-class IfNullObject1 implements IfNull {
-  required Null p;
-  required String x;
-}
-
-class IfNullObject2 implements IfNull {
-  required String p;
-  String? x;
-}
-
-/// A type of booleans and null lists its values, so if const true rejects false and null: a class where on is true and x is required, and one where on is false or null.
-sealed class IfTrue { // oneOf
-  IfTrueObject1,
-  IfTrueObject2,
-}
-
-class IfTrueObject1 implements IfTrue {
-  bool get on => true;
-  required String x;
-}
-
-class IfTrueObject2 implements IfTrue {
-  required IfTrueObject2On? on;
-  String? x;
-}
-
-enum IfTrueObject2On {
-  false$(false),
-}
-
-/// oneOf members that each list values list them together: an if on them asks x for a and y for b, a class each.
-sealed class Described { // oneOf
-  DescribedObject1,
-  DescribedObject2,
-}
-
-class DescribedObject1 implements Described {
-  /// The first.
-  String get kind => 'a';
-  required String x;
-  String? y;
-}
-
-class DescribedObject2 implements Described {
-  /// The second.
-  String get kind => 'b';
-  String? x;
-  required String y;
-}
-
-/// Where a member lists no values, none are listed: an if on any string is ignored, with a warning.
-class DescribedOpen {
-  String? kind;
-  String? x;
-}
-
 /// A not in the property's schema in if is read with the enum beside it: if admits a kind of a or none.
-sealed class Excepted { // oneOf
-  ExceptedObject1,
-  ExceptedObject2,
+sealed class Undecided { // oneOf
+  UndecidedObject1,
+  UndecidedObject2,
 }
 
-class ExceptedObject1 implements Excepted {
-  ExceptedObject1Kind? kind;
+class UndecidedObject1 implements Undecided {
+  UndecidedObject1Kind? kind;
   required String x;
 }
 
-enum ExceptedObject1Kind {
+enum UndecidedObject1Kind {
   a('a'),
 }
 
-class ExceptedObject2 implements Excepted {
-  required ExceptedObject2Kind kind;
+class UndecidedObject2 implements Undecided {
+  required UndecidedObject2Kind kind;
   String? x;
 }
 
-enum ExceptedObject2Kind {
+enum UndecidedObject2Kind {
   b('b'),
   c('c'),
 }

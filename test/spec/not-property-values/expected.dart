@@ -35,6 +35,9 @@ class Lookahead {
 
 typedef Escaped = Map<String, Object?>;
 
+/// Max items: `5`
+typedef Window = List<Never>;
+
 class Either {
   String? a;
   String? b;

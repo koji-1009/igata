@@ -136,7 +136,6 @@ final class ObjectKeys(
         minPropertiesAt: object.minPropertiesAt,
         maxProperties: object.maxProperties,
         maxPropertiesAt: object.maxPropertiesAt,
-        conditional: object.conditional,
       ),
       listed: [
         for (final k in only)
@@ -170,30 +169,6 @@ final class ObjectKeys(
       return null;
     }
     return listed.cast<String>();
-  }
-
-  /// Settles the warnings of what the `propertyNames` of [object] ignore
-  /// (`Analyzer.settleNames`), but of those read as keys alone.
-  void settleNames(ObjectFacet object) {
-    for (final node in object.names) {
-      if (_namesLeftOut(node.value) == null && _patternKeys(node) == null) {
-        analyzer.settleNames(node, object.allowed);
-      }
-    }
-  }
-
-  /// Warns of the `propertyNames` of the objects of [info] that [warnNames]
-  /// warns of, where [info] is of a reference's type, which does not lower
-  /// them: of a union, of those of its variants too. Not where it lists its
-  /// values, of which each is decided by its keys.
-  void warnNamesOf(Info info) {
-    for (final v in info.union?.variants ?? const <Variant>[]) {
-      warnNamesOf(v.info);
-    }
-    if (info.object case final object?
-        when info.literals == null && info.effectiveKinds & Kind.object != 0) {
-      if (named(object) case final named?) warnNames(named.object);
-    }
   }
 
   /// Warns of each `propertyNames` of [object] that does not list the keys

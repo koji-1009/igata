@@ -129,7 +129,7 @@ For each operation the document declares under `paths`, `operations.igata.dart` 
 - **A sealed result**, `GetPetResult` (see [Results](#results)).
 - Where the operation has servers of its own, **their functions**, `UploadAssetServers` (see [Servers](#servers)).
 
-A method of `additionalOperations` (3.2) is an operation too, sent with the method as the document writes it (`COPY`). One that is a field of the Path Item (`POST`, `query`) is an error there, as OpenAPI says it must not be. The operations of `webhooks` and `callbacks`, which the API sends, are not read.
+A method of `additionalOperations` (3.2) is an operation too, sent with the method as the document writes it (`COPY`). The operations of `webhooks` and `callbacks`, which the API sends, are not read.
 
 ## Results
 
@@ -144,7 +144,6 @@ A method of `additionalOperations` (3.2) is an operation too, sent with the meth
 
 - A response's status picks the variant of its code, or else of its range, or else `default`, or else `Unexpected`.
 - HTTP sends a response to HEAD, and a 204, 205 or 304, without content (RFC 9110). So a HEAD operation's variants, and the variants of the codes 204, 205 and 304, have no `data`, whatever `content` the document gives them, which is not read. A 204, 205 or 304 the document does not list by its code, which a range or `default` with content would take, is `Unexpected`: it cannot carry that content.
-- An operation that lists no response has `Unexpected` alone. `generate` warns of it where OpenAPI does not allow that: without `responses` in 3.0, and with `responses` that list none in any version.
 - The variants of a 2xx status the document lists by its code or as `2XX` extend the result.
 - Every other variant (those of the other codes and ranges, `default` and `Unexpected`) extends the sealed class `GetPetResultOther` (`<Result>Other`). There is always one, as there is always `default` or `Unexpected`.
   - `GetPetResultOther` extends the result and implements the runtime's `IgataOtherResult` (`status`, `response`), the same for every operation. So where the operation is not known (in `withSend`), `result is! IgataOtherResult` is whether `dataOrThrow` returns.
@@ -354,7 +353,7 @@ How `toRawRequest` builds the request an operation sends.
   - The body is encoded by the kind of the media type the document gives, whatever `contentType` names.
   - `toRawRequest` throws `ArgumentError` before anything is sent where `contentType` is none of the media types of the body (of its variant), is itself a range, or is left out where the range names none. Without a body, `contentType` is not read.
 - An optional body left out (`null`) sends no body and no `content-type`. One whose schema admits no value (`Never`, so the body is `Null`) is always left out.
-- A required parameter or body that admits no value is `Never`: no call makes that operation, nor the variant of a media type that admits none, and a multipart stream with item headers whose items or required headers admit none has no items. `operations.igata.dart` then ignores `dead_code` and `receiver_of_type_never`, which the code that would read it has.
+- A required parameter or body that admits no value is `Never`: no call makes that operation, nor the variant of a media type that admits none. `operations.igata.dart` then ignores `dead_code` and `receiver_of_type_never`, which the code that would read it has.
 - A request body on GET or HEAD is left out (a browser cannot send one, and OpenAPI 3.0 has consumers ignore it), with a warning where it is required.
 - One on any other method is kept, on DELETE in 3.0 too, although OpenAPI 3.0 has consumers ignore a body where HTTP/1.1 leaves its meaning open. Clients send it, 3.1 permits it, and APIs require one (GitHub's, in its 3.0 description as in its 3.1 one), whose calls could not be made without it.
 
@@ -442,7 +441,8 @@ switch (await api.getReport().dataOrThrow) {
   - binary content: its bytes (`Uint8List`);
   - a string: its text;
   - a value that cannot be a string (a number, a boolean, an object, an array): its text as JSON;
-  - a value that can be more than one of these (`Object?`, a union, an enum of strings and other values, `String?`): its text as JSON where the part's `content-type` is JSON (`application/json`, `+json`), its text where it is text (`text/*`, `application/xml`, `+xml`) or it has none, and its bytes otherwise.
+  - a value that can be more than one of these (`Object?`, a union, an enum of strings and other values, `String?`): its text as JSON where the part's `content-type` is JSON (`application/json`, `+json`), its text where it is text (`text/*`, `application/xml`, `+xml`) or it has none, and its bytes otherwise;
+  - an object, an array or binary content that may be `null`: as one that may not, as `null` has no part.
 - A union body's field is read as any of its members that name it reads it. An object or an array is read as each member's fields or items are read, either where they differ: a field one member reads as a string and another as a number is read as a value that can be either, and a field one member reads as an object and another as a number as JSON.
 - The Encoding Objects say nothing of how parts are read, as the parts carry their own headers.
 - But in 3.2, the headers they state for the parts (`headers`, but `Content-Type` and a `multipart/form-data` part's `Content-Disposition`) are getters of the result, as its response's headers are, read from the body when called (see [typing rules](type-rules.md#headers-of-parts)):

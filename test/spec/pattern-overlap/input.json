@@ -34,6 +34,25 @@
         "type": "object",
         "properties": { "x-id": { "type": "string" } },
         "patternProperties": { "^x-": { "type": ["string", "number"] }, "^x-i": { "type": ["string", "boolean"] } }
+      },
+      "NamesWithinPattern": {
+        "description": "Every key propertyNames admits matches the pattern: additionalProperties applies to none.",
+        "type": "object",
+        "propertyNames": { "pattern": "^x-a" },
+        "patternProperties": { "^x-": { "type": "number" } },
+        "additionalProperties": { "type": "string" }
+      },
+      "NamesWithinPatternClosed": {
+        "type": "object",
+        "propertyNames": { "pattern": "^x-a" },
+        "patternProperties": { "^x-": { "type": "number" } },
+        "additionalProperties": false
+      },
+      "NamesSamePattern": {
+        "type": "object",
+        "propertyNames": { "pattern": "^x-" },
+        "patternProperties": { "^x-": { "type": "number" } },
+        "additionalProperties": { "type": "string" }
       }
     }
   }

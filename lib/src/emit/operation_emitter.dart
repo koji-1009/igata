@@ -81,8 +81,8 @@ String emitOperations({
   codec.writeHelpers(body);
   final out = CodeWriter();
   header.forEach(out.line);
-  // A required value that admits none makes an operation no call can make, or
-  // a stream without items: the code that reads it is never run.
+  // A required value that admits none makes an operation no call can make:
+  // the code that reads it is never run.
   if (unmakeable(operations)) {
     out.line('// ignore_for_file: dead_code, receiver_of_type_never');
   }

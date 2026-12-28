@@ -43,44 +43,6 @@
         "description": "Keywords next to a $ref apply too: it requires its target's keys and its own.",
         "oneOf": [{ "$ref": "#/components/schemas/ByC", "required": ["h"] }, { "required": ["a"] }]
       },
-      "AllOfRequired": {
-        "description": "So do the members of an allOf, all of which ask keys alone.",
-        "oneOf": [
-          { "allOf": [{ "$ref": "#/components/schemas/ByC" }, { "required": ["h"] }] },
-          { "allOf": [{ "$ref": "#/components/schemas/ByC" }, { "required": ["a"] }] }
-        ]
-      },
-      "TargetRequires": {
-        "description": "A key the target requires already leaves the objects without the other member's.",
-        "oneOf": [{ "$ref": "#/components/schemas/Keyed", "required": ["id"] }, { "$ref": "#/components/schemas/Keyed", "required": ["k"] }]
-      },
-      "ThirdAdmits": {
-        "description": "Where a third admits every value of both, it is the type.",
-        "oneOf": [
-          { "$ref": "#/components/schemas/Keyed", "required": ["id"] },
-          { "$ref": "#/components/schemas/Keyed", "required": ["k"] },
-          { "type": "object", "required": ["k"] }
-        ]
-      },
-      "AskedAgain": {
-        "description": "A key the target requires, asked again beside another, leaves the other to tell them apart.",
-        "oneOf": [{ "$ref": "#/components/schemas/Keyed", "required": ["id"] }, { "$ref": "#/components/schemas/Keyed", "required": ["z", "k"] }]
-      },
-      "UnionRequires": {
-        "description": "So where each member of a union requires the key: the third admits the first's values, so the second's have no id.",
-        "oneOf": [
-          { "$ref": "#/components/schemas/Shape", "required": ["id", "kind"] },
-          { "$ref": "#/components/schemas/Shape", "required": ["side"] },
-          { "type": "object", "required": ["id"] }
-        ]
-      },
-      "Shape": {
-        "oneOf": [
-          { "type": "object", "properties": { "kind": { "const": "circle" }, "r": { "type": "number" } }, "required": ["kind"] },
-          { "type": "object", "properties": { "kind": { "const": "square" }, "side": { "type": "number" } }, "required": ["kind"] }
-        ]
-      },
-      "Keyed": { "type": "object", "properties": { "k": { "type": "string" }, "id": { "type": "string" } }, "required": ["k"] },
       "Alone": {
         "oneOf": [{ "required": [] }, { "required": ["a"] }]
       },
@@ -109,17 +71,10 @@
         "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
         "oneOf": [{ "required": ["a"], "properties": { "a": { "type": "string", "format": "uuid" } } }, { "required": ["b"] }]
       },
-      "EmptyProperties": {
-        "description": "Nor do empty properties.",
+      "RestatedType": {
         "type": "object",
         "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-        "oneOf": [{ "required": ["a"], "properties": {} }, { "required": ["b"] }]
-      },
-      "OtherNarrower": {
-        "description": "A property that admits only some values asks more than keys, so the members keep their overlap.",
-        "type": "object",
-        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
-        "oneOf": [{ "required": ["a"], "properties": { "a": {}, "b": { "type": "string", "minLength": 1 } } }, { "required": ["b"] }]
+        "oneOf": [{ "required": ["a"], "properties": { "a": { "type": "string" } } }, { "required": ["b"] }]
       },
       "Narrower": {
         "description": "One that asks more is not counted: an object with a and b may match both.",
@@ -145,6 +100,9 @@
         "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
         "oneOf": [{ "required": ["a"] }, { "required": ["a", "b"] }]
       },
+      "Either": {
+        "anyOf": [{ "required": ["a"] }, { "required": ["b"] }]
+      },
       "Run": {
         "type": "object",
         "required": ["status"],
@@ -156,6 +114,15 @@
           { "properties": { "status": { "enum": ["completed"] } }, "required": ["conclusion"] },
           { "properties": { "status": { "enum": ["queued"] } } }
         ]
+      },
+      "PatternUpdate": {
+        "required": ["version"],
+        "properties": {
+          "pattern": { "type": "string" },
+          "delimiter": { "type": "string" },
+          "version": { "type": "integer" }
+        },
+        "anyOf": [{ "required": ["pattern"] }, { "required": ["delimiter"] }]
       }
     }
   }

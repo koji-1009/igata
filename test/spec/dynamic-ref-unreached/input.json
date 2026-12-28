@@ -1,0 +1,22 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Page": {
+        "$id": "https://example.com/page",
+        "description": "What only its definitions refer to is not read, so it is one type wherever it is reached from.",
+        "type": "object",
+        "properties": { "size": { "type": "integer" } },
+        "$defs": { "item": { "$dynamicAnchor": "item", "type": "integer" }, "first": { "$dynamicRef": "#item" } },
+        "definitions": { "last": { "$dynamicRef": "#item" }, "old": { "$ref": "#/definitions/gone" } }
+      },
+      "Names": {
+        "$id": "https://example.com/names",
+        "type": "object",
+        "properties": { "page": { "$ref": "page" } },
+        "$defs": { "item": { "$dynamicAnchor": "item", "type": "string" } }
+      }
+    }
+  }
+}

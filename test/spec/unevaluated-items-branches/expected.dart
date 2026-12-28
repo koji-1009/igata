@@ -31,3 +31,10 @@ sealed class AnyOfTuples { // anyOf
 }
 
 class ElseFalseItems(String item1);
+
+sealed class StringOrInt { // oneOf
+  StringOrIntString(String),
+  StringOrIntInt(int),
+}
+
+typedef AnyOfContains = List<StringOrInt>;

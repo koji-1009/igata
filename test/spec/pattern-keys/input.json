@@ -39,8 +39,14 @@
         "properties": { "x-id": { "type": "string" } },
         "patternProperties": { "^x-": { "const": "v" } }
       },
+      "Finite": {
+        "description": "A pattern of fixed text names its keys: a class of them, closed to them.",
+        "type": "object",
+        "patternProperties": { "^(a|b)$": { "type": "number" } },
+        "additionalProperties": false
+      },
       "FiniteLeftOut": {
-        "description": "A pattern of fixed text names its keys, and closes the class to them. The write view leaves out the readOnly one: b is all that stays.",
+        "description": "The write view leaves out the readOnly property: b is all that stays.",
         "type": "object",
         "properties": { "a": { "type": "number", "readOnly": true } },
         "patternProperties": { "^(a|b)$": { "type": "number" } },
@@ -63,6 +69,11 @@
         "type": "object",
         "properties": { "x-a": { "type": "string" }, "b": { "type": "string" } },
         "propertyNames": { "pattern": "^x-" }
+      },
+      "NamesFinite": {
+        "type": "object",
+        "propertyNames": { "pattern": "^(a|b)$" },
+        "additionalProperties": { "type": "integer" }
       },
       "NamesAndPatterns": {
         "description": "Values that differ by key are `Map<String, Object?>`, with a note.",

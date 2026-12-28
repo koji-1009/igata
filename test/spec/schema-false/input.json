@@ -6,29 +6,6 @@
       "Nothing": false,
       "NoExtras": { "type": "object", "properties": { "a": { "type": "string" }, "gone": false } },
       "ClosedNoExtras": { "type": "object", "properties": { "a": { "type": "string" }, "gone": false }, "additionalProperties": false },
-      "NoOwner": {
-        "description": "A value two members of oneOf admit is in neither, so that no object has an owner.",
-        "type": "object",
-        "properties": {
-          "a": { "type": "string" },
-          "owner": { "oneOf": [{ "$ref": "#/components/schemas/NoExtras" }, { "$ref": "#/components/schemas/NoExtras" }] }
-        }
-      },
-      "NoOwnerAlone": {
-        "type": "object",
-        "properties": {
-          "owner": { "oneOf": [{ "$ref": "#/components/schemas/NoExtras" }, { "$ref": "#/components/schemas/NoExtras" }] }
-        }
-      },
-      "Cat": { "type": "object", "properties": { "a": { "type": "string" } } },
-      "Holder": {
-        "description": "Told from a Cat by the owner it does not have, which is known after its child: no warning.",
-        "type": "object",
-        "properties": {
-          "child": { "oneOf": [{ "$ref": "#/components/schemas/Cat" }, { "$ref": "#/components/schemas/Holder" }] },
-          "owner": { "oneOf": [{ "$ref": "#/components/schemas/Cat" }, { "$ref": "#/components/schemas/Cat" }] }
-        }
-      },
       "Impossible": {
         "description": "A key it requires that admits no value: no value is of it.",
         "type": "object",

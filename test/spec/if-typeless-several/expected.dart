@@ -177,29 +177,3 @@ class ClosedObject1Object2 implements ClosedObject1 {
   absent 'end';
   closed;
 }
-
-/// Also where else is read for every value.
-sealed class Way { // oneOf, or null
-  WayObject1,
-  WayList(List<Object?>),
-  WayString(String),
-  WayNum(num),
-  WayBool(bool),
-}
-
-sealed class WayObject1 implements Way { // anyOf
-  WayObject1Object1,
-  WayObject1Object2,
-}
-
-class WayObject1Object1 implements WayObject1 {
-  String get k => 'a';
-  String? c;
-  closed;
-}
-
-class WayObject1Object2 implements WayObject1 {
-  String? k;
-  String? d;
-  closed;
-}

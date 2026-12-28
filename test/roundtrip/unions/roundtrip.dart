@@ -177,13 +177,6 @@ void main() {
       );
     });
 
-    test('by the keys each member requires where each may be null', () {
-      final json = {
-        'guest': {'name': 'a', 'size': 1},
-      };
-      expect(encode(decode(jsonEncode(json))), json);
-    });
-
     test('by the keys the union of a property of it allows', () {
       expect(
         decode('{"rule": {"target": {"name": "a", "size": 1}}}').rule,
@@ -205,22 +198,6 @@ void main() {
         decode('{"message": {"kind": "text", "text": "t"}}').message,
         const Text(kind: 'text', text: 't'),
       );
-    });
-
-    test('by the keys of a union in it that is made while it is', () {
-      for (final json in [
-        {
-          'stock': {'id': 'a', 'size': 's'},
-        },
-        {
-          'stock': {'id': 'a', 'color': 'c'},
-        },
-        {
-          'stock': {'id': 'a', 'none': 1},
-        },
-      ]) {
-        expect(encode(decode(jsonEncode(json))), json);
-      }
     });
 
     test('by the values it lists before a union that has every one', () {
@@ -353,22 +330,6 @@ void main() {
       expect(
         failure('{"shape": {"kind": "circle", "side": "2"}}'),
         r'$.shape: missing required key radius',
-      );
-    });
-
-    test('and why, as the class of that member whose keys it has says', () {
-      // `equals` is a member met with each member of another union.
-      expect(
-        failure(
-          '{"tagged": {"op": "equals", "field": "a", "value": 1, "name": "b"}}',
-        ),
-        r'$.tagged.value: expected a string, got a number',
-      );
-      expect(
-        failure(
-          '{"tagged": {"op": "equals", "field": "a", "value": 1, "id": 1}}',
-        ),
-        r'$.tagged.value: expected a string, got a number',
       );
     });
 

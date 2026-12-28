@@ -14,8 +14,5 @@ enum Choice { // or null
 
 typedef NotNull = String;
 
-/// An integer is a number: of both, num.
-typedef IntOrNum = num;
-
 /// 3.1 has no nullable keyword: it constrains nothing.
 typedef Legacy = String;

@@ -8,12 +8,22 @@ import '../../loader/document.dart';
 import '../analyzer.dart';
 import '../semantics_ir.dart';
 
-/// The warning of the `contains` at [at] with a `maxContains` of 0, where no
-/// Dart type says the items it does not admit.
-void _warnNone(Diagnostics diagnostics, String at) => diagnostics.warn(
-  at,
-  'contains is ignored: Dart has no type for the items it does not admit',
-);
+/// The warning of a `contains` or `maxContains` [keyword] no Dart type
+/// says (see [ArrayFacet.unsaid]).
+void _warnKeyword(Diagnostics diagnostics, Node keyword) {
+  if (keyword.pointer.endsWith('/maxContains')) {
+    diagnostics.warn(
+      keyword.at,
+      'maxContains is ignored: a Dart list does not say how many items '
+      'match',
+    );
+  } else {
+    diagnostics.warn(
+      keyword.at,
+      'contains is ignored: a Dart list does not say which items match',
+    );
+  }
+}
 
 /// Reads the items of arrays.
 final class ArrayItems(
@@ -43,28 +53,8 @@ final class ArrayItems(
           continue;
         }
         if (_lengthOnly(info, array, keyword)) continue;
-        _warnKeyword(keyword);
+        _warnKeyword(analyzer.document.diagnostics, keyword);
       }
-    }
-  }
-
-  /// The warning of a `contains` or `maxContains` [keyword] no Dart type
-  /// says (see [ArrayFacet.unsaid]).
-  void _warnKeyword(Node keyword) {
-    final diagnostics = analyzer.document.diagnostics;
-    if (analyzer.contains.noneOf(keyword) case final contains?) {
-      _warnNone(diagnostics, contains.at);
-    } else if (keyword.pointer.endsWith('/maxContains')) {
-      diagnostics.warn(
-        keyword.at,
-        'maxContains is ignored: a Dart list does not say how many items '
-        'match',
-      );
-    } else {
-      diagnostics.warn(
-        keyword.at,
-        'contains is ignored: a Dart list does not say which items match',
-      );
     }
   }
 
@@ -91,7 +81,7 @@ final class ArrayItems(
   /// The item at [index] of [info]'s arrays ([array]), of [schemas]: the
   /// items past the prefix where [index] is `null`. Within what its
   /// `maxContains: 0` leaves, where a Dart type says it, else with a
-  /// warning. With the keys that schemas not read declare inside it.
+  /// warning.
   Info item(Info info, ArrayFacet array, List<Node> schemas, int? index) {
     var item = analyzer.meetNodes(
       schemas.isEmpty ? info.node : schemas.first,
@@ -101,7 +91,11 @@ final class ArrayItems(
       if (index != null && index < within.from) continue;
       final left = analyzer.restrict(item, within.values);
       if (left == null) {
-        _warnNone(analyzer.document.diagnostics, within.at);
+        analyzer.document.diagnostics.warn(
+          within.at,
+          'contains is ignored: Dart has no type for the items it does not '
+          'admit',
+        );
         continue;
       }
       if (identical(left, item)) continue;
@@ -113,10 +107,11 @@ final class ArrayItems(
         ], (of) => '${of.single} without ${within.at}'),
       );
     }
-    return analyzer.declaringInside(
-      analyzer.anyOfItem(info.node, array, item, index),
-      saidOfItem(array.conditional, array, index),
-    );
+    for (final any in array.anyOf) {
+      if (index != null && index < any.from) continue;
+      item = analyzer.anyOfItem(info.node, item, any.alternatives);
+    }
+    return item;
   }
 
   /// [array], [info]'s, where an item at least matches each of its
@@ -135,14 +130,13 @@ final class ArrayItems(
       maxItems: array.maxItems,
       within: array.within,
       matchless: array.matchless,
-      conditional: array.conditional,
     );
     for (final c in array.contains) {
       final next = _oneMatch(info, current, c);
       if (next == null) return null;
       if (identical(next, current)) {
         if (!_lengthOnly(info, current, c)) {
-          _warnKeyword(c);
+          _warnKeyword(analyzer.document.diagnostics, c);
         }
         continue;
       }
@@ -186,7 +180,6 @@ final class ArrayItems(
         minItems: 1,
         maxItems: 1,
         within: array.within,
-        conditional: array.conditional,
       );
     }
     return ArrayFacet(
@@ -199,7 +192,6 @@ final class ArrayItems(
       minItems: n,
       maxItems: n,
       within: array.within,
-      conditional: array.conditional,
     );
   }
 }

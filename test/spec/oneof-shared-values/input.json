@@ -3,28 +3,19 @@
   "paths": {},
   "components": {
     "schemas": {
-      "Literals": { "description": "A value two members list is in neither.", "oneOf": [{ "enum": ["a", "b"] }, { "enum": ["b", "c"] }] },
-      "Numbers": {
-        "description": "Numbers are compared by value: 1 and 1.0 are one value.",
-        "oneOf": [{ "enum": [1, 100, 2] }, { "enum": [1.0, 1e2, 3] }]
-      },
-      "Booleans": { "description": "So are booleans two members list.", "oneOf": [{ "enum": [true, 1] }, { "enum": [true, 2] }] },
-      "Unsaid": { "description": "Only where each member admits it: the second admits no a, as its if / then says.", "oneOf": [{ "enum": ["a", "b"] }, { "enum": ["a"], "if": { "minLength": 1 }, "then": false }] },
-      "ByKind": { "description": "Dart has no type for the strings but one: String.", "oneOf": [{ "type": "string" }, { "const": "a" }] },
-      "FalseTwice": { "description": "boolean is true or false, so it leaves out a false another member lists.", "oneOf": [{ "type": "boolean" }, { "const": false }] },
-      "Toggle": { "description": "Of more kinds too: null, which one member admits, stays.", "oneOf": [{ "type": ["boolean", "null"] }, { "enum": [true, "auto"] }] },
-      "OnOff": { "description": "true in one member and false in another are boolean.", "oneOf": [{ "const": true, "title": "On" }, { "const": false, "title": "Off" }] },
-      "Integers": { "description": "An integer type admits the whole numbers by its kind, not 1.5.", "oneOf": [{ "type": "integer" }, { "enum": [1.5, 2, "x"] }, { "enum": [1.5, 2] }] },
-      "ByType": { "description": "And 1, which integer admits: a is left.", "oneOf": [{ "type": "integer" }, { "enum": ["a", 1] }] },
       "ByLength": {
         "description": "Of the values the schema lists, one two members admit by their keywords is in neither: a is no longer than 1 and starts with a.",
         "type": "string",
         "enum": ["a", "b"],
         "oneOf": [{ "maxLength": 1 }, { "pattern": "^a" }]
       },
-      "ByOneLength": {
+      "ByKind": {
         "description": "One a member lists among values of several kinds and another admits by its keywords: a is in neither.",
         "oneOf": [{ "type": "string", "maxLength": 1 }, { "enum": ["a", "bb", 1] }]
+      },
+      "ByType": {
+        "description": "And 1, which integer admits: a is left.",
+        "oneOf": [{ "type": "integer" }, { "enum": ["a", 1] }]
       },
       "ByItems": {
         "description": "One both list, where minItems lets it pass the second.",
@@ -37,21 +28,45 @@
           { "enum": [{ "a": 1 }, "y"], "required": ["a"], "properties": { "a": { "type": "integer" } } }
         ]
       },
-      "Size": {
-        "description": "A value a member of a member lists is left out of it.",
-        "oneOf": [{ "anyOf": [{ "enum": ["small", "large"] }, { "type": "integer" }] }, { "const": "small" }]
+      "EmptyObject": {
+        "description": "Closed to every key, or with maxProperties 0, a member's one object is {}: two such members leave x.",
+        "oneOf": [
+          { "type": "object", "additionalProperties": false },
+          { "type": "object", "maxProperties": 0 },
+          { "const": "x" }
+        ]
       },
-      "Limit": {
-        "description": "One left without values is not there.",
-        "oneOf": [{ "anyOf": [{ "const": "none" }, { "type": "integer" }] }, { "const": "none" }]
+      "EmptyOrNull": {
+        "description": "Null the first admits alone is left.",
+        "oneOf": [
+          { "type": ["object", "null"], "additionalProperties": false },
+          { "type": "object", "maxProperties": 0 },
+          { "const": "x" }
+        ]
       },
-      "AllShared": {
-        "description": "Where two members admit every value there is, there is none.",
-        "oneOf": [{ "anyOf": [{ "const": "a" }, { "const": 1 }] }, { "enum": ["a", 1] }]
+      "NoA": {
+        "description": "A member that admits every value is in two with any other member's value: the objects without a are left.",
+        "type": "object",
+        "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+        "oneOf": [{ "required": ["a"] }, {}]
       },
-      "NullTwice": { "description": "null two members admit is in neither.", "oneOf": [{ "type": ["string", "null"] }, { "type": ["integer", "null"] }, { "type": ["array", "null"], "items": { "type": "string" } }] },
-      "NullOnce": { "description": "null one member admits stays.", "oneOf": [{ "type": ["string", "null"] }, { "type": "integer" }] },
-      "NullInAnyOf": { "description": "anyOf admits a value several members admit.", "anyOf": [{ "type": ["string", "null"] }, { "type": ["integer", "null"] }] }
+      "NoNumbers": {
+        "description": "And with a member of contains alone, the arrays none of whose items it admits.",
+        "type": "array",
+        "items": { "type": ["string", "number"] },
+        "oneOf": [{ "contains": { "type": "number" } }, true]
+      },
+      "NoShortItems": {
+        "description": "true admits every array of the first member, which so are in neither; no Dart type says the arrays left, none of whose items contains admits.",
+        "type": "array",
+        "items": { "type": "string" },
+        "oneOf": [{ "contains": { "minLength": 2 } }, true]
+      },
+      "TwoAll": {
+        "description": "Two members that admit every value admit none together.",
+        "type": "string",
+        "oneOf": [{}, { "description": "Any." }]
+      }
     }
   }
 }

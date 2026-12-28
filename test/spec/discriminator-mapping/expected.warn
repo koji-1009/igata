@@ -1,1 +1,0 @@
-#/components/schemas/Sized/oneOf/1: decoded as SizedObject2 only where #/components/schemas/Sized/oneOf/0 does not decode: the keys and values Dart checks do not tell them apart

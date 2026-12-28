@@ -1,3 +1,1 @@
 #/components/schemas/Pair: a list whose items differ by position is List<Object?> where its length varies
-#/components/schemas/Coordinates: a list whose items differ by position is List<Object?> where its length varies
-#/components/schemas/Row/oneOf/0: a list whose items differ by position is List<Object?> where its length varies
