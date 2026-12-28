@@ -1,35 +1,8 @@
-/// What a schema says of arrays: their items by position and past it, the
-/// items `contains` and `unevaluatedItems` reach, and their lengths; and
-/// what array facets say read from them alone.
+/// What a schema says of arrays: their items by position and past it, and
+/// their lengths; and what array facets say read from them alone.
 library;
 
 import '../../loader/document.dart';
-import '../value_sets.dart';
-
-/// The items of an array from [from] on, each one of [values]: those
-/// `maxContains: 0` leaves, where what its `contains` admits is said.
-final class const ItemsWithin(
-  /// The first item it bounds.
-  final int from,
-
-  /// The values each item is.
-  final ValueSet values,
-
-  /// Where the `contains` is, for a warning where no Dart type says them.
-  final String at,
-);
-
-/// The items of an array from [from] on, each matching one of
-/// [alternatives] at least (each the schemas one item meets): those an
-/// `unevaluatedItems` is left to, which a `contains` beside it evaluates
-/// where they match it, and which match the `unevaluatedItems` otherwise.
-final class const ItemsAnyOf(
-  /// The first item it bounds.
-  final int from,
-
-  /// What each item matches one of.
-  final List<List<Node>> alternatives,
-);
 
 /// What a schema says of arrays.
 final class ArrayFacet({
@@ -49,154 +22,50 @@ final class ArrayFacet({
   /// While the parts of the schema that says it are met: the schemas of
   /// its `unevaluatedItems`, which the items none of its parts evaluates
   /// meet (none where it admits every value). Then they type those items
-  /// (`Analyzer._evaluated`): to the schemas it is met with, it evaluates
-  /// every item.
+  /// ([evaluated]): to the schemas it is met with, it evaluates every item.
   final List<Node>? unevaluated,
-
-  /// The schemas of its parts whose `contains` evaluates the items it
-  /// matches (one whose `maxContains` is not 0), for the `unevaluatedItems`
-  /// of a schema they are parts of: what it is left to need not match it.
-  final List<Node> holders = const [],
-
-  /// The [holders] of the other members of an `anyOf` it is a member of:
-  /// they evaluate the items they match where those members match too,
-  /// which need not be where it does.
-  final List<Node> branchHolders = const [],
-
-  /// The `contains` and `maxContains` of its parts no Dart type says, but
-  /// an `unevaluatedItems` around them can ([said]): the lowering warns of
-  /// those left.
-  final List<Node> unsaid = const [],
-
-  /// The `contains` an array it admits meets, one of each list at least (of
-  /// several `anyOf` members alike), whether a Dart type says them or not:
-  /// they are asked of the arrays a schema lists (`Contains.rejects`).
-  final List<List<Node>> asked = const [],
-
-  /// Of the schema whose [unevaluated] it has: the `contains` and
-  /// `maxContains` of its parts that no array its Dart type admits and it
-  /// rejects is owed to, by key.
-  final Set<String> said = const {},
-
-  /// What the items past those an `unevaluatedItems` is left to match one
-  /// of: a `contains` beside it, or it.
-  final List<ItemsAnyOf> anyOf = const [],
 
   /// `minItems`.
   final int? minItems,
 
   /// `maxItems`.
   final int? maxItems,
-
-  /// The schemas of `contains` of which an item at least matches each, read
-  /// by the lowering: of a closed tuple, where one item is at one place.
-  final List<Node> contains = const [],
-
-  /// What `maxContains: 0` leaves of the items.
-  final List<ItemsWithin> within = const [],
-
-  /// Whether no array has as many items matching its `contains` as it asks
-  /// (`minContains` past `maxContains`).
-  final bool matchless = false,
 }) {
   /// Whether it evaluates every item, so that an `unevaluatedItems` met
   /// with it types none: `items` types those past [prefix], or there are
   /// none.
   bool get evaluatesAll => items.isNotEmpty || closed || evaluatesRest;
 
-  /// This facet with the [holders], [branchHolders], [unsaid] and [said] of
-  /// [other] too, which it is met with but adds nothing to; where
-  /// [alternative], [other] is another member of an `anyOf`, and an array
-  /// meets what is [asked] by one of the two.
-  ArrayFacet withHoldersOf(ArrayFacet other, {bool alternative = false}) =>
-      ArrayFacet(
-        items: items,
-        prefix: prefix,
-        closed: closed,
-        evaluatesRest: evaluatesRest,
-        unevaluated: unevaluated,
-        holders: joinNodes(holders, other.holders),
-        branchHolders: joinNodes(branchHolders, other.branchHolders),
-        unsaid: joinNodes(unsaid, other.unsaid),
-        asked: alternative
-            ? [
-                // What the schema around the members asks is asked by both.
-                ...asked.where(other.asked.contains),
-                for (final a in asked)
-                  if (!other.asked.contains(a))
-                    for (final b in other.asked)
-                      if (!asked.contains(b)) [...a, ...b],
-              ]
-            : [...asked, ...other.asked],
-        said: other.said.isEmpty ? said : {...said, ...other.said},
-        anyOf: anyOf,
-        minItems: minItems,
-        maxItems: maxItems,
-        contains: contains,
-        within: within,
-        matchless: matchless,
-      );
-
-  /// This facet with [others] among its [branchHolders].
-  ArrayFacet withBranchHolders(List<Node> others) => ArrayFacet(
-    items: items,
-    prefix: prefix,
-    closed: closed,
-    evaluatesRest: evaluatesRest,
-    unevaluated: unevaluated,
-    holders: holders,
-    branchHolders: joinNodes(branchHolders, others),
-    unsaid: unsaid,
-    asked: asked,
-    said: said,
-    anyOf: anyOf,
-    minItems: minItems,
-    maxItems: maxItems,
-    contains: contains,
-    within: within,
-    matchless: matchless,
-  );
-
-  /// Whether it has something for the `unevaluatedItems` of a schema it is
-  /// a part of, or for the lowering to warn of or not: [holders],
-  /// [branchHolders], [unsaid] or [said].
-  bool get holds =>
-      holders.isNotEmpty ||
-      branchHolders.isNotEmpty ||
-      unsaid.isNotEmpty ||
-      said.isNotEmpty;
-
-  /// [a] and the nodes of [b] it does not have, by key.
-  static List<Node> joinNodes(List<Node> a, List<Node> b) {
-    if (b.isEmpty) return a;
-    if (a.isEmpty) return b;
-    final keys = {for (final n in a) n.key};
-    final added = [
-      for (final n in b)
-        if (keys.add(n.key)) n,
-    ];
-    return added.isEmpty ? a : [...a, ...added];
-  }
-
   /// Whether no array has a length it admits: `maxItems` below `minItems`,
-  /// or `minItems` past the items a closed tuple has; or none matches its
-  /// `contains` as it asks.
+  /// or `minItems` past the items a closed tuple has.
   bool get admitsNone {
     final min = minItems ?? 0;
     final max = maxItems;
-    return matchless ||
-        (max != null && max < min) ||
-        (closed && min > prefix.length);
+    return (max != null && max < min) || (closed && min > prefix.length);
+  }
+
+  /// This facet, of a schema whose parts are met, as the schemas it is met
+  /// with see it: its [unevaluated] types the items past those its parts
+  /// evaluate, and it evaluates every item then.
+  ArrayFacet get evaluated {
+    final rest = evaluatesAll ? const <Node>[] : unevaluated!;
+    final none = rest.any((s) => s.value == false);
+    return ArrayFacet(
+      items: none || rest.isEmpty ? items : rest,
+      prefix: prefix,
+      closed: closed || none,
+      evaluatesRest: true,
+      minItems: minItems,
+      maxItems: maxItems,
+    );
   }
 
   /// This facet with no item from the position [end] of its [prefix] on.
   ArrayFacet endedAt(int end) => ArrayFacet(
     prefix: prefix.sublist(0, end),
     closed: true,
-    unsaid: unsaid,
     minItems: minItems,
     maxItems: maxItems,
-    contains: contains,
   );
 
   /// What its lengths, among those from [min] to [max] too, say of its Dart
@@ -234,23 +103,10 @@ bool emptyArrayOnly(ArrayFacet? array) =>
     array != null &&
     (array.maxItems == 0 || (array.closed && array.prefix.isEmpty));
 
-/// Whether the items [narrow] evaluates are among those [wide] does: of
-/// neither are items by position or values left out, and the schemas an
-/// item of [narrow] meets (or each it matches one of: [ItemsAnyOf]) are
-/// one of those [wide]'s items match one of, by location.
-bool itemsAmong(ArrayFacet wide, ArrayFacet narrow) {
-  List<List<Node>>? alternatives(ArrayFacet f) {
-    if (f.prefix.isNotEmpty || f.within.isNotEmpty || f.contains.isNotEmpty) {
-      return null;
-    }
-    if (f.anyOf.isEmpty) return f.items.isEmpty ? null : [f.items];
-    // Without items by position, each item is one of the alternatives.
-    if (f.items.isNotEmpty || f.anyOf.length != 1) return null;
-    return f.anyOf.single.alternatives;
-  }
-
-  final w = alternatives(wide);
-  final n = alternatives(narrow);
-  if (w == null || n == null) return false;
-  return n.every((alt) => w.any((o) => sameNodes(alt, o)));
-}
+/// Whether the items of [a] and [b] are those of the same schemas, by
+/// location: of neither are items by position.
+bool sameItems(ArrayFacet a, ArrayFacet b) =>
+    a.prefix.isEmpty &&
+    b.prefix.isEmpty &&
+    a.items.isNotEmpty &&
+    sameNodes(a.items, b.items);

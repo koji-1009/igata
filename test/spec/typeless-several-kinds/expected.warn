@@ -1,0 +1,6 @@
+#/components/schemas/KeysOrContains/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ContainsOrDependent/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ContainsOrClosed/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/ContainsOrPrefixed/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/MemberKeysOrContains/allOf/0/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/MemberOfAnyType/allOf/0/contains: contains is ignored: a Dart list does not say which items match

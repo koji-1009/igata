@@ -6,7 +6,6 @@ import '../loader/document.dart';
 import '../loader/pointer.dart';
 import 'analyzer.dart';
 import 'analyzer/one_of.dart';
-import 'lowering/array_items.dart';
 import 'lowering/names.dart';
 import 'lowering/object_keys.dart';
 import 'lowering/parts.dart';
@@ -135,9 +134,6 @@ final class Lowering {
 
   /// The keys of objects.
   late final ObjectKeys _keys = ObjectKeys(analyzer);
-
-  /// The items of arrays.
-  late final ArrayItems _items = ArrayItems(analyzer);
 
   /// Which parts of a multipart body are bytes.
   late final Parts _multipart = Parts(analyzer, _keys);
@@ -392,9 +388,8 @@ final class Lowering {
         : analyzer.analyze(info.alias!).copyWith(clearAlias: true);
     final array = target.array!;
     if (![
-      for (var i = 0; i < array.prefix.length; i++)
-        _items.item(target, array, array.prefix[i], i),
-      if (array.items.isNotEmpty) _items.item(target, array, array.items, null),
+      for (final p in array.prefix) _item(target, p),
+      if (array.items.isNotEmpty) _item(target, array.items),
     ].any(_multipart.itemHasBytes)) {
       return lower(info, view, hint);
     }
@@ -795,7 +790,6 @@ final class Lowering {
   }
 
   DartType _lower(Info info, View view, TypeName hint, _Slot? slot) {
-    _items.warnUnsaid(info);
     final alias = info.alias;
     if (alias != null) {
       final type = _viaTarget(alias, view, hint);
@@ -804,7 +798,6 @@ final class Lowering {
     if (info.isNever) return const NeverType();
     final ref = _sameRef(info, view);
     if (ref != null) {
-      _items.warnMatched(info);
       final type = _viaTarget(ref, view, hint);
       return nullableAs(type, info.admitsNull);
     }
@@ -1014,26 +1007,19 @@ final class Lowering {
     null => analyzer.identity(info, inOrder: true),
   };
 
+  /// The item of an array of [info] that meets [schemas].
+  Info _item(Info info, List<Node> schemas) =>
+      analyzer.meetNodes(schemas.isEmpty ? info.node : schemas.first, schemas);
+
   DartType _array(Info info, View view, TypeName hint, _Slot? slot) {
     // A multipart body's items are parts; the items of those are not.
     final lower = _parts ? _lowerPart : _inline;
     _parts = false;
-    var facet = info.array;
-    if (facet == null) return const ListType(AnyType());
-    if (facet.contains.isNotEmpty) {
-      final matched = _items.matchedOne(info, facet);
-      if (matched == null) return const NeverType();
-      facet = matched;
-    }
-    final array = facet;
-    DartType itemsType() =>
-        array.items.isEmpty && array.within.isEmpty && array.anyOf.isEmpty
+    final array = info.array;
+    if (array == null) return const ListType(AnyType());
+    DartType itemsType() => array.items.isEmpty
         ? const AnyType()
-        : lower(
-            _items.item(info, array, array.items, null),
-            view,
-            hint + 'Item',
-          );
+        : lower(_item(info, array.items), view, hint + 'Item');
     // No item is past maxItems, nor at a position that admits no value:
     // prefixItems they end are cut there.
     final max = array.maxItems;
@@ -1041,10 +1027,7 @@ final class Lowering {
         ? max
         : array.prefix.length;
     var closed = array.closed || (max != null && max <= array.prefix.length);
-    final infos = [
-      for (var i = 0; i < count; i++)
-        _items.item(info, array, array.prefix[i], i),
-    ];
+    final infos = [for (final p in array.prefix.take(count)) _item(info, p)];
     final none = infos.indexWhere((i) => i.isNever);
     if (none >= 0) {
       count = none;

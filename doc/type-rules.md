@@ -75,12 +75,11 @@ A property's field, how it is decoded and encoded, and what a class has are in [
 - A value two `oneOf` members admit is in neither:
   - one both list, also where only one lists it and the other's keywords admit it (`{ type: string, enum: [a, b], oneOf: [{ maxLength: 1 }, { pattern: "^a" }] }` is `b`; `oneOf: [{ enum: [[1], x] }, { enum: [[1], y], minItems: 1 }]` is `x` and `y`);
   - `{}`, where it is the one object of two members (closed to every key, or `maxProperties: 0`).
-- A member that admits every value (`{}`, `true`, annotations alone, properties that admit any value) is in two with every value of another. So the `oneOf` admits what no other member admits, as `not` leaves it; of a member of `contains` alone, the arrays none of whose items it admits.
+- A member that admits every value (`{}`, `true`, annotations alone, properties that admit any value) is in two with every value of another. So the `oneOf` admits what no other member admits, as `not` leaves it.
   - `{ type: object, properties: { a, b }, oneOf: [{ required: [a] }, {}] }` is a class without `a`.
-  - `{ type: array, items: { type: [string, number] }, oneOf: [{ contains: { type: number } }, {}] }` is `List<String>`.
   - Two such members admit no value.
 - A kind two members admit every value of is in neither, as a member without `type` admits every value of the kinds its keywords do not ask of: `oneOf: [{ required: [a] }, { required: [b] }]` admits no array, string, number, boolean or `null`, only objects.
-- Any member is left out where other members admit each of its values, as a Dart type says what they do not admit (or a type for each of their properties and required keys: the objects whose `a` is no number, those whose `b` is no string). Its values are left out of the others where a Dart type says them; where none does, as in the arrays none of whose items `contains` admits, the others keep them.
+- Any member is left out where other members admit each of its values, as a Dart type says what they do not admit (or a type for each of their properties and required keys: the objects whose `a` is no number, those whose `b` is no string). Its values are left out of the others where a Dart type says them; where none does, the others keep them.
   - In `oneOf: [{ type: object, properties: { a }, additionalProperties: false }, { type: object, properties: { b: { type: string } } }]`, every object of the first has no `b`, so the second admits it too, and the type is the second's.
   - In `oneOf: [Cat, Dog, Lizard]`, where `Lizard` is an object of an optional string `petType` and `Cat` and `Dog` require one, `Lizard` admits every `Cat` and every `Dog`. These so match two members, and the type is `Lizard`, whatever the `discriminator` says.
 - A member that asks only keys, some of which another asks too, is told from it by them instead: in `oneOf`, members that only add required keys to what they share exclude each other's keys. `{ properties: { a, b }, oneOf: [{ required: [a] }, { required: [b] }] }` is `ChoiceObject1`, with `a` required and `b` absent, and `ChoiceObject2`, with `b` required and `a` absent. So they do beside an `anyOf` or another `oneOf`; and a member that requires, by what it is met with, a key it so lacks is left out.
@@ -289,45 +288,14 @@ The kinds of media types, the types of their bodies, and which schemas are binar
 
 ### `contains`
 
-`contains` is read where it decides the items' type:
-
-- Where every item matches it (`contains: {}`), it is a count of items: `minContains` a `minItems` and `maxContains` a `maxItems` (`items: { type: string }, contains: {}, maxContains: 2` is `List<String>`).
-- Under `unevaluatedItems: false`, where the items it matches are the ones left. Its `minContains` and `maxContains` count them where it is the schema's own, and which `prefixItems` match it is told.
-- In a list of bounded length (`items: false` past `prefixItems`, or `maxItems`), where it asks for one item at least (no `maxContains`, and no `minContains` but 1) and one place alone can hold an item it admits: that item is then of its type, and the list is as long as that at least.
-  - `prefixItems: [{ type: number }, { type: [string, number] }], items: false, contains: { type: string }` is `(num, String)`, and `maxItems: 1, contains: { type: string }` is `List<String>`.
-  - The bound counts also where an `allOf` member or a `$ref` target gives it: `{ items: { type: string }, contains: { const: a }, allOf: [{ maxItems: 1 }] }` is a list of the one item `a`.
-  - Where no place can hold one, there is no array (`Never`).
-- With `maxContains: 0` (and `minContains: 0`), where the items are what it does not admit: by kinds, keys or property values, or `null` or a boolean it lists (`items: { type: [string, integer] }, contains: { type: string }` is `List<int>`), or, where `items` lists the values, those it rejects. Where no Dart type says them, it is ignored with a warning (`contains is ignored: Dart has no type for the items it does not admit`).
-
-Otherwise a list does not say which items match, and `contains` is ignored with a warning, as is `maxContains`.
-
-- One that every array the other keywords admit meets says nothing, without a warning.
-- So does one that says no more than a length, which is not typed: every array of some lengths meets it, and none of the others does. `{ prefixItems: [{ type: string }], items: { type: integer }, contains: { type: string }, maxContains: 1 }` leaves out the empty array alone.
-- `{ items: { type: integer }, contains: { type: string } }`, which no array meets, is `List<int>` with the warning, as the type does not say so.
-
-Which of these it is, is told from the items by place (each of `prefixItems`, and those past them):
-
-- Every item at a place matches where one of these holds:
-  - it is of a kind that the `type` of the `contains` names, with nothing but annotations beside that `type`;
-  - its schema is that of the `contains`, keyword for keyword, and what they refer to is the same;
-  - its schema lists its values, and the `contains` admits each.
-- None does where it is of no kind the `contains` admits, or its schema lists its values and the `contains` rejects each.
-- What the `contains` says by other schemas (a `$ref`, `allOf`, `anyOf`, `oneOf`, `if`, or those of a value's keys or items) is read for its kinds alone: `{ items: { type: string }, minItems: 1, contains: { $ref: Str } }` is warned of.
-- Under an `unevaluatedItems` it is told from the items by class too (each value they list, `null`, the booleans, each kind), within these limits:
-  - at most six of the item schemas say more of an item than its kind (`minLength`);
-  - the prefix is 30 items long at most, with 30 classes at most past it;
-  - the arrays to read (as long as the counts and lengths the schema asks tell apart) are 20,000 at most.
-
-  Past them it is told by place alone.
-
-`minContains` above `maxContains` admits no array. So does `maxContains: 0` without `minContains: 0`, as `minContains` is 1 where it is not given.
+A Dart list does not say which of its items match a `contains`, nor how many, so `contains`, `minContains` and `maxContains` are ignored, with a warning at the `contains`: `{ items: { type: [string, integer] }, contains: { type: string } }` is a list of either. There is no warning where they ask nothing: `minContains: 0` without `maxContains`.
 
 ## Values
 
 - `enum` and `const` list values. The values the schema's other keywords reject are left out, as are those its `allOf` members and the schemas its references reach reject. These keywords are read:
   - its kinds and `nullable`;
-  - lengths: of a string counted in characters (`"😀"` is one); of an array its count of items, as `minItems`, `maxItems`, a `contains` every item matches, `uniqueItems` and an `unevaluatedItems: false` beside a `contains` bound it;
-  - the items of an array (`items`, `prefixItems`), and how many of them match its `contains` (`minContains`, `maxContains`), which is warned of only where it is not decided for a value (for a pattern Dart cannot read, or an `unevaluatedItems` or `unevaluatedProperties` in it): `{ enum: [[1], [a]], contains: { type: string } }` lists `[a]` alone;
+  - lengths: of a string counted in characters (`"😀"` is one); of an array its count of items, as `minItems`, `maxItems` and `uniqueItems` bound it;
+  - the items of an array (`items`, `prefixItems`);
   - the keys of an object (`required`, `minProperties`, `maxProperties`, `additionalProperties: false`, `propertyNames`, the keys the exclusion between `oneOf` members rules out) and their values (`properties`, `patternProperties`, `additionalProperties`);
   - `pattern`, an ECMA-262 pattern; one Dart cannot read leaves out nothing;
   - bounds and `multipleOf`, compared as decimals (`0.3` is a multiple of `0.1`).
@@ -387,7 +355,7 @@ Which of these it is, is told from the items by place (each of `prefixItems`, an
 ### Keywords next to `$ref`
 
 - In 3.0 the keywords next to `$ref` are ignored, `description` among them, and a `type` that is not a string, as OpenAPI 3.0 ignores a Reference Object's other fields. In 3.1 and 3.2 they meet the target.
-- A reference whose other keywords add nothing to the target's type, nor a note, is the target's declaration (`typedef Short = Items;`), also where they document or bound only what is inside a property. Otherwise the schema is a declaration of its own: so where they leave `null` out of a property's value, leave a list of `prefixItems` one length (`{ $ref: Pair, minItems: 2 }`), leave a list only its empty one (`maxItems: 0`) or none, leave the item that matches a `contains` one place, or keep other keys (`additionalProperties: true`).
+- A reference whose other keywords add nothing to the target's type, nor a note, is the target's declaration (`typedef Short = Items;`), also where they document or bound only what is inside a property. Otherwise the schema is a declaration of its own: so where they leave `null` out of a property's value, leave a list of `prefixItems` one length (`{ $ref: Pair, minItems: 2 }`), leave a list only its empty one (`maxItems: 0`) or none, or keep other keys (`additionalProperties: true`).
 - Where they declare a property whose schema reaches the schema itself, which is not read yet then, the two are compared by Dart type, fields in order (its own properties first). `Folder: { allOf: [{ $ref: Item }], properties: { parent: { $ref: Folder } } }` is:
   - `typedef Folder = Item;` beside `Item: { properties: { parent: { $ref: Item } } }`;
   - a class of its own (`Folder? parent` before `String? name`) beside `Item: { properties: { name: { type: string }, parent: { $ref: Item } } }`.
@@ -463,4 +431,4 @@ A key that `if`, `then` or `else` declares (a property, or a key it requires) is
 - Without an applicator next to them, they are `additionalProperties` / `items`.
 - With one, they apply to what the schema's parts leave: `false` closes each class to the keys evaluated, and a schema is `Map<String, V> additionalProperties` for the rest.
 - One `if` / `then` / `else`, the schema's, its `$ref` target's or an `allOf` member's, read part by part as above (a class each, one list, or the one part that holds), evaluates in each part: each class is closed to the keys its parts evaluate.
-- Where what is left depends on which `anyOf` member matches, on another `if` / `then` / `else` (one of several, one that is ignored, an `if` alone), or on `dependentSchemas`, they are ignored, with a warning (`unevaluatedProperties is ignored: which keys are left to it depends on …`).
+- Where what is left depends on which `anyOf` member matches, on another `if` / `then` / `else` (one of several, one that is ignored, an `if` alone), on `dependentSchemas`, or on a `contains`, they are ignored, with a warning (`unevaluatedProperties is ignored: which keys are left to it depends on …`).

@@ -8,6 +8,8 @@ typedef ItemsBranchIf = List<Object?>;
 
 typedef ItemsBranchNone = List<String>;
 
+typedef ItemsBranchElse = List<Object?>;
+
 typedef ItemsNested = List<Object?>;
 
 typedef Tuple = List<Object?>;
@@ -18,12 +20,7 @@ typedef TupleClosed = List<String>;
 
 typedef MemberClosed = List<String>;
 
-typedef Spread = List<Object?>;
-
-sealed class SpreadTyped { // anyOf
-  SpreadTypedList(List<Object?>),
-  SpreadTypedString(String),
-}
+typedef MemberAny = List<String>;
 
 sealed class AnyOfTuples { // anyOf
   AnyOfTuplesStringList(List<String>),
@@ -31,10 +28,3 @@ sealed class AnyOfTuples { // anyOf
 }
 
 class ElseFalseItems(String item1);
-
-sealed class StringOrInt { // oneOf
-  StringOrIntString(String),
-  StringOrIntInt(int),
-}
-
-typedef AnyOfContains = List<StringOrInt>;

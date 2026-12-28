@@ -45,15 +45,6 @@
         "if": { "properties": { "kind": { "const": "a" } } },
         "then": { "required": ["x"] },
         "else": { "required": ["y"] }
-      },
-      "Letter": { "enum": ["a", "b", "c"] },
-      "NoA": {
-        "description": "The items are listed through $dynamicRef: those contains rejects.",
-        "type": "array",
-        "items": { "$dynamicRef": "#/components/schemas/Letter" },
-        "contains": { "const": "a" },
-        "minContains": 0,
-        "maxContains": 0
       }
     }
   }

@@ -9,6 +9,10 @@
         "description": "string admits the strings of a pattern beside it.",
         "anyOf": [{ "type": "string", "pattern": "^x-" }, { "type": "string" }]
       },
+      "Numbers": {
+        "description": "A list of numbers holds one of integers.",
+        "anyOf": [{ "type": "array", "items": { "type": "number" } }, { "type": "array", "items": { "type": "integer" } }]
+      },
       "Contact": {
         "type": "object",
         "properties": { "email": { "type": "string" }, "phone": { "type": "string" } },

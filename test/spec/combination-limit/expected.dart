@@ -50,18 +50,6 @@ typedef NotMemberHuge = List<String>;
 /// An if that reaches its maxItems by a reference is ignored, with a warning.
 typedef IfRefHuge = List<Object?>;
 
-/// A minContains where every item matches is a length: not typed.
-typedef ContainsMany = List<Object?>;
-
-/// Nor is a maxContains.
-typedef ContainsMost = List<String>;
-
-/// Nor where unevaluatedItems leaves only the items contains matches.
-typedef SoleMany = List<String>;
-
-/// With maxContains too.
-typedef SoleMost = List<String>;
-
 /// patternProperties of one type beside additionalProperties false are a map of it: its keys are not typed.
 typedef ManyPatternKeys = Map<String, String>;
 

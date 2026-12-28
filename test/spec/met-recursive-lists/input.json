@@ -18,8 +18,8 @@
       "U": { "type": "array", "minItems": 2, "prefixItems": [{ "$ref": "#/components/schemas/Second" }, { "type": "string" }] },
       "V": { "type": "array", "minItems": 2, "prefixItems": [{}, { "type": "integer" }] },
       "Second": {
-        "description": "Nor of Second, though it is reached while the items of First are met: its one item is the string it contains.",
-        "allOf": [{ "$ref": "#/components/schemas/X" }, { "$ref": "#/components/schemas/Y" }, { "contains": { "type": "string" } }]
+        "description": "Nor of Second, though it is reached while the items of First are met: its one item is a string.",
+        "allOf": [{ "$ref": "#/components/schemas/X" }, { "$ref": "#/components/schemas/Y" }, { "items": { "type": "string" } }]
       }
     }
   }

@@ -1,6 +1,5 @@
 /// What [Info]s become without reading a schema: unions of them, them with
-/// or without `null`, with what they hold for an `unevaluatedItems` around
-/// them, and them compared.
+/// or without `null`, and them compared.
 library;
 
 import '../../loader/document.dart';
@@ -192,175 +191,6 @@ Info withoutNull(Info info) {
   );
 }
 
-/// [info], met with a schema whose array facet is [from] but adds
-/// nothing to it, with what [from] has for an `unevaluatedItems` around
-/// them and of the `contains` no Dart type says (the same schema
-/// otherwise: [Info.meets] kept).
-Info withHolders(Info info, ArrayFacet? from) {
-  if (from == null || !from.holds) return info;
-  final union = info.union;
-  if (union != null) {
-    return info.copyWith(
-      union: UnionFacet(
-        [
-          for (final v in union.variants)
-            v.admitting(withHolders(v.info, from)),
-        ],
-        exactlyOne: union.exactlyOne,
-        discriminator: union.discriminator,
-        passes: union.passes,
-      ),
-      meets: info.meets,
-    );
-  }
-  if (info.effectiveKinds & Kind.array == 0) return info;
-  return info.copyWith(
-    array: (info.array ?? ArrayFacet()).withHoldersOf(from),
-    meets: info.meets,
-  );
-}
-
-/// [variants], members of an anyOf, each with the `contains` of the
-/// others among its branch holders: of an array several admit, each
-/// evaluates the items it matches.
-List<Variant> spreadHolders(List<Variant> variants) {
-  var all = const <Node>[];
-  for (final v in variants) {
-    all = ArrayFacet.joinNodes(all, _holdersIn(v.info));
-  }
-  if (all.isEmpty) return variants;
-  return [
-    for (final v in variants) v.admitting(_withBranchHolders(v.info, all)),
-  ];
-}
-
-/// The holders of [info] and its variants (see [ArrayFacet.holders]).
-List<Node> _holdersIn(Info info) {
-  final union = info.union;
-  if (union != null) {
-    var all = const <Node>[];
-    for (final v in union.variants) {
-      all = ArrayFacet.joinNodes(all, _holdersIn(v.info));
-    }
-    return all;
-  }
-  final array = info.array;
-  if (array == null || info.effectiveKinds & Kind.array == 0) {
-    return const [];
-  }
-  return ArrayFacet.joinNodes(array.holders, array.branchHolders);
-}
-
-/// [info] with [holders] among the branch holders of each of its
-/// variants that admits arrays (the same schema otherwise: [Info.meets]
-/// kept).
-Info _withBranchHolders(Info info, List<Node> holders) {
-  final union = info.union;
-  if (union != null) {
-    return info.copyWith(
-      union: UnionFacet(
-        [
-          for (final v in union.variants)
-            v.admitting(_withBranchHolders(v.info, holders)),
-        ],
-        exactlyOne: union.exactlyOne,
-        discriminator: union.discriminator,
-        passes: union.passes,
-      ),
-      meets: info.meets,
-    );
-  }
-  if (info.effectiveKinds & Kind.array == 0) return info;
-  final array = info.array ?? ArrayFacet();
-  final own = {for (final h in array.holders) h.key};
-  final others = [
-    for (final h in holders)
-      if (!own.contains(h.key)) h,
-  ];
-  if (others.isEmpty) return info;
-  return info.copyWith(
-    array: array.withBranchHolders(others),
-    meets: info.meets,
-  );
-}
-
-/// [variants], members of an anyOf, with those that admit the same arrays
-/// as one before them left out: their `contains` with no Dart type left
-/// for that one to warn of.
-List<Variant> alikeArrays(List<Variant> variants) {
-  final out = <Variant>[];
-  for (final v in variants) {
-    final i = out.indexWhere((o) => _sameArrays(o.info, v.info));
-    if (i < 0) {
-      out.add(v);
-      continue;
-    }
-    final o = out[i];
-    out[i] = o.admitting(
-      o.info.copyWith(
-        array: o.info.array!.withHoldersOf(v.info.array!, alternative: true),
-        meets: o.info.meets,
-      ),
-    );
-  }
-  return out;
-}
-
-/// Whether [a] and [b] are arrays alone that say the same of them.
-bool _sameArrays(Info a, Info b) {
-  if (a.union != null ||
-      b.union != null ||
-      a.alias != null ||
-      b.alias != null ||
-      a.object != null ||
-      b.object != null ||
-      a.literals != null ||
-      b.literals != null ||
-      a.admits != null ||
-      b.admits != null ||
-      a.kinds != b.kinds ||
-      a.said != b.said ||
-      a.doubleFormat != b.doubleFormat ||
-      a.binary != b.binary ||
-      a.readOnly != b.readOnly ||
-      a.writeOnly != b.writeOnly) {
-    return false;
-  }
-  final x = a.array;
-  final y = b.array;
-  if (x == null ||
-      y == null ||
-      x.unevaluated != null ||
-      y.unevaluated != null ||
-      x.closed != y.closed ||
-      x.evaluatesRest != y.evaluatesRest ||
-      x.minItems != y.minItems ||
-      x.maxItems != y.maxItems ||
-      x.matchless != y.matchless ||
-      x.prefix.length != y.prefix.length ||
-      x.anyOf.length != y.anyOf.length ||
-      // What a `maxContains: 0` leaves of the items is not compared.
-      x.within.isNotEmpty ||
-      y.within.isNotEmpty) {
-    return false;
-  }
-  return _itemSchemas(x) == _itemSchemas(y);
-}
-
-/// The item schemas of [array], by key, as one text: its `items`, its
-/// `contains`, each position of its `prefixItems`, and each
-/// [ItemsAnyOf] with where it starts.
-String _itemSchemas(ArrayFacet array) {
-  String keys(List<Node> nodes) => nodes.map((n) => n.key).join(' & ');
-  return [
-    keys(array.items),
-    keys(array.contains),
-    for (final p in array.prefix) keys(p),
-    for (final o in array.anyOf)
-      '${o.from}: ${o.alternatives.map(keys).join(' | ')}',
-  ].join(' / ');
-}
-
 /// Whether two members of an anyOf that admit objects evaluate keys
 /// apart: each evaluates a key the other does not, so that of an object
 /// both admit, neither evaluates every key they do together. (Where the
@@ -428,8 +258,8 @@ bool objectsAlone(Info info) =>
 
 /// Whether [a] and [b], the parts of an `if` / `then` / `else`, are lists
 /// of one Dart list type: of the same kinds, lists alone (or `null`), one of
-/// the empty array alone, or the items one evaluates among those the other
-/// does ([itemsAmong]). Of a union, as an `if` in a part makes, each member.
+/// the empty array alone, or both of the same items ([sameItems]). Of a
+/// union, as an `if` in a part makes, each member.
 bool listsMerge(Info a, Info b) {
   if (a.union case final union?) {
     return union.variants.every((v) => listsMerge(v.info, b));
@@ -445,10 +275,7 @@ bool listsMerge(Info a, Info b) {
   }
   final x = a.array!;
   final y = b.array!;
-  return emptyArrayOnly(x) ||
-      emptyArrayOnly(y) ||
-      itemsAmong(x, y) ||
-      itemsAmong(y, x);
+  return emptyArrayOnly(x) || emptyArrayOnly(y) || sameItems(x, y);
 }
 
 /// Whether [a] and [b] say the same kinds and list the same values: as

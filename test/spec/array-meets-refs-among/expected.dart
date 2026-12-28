@@ -41,18 +41,6 @@ enum Mixed {
 /// And its array values.
 typedef OneMixed = Mixed;
 
-/// But maxItems makes the arrays of a member one item, which its contains says: ["a"], or a string.
-///
-/// Max items: `1`
-sealed class OneCounted { // anyOf
-  OneCountedList1ItemList(List<OneCountedList1Item>),
-  OneCountedString(String),
-}
-
-enum OneCountedList1Item {
-  a('a'),
-}
-
 /// An array among other kinds meets a $ref to an array too.
 ///
 /// Max items: `1`
@@ -66,11 +54,4 @@ typedef OneOrNullStill = TagsOrNull;
 /// Two such references meet item by item: arrays of no item, or null.
 typedef BothOrNull = List<Never>?;
 
-typedef Later = List<String>;
-
 typedef CountsOrNull = List<int>?;
-
-sealed class Counted { // anyOf
-  CountedStringList(List<String>),
-  CountedString(String),
-}

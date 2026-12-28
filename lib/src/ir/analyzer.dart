@@ -8,10 +8,10 @@
 /// `analyzer/`, each of one concern: references (`references.dart`), the
 /// `if` / `then` / `else` a Dart type says (`conditionals.dart`), what
 /// evaluates the keys and items left to `unevaluatedProperties` /
-/// `unevaluatedItems` (`evaluations.dart`), `contains` (`contains.dart`),
-/// the members of unions (`union_members.dart`), object facets
-/// (`object_facets.dart`), keywords (`keywords.dart`) and the values two
-/// members of a `oneOf` admit (`one_of.dart`); what [Info]s become without
+/// `unevaluatedItems` (`evaluations.dart`), the members of unions
+/// (`union_members.dart`), object facets (`object_facets.dart`), keywords
+/// (`keywords.dart`) and the values two members of a `oneOf` admit
+/// (`one_of.dart`); what [Info]s become without
 /// reading a schema is in `infos.dart`, and what facets say read from them
 /// alone beside them, in `semantics/`.
 library;
@@ -19,7 +19,6 @@ library;
 import '../diagnostics.dart';
 import '../loader/document.dart';
 import 'analyzer/conditionals.dart';
-import 'analyzer/contains.dart';
 import 'analyzer/evaluations.dart';
 import 'analyzer/infos.dart';
 import 'analyzer/keywords.dart';
@@ -56,9 +55,6 @@ final class Analyzer(
   late final Conditionals _conditionals = Conditionals(refuter);
 
   late final Evaluations _evaluations = Evaluations(document, _conditionals);
-
-  /// What `contains` says of arrays.
-  late final Contains contains = Contains(refuter, _evaluations);
 
   late final UnionMembers _unionMembers = UnionMembers(document, _references);
 
@@ -310,35 +306,6 @@ final class Analyzer(
     key([for (final i in infos) identity(i)]),
     key([for (final i in infos) identity(i, inOrder: true)]),
   );
-
-  /// An item of [item], [at]'s, that matches one of [alternatives] (each
-  /// the schemas it meets) at least (see [ItemsAnyOf]). Known by what it
-  /// meets ([Info.meets]), the same wherever it is.
-  Info anyOfItem(Node at, Info item, List<List<Node>> alternatives) {
-    String key(List<Node> schemas) =>
-        schemas.map((n) => cacheKey(document.enter(n))).join(' & ');
-    // There are two at least: the `contains` of several schemas, or one
-    // beside the items ([ItemsAnyOf]).
-    final variants = [
-      for (final alt in alternatives)
-        Variant(alt.first, meetNodes(alt.first, alt)),
-    ];
-    final any = unionInfo(
-      at,
-      variants,
-      false,
-      null,
-      passes: variants.every((v) => !says(v.info)),
-    );
-    return meet(at, [item, any]).copyWith(
-      meets: madeOf(
-        [item],
-        (of) =>
-            '${of.single} & any of '
-            '${[for (final alt in alternatives) key(alt)].join(' | ')}',
-      ),
-    );
-  }
 
   /// What [info] is the schema of, as a key: that of several schemas met is
   /// the same in whatever order they are, but where [inOrder].
@@ -733,10 +700,9 @@ final class Analyzer(
   /// What the schema [m] at [node] admits where a member of its `oneOf`
   /// admits every value: a value that member admits and another too is in
   /// two, so the values [parts] (the schema's other parts) admit that no
-  /// other member admits (as the values `not` leaves, [Refuter.refuted],
-  /// and for a member of `contains` alone, the arrays none of whose items
-  /// it admits); none where two members admit every value. `null` where no
-  /// member does, and where a Dart type does not say what another leaves.
+  /// other member admits (as the values `not` leaves, [Refuter.refuted]);
+  /// none where two members admit every value. `null` where no member does,
+  /// and where a Dart type does not say what another leaves.
   Info? _oneOfRest(Node node, Map<String, Object?> m, List<Info> parts) {
     final members = m['oneOf'];
     if (members is! List<Object?>) return null;
@@ -756,40 +722,11 @@ final class Analyzer(
       if (i == all.single) continue;
       final member = membersNode.child('$i');
       final set = refuter.refuted(member, [node]);
-      final left = set != null
-          ? restrict(rest, set)
-          : _containingNone(node, member, rest);
+      final left = set == null ? null : restrict(rest, set);
       if (left == null) return null;
       rest = left;
     }
     return rest.copyWith(constraint: true);
-  }
-
-  /// [info], what the schema at [node] admits, with the arrays none of whose
-  /// items the `contains` of the schema at [member] admits, where that is
-  /// all it says and a Dart type says the values it does not admit
-  /// ([Refuter.refuted]): no other value, which that `contains` admits.
-  /// `null` where it says more or they are not said.
-  Info? _containingNone(Node node, Node member, Info info) {
-    final s = document.enter(member).map;
-    if (s == null ||
-        !s.containsKey('contains') ||
-        !s.keys.every((k) => k == 'contains' || isAnnotation(k))) {
-      return null;
-    }
-    final contains = document.enter(member).child('contains');
-    final left = refuter.refuted(contains, const []);
-    if (left == null) return null;
-    return meet(node, [
-      info,
-      Info(
-        node: member,
-        kinds: Kind.array,
-        said: true,
-        array: ArrayFacet(within: [ItemsWithin(0, left, contains.at)]),
-        constraint: true,
-      ),
-    ]);
   }
 
   /// What the reference at [site] to [target] admits: the target, by name
@@ -961,6 +898,16 @@ final class Analyzer(
           )
         : null;
     final array = arrayAsks ? _arrayFacet(node, m) : null;
+    // It asks nothing with `minContains: 0` and no `maxContains`.
+    if (_version.isJsonSchema &&
+        m.containsKey('contains') &&
+        kinds & Kind.array != 0 &&
+        (countOf(m['minContains']) != 0 || m.containsKey('maxContains'))) {
+      _diagnostics.warn(
+        childAt(node, 'contains'),
+        'contains is ignored: a Dart list does not say which items match',
+      );
+    }
     // Values another schema met with it lists pass these too.
     final admits = valueCheck(m, _version);
     // Where it admits no object, its other kinds are what it admits.
@@ -1039,11 +986,9 @@ final class Analyzer(
         if (maxItems == null || most < maxItems) maxItems = most;
       }
     }
-    // Next to the keywords that evaluate for it (applicators, contains),
-    // unevaluatedItems types the items none of them evaluates, once they
-    // are met ([_evaluated]).
+    // Next to the applicators that evaluate for it, unevaluatedItems types
+    // the items none of them evaluates, once they are met ([_evaluated]).
     List<Node>? unevaluated;
-    var said = const <String>{};
     if (_version.isJsonSchema &&
         !m.containsKey('items') &&
         m.containsKey('unevaluatedItems') &&
@@ -1065,24 +1010,11 @@ final class Analyzer(
           'on $unread',
         );
       }
-      // The cases of what evaluates the items are read, past those of
-      // `contains`, where they are not too many.
-      final ev = asks && unread == null
-          ? _evaluations.itemsEvaluated(node, top: true)
-          : null;
-      final many = ev != null && !ev.rest && ev.manyCases;
-      if (many) {
-        _diagnostics.info(
-          childAt(node, 'unevaluatedItems'),
-          'unevaluatedItems is ignored: which items are left to it makes '
-          'more than 1000 cases',
-        );
-      }
-      final read = asks && unread == null && !many;
-      unevaluated = read ? [node.child('unevaluatedItems')] : const [];
-      if (read) said = contains.unowedCounts(node);
+      unevaluated = [
+        if (asks && unread == null) node.child('unevaluatedItems'),
+      ];
     }
-    final own = ArrayFacet(
+    return ArrayFacet(
       items: items,
       prefix: prefix,
       closed: closed,
@@ -1090,12 +1022,9 @@ final class Analyzer(
       evaluatesRest:
           _version.isJsonSchema && m.containsKey(itemsKey) && it != null,
       unevaluated: unevaluated,
-      said: said,
       minItems: minItems,
       maxItems: maxItems,
     );
-    if (!_version.isJsonSchema || !m.containsKey('contains')) return own;
-    return contains.facet(node, m, own);
   }
 
   // `oneOf`: the values two members admit left out ([withoutShared]).
@@ -1908,14 +1837,8 @@ final class Analyzer(
 
   /// Whether the schema at [node], which may admit arrays ([_ifAdmitsNone]
   /// tells where it admits none), admits no empty array: one item at least,
-  /// by `minItems` or by a `contains` of it or of a schema read with it
-  /// ([ArrayFacet.holders]) that asks for one or more.
-  bool _rejectsEmpty(Node node) {
-    final array = analyze(node).array;
-    if (array == null) return false;
-    return (array.minItems ?? 0) > 0 ||
-        array.holders.any((h) => (countOf(h.map?['minContains']) ?? 1) > 0);
-  }
+  /// by `minItems`.
+  bool _rejectsEmpty(Node node) => (analyze(node).array?.minItems ?? 0) > 0;
 
   /// [first] and [second], the parts of an `if` / `then` / `else` with what
   /// the schema admits, as one shape: the values `if` does not admit
@@ -2463,12 +2386,12 @@ final class Analyzer(
   /// [info], the schema its parts met make, as the schemas it is met with
   /// see it: its `unevaluatedProperties` types the keys none of them
   /// evaluates (`ObjectFacet.evaluatedBy`) and its `unevaluatedItems` the
-  /// items ([Contains.evaluated]), in each member of a union; one that
+  /// items ([ArrayFacet.evaluated]), in each member of a union; one that
   /// admits no object left is none.
   Info _evaluated(Info info) {
     final union = info.union;
     if (union != null) {
-      var kept = <Variant>[];
+      final kept = <Variant>[];
       var same = true;
       for (final v in union.variants) {
         final e = _evaluated(v.info);
@@ -2476,9 +2399,6 @@ final class Analyzer(
         if (!e.isNever) kept.add(v.admitting(e));
       }
       if (same) return info;
-      // Members of an anyOf the unevaluatedItems around them makes alike
-      // (the contains of each evaluate for the others too) are one.
-      if (!union.exactlyOne) kept = alikeArrays(kept);
       if (kept.isEmpty) {
         return Info(
           node: info.node,
@@ -2507,9 +2427,7 @@ final class Analyzer(
       ).copyWith(meets: info.meets);
     }
     if (info.array case final array? when array.unevaluated != null) {
-      info = _counted(
-        info.copyWith(array: contains.evaluated(array), meets: info.meets),
-      );
+      info = _counted(info.copyWith(array: array.evaluated, meets: info.meets));
     }
     final object = info.object;
     final unevaluated = object?.unevaluated;
@@ -2788,16 +2706,12 @@ final class Analyzer(
       if (!constraining.every((q) => identical(q, p) || !_adds(q, p))) {
         continue;
       }
-      var result = p.copyWith(
+      final result = p.copyWith(
         node: node,
         doc: doc,
         readOnly: readOnly,
         writeOnly: writeOnly,
       );
-      // What the others have for an unevaluatedItems around them stays.
-      for (final q in constraining) {
-        if (!identical(q, p)) result = withHolders(result, q.array);
-      }
       if (p.admitsNull && constraining.any((c) => !c.admitsNull)) {
         return withoutNull(result);
       }
@@ -2865,23 +2779,11 @@ final class Analyzer(
         meets: base.meets,
       );
     }
-    // Of an array several members of an anyOf admit, the items the
-    // contains of each match are evaluated, for the unevaluatedItems beside
-    // them.
-    final items = base?.array?.unevaluated;
-    final spread = items != null && items.isNotEmpty;
-    List<Variant> passed(Info u) {
-      final union = u.union!;
-      var variants = union.variants;
-      if (spread && !union.exactlyOne) variants = spreadHolders(variants);
-      return variants;
-    }
-
-    var variants = passed(unions.first);
+    var variants = unions.first.union!.variants;
     for (final other in unions.skip(1)) {
       variants = [
         for (final a in variants)
-          for (final b in passed(other))
+          for (final b in other.union!.variants)
             if (!_ofOthers(a, b))
               Variant(
                 a.member,
@@ -2902,7 +2804,7 @@ final class Analyzer(
     final met = <Variant>[];
     for (final v in variants) {
       var info = base == null || !_adds(base, v.info)
-          ? withHolders(v.info, base?.array)
+          ? v.info
           : meet(v.member, first ? [v.info, base] : [base, v.info]);
       if (base != null && info.admitsNull && !base.admitsNull) {
         info = withoutNull(info);
@@ -3020,12 +2922,8 @@ final class Analyzer(
     }
     final ba = base.array;
     final tl = target.literals;
-    // Arrays the target lists that the base's lengths or `contains` leave out.
-    if (ba != null &&
-        tl != null &&
-        tl.any((v) => !ba.counts(v) || contains.rejects(ba, v))) {
-      return true;
-    }
+    // Arrays the target lists that the base's lengths leave out.
+    if (ba != null && tl != null && tl.any((v) => !ba.counts(v))) return true;
     if (ba != null &&
         kinds & Kind.array != 0 &&
         target.array == null &&
@@ -3033,35 +2931,14 @@ final class Analyzer(
       if (ba.prefix.isNotEmpty ||
           ba.closed ||
           ba.items.isNotEmpty ||
-          ba.contains.isNotEmpty ||
-          ba.within.isNotEmpty ||
-          ba.anyOf.isNotEmpty ||
-          (ba.unevaluated?.isNotEmpty ?? false) ||
-          ba.matchless) {
+          (ba.unevaluated?.isNotEmpty ?? false)) {
         return true;
       }
     } else if (ba != null && kinds & Kind.array != 0) {
       if (target.array == null) return true;
       if (ba.prefix.isNotEmpty || ba.closed) return true;
       final ta = endedArray(target.node, target.array!);
-      // Lengths that make the target's contains said ([_mergeArrays]), or may
-      // leave the item that matches it one place.
-      if (ba.maxItems != null && ta.unsaid.any(contains.once)) return true;
-      if (ta.contains.isNotEmpty &&
-          (ba.minItems != null || ba.maxItems != null)) {
-        return true;
-      }
-      // And a contains that the target's makes said.
-      if ((ta.closed || ta.maxItems != null) && ba.unsaid.any(contains.once)) {
-        return true;
-      }
       if (ta.typedLengths(ba.minItems, ba.maxItems) != ta.typedLengths()) {
-        return true;
-      }
-      if (ba.contains.isNotEmpty ||
-          ba.within.isNotEmpty ||
-          ba.anyOf.isNotEmpty ||
-          ba.matchless) {
         return true;
       }
       // An unevaluatedItems types the items past those the target
@@ -3239,10 +3116,8 @@ final class Analyzer(
 
   /// [info] without the arrays and objects it lists that its array and
   /// object facets do not admit ([_shapeAdmits]): arrays of more or fewer
-  /// items than the counts `minItems` and `maxItems` say, and those a
-  /// `contains` every item matches, `uniqueItems` or an `unevaluatedItems`
-  /// beside a `contains` give, with more or fewer items matching a `contains`
-  /// than it asks, or with an item its position does not admit; objects
+  /// items than the counts `minItems` and `maxItems` say, and those
+  /// `uniqueItems` gives, or with an item its position does not admit; objects
   /// without a key it requires, with one it forbids or closes the object to
   /// or its `propertyNames` rejects, of more or fewer keys than it admits, or
   /// with a value its property, pattern or `additionalProperties` does not
@@ -3311,22 +3186,6 @@ final class Analyzer(
         break;
       }
     }
-    final minItems = atLeast(a.minItems, b.minItems);
-    var unsaid = ArrayFacet.joinNodes(a.unsaid, b.unsaid);
-    var matched = [...a.contains, ...b.contains];
-    // A contains of one item at least that its schema's own keywords left
-    // unsaid is said in the closed tuple they make met (see
-    // [Contains.facet]).
-    final matchless = a.matchless || b.matchless;
-    final tuple =
-        !matchless &&
-        (closed || maxItems != null) &&
-        !(maxItems != null && maxItems < (minItems ?? 0)) &&
-        !(closed && (minItems ?? 0) > prefix.length);
-    if (tuple) {
-      matched = [...matched, ...unsaid.where(contains.once)];
-      unsaid = [...unsaid.where((c) => !contains.once(c))];
-    }
     return ArrayFacet(
       items: items,
       prefix: prefix,
@@ -3335,17 +3194,8 @@ final class Analyzer(
       // The `unevaluatedItems` of [a] types the items past the prefix where
       // [b] evaluates none of them ([b]'s own types its items already).
       unevaluated: closed || b.evaluatesAll ? null : a.unevaluated,
-      holders: ArrayFacet.joinNodes(a.holders, b.holders),
-      branchHolders: ArrayFacet.joinNodes(a.branchHolders, b.branchHolders),
-      unsaid: unsaid,
-      asked: [...a.asked, ...b.asked],
-      said: {...a.said, ...b.said},
-      anyOf: [...a.anyOf, ...b.anyOf],
-      minItems: minItems,
+      minItems: atLeast(a.minItems, b.minItems),
       maxItems: maxItems,
-      contains: matched,
-      within: [...a.within, ...b.within],
-      matchless: matchless,
     );
   }
 
@@ -3460,19 +3310,10 @@ final class Analyzer(
         closed: a.closed,
         evaluatesRest: a.evaluatesRest,
         unevaluated: a.unevaluated,
-        holders: a.holders,
-        branchHolders: a.branchHolders,
-        unsaid: a.unsaid,
-        asked: a.asked,
-        said: a.said,
-        anyOf: a.anyOf,
         minItems: lengths.min > (a.minItems ?? 0) ? lengths.min : a.minItems,
         maxItems: max == null
             ? most
             : (most == null || max < most ? max : most),
-        contains: a.contains,
-        within: a.within,
-        matchless: a.matchless,
       );
       kinds |= Kind.array;
     }
@@ -3590,8 +3431,8 @@ final class Analyzer(
   /// requires, none it forbids or closes the object to or its
   /// `propertyNames` rejects, as many as its counts admit, and values its
   /// properties, patterns and `additionalProperties` may admit; with as many
-  /// items as it admits, as many of them matching each `contains` as it asks,
-  /// each one its position may admit. A value of another kind is.
+  /// items as it admits, each one its position may admit. A value of another
+  /// kind is.
   bool _shapeAdmits(Info info, Object? value) {
     final object = info.object;
     if (value is Map<String, Object?> && object != null) {
@@ -3636,7 +3477,6 @@ final class Analyzer(
       // the arrays out of [Info.effectiveKinds].
       if (value.length < (array.minItems ?? 0)) return false;
       if (array.maxItems case final max? when value.length > max) return false;
-      if (contains.rejects(array, value)) return false;
       for (var i = 0; i < value.length; i++) {
         final List<Node> schemas;
         if (i < array.prefix.length) {

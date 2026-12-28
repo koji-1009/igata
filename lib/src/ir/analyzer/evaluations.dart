@@ -3,7 +3,6 @@
 /// type says. Read from the document alone.
 library;
 
-import '../../diagnostics.dart';
 import '../../loader/document.dart';
 import '../semantics_ir.dart';
 import '../values.dart';
@@ -238,11 +237,11 @@ final class Evaluations(
   }
 
   /// Of an `unevaluatedItems` in the schema at [node]: the keywords the
-  /// analysis does not read (an `if` / `then` / `else` no Dart type says)
-  /// that evaluate items not evaluated anyway: past the first [length],
-  /// which the schemas on the way to them evaluate, and those the schemas
-  /// that apply wherever they do evaluate ([itemsEvaluated]); in it or in
-  /// a schema its `allOf`, `oneOf`, `anyOf`, references and the part of an
+  /// analysis does not read (`contains`, an `if` / `then` / `else` no Dart
+  /// type says) that evaluate items not evaluated anyway: past the first
+  /// [length], which the schemas on the way to them evaluate, and those the
+  /// schemas that apply wherever they do evaluate ([_itemsEvaluated]); in it
+  /// or in a schema its `allOf`, `oneOf`, `anyOf`, references and the part of an
   /// `if` / `then` / `else` every array matches ([Conditionals.parts])
   /// reach (not past one that evaluates every item); `null` where none
   /// does. Read [perPart] as [unreadKeys] says.
@@ -257,8 +256,9 @@ final class Evaluations(
     if (!visiting.add(here.key)) return null;
     final m = here.map;
     if (m == null) return null;
-    final anyway = itemsEvaluated(here, top: top);
+    final anyway = _itemsEvaluated(here, top: top);
     if (anyway.rest) return null;
+    if (_matchesItems(here)) return 'contains';
     final evaluated = anyway.length > length ? anyway.length : length;
     // An if / then / else a Dart type says evaluates in the part every
     // array matches, as allOf does.
@@ -300,7 +300,7 @@ final class Evaluations(
 
   /// Whether the `contains` of the schema at [here] may evaluate an item:
   /// it is there, and an item may match it (`maxContains` is not 0).
-  bool matchesItems(Node here) {
+  bool _matchesItems(Node here) {
     final contains = here.member('contains');
     return _version.isJsonSchema &&
         contains != null &&
@@ -318,7 +318,7 @@ final class Evaluations(
     if ((prefixItems != null && prefixItems.length > length) ||
         here.member('items') != null ||
         here.member('unevaluatedItems') != null ||
-        matchesItems(here) ||
+        _matchesItems(here) ||
         here.member(r'$dynamicRef') != null) {
       return true;
     }
@@ -337,13 +337,13 @@ final class Evaluations(
   /// What the schema at [node] evaluates of the items of an array wherever
   /// it matches: its own `unevaluatedItems` too unless it is the schema they
   /// are read for ([top]).
-  ItemsEvaluated itemsEvaluated(Node node, {required bool top}) {
-    final ev = ItemsEvaluated();
+  _ItemsEvaluated _itemsEvaluated(Node node, {required bool top}) {
+    final ev = _ItemsEvaluated();
     final here = document.enter(node);
     final m = here.map;
     if (m == null) return ev;
     for (final target in document.targets(here)) {
-      ev.add(itemsEvaluated(target.node, top: false));
+      ev.add(_itemsEvaluated(target.node, top: false));
     }
     if (m['prefixItems'] case final List<Object?> pi
         when pi.length > ev.length) {
@@ -353,91 +353,31 @@ final class Evaluations(
         ev.rest ||
         m.containsKey('items') ||
         (!top && m.containsKey('unevaluatedItems'));
-    if (matchesItems(here)) ev.contained.add(here);
     if (m['allOf'] case final List<Object?> members) {
       for (var i = 0; i < members.length; i++) {
-        ev.add(itemsEvaluated(here.child('allOf').child('$i'), top: false));
+        ev.add(_itemsEvaluated(here.child('allOf').child('$i'), top: false));
       }
     }
     // So does the part of an if / then / else every array matches.
     for (final part in conditionals.parts(here, m, Kind.array)) {
-      ev.add(itemsEvaluated(part, top: false));
-    }
-    for (final key in const ['oneOf', 'anyOf']) {
-      if (m[key] case final List<Object?> members) {
-        for (var i = 0; i < members.length; i++) {
-          ev.branches.add(
-            itemsEvaluated(here.child(key).child('$i'), top: false),
-          );
-        }
-      }
+      ev.add(_itemsEvaluated(part, top: false));
     }
     return ev;
   }
-
-  /// [nodes] in document order: the same however they were gathered.
-  List<Node> inDocumentOrder(List<Node> nodes) {
-    if (nodes.length < 2) return nodes;
-    return [...nodes]..sort(
-      (a, b) => comparePlaces(document.placeOf(a.at), document.placeOf(b.at)),
-    );
-  }
 }
 
-/// What a schema evaluates of the items of an array wherever it matches:
-/// the first [length], every one ([rest]), those the `contains` of the
-/// schemas [contained] match; and what its `oneOf` / `anyOf` members
-/// evaluate where they match ([branches]).
-final class ItemsEvaluated {
+/// What a schema evaluates of the items of an array wherever it matches,
+/// but for those a `contains` in it matches.
+final class _ItemsEvaluated {
   /// How many items from the first it evaluates.
   int length = 0;
 
   /// Whether it evaluates every item.
   bool rest = false;
 
-  /// The schemas whose `contains` evaluates the items it matches.
-  final List<Node> contained = [];
-
-  /// What its `oneOf` / `anyOf` members evaluate where they match.
-  final List<ItemsEvaluated> branches = [];
-
   /// Adds what [other] evaluates.
-  void add(ItemsEvaluated other) {
+  void add(_ItemsEvaluated other) {
     if (other.length > length) length = other.length;
     rest = rest || other.rest;
-    contained.addAll(other.contained);
-    branches.addAll(other.branches);
-  }
-
-  /// Whether it evaluates an item past [prefix] somewhere: itself or where
-  /// a branch matches.
-  bool evaluatesPast(List<List<Node>> prefix) =>
-      rest ||
-      length > prefix.length ||
-      contained.isNotEmpty ||
-      branches.any((b) => b.evaluatesPast(prefix));
-
-  /// Whether what evaluates the items of a value it is read for makes more
-  /// than 1000 cases: where it matches, and where each set of branches whose
-  /// `contains` evaluates and one other branch match.
-  bool get manyCases {
-    final branches = _branchCounting(this, contained: false);
-    final counting = branches.where((c) => c).length;
-    if (counting == 0) return false;
-    var size = branches.length - counting + 1;
-    for (var i = 0; i < counting && size <= 1000; i++) {
-      size *= 2;
-    }
-    return size > 1000;
   }
 }
-
-/// Each branch of [ev], at any depth, as whether a `contains` evaluates
-/// where it matches: its own, or one of the branches it is in
-/// ([contained]).
-List<bool> _branchCounting(ItemsEvaluated ev, {required bool contained}) => [
-  for (final b in ev.branches) ...[
-    contained || b.contained.isNotEmpty,
-    ..._branchCounting(b, contained: contained || b.contained.isNotEmpty),
-  ],
-];

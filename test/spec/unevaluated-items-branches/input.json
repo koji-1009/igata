@@ -35,6 +35,18 @@
         "then": { "allOf": [{ "minItems": 2 }] },
         "unevaluatedItems": false
       },
+      "ItemsBranchElse": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }],
+        "anyOf": [
+          {
+            "if": { "prefixItems": [{ "const": "a" }] },
+            "then": { "minItems": 2 },
+            "else": { "prefixItems": [true, { "type": "integer" }] }
+          }
+        ],
+        "unevaluatedItems": false
+      },
       "ItemsNested": {
         "type": "array",
         "prefixItems": [{ "type": "string" }],
@@ -65,19 +77,10 @@
         "type": "array",
         "unevaluatedItems": false
       },
-      "Spread": {
+      "MemberAny": {
         "type": "array",
-        "anyOf": [
-          { "prefixItems": [{ "type": "integer" }], "contains": { "type": "string" } },
-          { "type": "string" }
-        ],
-        "unevaluatedItems": false
-      },
-      "SpreadTyped": {
-        "anyOf": [
-          { "type": "array", "prefixItems": [{ "type": "integer" }], "contains": { "type": "string" } },
-          { "type": "string" }
-        ],
+        "prefixItems": [{ "type": "string" }],
+        "allOf": [true],
         "unevaluatedItems": false
       },
       "AnyOfTuples": {
@@ -92,11 +95,6 @@
         "if": { "minItems": 1 },
         "then": { "prefixItems": [{ "maxLength": 3 }] },
         "else": false
-      },
-      "AnyOfContains": {
-        "type": "array",
-        "anyOf": [{ "contains": { "type": "string" } }, { "contains": { "type": "integer" } }],
-        "unevaluatedItems": false
       }
     }
   }

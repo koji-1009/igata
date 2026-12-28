@@ -16,11 +16,8 @@ class AdditionalInMember {
   Map<String, Object?> additionalProperties;
 }
 
-/// contains in a member evaluates the items it matches where that member matches: all strings, or a number at most.
-sealed class ContainsInMember { // oneOf
-  ContainsInMemberStringList(List<String>),
-  ContainsInMemberNumList(List<num>),
-}
+/// contains in a member evaluates the items it matches where that member matches, which a list does not say: both are ignored, with a warning each.
+typedef ContainsInMember = List<Object?>;
 
 /// Without else, what then names is evaluated only where if admits the value: the keys left depend on it, so unevaluatedProperties is ignored, with a warning.
 class ThenWithoutElse {

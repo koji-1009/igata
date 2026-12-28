@@ -43,13 +43,12 @@
         "if": { "properties": { "kind": { "const": "a" } } },
         "then": { "required": ["x"] }
       },
-      "DescribedItems": {
-        "description": "anyOf members that each list values list them too: maxContains 0 leaves out the value contains matches.",
-        "type": "array",
-        "items": { "anyOf": [{ "const": "a" }, { "const": "b" }, { "const": "c" }] },
-        "contains": { "const": "a" },
-        "minContains": 0,
-        "maxContains": 0
+      "AnyKind": {
+        "description": "Nor does a property of any value: its if is ignored too.",
+        "type": "object",
+        "properties": { "kind": true, "x": { "type": "string" } },
+        "if": { "properties": { "kind": { "const": "a" } } },
+        "then": { "required": ["x"] }
       },
       "NotTyped": {
         "description": "not of values with other keywords leaves out the values they admit.",

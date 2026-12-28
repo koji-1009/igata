@@ -1,0 +1,8 @@
+#/components/schemas/Tagged/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Counted/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/NoneOf/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Untyped/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Listed/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Rest/contains: contains is ignored: a Dart list does not say which items match
+#/components/schemas/Rest/unevaluatedItems: unevaluatedItems is ignored: which items are left to it depends on contains
+#/components/schemas/RestOfMember/unevaluatedItems: unevaluatedItems is ignored: which items are left to it depends on contains

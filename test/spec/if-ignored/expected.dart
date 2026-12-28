@@ -112,8 +112,6 @@ class PassedNotObject2 implements PassedNot {
   int? b;
 }
 
-typedef ItemsTwice = List<String>;
-
 enum IfOneOfTwice {
   a('a'),
   b('b'),

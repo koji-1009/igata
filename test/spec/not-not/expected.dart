@@ -103,17 +103,6 @@ sealed class StringOrNum { // oneOf
   StringOrNumNum(num),
 }
 
-/// contains: { not: { not: X } } is contains: X.
-typedef ContainsNoString = List<num>;
-
-enum ContainsNoAItem {
-  b('b'),
-  c('c'),
-}
-
-/// As read for the values items lists.
-typedef ContainsNoA = List<ContainsNoAItem>;
-
 typedef Tags = List<String>;
 
 /// A not: { not: X } that admits arrays only is an array.

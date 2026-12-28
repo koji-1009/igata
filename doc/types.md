@@ -170,14 +170,11 @@ A **warning** says a part of the document has a meaning the output does not. A *
 | `if / then / else is ignored: Dart has no type for a value that depends on another` | warning, at `if` | [`if`](type-rules.md#if--then--else) |
 | `if / then / else: Dart has no type for the values if does not admit; else is read for every value` | warning, at `if` | [`if`](type-rules.md#if--then--else) |
 | `contains is ignored: a Dart list does not say which items match` | warning, at `contains` | [`contains`](type-rules.md#contains) |
-| `contains is ignored: Dart has no type for the items it does not admit` | warning, at `contains` | [`contains`](type-rules.md#contains) |
-| `maxContains is ignored: a Dart list does not say how many items match` | warning, at `maxContains` | [`contains`](type-rules.md#contains) |
 | `dependentRequired is ignored for this key: which keys are there makes more than 1000 cases` (or `dependentSchemas`) | note, at the key | [dependent keys](type-rules.md#dependentrequired-and-dependentschemas) |
 | `maxProperties is ignored: which keys are there makes more than 1000 cases` (or `minProperties`) | note, at the keyword | [counts of keys](type-rules.md#minproperties-and-maxproperties) |
 | `propertyNames is ignored: a Dart map is keyed by any string` | warning | [`propertyNames`](type-rules.md#propertynames) |
 | `unevaluatedProperties is ignored: which keys are left to it depends on …` | warning | [`unevaluated*`](type-rules.md#unevaluatedproperties-and-unevaluateditems) |
 | `unevaluatedItems is ignored: which items are left to it depends on …` | warning | [`unevaluated*`](type-rules.md#unevaluatedproperties-and-unevaluateditems) |
-| `unevaluatedItems is ignored: which items are left to it makes more than 1000 cases` | note | [`unevaluated*`](type-rules.md#unevaluatedproperties-and-unevaluateditems) |
 | `decoded as <Variant> only where <member> does not decode: the keys and values Dart checks do not tell them apart` | warning, at the later `oneOf` member (of an `if` / `then` / `else`, its `else`, or `if` without one) | [decoding unions](type-rules.md#decoding-unions) |
 | `<value> is left out: no Dart int holds it` (or `number`, `value`) | warning, at the value | [numbers](type-rules.md#numbers) |
 | `a list whose items differ by position is List<Object?> where its length varies` | note, at the array; at the schema of a `oneOf` / `anyOf` whose members are one such list | [arrays](type-rules.md#arrays) |

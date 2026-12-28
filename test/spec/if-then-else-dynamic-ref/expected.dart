@@ -93,17 +93,3 @@ class ListedByIdObject2 implements ListedById {
   String get kind => 'b';
   required Object? y;
 }
-
-enum Letter {
-  a('a'),
-  b('b'),
-  c('c'),
-}
-
-enum NoAItem {
-  b('b'),
-  c('c'),
-}
-
-/// The items are listed through $dynamicRef: those contains rejects.
-typedef NoA = List<NoAItem>;
