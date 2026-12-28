@@ -156,7 +156,7 @@ class FixedObject2 implements Fixed {
   FixedText? text;
 }
 
-/// Or a not of a not lists.
+/// Or a not of a not fixes.
 sealed class Twice { // oneOf
   TwiceObject1,
   TwiceObject2,
@@ -191,6 +191,141 @@ enum TwiceTextString implements TwiceText {
 class TwiceObject2 implements Twice {
   String get kind => 'body';
   TwiceText? text;
+}
+
+/// Or one that a not refers to lists, also beside a pattern Dart cannot read.
+sealed class Named { // oneOf
+  NamedObject1,
+  NamedObject2,
+}
+
+class NamedObject1 implements Named {
+  String get kind => 'heading';
+  /// Max length: `4`
+  /// Pattern: `\p{Script=Foo}(`
+  NamedObject1Text? text;
+}
+
+/// Max length: `4`
+/// Pattern: `\p{Script=Foo}(`
+sealed class NamedObject1Text { // oneOf
+  NamedObject1TextString,
+  NamedObject1TextNamedList(List<Named>),
+}
+
+enum NamedObject1TextString implements NamedObject1Text {
+  long('long'),
+}
+
+sealed class NamedText { // oneOf
+  NamedTextString,
+  NamedTextNamedList(List<Named>),
+}
+
+enum NamedTextString implements NamedText {
+  short('short'),
+  long('long'),
+}
+
+class NamedObject2 implements Named {
+  String get kind => 'body';
+  NamedText? text;
+}
+
+/// Or a not of a not that refers to this schema.
+sealed class Inner { // oneOf
+  InnerObject1,
+  InnerObject2,
+}
+
+class InnerObject1 implements Inner {
+  String get kind => 'heading';
+  /// Max length: `4`
+  InnerObject1Text? text;
+}
+
+/// Max length: `4`
+sealed class InnerObject1Text { // oneOf
+  InnerObject1TextString,
+  InnerObject1TextInnerList(List<Inner>),
+}
+
+enum InnerObject1TextString implements InnerObject1Text {
+  long('long'),
+}
+
+sealed class InnerText { // oneOf
+  InnerTextString,
+  InnerTextInnerList(List<Inner>),
+}
+
+enum InnerTextString implements InnerText {
+  short('short'),
+  long('long'),
+}
+
+class InnerObject2 implements Inner {
+  String get kind => 'body';
+  InnerText? text;
+}
+
+/// Or an if lists.
+sealed class Asked { // oneOf
+  AskedObject1,
+  AskedObject2,
+}
+
+class AskedObject1 implements Asked {
+  String get kind => 'heading';
+  /// Max length: `4`
+  AskedObject1Text? text;
+}
+
+/// Max length: `4`
+sealed class AskedObject1Text { // oneOf
+  AskedObject1TextString,
+  AskedObject1TextAskedList(List<Asked>),
+}
+
+enum AskedObject1TextString implements AskedObject1Text {
+  long('long'),
+}
+
+sealed class AskedText { // oneOf
+  AskedTextString,
+  AskedTextAskedList(List<Asked>),
+}
+
+enum AskedTextString implements AskedText {
+  short('short'),
+  long('long'),
+}
+
+class AskedObject2 implements Asked {
+  String get kind => 'body';
+  AskedText? text;
+}
+
+/// Or one listed where its type lists none, as a union in a not of a not is ignored.
+sealed class Loose { // oneOf
+  LooseObject1,
+  LooseObject2,
+}
+
+class LooseObject1 implements Loose {
+  String get kind => 'heading';
+  /// Max length: `4`
+  LooseText? text;
+}
+
+sealed class LooseText { // oneOf
+  LooseTextString(String),
+  LooseTextLooseList(List<Loose>),
+}
+
+class LooseObject2 implements Loose {
+  String get kind => 'body';
+  LooseText? text;
 }
 
 /// A pattern Dart cannot read leaves each value: one class.

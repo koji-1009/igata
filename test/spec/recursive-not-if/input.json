@@ -80,14 +80,64 @@
       },
       "FixedText": { "oneOf": [{ "type": "string", "pattern": "^(short|long)$" }, { "type": "array", "items": { "$ref": "#/components/schemas/Fixed" } }] },
       "Twice": {
-        "description": "Or a not of a not lists.",
+        "description": "Or a not of a not fixes.",
         "type": "object",
         "required": ["kind"],
         "properties": { "kind": { "enum": ["heading", "body"] }, "text": { "$ref": "#/components/schemas/TwiceText" } },
         "if": { "properties": { "kind": { "const": "heading" } } },
         "then": { "properties": { "text": { "maxLength": 4 } } }
       },
-      "TwiceText": { "oneOf": [{ "not": { "not": { "enum": ["short", "long"] } } }, { "type": "array", "items": { "$ref": "#/components/schemas/Twice" } }] },
+      "TwiceText": { "oneOf": [{ "not": { "not": { "type": "string", "pattern": "^(short|long)$" } } }, { "type": "array", "items": { "$ref": "#/components/schemas/Twice" } }] },
+      "Named": {
+        "description": "Or one that a not refers to lists, also beside a pattern Dart cannot read.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["heading", "body"] }, "text": { "$ref": "#/components/schemas/NamedText" } },
+        "if": { "properties": { "kind": { "const": "heading" } } },
+        "then": { "properties": { "text": { "maxLength": 4, "pattern": "\\p{Script=Foo}(" } } }
+      },
+      "NamedText": {
+        "$defs": { "Unlisted": { "not": { "enum": ["short", "long"] } } },
+        "oneOf": [{ "not": { "$ref": "#/components/schemas/NamedText/$defs/Unlisted" } }, { "type": "array", "items": { "$ref": "#/components/schemas/Named" } }]
+      },
+      "Inner": {
+        "description": "Or a not of a not that refers to this schema.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["heading", "body"] }, "text": { "$ref": "#/components/schemas/InnerText" } },
+        "if": { "properties": { "kind": { "const": "heading" } } },
+        "then": { "properties": { "text": { "maxLength": 4 } } }
+      },
+      "InnerText": {
+        "$defs": { "Word": { "type": "string", "pattern": "^(short|long)$", "anyOf": [{ "type": "string" }, { "$ref": "#/components/schemas/Inner" }] } },
+        "oneOf": [
+          { "not": { "not": { "$ref": "#/components/schemas/InnerText/$defs/Word" } } },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Inner" } }
+        ]
+      },
+      "Asked": {
+        "description": "Or an if lists.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["heading", "body"] }, "text": { "$ref": "#/components/schemas/AskedText" } },
+        "if": { "properties": { "kind": { "const": "heading" } } },
+        "then": { "properties": { "text": { "maxLength": 4 } } }
+      },
+      "AskedText": { "oneOf": [{ "type": "string", "if": { "enum": ["short", "long"] }, "else": false }, { "type": "array", "items": { "$ref": "#/components/schemas/Asked" } }] },
+      "Loose": {
+        "description": "Or one listed where its type lists none, as a union in a not of a not is ignored.",
+        "type": "object",
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["heading", "body"] }, "text": { "$ref": "#/components/schemas/LooseText" } },
+        "if": { "properties": { "kind": { "const": "heading" } } },
+        "then": { "properties": { "text": { "maxLength": 4 } } }
+      },
+      "LooseText": {
+        "oneOf": [
+          { "type": "string", "not": { "not": { "anyOf": [{ "enum": ["short"] }, { "type": "string", "maxLength": 9 }] } } },
+          { "type": "array", "items": { "$ref": "#/components/schemas/Loose" } }
+        ]
+      },
       "Undecided": {
         "description": "A pattern Dart cannot read leaves each value: one class.",
         "type": "object",

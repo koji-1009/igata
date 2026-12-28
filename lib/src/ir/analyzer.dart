@@ -2633,7 +2633,7 @@ final class Analyzer(
           final bounds = part.child('properties').child(key);
           if (schemas == null ||
               schemas
-                  .expand(_listing.mentioned)
+                  .expand(_mentioned)
                   .any(
                     (v) =>
                         _acceptance.acceptsAt(bounds, v) == false &&
@@ -2667,6 +2667,38 @@ final class Analyzer(
       }
       return true;
     });
+  }
+
+  /// The values that an `enum` or `const` of the schema at [node], which
+  /// may not be read yet, lists or its keywords fix ([fixedValues]), and
+  /// those of the schemas it applies to the same value: the ones it refers to
+  /// and those of its `allOf`, `oneOf`, `anyOf`, `if`, `then`, `else` and
+  /// `not`.
+  /// Told from the document alone: its type may list fewer.
+  Set<Object?> _mentioned(Node node) {
+    final values = <Object?>{};
+    final seen = <String>{};
+    void visit(Node node) {
+      final here = document.enter(node);
+      final m = here.map;
+      if (m == null || !seen.add(here.key)) return;
+      for (final target in document.targets(here)) {
+        visit(target.node);
+      }
+      if (m.containsKey('const')) values.add(m['const']);
+      if (m['enum'] case final List<Object?> listed) values.addAll(listed);
+      final fixed = fixedValues(here, m, Kind.ofType(m['type']), _version);
+      values.addAll([for (final (v, _) in fixed ?? const []) v]);
+      for (final key in const ['allOf', 'oneOf', 'anyOf']) {
+        _members(here, key).forEach(visit);
+      }
+      for (final key in const ['if', 'then', 'else', 'not']) {
+        if (m.containsKey(key)) visit(here.child(key));
+      }
+    }
+
+    visit(node);
+    return values;
   }
 
   /// Whether no object [info] admits has [key]: it admits no object, it

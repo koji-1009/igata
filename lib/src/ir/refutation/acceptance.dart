@@ -52,14 +52,14 @@ final class Acceptance(
         if (counted != true) return counted;
       }
     }
+    if (!admitting(s, _version)(x)) return false;
     // A pattern Dart cannot read decides nothing.
     final pattern = s['pattern'];
-    if (x is String &&
-        pattern is String &&
-        patternMatches(pattern, x) == null) {
-      return null;
-    }
-    return admitting(s, _version)(x);
+    return x is String &&
+            pattern is String &&
+            patternMatches(pattern, x) == null
+        ? null
+        : true;
   }
 
   /// Whether [x] passes keyword [k] (of value [y]) of the schema [m] at
