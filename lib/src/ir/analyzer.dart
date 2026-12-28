@@ -411,17 +411,29 @@ final class Analyzer(
   }
 
   /// Whether the schema at [node], which admits [met], is another that its
-  /// other keywords add nothing to ([meet]), not even that `null` is left
-  /// out. It is of that one's type, whose `if` and `not` are read there.
+  /// other keywords add nothing to ([meet]), nor have an `if` or a `not`
+  /// that is ignored alone. It is of that one's type, whose `if` and `not`
+  /// are read there.
   bool _onlyRefers(Node node, Info met) {
     final alias = met.alias;
     final m = node.map!;
-    return alias != null &&
-        met.admitsNull == analyze(alias).admitsNull &&
-        !_conditionals.asks(m) &&
-        !m.containsKey('not') &&
-        !_leavesRest(node);
+    if (alias == null ||
+        _conditionals.asks(m) ||
+        m.containsKey('not') ||
+        _leavesRest(node)) {
+      return false;
+    }
+    final itsOwn = _ignoredIn(alias);
+    return _readWith(node).every((n) => itsOwn.containsAll(_ignoredIn(n)));
   }
+
+  /// The keys of each `if` and `not` that the schema at [node], which is
+  /// read, ignores alone or reads in part.
+  Set<String> _ignoredIn(Node node) => {
+    for (final n in _unreadOf(node)) n.key,
+    ..._partlyOf(node).keys,
+    for (final n in _ignoredNotsOf(node)) 'not ${n.key}',
+  };
 
   /// The schemas the one at [node] is read with: the target of its `$ref`,
   /// and its `allOf` members.
@@ -567,6 +579,7 @@ final class Analyzer(
       if (!_version.isJsonSchema) {
         // 3.0: everything next to $ref is ignored (a Reference Object's
         // other fields SHALL be ignored).
+        _keepIgnoredNots(node, ignoredNots);
         var result = refInfo.copyWith(node: node, doc: null);
         if (looseNullable && m['nullable'] == true) result = addNull(result);
         return result;
@@ -2985,6 +2998,9 @@ final class Analyzer(
     if (base.union != null) return true;
     final kinds = target.effectiveKinds & ~Kind.nul;
     if (base.kinds & kinds != kinds) return true;
+    // What a union admits is what its members do.
+    final union = target.union;
+    if (union != null) return union.variants.any((v) => _adds(base, v.info));
     final bl = base.literals;
     if (bl != null) {
       final tl = target.literals;
@@ -3001,9 +3017,6 @@ final class Analyzer(
         listed.any((v) => v != null && !check(v))) {
       return true;
     }
-    // What a union admits is what its members do.
-    final union = target.union;
-    if (union != null) return union.variants.any((v) => _adds(base, v.info));
     final ba = base.array;
     final tl = target.literals;
     // Arrays the target lists that the base's lengths or `contains` leave out.

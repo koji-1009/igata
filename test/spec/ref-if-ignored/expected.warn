@@ -1,1 +1,2 @@
 #/components/schemas/Letter/if: if / then / else: Dart has no type for the values if does not admit; else is read for every value
+#/components/schemas/MaybeLetter/if: if / then / else: Dart has no type for the values if does not admit; else is read for every value

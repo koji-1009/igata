@@ -4,6 +4,11 @@ enum Letter {
   b('b'),
 }
 
+enum MaybeLetter { // or null
+  a('a'),
+  b('b'),
+}
+
 class Holder {
   Letter? letter;
   /// A letter.
@@ -12,4 +17,6 @@ class Holder {
   Letter? wrapped;
   Letter? typed;
   Letter? typedWrapped;
+  Letter? listed;
+  MaybeLetter? notNull;
 }
