@@ -5,6 +5,11 @@ components:
     A:
       <<: *b
       description: The merge key is YAML 1.1's; in YAML 1.2 it is a key named <<, no keyword, so A admits any value.
+    Second:
+      description: In the second schema of a list, it is at that one.
+      allOf:
+        - { type: object, properties: { name: { type: string } } }
+        - { <<: *b }
     Quoted:
       description: A quoted << is a key named << in YAML 1.1 too, so it has no warning.
       type: object

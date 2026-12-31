@@ -1,1 +1,2 @@
 #/components/schemas/A: << merges mappings only in YAML 1.1; read as a key named <<
+#/components/schemas/Second/allOf/1: << merges mappings only in YAML 1.1; read as a key named <<

@@ -15,6 +15,13 @@
         "responses": { "204": { "description": "Done." } }
       }
     },
+    "/folders/{name}/": {
+      "get": {
+        "operationId": "getFolder",
+        "parameters": [{ "name": "name", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Found." } }
+      }
+    },
     "/files/{name}": {
       "get": {
         "operationId": "getFile",
@@ -75,6 +82,36 @@
           { "name": "matrix", "in": "path", "required": true, "style": "matrix", "schema": { "type": "integer" } },
           { "name": "matrixArray", "in": "path", "required": true, "style": "matrix", "schema": { "type": "array", "items": { "type": "string" } } },
           { "name": "matrixObject", "in": "path", "required": true, "style": "matrix", "explode": true, "schema": { "$ref": "#/components/schemas/Color" } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/expand/{simple}/{label}/{labelExploded}/{matrix}/{matrixArray}": {
+      "get": {
+        "operationId": "expandPath",
+        "parameters": [
+          { "name": "simple", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Labels" } },
+          { "name": "label", "in": "path", "required": true, "style": "label", "schema": { "$ref": "#/components/schemas/Labels" } },
+          { "name": "labelExploded", "in": "path", "required": true, "style": "label", "explode": true, "schema": { "$ref": "#/components/schemas/Names" } },
+          { "name": "matrix", "in": "path", "required": true, "style": "matrix", "schema": { "$ref": "#/components/schemas/Labels" } },
+          { "name": "matrixArray", "in": "path", "required": true, "style": "matrix", "schema": { "$ref": "#/components/schemas/Names" } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/labels/search": {
+      "get": {
+        "operationId": "searchLabels",
+        "parameters": [
+          { "name": "names", "in": "query", "schema": { "$ref": "#/components/schemas/Names" } },
+          { "name": "flat", "in": "query", "explode": false, "schema": { "$ref": "#/components/schemas/Labels" } },
+          { "name": "labels", "in": "query", "schema": { "$ref": "#/components/schemas/Labels" } },
+          { "name": "deep", "in": "query", "style": "deepObject", "explode": true, "schema": { "type": "object", "additionalProperties": {} } },
+          { "name": "X-Names", "in": "header", "schema": { "$ref": "#/components/schemas/Names" } },
+          { "name": "X-Labels", "in": "header", "schema": { "$ref": "#/components/schemas/Labels" } },
+          { "name": "trail", "in": "cookie", "schema": { "$ref": "#/components/schemas/Names" } },
+          { "name": "prefs", "in": "cookie", "schema": { "$ref": "#/components/schemas/Labels" } },
+          { "name": "raw", "in": "cookie", "style": "cookie", "schema": { "$ref": "#/components/schemas/Labels" } }
         ],
         "responses": { "204": { "description": "Done." } }
       }
@@ -204,6 +241,13 @@
         "responses": { "204": { "description": "Stored." } }
       }
     },
+    "/media": {
+      "put": {
+        "operationId": "putMedia",
+        "requestBody": { "required": true, "content": { "image/*": {}, "audio/*": {}, "video/*": {} } },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    },
     "/anything": {
       "put": {
         "operationId": "putAnything",
@@ -216,6 +260,10 @@
         {
           "url": "https://{region}.assets.example.com/v2",
           "variables": { "region": { "default": "us", "enum": ["us", "eu"] } }
+        },
+        {
+          "url": "https://{host}/{base-path}",
+          "variables": { "base-path": { "default": "v2" } }
         }
       ],
       "get": {
@@ -367,6 +415,8 @@
           "tags": { "type": "array", "items": { "type": "string" } }
         }
       },
+      "Labels": { "type": "object", "additionalProperties": { "type": ["string", "null"] } },
+      "Names": { "type": "array", "items": { "type": ["string", "null"] } },
       "Pair": {
         "type": "array",
         "prefixItems": [{ "type": "array", "items": { "type": "string" } }, { "type": "integer" }],

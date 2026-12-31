@@ -40,7 +40,9 @@ void main() {
     });
     expect(result.xRateLimit, 42);
     expect(result.xRatio, 1.5);
-    expect(result.xDone, isFalse);
+    // Required, it is not nullable.
+    final bool done = result.xDone;
+    expect(done, isFalse);
     expect(result.xRequestId, 'abc');
     expect(items({}).xDone, isTrue);
   });
@@ -61,6 +63,13 @@ void main() {
         'X-Request-Id': ['a%zz'],
       }).xRequestId,
       headerException('X-Request-Id', r'$: not percent-encoded'),
+    );
+    // Malformed UTF-8 is replaced.
+    expect(
+      items({
+        'X-Request-Id': ['caf%E9'],
+      }).xRequestId,
+      'caf\u{fffd}',
     );
   });
 
@@ -88,11 +97,26 @@ void main() {
       }).xIds,
       [1, 2],
     );
+    for (final empty in ['', ' ']) {
+      expect(
+        items({
+          'X-Ids': [empty],
+        }).xIds,
+        isEmpty,
+      );
+    }
     expect(
       items({
-        'X-Ids': [''],
-      }).xIds,
-      isEmpty,
+        'X-Names': ['a, b ,c '],
+      }).xNames,
+      ['a', 'b', 'c'],
+    );
+    // A quoted string is no JSON of an array or object: its comma splits.
+    expect(
+      items({
+        'X-Names': ['"a, b", c'],
+      }).xNames,
+      ['"a', 'b"', 'c'],
     );
     expect(
       items({
@@ -136,6 +160,13 @@ void main() {
       expect(tagged.tags, ['a', 'b,c', 'd",e']);
       expect(tagged.meta, {'x': 1, 'y': 2});
       expect(tagged.additionalProperties, {'extra': true});
+      // A bracket in a string closes no array.
+      expect(
+        items({
+          'X-Tagged': ['tags,["a]","b"],id,1'],
+        }).xTagged,
+        const Tagged(id: 1, tags: ['a]', 'b']),
+      );
       expect(
         items({
           'X-Counts': ['a=1,b=2'],
@@ -172,6 +203,13 @@ void main() {
         lang: 'en-US; Expires=Wed, 09 Jun 2021 10:18:14 GMT',
         foo: 'bar; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Path=/',
       ),
+    );
+    // A cookie's name and value are trimmed, as RFC 6265 reads them.
+    expect(
+      (const StartSessionOperation().decodeResponse(
+        cookies(['lang = en-US; Path=/']),
+      ) as StartSessionResult204).setCookie,
+      const StartSessionResponse204SetCookie(lang: 'en-US; Path=/'),
     );
     final ended = const EndSessionOperation().decodeResponse(
       cookies([lang, foo]),

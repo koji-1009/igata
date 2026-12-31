@@ -72,6 +72,19 @@ void main() {
     );
   });
 
+  test("in 3.1, a part's header is percent-encoded where it has a schema, and "
+      'the text the call passes where it has content', () {
+    final request = const PostTaggedOperation(
+      body: PostTaggedRequest(note: 'n'),
+      noteXName: 'a b/c',
+      noteXRaw: 'a b/c',
+    ).toRawRequest(null);
+    expect(
+      utf8.decode(request.body!),
+      contains('X-Name: a%20b%2Fc\r\nX-Raw: a b/c\r\n\r\nn\r\n'),
+    );
+  });
+
   test('another multipart type ignores the style', () {
     final request = const PostMixedOperation(
       body: PostMixedRequest(tags: ['a', 'b']),

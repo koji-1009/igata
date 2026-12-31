@@ -1,0 +1,8 @@
+openapi: 3.0.3
+paths: {}
+components:
+  schemas:
+    # Read loosely, it is the schema in the other file or null: that has a name of its own.
+    Owner: { $ref: "defs.yaml#/person", nullable: true }
+    # This is only a $ref to one.
+    Keeper: { $ref: "defs.yaml#/keeper", nullable: false }

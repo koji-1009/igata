@@ -1,0 +1,56 @@
+{
+  "openapi": "3.1.0",
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Inner": {
+        "description": "Of the lengths two members say, those of both: here the second's.",
+        "type": "array",
+        "allOf": [
+          { "prefixItems": [{ "type": "string" }, { "type": "integer" }], "minItems": 1, "maxItems": 4 },
+          { "minItems": 2, "maxItems": 2 }
+        ]
+      },
+      "Outer": {
+        "description": "And here the first's.",
+        "type": "array",
+        "allOf": [
+          { "prefixItems": [{ "type": "string" }, { "type": "integer" }], "minItems": 2, "maxItems": 2 },
+          { "minItems": 1, "maxItems": 4 }
+        ]
+      },
+      "NotShort": {
+        "description": "A not leaves out the lengths below its own.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "type": "integer" }],
+        "minItems": 1,
+        "maxItems": 2,
+        "not": { "maxItems": 1 }
+      },
+      "NotLong": {
+        "description": "And those past them.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "type": "integer" }],
+        "minItems": 2,
+        "maxItems": 4,
+        "not": { "minItems": 3 }
+      },
+      "NotEmpty": {
+        "description": "Of a not that leaves out fewer lengths, its own stay.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "type": "integer" }],
+        "minItems": 2,
+        "maxItems": 2,
+        "not": { "maxItems": 0 }
+      },
+      "NotMany": {
+        "description": "So of one that leaves out those past more.",
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "type": "integer" }],
+        "minItems": 2,
+        "maxItems": 2,
+        "not": { "minItems": 5 }
+      }
+    }
+  }
+}

@@ -65,6 +65,12 @@ void main() {
       );
       expect(root.toRawRequest(null).url.toString(), '/');
       expect('$root', 'GetRootOperation(GET /)');
+      const folder = GetFolderOperation(name: 'a');
+      expect(folder.pathSegments, ['folders', 'a', '']);
+      expect(
+        folder.toRawRequest(base).url.toString(),
+        'https://api.example.com/base/folders/a/',
+      );
     });
   });
 
@@ -76,6 +82,13 @@ void main() {
             .url
             .toString(),
         'https://api.example.com/base/files/a%2Fb%20c%3F%23%25%C3%A9',
+      );
+      expect(
+        const GetFileOperation(name: ":@!\$&'()*+,;=")
+            .toRawRequest(null)
+            .url
+            .toString(),
+        '/files/%3A%40%21%24%26%27%28%29%2A%2B%2C%3B%3D',
       );
     });
 
@@ -114,11 +127,13 @@ void main() {
         await expectLater(
           client.getFile(name: name),
           throwsA(
-            isA<IgataPathParameterError>().having(
-              (e) => e.parameter,
-              'parameter',
-              'name',
-            ),
+            isA<IgataPathParameterError>()
+                .having((e) => e.parameter, 'parameter', 'name')
+                .having(
+                  (e) => e.message,
+                  'message',
+                  'path parameter name would change the path',
+                ),
           ),
         );
       }
@@ -172,6 +187,41 @@ void main() {
         ).toRawRequest(null).url.toString(),
         '/reports/7./;my%20tag=b/name,n',
       );
+    });
+
+    test('a null item or field is left out, and an array or object of no '
+        'other is undefined', () {
+      ExpandPathOperation expand({
+        Map<String, String?> matrix = const {'a': '1', 'b': null, 'c': '2'},
+        List<String?> matrixArray = const ['x', null],
+      }) => ExpandPathOperation(
+        simple: const {'a': '1', 'b': null, 'c': '2'},
+        label: const {'a': '1', 'b': null, 'c': '2'},
+        labelExploded: const ['x', null, 'y'],
+        matrix: matrix,
+        matrixArray: matrixArray,
+      );
+      expect(
+        expand().toRawRequest(null).url.toString(),
+        '/expand/a,1,c,2/.a,1,c,2/.x.y/;matrix=a,1,c,2/;matrixArray=x',
+      );
+      for (final (operation, parameter) in [
+        (expand(matrix: {}), 'matrix'),
+        (expand(matrix: {'a': null}), 'matrix'),
+        (expand(matrixArray: []), 'matrixArray'),
+        (expand(matrixArray: [null]), 'matrixArray'),
+      ]) {
+        expect(
+          () => operation.toRawRequest(null),
+          throwsA(
+            isA<IgataPathParameterError>().having(
+              (e) => e.parameter,
+              'parameter',
+              parameter,
+            ),
+          ),
+        );
+      }
     });
   });
 
@@ -256,6 +306,7 @@ void main() {
       const search = SearchOperation(
         q: '',
         tags: [],
+        ids: [],
         filter: Filter(),
         within: Filter(),
       );
@@ -335,6 +386,16 @@ void main() {
       expect(sent.single.method, 'GET');
     });
 
+    test('of an empty query adds none', () {
+      expect(
+        const SearchOperation(q: 'x')
+            .toRawRequest(Uri.parse('https://api.example.com/base?'))
+            .url
+            .toString(),
+        'https://api.example.com/base/search?q=x',
+      );
+    });
+
     test('without a scheme gives a relative URL', () {
       const search = SearchOperation(q: 'x');
       expect(
@@ -386,6 +447,14 @@ void main() {
       expect(
         () => GetAssetServers.server1(region: 'ap'),
         throwsA(isA<ArgumentError>().having((e) => e.name, 'name', 'region')),
+      );
+      expect(
+        GetAssetServers.server2(host: 'ghe.example.com'),
+        Uri.parse('https://ghe.example.com/v2'),
+      );
+      expect(
+        GetAssetServers.server2(host: 'localhost:8080', basePath: 'api/v3'),
+        Uri.parse('https://localhost:8080/api/v3'),
       );
     });
 
@@ -446,6 +515,7 @@ void main() {
     expect(mirrored.headers, request.headers);
     expect(mirrored.body, request.body);
     expect(mirrored.bodyStream, isNull);
+    expect(request.copyWith(method: 'POST').method, 'POST');
     final stream = Stream.value([1]);
     final streaming = request.copyWith(bodyStream: stream, context: 'c');
     expect(streaming.bodyStream, same(stream));
@@ -490,7 +560,7 @@ void main() {
         xColor: color,
         xColorExploded: color,
         xPoint: Point(x: 1, y: 2),
-        session: 's 1',
+        session: 's 1/2',
         trail: ['x', 'y'],
         prefs: ['p', 'q'],
         window: Point(x: 3, y: 4),
@@ -511,7 +581,7 @@ void main() {
         // The form style is RFC 6570's, exploded with `&`, percent-encoded;
         // the cookie style is RFC 6265's, with `; `, as given.
         'cookie':
-            'session=s%201; trail=x&trail=y; prefs=p,q; '
+            'session=s%201%2F2; trail=x&trail=y; prefs=p,q; '
             'window=x%3D3%26y%3D4; R=100&G=200&B=150; '
             'tint=R,100,G,200,B,150; crumbs=a b; crumbs=%7E; '
             'flavor=R,100,G,200,B,150; picks=name,n',
@@ -529,6 +599,35 @@ void main() {
       ).toRawRequest(null).headers,
       {'x-request-id': 'abc', 'cookie': 'session=s'},
     );
+  });
+
+  test('a null item or field of a query, a header or a cookie is left out, '
+      'and a key is written as a value is', () {
+    final request = const SearchLabelsOperation(
+      names: ['x', null, 'y'],
+      flat: {'a': '1', 'b': null},
+      labels: {'c': null, 'd': '2'},
+      deep: {
+        'e': null,
+        'f': {'g': null, 'h': 3},
+        'i': ['z', null],
+      },
+      xNames: ['x', null],
+      xLabels: {'a b': '1', 'c': null},
+      trail: ['x', null],
+      prefs: {'a/b': '1', 'c': null},
+      raw: {'a/b': '1/2', 'c': null},
+    ).toRawRequest(null);
+    expect(
+      request.url.toString(),
+      '/labels/search?names=x&names=y&flat=a,1&d=2'
+      '&deep%5Bf%5D%5Bh%5D=3&deep%5Bi%5D=z',
+    );
+    expect(request.headers, {
+      'x-names': 'x',
+      'x-labels': 'a%20b,1',
+      'cookie': 'trail=x; a%2Fb=1; a/b=1/2',
+    });
   });
 
   group('bodies', () {
@@ -725,6 +824,34 @@ void main() {
       ]);
     });
 
+    test('multipart, a file name with a line break is one line', () {
+      final request = UploadOperation(
+        body: UploadRequest(
+          file: IgataBinaryContent(Uint8List(0), filename: 'a\r\nb'),
+        ),
+      ).toRawRequest(null);
+      expect(parts(request), [
+        [
+          {
+            'content-disposition':
+                'form-data; name="file"; filename="a%0D%0Ab"',
+            'content-type': 'application/octet-stream',
+          },
+          '',
+        ],
+      ]);
+    });
+
+    test('multipart, each with a boundary of its own', () {
+      final operation = UploadOperation(
+        body: UploadRequest(file: IgataBinaryContent(Uint8List(0))),
+      );
+      expect(
+        operation.toRawRequest(null).headers['content-type'],
+        isNot(operation.toRawRequest(null).headers['content-type']),
+      );
+    });
+
     test('multipart, a media type with a line break throws ArgumentError', () {
       final request = UploadOperation(
         body: UploadRequest(
@@ -737,7 +864,9 @@ void main() {
       expect(
         () => request.toRawRequest(null),
         throwsA(
-          isA<ArgumentError>().having((e) => e.name, 'name', 'content-type'),
+          isA<ArgumentError>()
+              .having((e) => e.name, 'name', 'content-type')
+              .having((e) => e.message, 'message', 'a line break in a header'),
         ),
       );
     });
@@ -990,6 +1119,26 @@ void main() {
         invalid('is a range, not a media type'),
       );
       expect(
+        () => PutImageOperation(
+          body: IgataBinaryContent(Uint8List(0)),
+          contentType: 'images/png',
+        ).toRawRequest(null),
+        invalid('is not image/*'),
+      );
+      expect(
+        () =>
+            PutMediaOperation(body: IgataBinaryContent(Uint8List(0)))
+                .toRawRequest(null),
+        invalid('image/* names no media type to send'),
+      );
+      expect(
+        () => PutMediaOperation(
+          body: IgataBinaryContent(Uint8List(0)),
+          contentType: 'text/plain',
+        ).toRawRequest(null),
+        invalid('is not image/*, audio/* or video/*'),
+      );
+      expect(
         () => const RenderMarkdownOperation(
           body: '',
           contentType: 'text/html',
@@ -1124,6 +1273,7 @@ void main() {
       }
       final others = [
         (IgataBinaryContent(bytes([1, 2])), IgataBinaryContent(bytes([1, 3]))),
+        (IgataBinaryContent(bytes([1, 2])), IgataBinaryContent(bytes([3, 2]))),
         (IgataBinaryContent(bytes([1, 2])), IgataBinaryContent(bytes([1]))),
         (
           IgataBinaryContent(bytes([1])),

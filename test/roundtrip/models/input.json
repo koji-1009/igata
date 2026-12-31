@@ -51,7 +51,25 @@
           "print": { "type": "string" },
           "experimental": { "type": ["string", "null"] },
           "paired": { "$ref": "#/components/schemas/Paired" },
-          "address": { "$ref": "#/components/schemas/Address" }
+          "address": { "$ref": "#/components/schemas/Address" },
+          "fixed": { "$ref": "#/components/schemas/Fixed" },
+          "shared": { "$ref": "#/components/schemas/Shared" }
+        }
+      },
+      "Shared": {
+        "type": "object",
+        "properties": { "url": { "type": "string" }, "secret": { "type": "string" } },
+        "not": { "required": ["secret"] }
+      },
+      "Fixed": {
+        "type": "object",
+        "required": ["pair", "shape", "nothing"],
+        "properties": {
+          "pair": { "const": [1, 2] },
+          "shape": { "const": { "a": 1, "b": [] } },
+          "nothing": { "type": "null" },
+          "list": { "type": "array" },
+          "some": { "not": { "type": "null" } }
         }
       },
       "Address": {

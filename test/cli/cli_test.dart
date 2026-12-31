@@ -246,6 +246,65 @@ void main() {
       );
     });
 
+    test('writes no runtime for a path to no .dart file', () async {
+      final io = MemoryIo(files: {'openapi.json': document});
+      expect(
+        await io.run([
+          'generate',
+          'openapi.json',
+          '-o',
+          'out',
+          '--client',
+          '../client',
+        ]),
+        0,
+      );
+      expect(io.writtenByCommand.keys, generated.take(3));
+    });
+
+    test('nullable and format: binary are read as their versions say '
+        'without a flag', () async {
+      final strictly = MemoryIo(files: {'openapi.json': loose});
+      expect(await strictly.run(['generate', 'openapi.json', '-o', 'out']), 0);
+      expect(
+        strictly.writtenByCommand[p.join('out', 'models.igata.dart')],
+        contains('final PetKind? kind;'),
+      );
+      const binary = r'''
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Files", "version": "1" },
+  "paths": {
+    "/file": {
+      "put": {
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Upload" } } } },
+        "responses": { "204": { "description": "Stored." } }
+      }
+    }
+  },
+  "components": {
+    "schemas": { "Upload": { "type": "string", "format": "binary" } }
+  }
+}
+''';
+      final text = MemoryIo(files: {'openapi.json': binary});
+      expect(await text.run(['generate', 'openapi.json', '-o', 'out']), 0);
+      expect(
+        text.writtenByCommand[p.join('out', 'models.igata.dart')],
+        contains('typedef Upload = String;'),
+      );
+    });
+
+    test('a serializer it does not offer is a usage error', () async {
+      final io = MemoryIo(files: {'openapi.json': document});
+      expect(
+        await io.run(['generate', 'openapi.json', '-o', 'out', '-s', 'json']),
+        64,
+      );
+      expect(io.stderr, contains('Usage: igata generate'));
+      expect(io.writtenByCommand, isEmpty);
+    });
+
     test('prints warnings and notes on stderr', () async {
       final io = MemoryIo(files: {'openapi.json': warned});
       expect(await io.run(['generate', 'openapi.json', '-o', 'out']), 0);
@@ -690,7 +749,7 @@ void main() {
 
     test('an argument is a usage error', () async {
       final io = MemoryIo();
-      expect(await io.run(['init', 'x']), 64);
+      expect(await io.run(['init', 'x', 'y']), 64);
       expect(io.stderr, startsWith('Unexpected argument: x\n\n'));
       expect(io.writtenByCommand, isEmpty);
     });

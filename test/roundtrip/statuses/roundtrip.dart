@@ -467,6 +467,10 @@ void main() {
         data(response(200, 'id\n1', 'text/csv; charset=utf-8')),
         const GetReportData200Text('id\n1'),
       );
+      expect(
+        data(response(200, 'id', 'text/csv ; charset=utf-8; header=present')),
+        const GetReportData200Text('id'),
+      );
     });
 
     test('a range', () {
@@ -491,6 +495,11 @@ void main() {
       );
       expect(
         failure(getReport, response(200, '<id/>', 'application/xml')),
+        'body is not valid JSON',
+      );
+      // Another media type than text/csv, though its name starts so.
+      expect(
+        failure(getReport, response(200, 'version 1.0', 'text/csv-schema')),
         'body is not valid JSON',
       );
     });
@@ -838,7 +847,18 @@ void main() {
     });
 
     test('throws StateError for any other answer', () async {
-      await expectLater(fake.listThings(), throwsStateError);
+      await expectLater(
+        fake.listThings(),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            'IgataClient.fake: the handler answered '
+                'ListThingsOperation(GET /things) with String, not its result '
+                'or an IgataRawResponse',
+          ),
+        ),
+      );
     });
 
     test('is itself with headers, a context or a fetch', () {

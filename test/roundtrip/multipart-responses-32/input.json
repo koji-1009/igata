@@ -22,7 +22,8 @@
                     "tags": { "type": "array", "items": { "type": "string" } },
                     "kind": { "enum": ["a", "b"] },
                     "id": { "type": ["string", "integer"] },
-                    "note": { "type": ["string", "null"] }
+                    "note": { "type": ["string", "null"] },
+                    "pair": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 }
                   },
                   "additionalProperties": { "type": "integer" }
                 }
@@ -140,7 +141,9 @@
                     "point": { "type": "object", "properties": { "x": { "type": "integer" }, "y": { "type": "integer" } } },
                     "size": { "type": "object", "properties": { "w": { "type": "integer" }, "h": { "type": "integer" } } },
                     "count": { "type": "integer" },
-                    "mix": { "enum": ["a", 1] }
+                    "mix": { "enum": ["a", 1] },
+                    "counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+                    "pair": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "integer" }], "items": false, "minItems": 2 }
                   }
                 },
                 "encoding": {
@@ -151,7 +154,9 @@
                   "filter": { "style": "deepObject", "explode": true },
                   "point": { "explode": false },
                   "size": { "explode": true },
-                  "count": { "explode": false }
+                  "count": { "explode": false },
+                  "counts": { "explode": false },
+                  "pair": { "explode": false }
                 }
               }
             }

@@ -14,6 +14,7 @@
               "X-Done": { "required": true, "schema": { "type": "boolean" } },
               "X-Request-Id": { "schema": { "type": "string" } },
               "X-Ids": { "schema": { "type": "array", "items": { "type": "integer" } } },
+              "X-Names": { "schema": { "type": "array", "items": { "type": "string" } } },
               "X-Matrix": { "schema": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } } } },
               "X-Pair": { "schema": { "type": "array", "prefixItems": [{ "type": "integer" }, { "type": "string" }], "items": false, "minItems": 2 } },
               "X-Color": { "schema": { "$ref": "#/components/schemas/Color" } },
