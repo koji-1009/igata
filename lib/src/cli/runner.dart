@@ -35,7 +35,7 @@ Future<int> runIgataCli(List<String> args, {CliIo? io}) async {
       ..writeln(e.usage);
     return ExitCode.usage.code;
   } on _Failure catch (e) {
-    cli.err.writeln(e.at == null ? e.message : '${e.at}: ${e.message}');
+    cli.err.writeln('${e.at}: ${e.message}');
     return e.code;
   } on Object catch (e, st) {
     cli.err.writeln('internal error (a bug in igata): $e');
@@ -49,8 +49,11 @@ Future<int> runIgataCli(List<String> args, {CliIo? io}) async {
 }
 
 /// An error reported as `at: message` with an exit code.
-final class _Failure(final int code, final String message, {final String? at})
-    implements Exception;
+final class _Failure(
+  final int code,
+  final String message, {
+  required final String at,
+}) implements Exception;
 
 final class _Runner(final CliIo io) extends CommandRunner<int> {
   this

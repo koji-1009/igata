@@ -1300,10 +1300,9 @@ List<(String, String)> _partHeaderTexts(
 /// part's is.
 (IgataBinaryContent, String) igataMultipartBody(
   String mediaType,
-  List<IgataMultipartPart> parts, {
-  String? boundary,
-}) {
-  final b = boundary ?? _boundary();
+  List<IgataMultipartPart> parts,
+) {
+  final b = _boundary();
   final segments = <IgataBinaryContent>[];
   final out = BytesBuilder(copy: false);
   for (final part in parts) {
@@ -1336,9 +1335,8 @@ List<(String, String)> _partHeaderTexts(
   String? rest,
   List<String?> names = const [],
   String? restName,
-  String? boundary,
 }) {
-  final b = boundary ?? _boundary();
+  final b = _boundary();
   var i = 0;
   // The segments of the next item's part.
   List<IgataBinaryContent> next(Object? item, List<IgataPartHeader> headers) {

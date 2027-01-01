@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Breaking**: the runtime's `igataMultipartBody` and `igataMultipartStream` take no `boundary`, which the generated code never gave.
+
 ## 0.3.0
 
 Models:
