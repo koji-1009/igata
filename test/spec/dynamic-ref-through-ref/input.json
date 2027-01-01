@@ -71,6 +71,24 @@
         "$dynamicAnchor": "node",
         "$ref": "default-tree",
         "unevaluatedProperties": false
+      },
+      "LinkedTree": {
+        "description": "A tree whose children's items are a $ref to a schema with the $dynamicRef in its allOf.",
+        "$id": "https://example.com/linked-tree",
+        "$dynamicAnchor": "node",
+        "type": "object",
+        "properties": { "data": true, "children": { "type": "array", "items": { "$ref": "linked-node" } } }
+      },
+      "LinkedNode": {
+        "$id": "https://example.com/linked-node",
+        "allOf": [{ "$dynamicRef": "https://example.com/linked-tree#node" }]
+      },
+      "StrictLinkedTree": {
+        "description": "So reached through this resource, they are strict trees.",
+        "$id": "https://example.com/strict-linked-tree",
+        "$dynamicAnchor": "node",
+        "$ref": "linked-tree",
+        "unevaluatedProperties": false
       }
     }
   }

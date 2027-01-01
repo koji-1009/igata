@@ -1,7 +1,23 @@
 {
   "openapi": "3.2.0",
   "info": { "title": "Reserved", "version": "1" },
+  "components": {
+    "schemas": { "Labels": { "type": "object", "additionalProperties": { "type": "string" } } }
+  },
   "paths": {
+    "/labels": {
+      "get": {
+        "parameters": [
+          { "name": "X-Labels", "in": "header", "schema": { "$ref": "#/components/schemas/Labels" } }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done.",
+            "headers": { "X-Labels": { "explode": true, "schema": { "$ref": "#/components/schemas/Labels" } } }
+          }
+        }
+      }
+    },
     "/files/{path}": {
       "get": {
         "parameters": [
@@ -9,6 +25,26 @@
           { "name": "q", "in": "query", "allowReserved": true, "schema": { "type": "string" } },
           { "name": "trail", "in": "cookie", "allowReserved": true, "schema": { "type": "string" } },
           { "name": "crumb", "in": "cookie", "style": "cookie", "allowReserved": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/find": {
+      "get": {
+        "parameters": [{ "name": "selector", "in": "querystring", "content": { "text/plain": { "schema": { "type": "string" } } } }],
+        "responses": { "204": { "description": "Done." } }
+      }
+    },
+    "/filters": {
+      "get": {
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "content": {
+              "application/x-www-form-urlencoded": { "schema": { "type": "object", "additionalProperties": { "type": "string" } } }
+            }
+          }
         ],
         "responses": { "204": { "description": "Done." } }
       }

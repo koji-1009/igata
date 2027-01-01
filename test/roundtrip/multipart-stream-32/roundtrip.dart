@@ -82,6 +82,19 @@ void main() {
       );
     });
 
+    test('white space after a delimiter is not of the part', () async {
+      // RFC 2046's transport padding.
+      const body = '--B \t\r\n\r\n{"id":1}\r\n--B-- \r\n';
+      const items = [GetImagesResponse200Item(id: 1)];
+      expect(await images(multipart([body])), items);
+      expect(await images(multipart(charwise(body))), items);
+    });
+
+    test('of a closing delimiter only has no items', () async {
+      expect(await images(multipart(['--B--'])), isEmpty);
+      expect(await images(multipart(charwise('--B--\r\n'))), isEmpty);
+    });
+
     test('a part of many chunks is read once, not again at each', () async {
       // 8 MB in chunks of 1 KB: read again at each, they take minutes.
       final chunk = latin1.encode('a' * 1024);
@@ -235,14 +248,16 @@ void main() {
       expect(notes.hasListener, isFalse);
     });
 
-    test('of multipart/form-data, each named as its itemEncoding '
-        'states', () async {
-      final request = PostNotesOperation(body: Stream.fromIterable(['a', 'b']))
-          .toRawRequest(null);
+    test('of multipart/form-data, each named as its prefixEncoding or '
+        'itemEncoding states', () async {
+      final request = PostNotesOperation(
+        body: Stream.fromIterable(['a', 'b', 'c']),
+      ).toRawRequest(null);
       expect(
         await sent(request),
-        '--B\r\ncontent-disposition: form-data; name="note"\r\n\r\na\r\n'
+        '--B\r\ncontent-disposition: form-data; name="title"\r\n\r\na\r\n'
         '--B\r\ncontent-disposition: form-data; name="note"\r\n\r\nb\r\n'
+        '--B\r\ncontent-disposition: form-data; name="note"\r\n\r\nc\r\n'
         '--B--\r\n',
       );
       expect(

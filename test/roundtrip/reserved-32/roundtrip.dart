@@ -79,6 +79,23 @@ void main() {
     );
   });
 
+  test('in 3.2, a header is sent and read as it is, its keys too', () {
+    const operation = GetLabelsOperation(xLabels: {'a/b': '1%2F2'});
+    expect(operation.toRawRequest(null).headers, {'x-labels': 'a/b,1%2F2'});
+    final result = operation.decodeResponse(
+      IgataRawResponse(
+        statusCode: 204,
+        headers: const {
+          'x-labels': ['a%2Fb=100%, c=d+e'],
+        },
+      ),
+    );
+    expect((result as GetLabelsResult204).xLabels, {
+      'a%2Fb': '100%',
+      'c': 'd+e',
+    });
+  });
+
   test('a querystring that is a form is the query, and none where it is left '
       'out', () {
     for (final (operation, sent) in const [
@@ -87,6 +104,32 @@ void main() {
         '/search?next=/%26&other=%2F%26',
       ),
       (GetSearchOperation(), '/search'),
+    ]) {
+      expect(operation.toRawRequest(null).url.toString(), sent);
+    }
+  });
+
+  test('any other querystring is the text of the query, sent as written', () {
+    for (final (selector, sent) in const [
+      ('a=1&b=x%2Fy=z&a=', '/find?a=1&b=x%2Fy=z&a='),
+      ('', '/find'),
+      (null, '/find'),
+    ]) {
+      expect(
+        GetFindOperation(selector: selector).toRawRequest(null).url.toString(),
+        sent,
+      );
+    }
+  });
+
+  test('a query parameter whose content is a form is sent as its text, as '
+      'any string is', () {
+    for (final (operation, sent) in const [
+      (
+        GetFiltersOperation(filter: {'next': '/&', 'q': 'x y'}),
+        '/filters?filter=next%3D%252F%2526%26q%3Dx%2520y',
+      ),
+      (GetFiltersOperation(), '/filters'),
     ]) {
       expect(operation.toRawRequest(null).url.toString(), sent);
     }

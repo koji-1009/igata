@@ -113,7 +113,13 @@ void main() {
           request.bodyStream,
           emitsInOrder([
             emitsError(
-              isA<ArgumentError>().having((e) => e.name, 'name', name),
+              isA<ArgumentError>()
+                  .having((e) => e.name, 'name', name)
+                  .having(
+                    (e) => e.message,
+                    'message',
+                    'a line break in an event',
+                  ),
             ),
             emitsDone,
           ]),
@@ -136,6 +142,14 @@ void main() {
       ]);
     });
 
+    test('has a value up to the end of its line, colons and all, or an empty '
+        'one', () async {
+      expect(await events('data: {"a": "b:c"}\n\ndata:\ndata: x\n\n'), [
+        IgataServerSentEvent('{"a": "b:c"}'),
+        IgataServerSentEvent('\nx'),
+      ]);
+    });
+
     test('drops one space after the colon, a leading byte order mark, comments and other fields', () async {
       expect(
         await events('\u{FEFF}data:  two\n: a comment\nfoo: bar\ndata\n\n'),
@@ -152,7 +166,8 @@ void main() {
             'data: b\n\n'
             'id\ndata: c\n\n'
             'id: 2\u0000\nretry: 1x\nevent:\ndata: d\n\n'
-            'retry: 7\nretry: 99999999999999999999\ndata: e\n\n',
+            'retry: 7\nretry: 99999999999999999999\ndata: e\n\n'
+            'retry: -1\ndata: f\n\n',
           ),
           [
             IgataServerSentEvent('a', event: 'add', id: '1', retry: 1000),
@@ -160,6 +175,7 @@ void main() {
             IgataServerSentEvent('c'),
             IgataServerSentEvent('d'),
             IgataServerSentEvent('e', retry: 7),
+            IgataServerSentEvent('f'),
           ],
         );
       },

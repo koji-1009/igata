@@ -57,6 +57,8 @@ void main() {
           '${part('kind', 'b')}'
           '${part('id', '7', type: 'application/json')}'
           '${part('note', 'null')}'
+          '${part('pair', 'a')}'
+          '${part('pair', '1')}'
           '${part('extra', '3')}'
           '--B--\r\n'
           'epilogue',
@@ -78,6 +80,7 @@ void main() {
           kind: GetFormResponse200Kind.b,
           id: const StringOrIntInt(7),
           note: const IgataPresent('null'),
+          pair: const GetFormResponse200Pair('a', 1),
           additionalProperties: const {'extra': 3},
         ),
       );
@@ -117,6 +120,37 @@ void main() {
         ),
         throwsA(bodyException(r'$.count: expected an integer, got an array')),
       );
+      expect(
+        () => const GetFormOperation().decodeResponse(
+          multipart(
+            '${part('name', 'n')}${part('count', '1')}'
+            '${part('count', 'x')}--B--',
+          ),
+        ),
+        throwsA(bodyException(r'$.count[1]: not valid JSON')),
+      );
+      expect(
+        () => const GetFormOperation().decodeResponse(
+          multipart('${part('name', 'n')}${part('extra', 'x')}--B--'),
+        ),
+        throwsA(bodyException(r'$.extra: not valid JSON')),
+      );
+    });
+
+    test('starts past a preamble, whatever its lines, or a line break', () {
+      const operation = GetFieldsOperation();
+      for (final preamble in ['A multipart message.\r\n\r\n', '\r\n']) {
+        expect(
+          operation
+              .decodeResponse(multipart('$preamble${part('a', '1')}--B--'))
+              .dataOrThrow,
+          {'a': '1'},
+        );
+        expect(
+          operation.decodeResponse(multipart('$preamble--B--\r\n')).dataOrThrow,
+          isEmpty,
+        );
+      }
     });
 
     test('without a boundary, or its closing delimiter, is an exception', () {
@@ -134,7 +168,14 @@ void main() {
           bodyException('a multipart body without its closing delimiter'),
         ),
       );
-      for (final body in ['--B', '--B\r\n', '--B\r\na: b', 'no parts']) {
+      for (final body in [
+        '--B',
+        '--B\r\n',
+        '--B\r\na: b',
+        // No empty line ends the part's headers.
+        '--B\r\na: b\r\n--B--\r\n',
+        'no parts',
+      ]) {
         expect(
           () => const GetFormOperation().decodeResponse(multipart(body)),
           throwsA(
@@ -149,14 +190,21 @@ void main() {
       final result = const GetFieldsOperation().decodeResponse(
         multipart(
           '--a b\r\n'
-          'content-disposition: form-data; name="x%22y"\r\n'
+          'content-disposition: form-data; name="x%22%0D%0Ay"\r\n'
           '\r\n'
           '1\r\n'
           '--a b--\r\n',
-          contentType: 'multipart/form-data; boundary="a b"',
+          contentType: 'multipart/form-data; Boundary="a b"',
         ),
       );
-      expect(result.dataOrThrow, {'x"y': '1'});
+      expect(result.dataOrThrow, {'x"\r\ny': '1'});
+    });
+
+    test('malformed UTF-8 in a name is replaced', () {
+      final result = const GetFieldsOperation().decodeResponse(
+        multipart('${part('caf\xe9', '1')}--B--'),
+      );
+      expect(result.dataOrThrow, {'caf\u{fffd}': '1'});
     });
 
     test('a quoted name of escaped characters is read', () {
@@ -270,6 +318,8 @@ void main() {
           '${part('count', '5')}'
           '${part('mix', '1', type: 'application/json')}'
           '${part('filter[', '6')}'
+          '${part('counts', 'a,1,b,2')}'
+          '${part('pair', 'a,1')}'
           '--B--',
         ),
       );
@@ -292,7 +342,16 @@ void main() {
           size: const GetStyledResponse200Size(w: 3, h: 4),
           count: 5,
           mix: GetStyledResponse200Mix.$1,
+          counts: const {'a': 1, 'b': 2},
+          pair: const GetStyledResponse200Pair('a', 1),
         ),
+      );
+      // Its text is not percent-encoded, as a form's is.
+      expect(
+        const GetStyledOperation()
+            .decodeResponse(multipart('${part('tags', 'a%2Fb,c+d')}--B--'))
+            .dataOrThrow,
+        const GetStyledResponse200(tags: ['a%2Fb', 'c+d']),
       );
       expect(
         const GetStyledOperation()
@@ -314,6 +373,15 @@ void main() {
           throwsA(bodyException(r'$.filter: child has both a value and keys')),
         );
       }
+      expect(
+        () => const GetStyledOperation().decodeResponse(
+          multipart(
+            '${part('filter[child][name][x]', 'c')}'
+            '${part('filter[child][name]', '1')}--B--',
+          ),
+        ),
+        throwsA(bodyException(r'$.filter: name has both a value and keys')),
+      );
     });
 
     test('keys under a value that is not an object are an object, which '
@@ -340,6 +408,26 @@ void main() {
           multipart('${part('point', 'x,a')}--B--'),
         ),
         throwsA(bodyException(r'$.point.x: not valid JSON')),
+      );
+      expect(
+        () => const GetStyledOperation().decodeResponse(
+          multipart('${part('w', 'a')}--B--'),
+        ),
+        throwsA(bodyException(r'$.size.w: not valid JSON')),
+      );
+      expect(
+        () => const GetStyledOperation().decodeResponse(
+          multipart(
+            '${part('tags', 'a', type: 'text/plain; charset=x-no')}--B--',
+          ),
+        ),
+        throwsA(bodyException(r'$.tags: an unknown charset, x-no')),
+      );
+      expect(
+        () => const GetRecursiveOperation().decodeResponse(
+          multipart('${part('tree[a][b]', 'x')}--B--'),
+        ),
+        throwsA(bodyException(r'$.tree.a.b: not valid JSON')),
       );
     });
   });
@@ -389,6 +477,34 @@ void main() {
       );
     });
 
+    test('has a value up to the next &, a delimiter in any case, and '
+        'malformed UTF-8 replaced', () {
+      expect(
+        const GetUrlencodedOperation()
+            .decodeResponse(form('name=a=b&ids=1%7c2&flag=caf%E9'))
+            .dataOrThrow,
+        const GetUrlencodedResponse200(
+          name: 'a=b',
+          ids: [1, 2],
+          flag: 'caf\u{fffd}',
+        ),
+      );
+      expect(
+        const GetUrlencodedOperation()
+            .decodeResponse(
+              IgataRawResponse(
+                statusCode: 200,
+                headers: const {
+                  'content-type': ['application/x-www-form-urlencoded'],
+                },
+                body: latin1.encode('name=caf\xe9'),
+              ),
+            )
+            .dataOrThrow,
+        const GetUrlencodedResponse200(name: 'caf\u{fffd}'),
+      );
+    });
+
     test('has an object under its name', () {
       expect(
         const GetOwnedOperation()
@@ -419,6 +535,12 @@ void main() {
         () => const GetUrlencodedOperation().decodeResponse(form('point=x,3')),
         throwsA(bodyException(r'$.point: not valid JSON')),
       );
+      expect(
+        () => const GetUrlencodedOperation().decodeResponse(
+          form('corners=%7B%7D&corners=x'),
+        ),
+        throwsA(bodyException(r'$.corners[1]: not valid JSON')),
+      );
     });
   });
 
@@ -431,6 +553,8 @@ void main() {
         '${part('s', '<svg/>', type: 'image/svg+xml')}'
         '${part('n', 'y')}'
         '${part('b', '\x01', type: 'image/png')}'
+        '${part('l', '1')}'
+        '${part('l', '2')}'
         '--B--',
       ),
     );
@@ -441,6 +565,7 @@ void main() {
       's': '<svg/>',
       'n': 'y',
       'b': Uint8List.fromList([1]),
+      'l': ['1', '2'],
     });
   });
 
@@ -512,24 +637,30 @@ void main() {
   });
 
   group('a multipart response that is an array (3.2)', () {
-    test('is its items by position, each read by its type', () {
-      final result = const GetTupleOperation().decodeResponse(
-        multipart(
-          '${part(null, '{"a":1}', type: 'application/json')}'
-          '${part(null, '\x01', type: 'application/octet-stream')}'
-          '${part(null, '{"a":1}')}'
-          '--B--',
-          subtype: 'mixed',
-        ),
-      );
-      expect(
-        result.dataOrThrow,
-        GetTupleResponse200(
-          const GetTupleResponse200Item1(a: 1),
-          Uint8List.fromList([1]),
-          '{"a":1}',
-        ),
-      );
+    test('is its items by position, each read by its type, whatever its '
+        'media type', () {
+      for (final (json, bytes) in [
+        ('application/json', 'application/octet-stream'),
+        (null, null),
+      ]) {
+        final result = const GetTupleOperation().decodeResponse(
+          multipart(
+            '${part(null, '{"a":1}', type: json)}'
+            '${part(null, '\x01', type: bytes)}'
+            '${part(null, '{"a":1}')}'
+            '--B--',
+            subtype: 'mixed',
+          ),
+        );
+        expect(
+          result.dataOrThrow,
+          GetTupleResponse200(
+            const GetTupleResponse200Item1(a: 1),
+            Uint8List.fromList([1]),
+            '{"a":1}',
+          ),
+        );
+      }
     });
 
     test('of one type', () {

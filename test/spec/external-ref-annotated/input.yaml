@@ -1,0 +1,16 @@
+openapi: 3.1.0
+paths: {}
+components:
+  schemas:
+    # Each is only a $ref to a schema in another file, with an annotation or definitions
+    # beside it: it gives the schema its name.
+    Commented: { $ref: "defs.yaml#/a", $comment: Kept for the authors. }
+    Preset: { $ref: "defs.yaml#/b", default: { id: 1 } }
+    Shown: { $ref: "defs.yaml#/c", example: { id: 1 } }
+    Listed: { $ref: "defs.yaml#/d", examples: [{ id: 1 }] }
+    Retired: { $ref: "defs.yaml#/e", deprecated: true }
+    Linked: { $ref: "defs.yaml#/f", externalDocs: { url: "https://example.com" } }
+    Marked: { $ref: "defs.yaml#/g", xml: { name: marked } }
+    Defining: { $ref: "defs.yaml#/h", definitions: { Part: { type: string } } }
+    # minProperties is no annotation: the schema is named after the pointer.
+    Counted: { $ref: "defs.yaml#/filled", minProperties: 1 }

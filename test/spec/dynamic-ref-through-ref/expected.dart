@@ -55,3 +55,18 @@ class StrictDefaultTree {
   List<StrictDefaultTree>? default$; // 'default'
   closed;
 }
+
+/// A tree whose children's items are a $ref to a schema with the $dynamicRef in its allOf.
+class LinkedTree {
+  IgataOmittable<Object?> data;
+  List<LinkedTree>? children;
+}
+
+typedef LinkedNode = LinkedTree;
+
+/// So reached through this resource, they are strict trees.
+class StrictLinkedTree {
+  IgataOmittable<Object?> data;
+  List<StrictLinkedTree>? children;
+  closed;
+}

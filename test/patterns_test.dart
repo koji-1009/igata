@@ -118,7 +118,9 @@ void main() {
           r'^\s$',
           r'^[\t\n\v\f\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]$',
         ],
+        [r'^[a-cb]$', r'^[a-c]$'],
         [r'^a+?$', r'^a+$'],
+        [r'^a?$', r'^a{0,1}$'],
         [r'^(?<n>a)$', r'^a$'],
       ]) {
         expect(matchSets(patterns), {
@@ -133,6 +135,9 @@ void main() {
         ['^x-', r'^[0-9]+$'],
         [r'^\D$', r'^\d$'],
         [r'^.*$', r'\n'],
+        [r'^.*$', r'\r'],
+        [r'^.*$', r'\u2028'],
+        [r'^.*$', r'\u2029'],
         [r'^a{2,}$', r'^a{0,1}$'],
       ]) {
         expect(matchSets(patterns), {
@@ -170,6 +175,9 @@ void main() {
     test('patterns it does not read', () {
       for (final patterns in [
         ['^x-', '(?=a)'],
+        ['(?<=a)b'],
+        ['(?<!a)b'],
+        [r'\ba'],
         ['^x-', '['],
         [r'a$b'],
         ['a^b'],
@@ -192,7 +200,11 @@ void main() {
         (r'^(a|)$', ['a', '']),
         (r'^$', ['']),
         (r'^(a|a)$', ['a']),
+        (r'^[aa]$', ['a']),
         (r'^\u{1F600}$', ['\u{1F600}']),
+        (r'^\uD83D\uDE00$', ['\u{1F600}']),
+        (r'^\uD800\uDC00$', ['\u{10000}']),
+        (r'^\uDBFF\uDFFF$', ['\u{10FFFF}']),
       ]) {
         expect(fixedTexts(pattern), texts, reason: pattern);
       }

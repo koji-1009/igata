@@ -1,0 +1,7 @@
+openapi: 3.0.3
+paths: {}
+components:
+  schemas:
+    # 3.0 ignores what is next to a $ref: each is only a $ref to a schema in another file.
+    Owner: { $ref: "defs.yaml#/person", nullable: true }
+    Keeper: { $ref: "defs.yaml#/keeper", nullable: false }

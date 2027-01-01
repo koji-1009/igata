@@ -43,12 +43,23 @@ void main() {
     );
   });
 
+  /// What the system says of [run], which fails on a file.
+  String systemMessage(void Function() run) {
+    try {
+      run();
+    } on FileSystemException catch (e) {
+      return e.osError!.message;
+    }
+    fail('no error');
+  }
+
   test('a directory cannot be read as a file', () {
+    final message = systemMessage(() => File(dir.path).readAsBytesSync());
     expect(
       () => SystemIo().read(dir.path),
       throwsA(
         allOf(
-          isA<CliIoException>().having((e) => e.message, 'message', isNotEmpty),
+          isA<CliIoException>().having((e) => e.message, 'message', message),
           isNot(isA<MissingFileException>()),
         ),
       ),
@@ -59,9 +70,14 @@ void main() {
     final io = SystemIo();
     final file = p.join(dir.path, 'a.txt');
     io.write(file, 'x');
+    final message = systemMessage(
+      () => Directory(file).createSync(recursive: true),
+    );
     expect(
       () => io.write(p.join(file, 'inside.dart'), 'x'),
-      throwsA(isA<CliIoException>()),
+      throwsA(
+        isA<CliIoException>().having((e) => e.message, 'message', message),
+      ),
     );
   });
 

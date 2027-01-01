@@ -53,6 +53,9 @@
           "content": {
             "multipart/form-data": {
               "itemSchema": { "type": "string" },
+              "prefixEncoding": [
+                { "headers": { "Content-Disposition": { "schema": { "const": "form-data; name=\"title\"" } } } }
+              ],
               "itemEncoding": {
                 "headers": { "Content-Disposition": { "schema": { "const": "form-data; name=\"note\"" } } }
               }

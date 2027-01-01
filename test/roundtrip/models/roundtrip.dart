@@ -66,6 +66,9 @@ void main() {
           r'"marked": {"m": "say \"hi\""}}',
       '{"id": 6, "name": null, "object": "item", '
           '"address": {"country": "Canada", "postal_code": "K1M 1M4"}}',
+      '{"id": 7, "name": null, "object": "item", "fixed": {"pair": [1, 2], '
+          '"shape": {"b": [], "a": 1}, "nothing": null, '
+          '"list": [1, null, "a"], "some": {"x": [null]}}}',
     ]) {
       test(json, () => expect(encode(decode(json)), jsonDecode(json)));
     }
@@ -224,7 +227,7 @@ void main() {
         '{"id": 2, "name": "two", "object": "item", "tag": null, '
         '"flags": [true], "attrs": {"x": 1}, "extra": {"n": 3}, '
         '"children": [{"id": 3, "name": null, "object": "item"}], '
-        '"paired": {"pair": [["a"], 1]}}';
+        '"paired": {"pair": [["a"], 1]}, "marked": {"m": "say \\"hi\\""}}';
     expect(decode(json), decode(json));
     expect(decode(json).hashCode, decode(json).hashCode);
     expect(decode(json), isNot(decode(json.replaceFirst('"x": 1', '"x": 2'))));
@@ -278,6 +281,27 @@ void main() {
     ]) {
       test(json, () => expect(failure(json), at));
     }
+
+    for (final (fixed, at) in [
+      ('"pair": [1, 3], "shape": {"a": 1, "b": []}, "nothing": null', 'pair'),
+      ('"pair": [2, 1], "shape": {"a": 1, "b": []}, "nothing": null', 'pair'),
+      ('"pair": [1, 2], "shape": {"a": 1}, "nothing": null', 'shape'),
+      ('"pair": [1, 2], "shape": {"a": 1, "b": []}, "nothing": 0', 'nothing'),
+      (
+        '"pair": [1, 2], "shape": {"a": 1, "b": []}, "nothing": null, '
+            '"list": {}',
+        'list',
+      ),
+      (
+        '"pair": [1, 2], "shape": {"a": 1, "b": []}, "nothing": null, '
+            '"some": null',
+        'some',
+      ),
+    ]) {
+      final json =
+          '{"id": 1, "name": null, "object": "item", "fixed": {$fixed}}';
+      test(json, () => expect(failure(json), '\$.fixed.$at'));
+    }
   });
 
   test('a failure names the values the schema lists as JSON', () {
@@ -291,6 +315,40 @@ void main() {
       ),
       r'$.marked.m: expected "say \"hi\"", got a string',
     );
+  });
+
+  test('a key the schema rules out fails, any other it does not declare is '
+      'left out', () {
+    String item(String shared) =>
+        '{"id": 1, "name": null, "object": "item", "shared": $shared}';
+    expect(
+      message(item('{"url": "u", "secret": "s"}')),
+      r'$.shared.secret: expected no value, got a string',
+    );
+    expect(
+      encode(decode(item('{"url": "u", "other": 1}'))),
+      containsPair('shared', {'url': 'u'}),
+    );
+  });
+
+  test('a list of a fixed length fails at the item, or where its length is '
+      'another', () {
+    String item(String pair) =>
+        '{"id": 1, "name": null, "object": "item", "paired": {"pair": $pair}}';
+    expect(
+      message(item('[["a"], "1"]')),
+      r'$.paired.pair[1]: expected an integer, got a string',
+    );
+    expect(
+      message(item('[["a", 2], 1]')),
+      r'$.paired.pair[0][1]: expected a string, got a number',
+    );
+    for (final pair in ['[["a"]]', '[["a"], 1, 2]']) {
+      expect(
+        message(item(pair)),
+        r'$.paired.pair: expected an array of 2 items, got an array',
+      );
+    }
   });
 
   group('a list of items', () {

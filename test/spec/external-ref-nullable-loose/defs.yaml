@@ -1,0 +1,2 @@
+person: { type: object, properties: { name: { type: string } } }
+keeper: { type: object, properties: { badge: { type: integer } } }

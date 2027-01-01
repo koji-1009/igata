@@ -256,6 +256,41 @@ void main() {
       );
     });
 
+    test('base64 has a line for each 57 bytes, and none after the last', () async {
+      for (final (length, lines) in [
+        (56, [56]),
+        (57, [57]),
+        (114, [57, 57]),
+        (115, [57, 57, 1]),
+      ]) {
+        final request = SendEncodedOperation(
+          body: SendEncodedRequest(file: IgataBinaryContent(Uint8List(length))),
+          fileContentTransferEncoding: 'base64',
+        ).toRawRequest(null);
+        expect(
+          (await sent(request)).split('\r\n\r\n').last,
+          '${[for (final line in lines) base64.encode(Uint8List(line))].join('\r\n')}'
+          '\r\n--B--\r\n',
+          reason: '$length bytes',
+        );
+      }
+    });
+
+    test('quoted-printable has every byte but the printable ones as two hex '
+        'digits, in lines of 76 characters', () async {
+      final request = SendEncodedOperation(
+        body: SendEncodedRequest(text: '!~\x7F\n${'x' * 150}'),
+        textContentTransferEncoding: 'quoted-printable',
+      ).toRawRequest(null);
+      expect(
+        (await sent(request)).split('\r\n\r\n').last,
+        '!~=7F=0A${'x' * 67}=\r\n'
+        '${'x' * 75}=\r\n'
+        '${'x' * 8}\r\n'
+        '--B--\r\n',
+      );
+    });
+
     test('a stream encoded so is let go of once the request is cancelled, '
         'while nothing comes', () async {
       final file = StreamController<List<int>>();
@@ -315,7 +350,15 @@ void main() {
           body: SendEncodedRequest(text: 'a'),
           textContentTransferEncoding: 'x-gzip',
         ).toRawRequest(null),
-        argumentError('Content-Transfer-Encoding'),
+        throwsA(
+          isA<ArgumentError>()
+              .having((e) => e.name, 'name', 'Content-Transfer-Encoding')
+              .having(
+                (e) => e.message,
+                'message',
+                'not a content-transfer-encoding this client writes',
+              ),
+        ),
       );
     });
   });
